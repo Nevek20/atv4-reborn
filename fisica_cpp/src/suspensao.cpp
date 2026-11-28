@@ -10,7 +10,9 @@
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 #include "mat.h"
@@ -99,6 +101,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 	car_id = car->get_instance_id();
 	off = susp->get("off");
 	rally = susp->get("rally");
+	nosso_eixo = susp->get("nosso_eixo");
 	cantos.clear();
 	Array cs = susp->get("corners");
 	for (int64_t i = 0; i < cs.size(); i++) {
@@ -192,6 +195,9 @@ bool SuspensaoCpp::configurar(Object *susp) {
 			}
 			if (t.has("spin")) {
 				p.spin = id_de(t["spin"]);
+			}
+			if (t.has("centro")) {
+				p.centro = t["centro"];
 			}
 			if (t.has("wl")) {
 				p.wl = t["wl"];
@@ -379,8 +385,20 @@ bool SuspensaoCpp::update(double steer) {
 			a = -a;
 		}
 		Transform3D out = about(a0, Basis(RIGHT_, (real_t)-a));
+		Vector3 centro = m;
+		if (nosso_eixo) {
+			// NOSSO: o AXLE_ANCHOR no arco em volta de a0, na altura do meio
+			// dos cubos (suspension_visual.pose_truck)
+			Vector2 r0(t.ancora.z - a0.z, t.ancora.y - a0.y);
+			double rl0 = r0.length();
+			double dy = clampd((double)m.y - (double)a0.y, -rl0, rl0);
+			double s = r0.x > 0 ? 1.0 : (r0.x < 0 ? -1.0 : 0.0);
+			Vector2 r1((real_t)(s * std::sqrt(std::max((double)r0.length_squared() - dy * dy, 0.0))), (real_t)dy);
+			out = about(a0, Basis(RIGHT_, (real_t)((double)r0.angle() - (double)r1.angle())));
+			centro = Vector3(0, a0.y + r1.y, a0.z + r1.x);
+		}
 		if (inclina) {
-			Vector3 u = (m - a0).normalized();
+			Vector3 u = (centro - a0).normalized();
 			if (absd(u.z) > 0.1) {
 				double phi = std::atan(inclinacao(t, rl, rr) / (double)u.z);
 				out = about(a0, Basis(u, (real_t)phi)) * out;
@@ -406,7 +424,8 @@ bool SuspensaoCpp::update(double steer) {
 	if (coroa.tem) {
 		Node3D *sp = Object::cast_to<Node3D>(ObjectDB::get_instance(coroa.spin));
 		double giro = sp != nullptr ? (double)sp->get_rotation().x : 0.0;
-		coloca(coroa, axle_xf * about(coroa.ancora, Basis(RIGHT_, (real_t)giro)));
+		Vector3 piv = nosso_eixo ? Vector3(coroa.ancora.x, coroa.centro.y, coroa.centro.z) : coroa.ancora;
+		coloca(coroa, axle_xf * about(piv, Basis(RIGHT_, (real_t)giro)));
 	}
 	if (livre.tem) {
 		const PecaTruck &t = livre;
@@ -431,6 +450,16 @@ bool SuspensaoCpp::update(double steer) {
 				Vector3 rot = pv->get_rotation();
 				rot.z = (real_t)cam;
 				pv->set_rotation(rot);
+			}
+		}
+	}
+	// NOSSO (nosso_eixo): as rodas de trás presas na ponta do eixo
+	if (nosso_eixo && axle.tem && axle.rodas.size() == 2) {
+		Vector3 ps[2] = { axle_xf.xform(axle.wl), axle_xf.xform(axle.wr) };
+		for (int i = 0; i < 2; i++) {
+			Node3D *pv = Object::cast_to<Node3D>(ObjectDB::get_instance(axle.rodas[i]));
+			if (pv != nullptr) {
+				pv->set_position(off + ps[i]);
 			}
 		}
 	}

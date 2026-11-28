@@ -15,7 +15,9 @@ extends SceneTree
 ##    levado pela balança (o ângulo é o acos 3D aplicado só em z, então não
 ##    alinha exato: é a conta do jogo);
 ##  - coroa (0x21ec78): gira com a roda RL em volta do AXLE_ANCHOR;
-##  - visual em C++ = GDScript;
+##  - NOSSO (eixo_segue_roda): o eixo de trás na altura do meio dos cubos, as
+##    rodas de trás presas na ponta dele e a coroa girando no centro dela;
+##  - visual em C++ = GDScript (peças e as rodas);
 ##  - acelerando 6 s reto: anda, sobe marcha, as 4 rodas no chão quase o
 ##    tempo todo.
 ## E os 10 ATVs montam (peças, pintura na carenagem; o Wildcat, ATVCompMap_A,
@@ -48,6 +50,7 @@ var marcha_max := 0
 var erro_guidao := 0.0
 var erro_amort := 0.0
 var erro_coroa := 0.0
+var erro_nosso := 0.0         # NOSSO: eixo na altura dos cubos, rodas na ponta, coroa no centro
 
 
 func _initialize() -> void:
@@ -216,6 +219,14 @@ func _geometria(steer: float) -> void:
 	erro_coroa = maxf(erro_coroa, (so * c.ancora - c.ancora).length())
 	var r := Basis(Vector3.RIGHT, c.spin.rotation.x)
 	erro_coroa = maxf(erro_coroa, (so.basis.x - r.x).length() + (so.basis.y - r.y).length() + (so.basis.z - r.z).length())
+	# NOSSO (eixo_segue_roda): o AXLE_ANCHOR na altura do meio dos cubos e a
+	# coroa girando no centro dela (o centro não sai do lugar no eixo)
+	var pn: Dictionary = sv.pose_truck(x, steer, false, true)
+	var ax: Dictionary = sv.truck.RearAxle
+	var m_y: float = (ax.wl.y + ax.wr.y) * 0.5 + (x.RL + x.RR) * 0.5
+	erro_nosso = maxf(erro_nosso, absf((pn.RearAxle * ax.ancora).y - m_y))
+	var cc: Vector3 = Vector3(c.ancora.x, c.centro.y, c.centro.z)
+	erro_nosso = maxf(erro_nosso, ((pn.Sprocket as Transform3D) * cc - (pn.RearAxle as Transform3D) * cc).length())
 
 
 func _physics_process(dt: float) -> bool:
@@ -246,10 +257,21 @@ func _physics_process(dt: float) -> bool:
 				var tk: Dictionary = sv.truck[k]
 				for mi in tk.get("mis", [tk.get("mi")]):
 					a[mi] = mi.transform
+			var rodas_cpp := []
+			for w in car.wheels:
+				rodas_cpp.append(w.pivot.position)
 			var c = sv._cpp
 			sv._cpp = null
 			sv.update(steer)
 			sv._cpp = c
+			for i in car.wheels.size():
+				maxd = maxf(maxd, (rodas_cpp[i] - car.wheels[i].pivot.position).length())
+			# NOSSO: as rodas de trás na ponta do eixo
+			if sv.nosso_eixo:
+				var ax: Dictionary = sv.truck.RearAxle
+				var px: Transform3D = sv.truck.RearAxle.mis[0].transform
+				erro_nosso = maxf(erro_nosso, (ax.rodas[0].pivot.position - px * ax.wl).length())
+				erro_nosso = maxf(erro_nosso, (ax.rodas[1].pivot.position - px * ax.wr).length())
 			for mi in a:
 				var d: Transform3D = mi.transform
 				maxd = maxf(maxd, (a[mi].origin - d.origin).length() + (a[mi].basis.x - d.basis.x).length()
@@ -263,11 +285,14 @@ func _physics_process(dt: float) -> bool:
 	print("  guidão (pivô parado, ângulo = esterço): erro %.6f" % erro_guidao)
 	print("  amortecedor (gira pro SHOCKS_BOTTOM na balança): erro %.6f" % erro_amort)
 	print("  coroa (gira com a RL em volta do AXLE_ANCHOR): erro %.6f" % erro_coroa)
+	print("  NOSSO eixo_segue_roda (eixo na altura dos cubos, rodas na ponta, coroa no centro): erro %.6f" % erro_nosso)
 	print("  C++ x GDScript: %d quadros, maior diferença %.6f" % [quadros_cpp, maxd])
 	if v < 50.0 or marcha_max < 3:
 		_falha("não andou (%.0f km/h, marcha %d)" % [v, marcha_max])
 	if chao < 0.8:
 		_falha("rodas fora do chão demais (%.0f%%)" % (chao * 100.0))
+	if erro_nosso > 1e-4:
+		_falha("NOSSO: eixo / rodas de trás / coroa fora do lugar")
 	if erro_guidao > 1e-4 or erro_amort > 1e-4 or erro_coroa > 1e-4:
 		_falha("guidão / amortecedor / coroa fora da conta do exe")
 	if quadros_cpp == 0:

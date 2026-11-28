@@ -69,6 +69,15 @@ var spares := []             # transform de cada estepe (frame do modelo)
 var truck := {}              # peças dos trucks: frames, freios e eixo (ver o topo)
 var barras := []             # barras soltas das balanças/freios de trás (melhoria nossa, _barras)
 var _cpp: RefCounted = null  # update em C++ (fisica_cpp/src/suspensao.cpp, a mesma conta)
+# NOSSO (ATV, car._tem("eixo_segue_roda"), pedido do Matheus nov/2026): no
+# jogo o eixo de trás gira em arco no ARM_PIVOT apontando pro meio dos cubos
+# e a roda sobe reto, então o eixo (com a coroa e o disco) fica 5 cm atrás
+# do cubo parado e anda pra frente e pra trás com a suspensão (RAM do
+# atv_cl01). Aqui o eixo gira até o AXLE_ANCHOR ficar na ALTURA do meio dos
+# cubos, as rodas de trás vão presas na ponta dele (como uma balança de
+# verdade: o centro da roda anda uns cm pra trás, a altura é a da física) e
+# a coroa gira no centro dela (no jogo, no AXLE_ANCHOR: 6.6 mm fora)
+var nosso_eixo := false
 
 
 func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
@@ -127,6 +136,7 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 			var xf := Transform3D(rot.get(pn, Basis()), pts[pn])
 			_place(mi, xf)
 			spares.append(xf)
+	nosso_eixo = String(car.vehicle_id).begins_with("ATV") and car._tem("eixo_segue_roda") and truck.has("RearAxle")
 	liga_cpp()
 
 
@@ -198,7 +208,8 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 		truck.Handlebar = {"mi": gd, "pivot": pts["HANDLEBAR"], "eixo": (rot["HANDLEBAR"] as Basis).y.normalized()}
 	var co := _part(dir, pecas.get("Sprocket", ""))
 	if co and truck.has("RearAxle") and pts.has("AXLE_ANCHOR") and rodas.has("RL"):
-		truck.Sprocket = {"mi": co, "ancora": pts["AXLE_ANCHOR"], "spin": rodas["RL"].spin_node}
+		truck.Sprocket = {"mi": co, "ancora": pts["AXLE_ANCHOR"], "spin": rodas["RL"].spin_node,
+			"centro": co.mesh.get_aabb().get_center()}
 
 
 ## ponto pelo começo do nome, na ordem do arquivo (o jogo enche a tabela de
@@ -214,7 +225,7 @@ static func _ponto(pts: Dictionary, nome: String):
 ## jogo. Separado do update pro teste comparar com a RAM. inclina = melhoria
 ## nossa (car.gd "eixo_rigido"): o eixo de trás também inclina pra ligar as
 ## 2 rodas (o jogo só sobe ele pela média e a roda soltava da ponta)
-func pose_truck(x: Dictionary, steer: float, inclina := false) -> Dictionary:
+func pose_truck(x: Dictionary, steer: float, inclina := false, nosso := false) -> Dictionary:
 	var out := {}
 	for nome in ["LeftFrame", "RightFrame"]:
 		if truck.has(nome):
@@ -236,12 +247,21 @@ func pose_truck(x: Dictionary, steer: float, inclina := false) -> Dictionary:
 		if t.ancora.y < m.y:
 			a = -a
 		out.RearAxle = _about(a0, Basis(Vector3.RIGHT, -a))
+		var centro := m                 # pra onde o eixo aponta (o jogo: o meio dos cubos)
+		if nosso:
+			# NOSSO: o AXLE_ANCHOR no arco (raio dele em volta de a0) na altura
+			# do meio dos cubos. Basis(RIGHT, th) gira (z + i y) de -th
+			var r0 := Vector2(t.ancora.z - a0.z, t.ancora.y - a0.y)
+			var dy := clampf(m.y - a0.y, -r0.length(), r0.length())
+			var r1 := Vector2(signf(r0.x) * sqrt(maxf(r0.length_squared() - dy * dy, 0.0)), dy)
+			out.RearAxle = _about(a0, Basis(Vector3.RIGHT, r0.angle() - r1.angle()))
+			centro = Vector3(0.0, a0.y + r1.y, a0.z + r1.x)
 		if inclina:
 			# gira em volta da linha braço -> meio do eixo (como um eixo rígido
 			# de verdade, preso no ARM_PIVOT): o eixo (x do modelo) girado de
 			# phi em volta de u = (0, uy, uz) fica com inclinação tan(phi)·uz,
 			# então phi = atan(s / uz), s = inclinação entre os 2 cubos
-			var u := (m - a0).normalized()
+			var u := (centro - a0).normalized()
 			if absf(u.z) > 0.1:
 				var phi := atan(_inclinacao(t, x) / u.z)
 				out.RearAxle = _about(a0, Basis(u, phi)) * out.RearAxle
@@ -256,7 +276,8 @@ func pose_truck(x: Dictionary, steer: float, inclina := false) -> Dictionary:
 		out.Handlebar = _about(truck.Handlebar.pivot, Basis(truck.Handlebar.eixo, steer))
 	if truck.has("Sprocket"):
 		var t: Dictionary = truck.Sprocket
-		out.Sprocket = out.RearAxle * _about(t.ancora, Basis(Vector3.RIGHT, t.spin.rotation.x))
+		var piv: Vector3 = Vector3(t.ancora.x, t.centro.y, t.centro.z) if nosso else t.ancora
+		out.Sprocket = out.RearAxle * _about(piv, Basis(Vector3.RIGHT, t.spin.rotation.x))
 	if truck.has("RearFreeAxle"):
 		var t: Dictionary = truck.RearFreeAxle
 		out.RearFreeAxle = Transform3D(Basis(), Vector3(0.0, (x.RL + x.RR) * 0.5, 0.0))
@@ -662,7 +683,7 @@ func update(steer_angle: float) -> void:
 	for w in car.wheels:
 		x[("F" if w.front else "R") + ("L" if w.left else "R")] = clampf(w.x, w.min, w.max) + w.get("jit", 0.0)
 	var inclina: bool = car._tem("eixo_rigido")
-	var p := pose_truck(x, steer_angle, inclina)
+	var p := pose_truck(x, steer_angle, inclina, nosso_eixo)
 	var desloca: Dictionary = car.BALANCA_DESLOCA.get(car.chave(), {}) if car._tem("balanca_desloca") else {}
 	for nome in p:
 		var t: Dictionary = truck[nome]
@@ -681,3 +702,8 @@ func update(steer_angle: float) -> void:
 			var cam := atan(_inclinacao(t, x)) if inclina else 0.0
 			for w in t.rodas:
 				w.pivot.rotation.z = cam
+	# NOSSO (nosso_eixo): as rodas de trás presas na ponta do eixo
+	if nosso_eixo and p.has("RearAxle"):
+		var t: Dictionary = truck.RearAxle
+		t.rodas[0].pivot.position = off + p.RearAxle * t.wl
+		t.rodas[1].pivot.position = off + p.RearAxle * t.wr

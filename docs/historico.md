@@ -2392,6 +2392,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     2 cm abaixo do cubo da roda parado. A coroa gira em volta do AXLE_ANCHOR
     (exe) e o centro dela no modelo está 6.6 mm fora dele: bambeia ~7 mm
     girando, no jogo também.
+  - O Matheus mandou vídeo: com a suspensão de trás trabalhando, o eixo, a
+    coroa e o disco andam pra frente e pra trás em relação às rodas
+    enquanto giram ("não roda fixado, anda junto"). É a conta do jogo, mas
+    fica feio. NOSSO (car._tem("eixo_segue_roda"), só ATV, o Matheus
+    pediu): o eixo gira no ARM_PIVOT até o AXLE_ANCHOR ficar na ALTURA do
+    meio dos cubos (ponto do arco, não a direção), as rodas de trás vão
+    presas na ponta do eixo (o centro anda alguns cm pra trás no arco, a
+    altura é a da física: o contato não muda) e a coroa gira no centro dela.
+    suspension_visual.pose_truck(..., nosso) e suspensao.cpp; o teste_pecas
+    continua conferindo a conta do jogo (sem o NOSSO) com a RAM.
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,
