@@ -465,7 +465,7 @@ static func _about(p: Vector3, b: Basis) -> Transform3D:
 	return Transform3D(b, p - b * p)
 
 
-func _place(mi: MeshInstance3D, xf: Transform3D) -> void:
+func _place(mi: Node3D, xf: Transform3D) -> void:
 	if mi:
 		mi.transform = Transform3D(Basis(), off) * xf
 
