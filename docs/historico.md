@@ -2431,6 +2431,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     coroa (0.217 u/rad nos 10), deslocamento do u = -k x giro acumulado da
     roda RL (o mesmo giro da coroa). Vai na pose do eixo (C++ já põe, entra
     no "mis"); o deslocamento é só do material (GDScript nos 2 caminhos).
+  - O Matheus aprovou no jogo (nov/2026): eixo e rodas juntos, coroa e
+    disco girando no lugar, corrente dos 2 lados andando certo. FECHADO.
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,
