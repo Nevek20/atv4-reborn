@@ -137,7 +137,30 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 			_place(mi, xf)
 			spares.append(xf)
 	nosso_eixo = String(car.vehicle_id).begins_with("ATV") and car._tem("eixo_segue_roda") and truck.has("RearAxle")
+	_coroa_pivo()
 	liga_cpp()
+
+
+## A coroa gira ~3 rad por passo de 50 Hz em alta e o pivô dela fica a ~60 cm
+## da origem do nó: a interpolação de física do Godot (posição em reta, giro à
+## parte) cortava o arco e ela "saía do lugar" mais quanto mais rápido (FPS >
+## 50; no headless não aparece). Aqui a malha fica num nó com a origem no
+## pivô: a interpolação só gira esse nó no lugar
+func _coroa_pivo() -> void:
+	if not truck.has("Sprocket"):
+		return
+	var t: Dictionary = truck.Sprocket
+	var piv: Vector3 = Vector3(t.ancora.x, t.centro.y, t.centro.z) if nosso_eixo else t.ancora
+	var no := Node3D.new()
+	no.name = "CoroaPivo"
+	add_child(no)
+	var mi: MeshInstance3D = t.mi
+	remove_child(mi)
+	no.add_child(mi)
+	mi.transform = Transform3D(Basis(), -piv)
+	t.mi = no
+	t.malha = mi
+	t.no_piv = piv
 
 
 ## (re)liga o update em C++ conforme o carro_base.usar_cpp (F3)
@@ -689,8 +712,11 @@ func update(steer_angle: float) -> void:
 		var t: Dictionary = truck[nome]
 		if desloca.has(nome):
 			p[nome] = Transform3D(Basis(), desloca[nome]) * p[nome]
+		var xf: Transform3D = p[nome]
+		if t.has("no_piv"):              # coroa: o nó fica no pivô (_coroa_pivo)
+			xf = xf * Transform3D(Basis(), t.no_piv)
 		for mi in t.get("mis", [t.get("mi")]):
-			_place(mi, p[nome])
+			_place(mi, xf)
 		if t.has("tele"):
 			for k in t.tele.pecas:
 				_place(t.tele.pecas[k], pose_telescopio(t.tele, p[nome])[k])

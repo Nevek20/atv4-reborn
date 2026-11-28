@@ -475,7 +475,10 @@ Frota
   do freio do truck, com a pintura (livery_atual). Eixo de trás: o jogo
   (RAM, teste_pecas) deixa o eixo 5 cm atrás do cubo e andando com a
   suspensão; NOSSO eixo_segue_roda (o Matheus pediu): eixo na altura dos
-  cubos, rodas presas nele, coroa girando no centro dela.
+  cubos, rodas presas nele, coroa girando no centro dela. Peça que gira
+  rápido em volta de um ponto longe da origem do nó (a coroa) vai num nó com
+  a origem no pivô: a interpolação de física leva a posição em reta e cortava
+  o arco acima de 50 FPS (a coroa "saía do lugar" acelerando).
   Final de fábrica 1.12: o 1.02 da RAM do atv_cl01 é do perfil do Matheus
   (os rivais lá têm o 0.5 de fábrica). No ATV a final é peça (curta, média,
   longa: FinalDriveRatio do upgrades.xml), sem o ajuste fino do buggy/truck.

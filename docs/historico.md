@@ -2402,6 +2402,17 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     altura é a da física: o contato não muda) e a coroa gira no centro dela.
     suspension_visual.pose_truck(..., nosso) e suspensao.cpp; o teste_pecas
     continua conferindo a conta do jogo (sem o NOSSO) com a RAM.
+  - Ainda saía do lugar, mais quanto mais acelerava (prints do Matheus). No
+    headless a coroa ficava presa (7 mm do AXLE_ANCHOR, constante até 140
+    km/h): era a interpolação de física do Godot (physics_interpolation
+    ligada, o visual anda no passo de 50 Hz). Ela leva a posição do nó em
+    reta e o giro à parte; a origem da malha da coroa ficava a ~0.6 m do
+    pivô e em alta ela gira ~3 rad por passo: no meio do quadro a peça fica
+    r(1 - cos(θ/2)) fora, ~6 cm a 40 km/h e mais de 50 cm a 130 km/h. Só
+    aparece acima de 50 FPS. Correção: a malha num nó com a origem no pivô
+    (suspension_visual._coroa_pivo, "no_piv" no C++); a interpolação só gira
+    esse nó no lugar. Regra: peça que gira rápido em volta de um ponto fora
+    da origem do nó precisa de um nó no pivô.
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,

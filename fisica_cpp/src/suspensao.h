@@ -45,6 +45,8 @@ class SuspensaoCpp : public RefCounted {
 		Vector3 pivot, w, a0, ancora, wl, wr;
 		Vector3 top, bottom, eixo;       // ATV: amortecedor e guidão
 		Vector3 centro;                  // ATV: centro da coroa (NOSSO: gira nele)
+		bool tem_no_piv = false;         // coroa: o nó fica no pivô (_coroa_pivo)
+		Vector3 no_piv;
 		ObjectID spin;                   // ATV: nó do giro da roda RL (coroa)
 		double div = 1.0;
 		Tele tele;

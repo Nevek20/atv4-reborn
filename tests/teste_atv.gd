@@ -14,7 +14,9 @@ extends SceneTree
 ##  - amortecedor (0x21e328 / 0x21e5b0): gira pro lado do SHOCKS_BOTTOM
 ##    levado pela balança (o ângulo é o acos 3D aplicado só em z, então não
 ##    alinha exato: é a conta do jogo);
-##  - coroa (0x21ec78): gira com a roda RL em volta do AXLE_ANCHOR;
+##  - coroa (0x21ec78): gira com a roda RL em volta do AXLE_ANCHOR; a malha
+##    fica num nó com a origem no pivô (a interpolação de física cortava o
+##    arco em FPS alto) e esse nó vai preso no eixo;
 ##  - NOSSO (eixo_segue_roda): o eixo de trás na altura do meio dos cubos, as
 ##    rodas de trás presas na ponta dele e a coroa girando no centro dela;
 ##  - visual em C++ = GDScript (peças e as rodas);
@@ -266,6 +268,14 @@ func _physics_process(dt: float) -> bool:
 			sv._cpp = c
 			for i in car.wheels.size():
 				maxd = maxf(maxd, (rodas_cpp[i] - car.wheels[i].pivot.position).length())
+			# coroa num nó com a origem no pivô (_coroa_pivo: a interpolação de
+			# física não corta o arco): o nó preso no eixo e a malha no lugar
+			var co: Dictionary = sv.truck.Sprocket
+			var axt: Transform3D = sv.truck.RearAxle.mis[0].transform
+			erro_coroa = maxf(erro_coroa, (co.mi.transform.origin - axt * co.no_piv).length())
+			var esperado: Transform3D = co.mi.transform * Transform3D(Basis(), -co.no_piv)
+			erro_coroa = maxf(erro_coroa, (co.malha.transform.origin + co.no_piv).length())
+			erro_coroa = maxf(erro_coroa, ((co.mi.transform * co.malha.transform).origin - esperado.origin).length())
 			# NOSSO: as rodas de trás na ponta do eixo
 			if sv.nosso_eixo:
 				var ax: Dictionary = sv.truck.RearAxle

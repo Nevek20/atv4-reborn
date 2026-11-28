@@ -199,6 +199,10 @@ bool SuspensaoCpp::configurar(Object *susp) {
 			if (t.has("centro")) {
 				p.centro = t["centro"];
 			}
+			if (t.has("no_piv")) {
+				p.tem_no_piv = true;
+				p.no_piv = t["no_piv"];
+			}
 			if (t.has("wl")) {
 				p.wl = t["wl"];
 				p.wr = t["wr"];
@@ -425,7 +429,11 @@ bool SuspensaoCpp::update(double steer) {
 		Node3D *sp = Object::cast_to<Node3D>(ObjectDB::get_instance(coroa.spin));
 		double giro = sp != nullptr ? (double)sp->get_rotation().x : 0.0;
 		Vector3 piv = nosso_eixo ? Vector3(coroa.ancora.x, coroa.centro.y, coroa.centro.z) : coroa.ancora;
-		coloca(coroa, axle_xf * about(piv, Basis(RIGHT_, (real_t)giro)));
+		Transform3D xf = axle_xf * about(piv, Basis(RIGHT_, (real_t)giro));
+		if (coroa.tem_no_piv) {
+			xf = xf * Transform3D(Basis(), coroa.no_piv);
+		}
+		coloca(coroa, xf);
 	}
 	if (livre.tem) {
 		const PecaTruck &t = livre;
