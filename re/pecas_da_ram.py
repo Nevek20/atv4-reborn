@@ -2,8 +2,8 @@
 pecas_da_ram.py
 ================
 Tira de um save state do PCSX2 (parado, de preferência na largada) as
-matrizes reais das peças do buggy ou truck (balanças, freios, amortecedores,
-rodas, estepe, braços e eixo de trás dos trucks) e o curso de cada roda, no formato de tests/ref_ram_pecas.json.
+matrizes reais das peças do buggy, truck ou ATV (balanças, freios, amortecedores,
+rodas, estepe, braços e eixo de trás dos trucks e ATVs, guidão e coroa) e o curso de cada roda, no formato de tests/ref_ram_pecas.json.
 
 Acha os objetos cCompPlace_* pela vtable (0x5801e0..0x580898) e a classe
 pelo método +0x1c lido no exe. Veículo em 0xc7eb00 (igual nos 6 saves).
@@ -28,7 +28,9 @@ METH = {0x1fc5f0: 'Frame_FL', 0x1fc550: 'Frame_FR', 0x1fc730: 'Frame_RL', 0x1fc6
         0x1fd730: 'Spare',
         # trucks (TruckCompMap_A2/B1/B2)
         0x1fc1d8: 'LeftFrame', 0x1fc278: 'RightFrame', 0x1fc7d0: 'FrontLeftBrake',
-        0x1fc858: 'FrontRightBrake', 0x1fc428: 'RearAxle', 0x1fcc10: 'RearFreeAxle'}
+        0x1fc858: 'FrontRightBrake', 0x1fc428: 'RearAxle', 0x1fcc10: 'RearFreeAxle',
+        # ATVs (ATVCompMap_*): guidão, amortecedores na balança e coroa
+        0x1fc150: 'Handlebar', 0x1fc318: 'LeftShocks', 0x1fc3a0: 'RightShocks', 0x1fc4c8: 'Sprocket'}
 VEH = 0xc7eb00
 
 

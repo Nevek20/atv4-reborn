@@ -171,8 +171,9 @@ Arquivos, modelos e pintura
 - Cor do vértice do .pingu (0x80 = 1.0, até 2.0) multiplica a textura.
   Alfa: só mesh_grey, Buggy_05_framework e driver têm furo nos buggies; nos
   ATVs a GEN_Components tem alfa = brilho e 0 só no fundo da coroa, discos
-  e grades. Recorte só no alfa ~0 (ALFA_CORTE 0.03, carroceria e peças da
-  suspensão): com 0.5 o motor e os tubos do ATV saíam "corroídos".
+  e grades (borda 20). Recorte em ALFA_CORTE 0.1 (carroceria e peças da
+  suspensão): tira a borda escura e mantém o 48; com 0.5 o motor e os tubos
+  do ATV saíam "corroídos".
 - Texturas .gob com mipmap: o nível 0 começa no 0x15c.
 - Oficina: paleta = as 128 cores fixas do jogo (CLUT da Palette.bog, 16 x 8).
   A pintura montada no Godot (carro/pintura.gd, C++ compor_pintura) tem que

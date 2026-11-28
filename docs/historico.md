@@ -2375,14 +2375,23 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     preto da coroa aparecia, um quadrado preto girando com a roda.
   - O lote do .pingu não guarda o limite do teste de alfa do PS2 (só flags
     0x800/0x802). Regra pela evidência: no jogo o motor é inteiro, então só
-    o alfa ~0 sai. ALFA_CORTE 0.03 na carroceria, acessórios e peças da
-    suspensão. As furadas dos buggies (mesh_grey, treliça, grade do Lazarus)
+    o alfa baixo sai. ALFA_CORTE 0.1 na carroceria, acessórios e peças da
+    suspensão (1º 0.03; o Matheus viu pixels pretos na coroa: a borda dos
+    furos tem alfa 20, escura e 93% encostada num 0; o menor alfa fora de
+    borda é 48, faixa da bateria e furos de parafuso, e fica). As furadas dos buggies (mesh_grey, treliça, grade do Lazarus)
     são 0 ou 254: não mudam; truck_05 (SLATS) conferido em print, igual.
   - "Sai do lugar": parado o nosso curso bate com a RAM do atv_cl01 (0.118
     / 0.118 / 0.123 / 0.125 x 0.118 / 0.119 / 0.122 / 0.124). O eixo de
     trás gira em arco no ARM_PIVOT e a roda sobe reto (W+0x20 = (0, 1, 0)
     na RAM): a conta do exe deixa o eixo uns 5 cm atrás do cubo parado e
     mais acelerando (a traseira afunda). É o jogo, não mexi.
+  - Conferido com a RAM (re/pecas_da_ram.py com as classes do ATV,
+    "samurai" no tests/ref_ram_pecas.json): balanças, amortecedores, eixo,
+    coroa, guidão e as 4 rodas do Samurai parado batem a 0.1 mm
+    (teste_pecas, 141 matrizes). O eixo do jogo fica mesmo 5.3 cm atrás e
+    2 cm abaixo do cubo da roda parado. A coroa gira em volta do AXLE_ANCHOR
+    (exe) e o centro dela no modelo está 6.6 mm fora dele: bambeia ~7 mm
+    girando, no jogo também.
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,

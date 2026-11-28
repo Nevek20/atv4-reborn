@@ -323,10 +323,12 @@ const MODEL_CULL := BaseMaterial3D.CULL_BACK
 # recorte do alfa das texturas do jogo: o PS2 só descarta o alfa ~0. As
 # GEN_Components dos ATVs têm o alfa = brilho (72..218 de 255 no motor, nos
 # tubos e nas balanças) e 0 só no fundo da coroa, dos discos e das grades: no
-# jogo o motor é inteiro. Com o corte em 0.5 o motor saía "corroído". As
-# furadas dos buggies (mesh_grey, treliça, grade do Lazarus) são 0 ou 254:
-# não mudam
-const ALFA_CORTE := 0.03
+# jogo o motor é inteiro. Com o corte em 0.5 o motor saía "corroído". A
+# borda dos furos tem alfa 20 (escura, 93% encostada num 0: os "pixels
+# pretos" na coroa) e o menor alfa fora de borda é 48: o corte fica entre os
+# 2 (o limite do teste de alfa do PS2 não está no .pingu). As furadas dos
+# buggies (mesh_grey, treliça, grade do Lazarus) são 0 ou 254: não mudam
+const ALFA_CORTE := 0.1
 # cor do vértice do jogo: o PS2 multiplica a textura por ela (sombra "assada"
 # no modelo e a cor das lanternas: vidro claro na textura x vértice vermelho).
 # 0x80 = 1.0, vai até 2.0. pecas.json "cor_vertice" 2 = pingu2obj novo, que
