@@ -320,6 +320,13 @@ const MAX_STEER := 1.0        # steer já é normalizado (-1..1)
 # de trás pode ser descartada (painéis de duas faces não piscam mais).
 # Modelos gerados com o pingu2obj antigo precisam de CULL_DISABLED.
 const MODEL_CULL := BaseMaterial3D.CULL_BACK
+# recorte do alfa das texturas do jogo: o PS2 só descarta o alfa ~0. As
+# GEN_Components dos ATVs têm o alfa = brilho (72..218 de 255 no motor, nos
+# tubos e nas balanças) e 0 só no fundo da coroa, dos discos e das grades: no
+# jogo o motor é inteiro. Com o corte em 0.5 o motor saía "corroído". As
+# furadas dos buggies (mesh_grey, treliça, grade do Lazarus) são 0 ou 254:
+# não mudam
+const ALFA_CORTE := 0.03
 # cor do vértice do jogo: o PS2 multiplica a textura por ela (sombra "assada"
 # no modelo e a cor das lanternas: vidro claro na textura x vértice vermelho).
 # 0x80 = 1.0, vai até 2.0. pecas.json "cor_vertice" 2 = pingu2obj novo, que

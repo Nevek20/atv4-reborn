@@ -2364,6 +2364,25 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   e 03: 23.1 / 13.2 / 9.2 / 7.1 / 5.8) e 3 com 28.8 / 16.5 / 11.5 / 8.9 /
   7.2 (ATV_02 e 04), todos com final 1.08 = o Standard de fábrica.
   teste_atv monta os 10 (peças, pintura, C++ = GDScript).
+- Bugs visuais do Matheus (nov/2026, prints dele): motor, pedaleira, tubos
+  e balanças "corroídos" (dava pra ver através), e a coroa e o disco de
+  freio de trás uma "chapa preta" girando e saindo do lugar.
+  - Causa: a GEN_Components dos ATVs tem o alfa = brilho da textura (16
+    níveis, 72..218 de 255 no motor e nos tubos) e 0 só no fundo preto da
+    coroa, dos discos e das grades. O alfa_texturas devolve o alfa dela (>
+    1% em 0) e o carro recortava em 0.5: metade do motor sumia. E as peças
+    da suspensão (coroa, eixo, balanças) não tinham recorte nenhum: o fundo
+    preto da coroa aparecia, um quadrado preto girando com a roda.
+  - O lote do .pingu não guarda o limite do teste de alfa do PS2 (só flags
+    0x800/0x802). Regra pela evidência: no jogo o motor é inteiro, então só
+    o alfa ~0 sai. ALFA_CORTE 0.03 na carroceria, acessórios e peças da
+    suspensão. As furadas dos buggies (mesh_grey, treliça, grade do Lazarus)
+    são 0 ou 254: não mudam; truck_05 (SLATS) conferido em print, igual.
+  - "Sai do lugar": parado o nosso curso bate com a RAM do atv_cl01 (0.118
+    / 0.118 / 0.123 / 0.125 x 0.118 / 0.119 / 0.122 / 0.124). O eixo de
+    trás gira em arco no ARM_PIVOT e a roda sobe reto (W+0x20 = (0, 1, 0)
+    na RAM): a conta do exe deixa o eixo uns 5 cm atrás do cubo parado e
+    mais acelerando (a traseira afunda). É o jogo, não mexi.
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,

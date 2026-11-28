@@ -201,7 +201,7 @@ func _materiais_corpo(mi: MeshInstance3D, mesh: Mesh, livery: Texture2D) -> void
 		# tools/alfa_texturas.py devolve o alfa e aqui vira recorte
 		if m2.albedo_texture and _tem_alfa(m2.albedo_texture):
 			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			m2.alpha_scissor_threshold = 0.5
+			m2.alpha_scissor_threshold = ALFA_CORTE
 		# vidro (só o Lazarus tem: Dakar_window_Index): o lote do .pingu vem
 		# marcado transparente (+0x00 = 1, como decalques, sombras e o carro
 		# fantasma), mas a textura _Index tem alfa cheio e o vidro saía uma
@@ -267,7 +267,7 @@ func _load_acessorio(slot: String) -> MeshInstance3D:
 		var m2: StandardMaterial3D = m.duplicate() if m is StandardMaterial3D else StandardMaterial3D.new()
 		if m2.albedo_texture and _tem_alfa(m2.albedo_texture):
 			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR      # mesh_grey
-			m2.alpha_scissor_threshold = 0.5
+			m2.alpha_scissor_threshold = ALFA_CORTE
 		material_do_jogo(m2)
 		mi.set_surface_override_material(i, m2)
 	mi.position = model_offset + points[String(pecas[a[1]])]

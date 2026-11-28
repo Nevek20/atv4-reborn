@@ -169,7 +169,10 @@ Arquivos, modelos e pintura
 - Triângulo com giro trocado no modelo do jogo (quadrado com 1 dos 2 virado):
   carro_montagem.gd _acertar_giro conserta ao carregar (ELF do Hammerhead).
 - Cor do vértice do .pingu (0x80 = 1.0, até 2.0) multiplica a textura.
-  Alfa: só mesh_grey, Buggy_05_framework e driver têm furo.
+  Alfa: só mesh_grey, Buggy_05_framework e driver têm furo nos buggies; nos
+  ATVs a GEN_Components tem alfa = brilho e 0 só no fundo da coroa, discos
+  e grades. Recorte só no alfa ~0 (ALFA_CORTE 0.03, carroceria e peças da
+  suspensão): com 0.5 o motor e os tubos do ATV saíam "corroídos".
 - Texturas .gob com mipmap: o nível 0 começa no 0x15c.
 - Oficina: paleta = as 128 cores fixas do jogo (CLUT da Palette.bog, 16 x 8).
   A pintura montada no Godot (carro/pintura.gd, C++ compor_pintura) tem que

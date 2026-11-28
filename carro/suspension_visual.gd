@@ -404,6 +404,11 @@ func _mesh_instance(mesh: Mesh) -> MeshInstance3D:
 		if m and m.resource_name.ends_with("_white") and car.livery_atual:
 			m2.albedo_texture = car.livery_atual
 			car._mats_pintura.append(m2)
+		# furo (coroa, discos e grades do ATV: o fundo preto da GEN_Components
+		# tem alfa 0): o mesmo recorte da carroceria
+		if m2.albedo_texture and car._tem_alfa(m2.albedo_texture):
+			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m2.alpha_scissor_threshold = car.ALFA_CORTE
 		car.material_do_jogo(m2)
 		mi.set_surface_override_material(i, m2)
 	add_child(mi)
