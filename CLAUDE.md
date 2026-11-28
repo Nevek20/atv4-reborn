@@ -481,6 +481,8 @@ Frota
   o arco acima de 50 FPS (a coroa "saía do lugar" acelerando). NOSSO
   disco_gira: o disco de freio de trás (4 triângulos dentro do Axle; no jogo
   fica parado) sai do eixo na montagem e gira com a roda, como a coroa.
+  NOSSO corrente_anima: a corrente (dentro do Rear_Arm, face de um lado só)
+  sai com 2 faces e a textura anda -k x giro (k = u por radiano na coroa).
   Final de fábrica 1.12: o 1.02 da RAM do atv_cl01 é do perfil do Matheus
   (os rivais lá têm o 0.5 de fábrica). No ATV a final é peça (curta, média,
   longa: FinalDriveRatio do upgrades.xml), sem o ajuste fino do buggy/truck.

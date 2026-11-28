@@ -2422,6 +2422,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     e gira com a roda RL no centro do quadrado (y 0.068, z -0.603, o mesmo
     eixo da coroa), num nó no centro (interpolação). Os 10 ATVs têm (4
     triângulos cada, teste_atv); C++ igual ("Disco" no suspensao.cpp).
+  - Corrente: 27 triângulos planos (x -0.105) dentro do braço (Rear_Arm),
+    com a faixa de elos da GEN_Components (UV y > 0.9, u ao longo da volta).
+    Só tem a face de um lado: do outro lado do ATV ela sumia (descarte da
+    face de trás; o Matheus viu). NOSSO corrente_anima (o Matheus pediu):
+    suspension_visual._corrente tira ela do braço com material de 2 faces e
+    anda a textura com a coroa: k = du/dpsi medido nas arestas da volta da
+    coroa (0.217 u/rad nos 10), deslocamento do u = -k x giro acumulado da
+    roda RL (o mesmo giro da coroa). Vai na pose do eixo (C++ já põe, entra
+    no "mis"); o deslocamento é só do material (GDScript nos 2 caminhos).
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,

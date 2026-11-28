@@ -21,6 +21,8 @@ extends SceneTree
 ##    rodas de trás presas na ponta dele e a coroa girando no centro dela;
 ##  - NOSSO (disco_gira): o disco de freio de trás (4 triângulos do Axle) sai
 ##    do eixo e gira com a roda, num nó no centro dele preso no eixo;
+##  - NOSSO (corrente_anima): a corrente sai do braço com 2 faces e a textura
+##    anda -k x o giro da roda (k = u por radiano na volta da coroa);
 ##  - visual em C++ = GDScript (peças e as rodas);
 ##  - acelerando 6 s reto: anda, sobe marcha, as 4 rodas no chão quase o
 ##    tempo todo.
@@ -98,6 +100,7 @@ func _frota() -> void:
 						pinta += 1
 		var sv = c.susp_vis
 		var faltam := []
+		var lamas := ""
 		for k in ["Fairing", "Exhaust", "Nerfbar"]:
 			if not k in nomes:
 				faltam.append(k)
@@ -110,9 +113,20 @@ func _frota() -> void:
 				tris += sv.truck.Disco.malha.mesh.surface_get_array_index_len(s) / 3
 			if tris != 4:
 				faltam.append("disco com %d triângulos (4 no modelo)" % tris)
+		# NOSSO corrente: separada do braço, 2 faces, textura com k medido
+		var cr: Dictionary = sv.corrente
+		var tem_corrente := false
+		for mi in sv.truck.RearAxle.mis:
+			if mi.name == "Corrente":
+				tem_corrente = true
+		if cr.is_empty() or not tem_corrente:
+			faltam.append("corrente")
+		elif cr.mat.cull_mode != BaseMaterial3D.CULL_DISABLED or absf(cr.k) < 0.02 or absf(cr.k) > 2.0:
+			faltam.append("corrente (cull %d, k %.3f)" % [cr.mat.cull_mode, cr.k])
+		else:
+			lamas += "  corrente k %.3f u/rad" % cr.k
 		if pinta == 0:
 			faltam.append("pintura da carenagem")
-		var lamas := ""
 		if v.id == "ATV_08":
 			for k in ["FrontLeftBrake", "FrontRightBrake"]:
 				var mis: Array = sv.truck.get(k, {}).get("mis", [])
@@ -123,7 +137,7 @@ func _frota() -> void:
 							pl += 1
 				if mis.size() != 1 or pl == 0:
 					faltam.append("%s (para-lama: %d peças, %d com pintura)" % [k, mis.size(), pl])
-			lamas = " + para-lamas"
+			lamas += " + para-lamas"
 		if sv.rally or sv.corners.size() != 2:
 			faltam.append("rally %s / %d cantos" % [sv.rally, sv.corners.size()])
 		# C++ x GDScript parado, com esterço
@@ -307,6 +321,13 @@ func _physics_process(dt: float) -> bool:
 	print("  amortecedor (gira pro SHOCKS_BOTTOM na balança): erro %.6f" % erro_amort)
 	print("  coroa (gira com a RL em volta do AXLE_ANCHOR): erro %.6f" % erro_coroa)
 	print("  NOSSO eixo_segue_roda (eixo na altura dos cubos, rodas na ponta, coroa no centro): erro %.6f" % erro_nosso)
+	# NOSSO corrente: a textura andou -k x o giro acumulado da roda RL
+	var cr: Dictionary = car.susp_vis.corrente
+	var esperado := fposmod(-cr.k * cr.giro, 1.0)
+	var erro_cor := absf(wrapf(cr.mat.uv1_offset.x - esperado, -0.5, 0.5))
+	print("  NOSSO corrente: giro acumulado %.1f rad, deslocamento do u %.3f (esperado %.3f)" % [cr.giro, cr.mat.uv1_offset.x, esperado])
+	if absf(cr.giro) < 10.0 or erro_cor > 1e-4:
+		_falha("corrente não andou com a roda")
 	print("  C++ x GDScript: %d quadros, maior diferença %.6f" % [quadros_cpp, maxd])
 	if v < 50.0 or marcha_max < 3:
 		_falha("não andou (%.0f km/h, marcha %d)" % [v, marcha_max])

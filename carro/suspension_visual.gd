@@ -78,6 +78,7 @@ var _cpp: RefCounted = null  # update em C++ (fisica_cpp/src/suspensao.cpp, a me
 # verdade: o centro da roda anda uns cm pra trás, a altura é a da física) e
 # a coroa gira no centro dela (no jogo, no AXLE_ANCHOR: 6.6 mm fora)
 var nosso_eixo := false
+var corrente := {}           # NOSSO (_corrente): material, u por radiano, giro acumulado
 
 
 func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
@@ -140,6 +141,8 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 	_coroa_pivo()
 	if String(car.vehicle_id).begins_with("ATV") and car._tem("disco_gira"):
 		_disco_freio()
+	if String(car.vehicle_id).begins_with("ATV") and car._tem("corrente_anima"):
+		_corrente()
 	liga_cpp()
 
 
@@ -163,6 +166,97 @@ func _coroa_pivo() -> void:
 	t.mi = no
 	t.malha = mi
 	t.no_piv = piv
+
+
+## NOSSO (corrente_anima, ATV; o Matheus pediu): a corrente é uma volta plana
+## de triângulos dentro do braço (Rear_Arm, x -0.105) com a faixa de elos da
+## GEN_Components (UV y > 0.9, u ao longo da volta). Ela só tem a face de um
+## lado: do outro sumia (descarte da face de trás). Aqui ela sai do braço
+## com material próprio de 2 faces e a textura anda com a coroa: na volta da
+## coroa o u anda k por radiano (medido na geometria), então o deslocamento
+## do u = -k x giro acumulado da roda RL. No jogo ela é parada
+func _corrente() -> void:
+	if not truck.has("RearAxle") or not truck.has("Sprocket") or truck.RearAxle.mis.size() < 2:
+		return
+	var braco: MeshInstance3D = truck.RearAxle.mis[1]   # "RearAxle/Rear_Arm"
+	var mesh := braco.mesh as ArrayMesh
+	if mesh == null:
+		return
+	var co: Dictionary = truck.Sprocket
+	var cy: float = co.centro.y
+	var cz: float = co.centro.z
+	var resto := ArrayMesh.new()
+	var malha := ArrayMesh.new()
+	var mats_resto := []
+	var mats := []
+	var ks := []                     # du/dpsi nas arestas da volta da coroa (atrás do centro)
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv = a[Mesh.ARRAY_TEX_UV]
+		var idx = a[Mesh.ARRAY_INDEX]
+		var n: int = idx.size() if idx != null else vs.size()
+		var fica := PackedInt32Array()
+		var sai := PackedInt32Array()
+		for t in range(0, n, 3):
+			var ii := [idx[t], idx[t + 1], idx[t + 2]] if idx != null else [t, t + 1, t + 2]
+			var e: bool = uv != null and absf(vs[ii[0]].x - vs[ii[1]].x) < 0.002 and absf(vs[ii[0]].x - vs[ii[2]].x) < 0.002
+			for i in ii:
+				if e and uv[i].y < 0.9:
+					e = false
+			for i in ii:
+				(sai if e else fica).append(i)
+			if e:
+				for j in 3:
+					var p0: Vector3 = vs[ii[j]]
+					var p1: Vector3 = vs[ii[(j + 1) % 3]]
+					if p0.z > cz or p1.z > cz:
+						continue
+					var a0 := atan2(p0.z - cz, p0.y - cy)
+					var a1 := atan2(p1.z - cz, p1.y - cy)
+					var da := wrapf(a1 - a0, -PI, PI)
+					var du: float = uv[ii[(j + 1) % 3]].x - uv[ii[j]].x
+					if absf(da) > 0.05 and absf(du) > 0.01:
+						ks.append(du / da)
+		var mat := braco.get_surface_override_material(s)
+		if not fica.is_empty():
+			var a2 := a.duplicate()
+			a2[Mesh.ARRAY_INDEX] = fica
+			resto.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+			mats_resto.append(mat)
+		if not sai.is_empty():
+			var a3 := a.duplicate()
+			a3[Mesh.ARRAY_INDEX] = sai
+			malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a3)
+			mats.append(mat)
+	if malha.get_surface_count() == 0 or ks.is_empty():
+		return
+	braco.mesh = resto
+	for i in mats_resto.size():
+		braco.set_surface_override_material(i, mats_resto[i])
+	var mi := MeshInstance3D.new()
+	mi.name = "Corrente"
+	mi.mesh = malha
+	var m2: StandardMaterial3D = (mats[0] as StandardMaterial3D).duplicate()
+	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for i in malha.get_surface_count():
+		mi.set_surface_override_material(i, m2)
+	add_child(mi)
+	mi.position = off
+	truck.RearAxle.mis.append(mi)        # vai com a pose do eixo (como o braço)
+	ks.sort()
+	corrente = {"mat": m2, "k": ks[ks.size() / 2], "giro": 0.0, "ultimo": co.spin.rotation.x, "spin": co.spin}
+
+
+## textura da corrente andando com a coroa (GDScript nos 2 caminhos: é só o
+## deslocamento do UV do material, não a pose)
+func _corrente_passo() -> void:
+	if corrente.is_empty():
+		return
+	var g: float = corrente.spin.rotation.x
+	corrente.giro += wrapf(g - corrente.ultimo, -PI, PI)
+	corrente.ultimo = g
+	corrente.mat.uv1_offset.x = fposmod(-corrente.k * corrente.giro, 1.0)
 
 
 ## NOSSO (disco_gira, ATV; o Matheus pediu): o disco de freio de trás é um
@@ -755,6 +849,7 @@ static func haste_estica(k: Dictionary, hs: Transform3D) -> Transform3D:
 
 ## steer_angle: ângulo das rodas no frame do jogo (car.gd a_jogo)
 func update(steer_angle: float) -> void:
+	_corrente_passo()
 	if _cpp and _cpp.update(steer_angle):
 		return
 	for k in corners:
