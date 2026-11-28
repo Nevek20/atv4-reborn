@@ -63,6 +63,7 @@ class SuspensaoCpp : public RefCounted {
 	bool truck = false;
 	PecaTruck frame_l, frame_r, brake_l, brake_r, axle, livre;
 	PecaTruck shock_l, shock_r, guidao, coroa;   // ATV
+	PecaTruck disco;                     // ATV, NOSSO: disco de freio girando (_disco_freio)
 	bool nosso_eixo = false;             // NOSSO: eixo de trás e rodas juntos (suspension_visual.nosso_eixo)
 	Dictionary rodas_truck;              // "FL".. -> roda (Dictionary)
 	Dictionary desloca;                  // BALANCA_DESLOCA do carro

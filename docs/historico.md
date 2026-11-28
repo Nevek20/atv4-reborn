@@ -2413,6 +2413,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (suspension_visual._coroa_pivo, "no_piv" no C++); a interpolação só gira
     esse nó no lugar. Regra: peça que gira rápido em volta de um ponto fora
     da origem do nó precisa de um nó no pivô.
+  - Disco de freio de trás: no jogo ele não gira. Não é peça: são 4
+    triângulos planos (x 0.122) com a imagem do disco da GEN_Components (UV
+    0.25..0.5 x 0.64..0.89) dentro do modelo do eixo (Axle), e o exe só dá a
+    pose de balança pro eixo. Na vida real o disco vai no eixo e gira com as
+    rodas (só a pinça fica parada). NOSSO disco_gira (o Matheus pediu):
+    suspension_visual._disco_freio tira esses triângulos do eixo na montagem
+    e gira com a roda RL no centro do quadrado (y 0.068, z -0.603, o mesmo
+    eixo da coroa), num nó no centro (interpolação). Os 10 ATVs têm (4
+    triângulos cada, teste_atv); C++ igual ("Disco" no suspensao.cpp).
   - Andando com a física de hoje: 155 kg, 144 km/h em 7 s na largada do
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,

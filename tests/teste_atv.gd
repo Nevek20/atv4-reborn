@@ -19,6 +19,8 @@ extends SceneTree
 ##    arco em FPS alto) e esse nó vai preso no eixo;
 ##  - NOSSO (eixo_segue_roda): o eixo de trás na altura do meio dos cubos, as
 ##    rodas de trás presas na ponta dele e a coroa girando no centro dela;
+##  - NOSSO (disco_gira): o disco de freio de trás (4 triângulos do Axle) sai
+##    do eixo e gira com a roda, num nó no centro dele preso no eixo;
 ##  - visual em C++ = GDScript (peças e as rodas);
 ##  - acelerando 6 s reto: anda, sobe marcha, as 4 rodas no chão quase o
 ##    tempo todo.
@@ -99,9 +101,15 @@ func _frota() -> void:
 		for k in ["Fairing", "Exhaust", "Nerfbar"]:
 			if not k in nomes:
 				faltam.append(k)
-		for k in ["LeftFrame", "RightFrame", "RearAxle", "LeftShocks", "RightShocks", "Handlebar", "Sprocket"]:
+		for k in ["LeftFrame", "RightFrame", "RearAxle", "LeftShocks", "RightShocks", "Handlebar", "Sprocket", "Disco"]:
 			if not sv.truck.has(k):
 				faltam.append(k)
+		if sv.truck.has("Disco"):
+			var tris := 0
+			for s in sv.truck.Disco.malha.mesh.get_surface_count():
+				tris += sv.truck.Disco.malha.mesh.surface_get_array_index_len(s) / 3
+			if tris != 4:
+				faltam.append("disco com %d triângulos (4 no modelo)" % tris)
 		if pinta == 0:
 			faltam.append("pintura da carenagem")
 		var lamas := ""
@@ -276,6 +284,9 @@ func _physics_process(dt: float) -> bool:
 			var esperado: Transform3D = co.mi.transform * Transform3D(Basis(), -co.no_piv)
 			erro_coroa = maxf(erro_coroa, (co.malha.transform.origin + co.no_piv).length())
 			erro_coroa = maxf(erro_coroa, ((co.mi.transform * co.malha.transform).origin - esperado.origin).length())
+			# NOSSO disco de freio: o nó no centro dele, preso no eixo
+			var dc: Dictionary = sv.truck.Disco
+			erro_nosso = maxf(erro_nosso, (dc.mi.transform.origin - axt * dc.no_piv).length())
 			# NOSSO: as rodas de trás na ponta do eixo
 			if sv.nosso_eixo:
 				var ax: Dictionary = sv.truck.RearAxle

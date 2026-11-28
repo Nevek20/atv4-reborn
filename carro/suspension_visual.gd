@@ -138,6 +138,8 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 			spares.append(xf)
 	nosso_eixo = String(car.vehicle_id).begins_with("ATV") and car._tem("eixo_segue_roda") and truck.has("RearAxle")
 	_coroa_pivo()
+	if String(car.vehicle_id).begins_with("ATV") and car._tem("disco_gira"):
+		_disco_freio()
 	liga_cpp()
 
 
@@ -161,6 +163,77 @@ func _coroa_pivo() -> void:
 	t.mi = no
 	t.malha = mi
 	t.no_piv = piv
+
+
+## NOSSO (disco_gira, ATV; o Matheus pediu): o disco de freio de trás é um
+## quadrado plano de 4 triângulos dentro do modelo do eixo (Axle), com a
+## imagem do disco da GEN_Components (UV 0.25..0.5 x 0.64..0.89), e o jogo não
+## gira o eixo: o disco ficava parado. Na vida real ele gira com o eixo. Aqui
+## esses triângulos saem do eixo e giram com a roda RL no centro do quadrado
+## (o mesmo eixo de giro da coroa), num nó com a origem no centro (como a
+## coroa, pela interpolação de física)
+func _disco_freio() -> void:
+	if not truck.has("RearAxle") or not truck.has("Sprocket"):
+		return
+	var ax: Dictionary = truck.RearAxle
+	var axle_mi: MeshInstance3D = ax.mis[0]      # "RearAxle" (o Axle) vem antes do Rear_Arm
+	var mesh := axle_mi.mesh as ArrayMesh
+	if mesh == null:
+		return
+	var resto := ArrayMesh.new()
+	var disco := ArrayMesh.new()
+	var mats_resto := []
+	var mats_disco := []
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv = a[Mesh.ARRAY_TEX_UV]
+		var idx = a[Mesh.ARRAY_INDEX]
+		var n: int = idx.size() if idx != null else vs.size()
+		var fica := PackedInt32Array()
+		var sai := PackedInt32Array()
+		for t in range(0, n, 3):
+			var ii := [idx[t], idx[t + 1], idx[t + 2]] if idx != null else [t, t + 1, t + 2]
+			var e_disco: bool = uv != null and absf(vs[ii[0]].x - vs[ii[1]].x) < 0.002 \
+				and absf(vs[ii[0]].x - vs[ii[2]].x) < 0.002
+			for i in ii:
+				if e_disco and not (uv[i].x > 0.24 and uv[i].x < 0.51 and uv[i].y > 0.62 and uv[i].y < 0.91):
+					e_disco = false
+			for i in ii:
+				(sai if e_disco else fica).append(i)
+				if e_disco:
+					lo = lo.min(vs[i])
+					hi = hi.max(vs[i])
+		var mat := axle_mi.get_surface_override_material(s)
+		if not fica.is_empty():
+			var a2 := a.duplicate()
+			a2[Mesh.ARRAY_INDEX] = fica
+			resto.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+			mats_resto.append(mat)
+		if not sai.is_empty():
+			var a3 := a.duplicate()
+			a3[Mesh.ARRAY_INDEX] = sai
+			disco.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a3)
+			mats_disco.append(mat)
+	if disco.get_surface_count() == 0:
+		return
+	axle_mi.mesh = resto
+	for i in mats_resto.size():
+		axle_mi.set_surface_override_material(i, mats_resto[i])
+	var c: Vector3 = (lo + hi) * 0.5
+	var no := Node3D.new()
+	no.name = "DiscoPivo"
+	add_child(no)
+	var mi := MeshInstance3D.new()
+	mi.name = "DiscoFreio"
+	mi.mesh = disco
+	for i in mats_disco.size():
+		mi.set_surface_override_material(i, mats_disco[i])
+	no.add_child(mi)
+	mi.transform = Transform3D(Basis(), -c)
+	truck.Disco = {"mi": no, "malha": mi, "no_piv": c, "centro": c, "spin": truck.Sprocket.spin}
 
 
 ## (re)liga o update em C++ conforme o carro_base.usar_cpp (F3)
@@ -301,6 +374,9 @@ func pose_truck(x: Dictionary, steer: float, inclina := false, nosso := false) -
 		var t: Dictionary = truck.Sprocket
 		var piv: Vector3 = Vector3(t.ancora.x, t.centro.y, t.centro.z) if nosso else t.ancora
 		out.Sprocket = out.RearAxle * _about(piv, Basis(Vector3.RIGHT, t.spin.rotation.x))
+	if truck.has("Disco"):                # NOSSO (_disco_freio): gira com o eixo
+		var t: Dictionary = truck.Disco
+		out.Disco = out.RearAxle * _about(t.centro, Basis(Vector3.RIGHT, t.spin.rotation.x))
 	if truck.has("RearFreeAxle"):
 		var t: Dictionary = truck.RearFreeAxle
 		out.RearFreeAxle = Transform3D(Basis(), Vector3(0.0, (x.RL + x.RR) * 0.5, 0.0))

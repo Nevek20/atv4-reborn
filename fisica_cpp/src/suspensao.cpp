@@ -154,7 +154,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 	Dictionary tr = susp->get("truck");
 	truck = !tr.is_empty();
 	frame_l = frame_r = brake_l = brake_r = axle = livre = PecaTruck();
-	shock_l = shock_r = guidao = coroa = PecaTruck();
+	shock_l = shock_r = guidao = coroa = disco = PecaTruck();
 	if (truck) {
 		auto ler = [&](const char *nome, PecaTruck &p) {
 			p.nome = nome;
@@ -226,6 +226,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 		ler("RightShocks", shock_r);
 		ler("Handlebar", guidao);
 		ler("Sprocket", coroa);
+		ler("Disco", disco);
 		rodas_truck.clear();
 		Array ws = car->get("wheels");
 		for (int64_t i = 0; i < ws.size(); i++) {
@@ -434,6 +435,15 @@ bool SuspensaoCpp::update(double steer) {
 			xf = xf * Transform3D(Basis(), coroa.no_piv);
 		}
 		coloca(coroa, xf);
+	}
+	if (disco.tem) {
+		Node3D *sp = Object::cast_to<Node3D>(ObjectDB::get_instance(disco.spin));
+		double giro = sp != nullptr ? (double)sp->get_rotation().x : 0.0;
+		Transform3D xf = axle_xf * about(disco.centro, Basis(RIGHT_, (real_t)giro));
+		if (disco.tem_no_piv) {
+			xf = xf * Transform3D(Basis(), disco.no_piv);
+		}
+		coloca(disco, xf);
 	}
 	if (livre.tem) {
 		const PecaTruck &t = livre;

@@ -478,7 +478,9 @@ Frota
   cubos, rodas presas nele, coroa girando no centro dela. Peça que gira
   rápido em volta de um ponto longe da origem do nó (a coroa) vai num nó com
   a origem no pivô: a interpolação de física leva a posição em reta e cortava
-  o arco acima de 50 FPS (a coroa "saía do lugar" acelerando).
+  o arco acima de 50 FPS (a coroa "saía do lugar" acelerando). NOSSO
+  disco_gira: o disco de freio de trás (4 triângulos dentro do Axle; no jogo
+  fica parado) sai do eixo na montagem e gira com a roda, como a coroa.
   Final de fábrica 1.12: o 1.02 da RAM do atv_cl01 é do perfil do Matheus
   (os rivais lá têm o 0.5 de fábrica). No ATV a final é peça (curta, média,
   longa: FinalDriveRatio do upgrades.xml), sem o ajuste fino do buggy/truck.
