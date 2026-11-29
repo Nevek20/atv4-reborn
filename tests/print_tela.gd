@@ -157,8 +157,9 @@ func _process(_dt: float) -> bool:
 		return _process_multi()
 	if frames == 3 and OS.has_environment("CAM_MODO"):     # vista "jogo": 0 perto, 1 longe, 2 capô, 3 para-choque, 4 piloto
 		main.cam_mode = int(OS.get_environment("CAM_MODO"))
-	if frames == 3 and OS.has_environment("VIRA"):
-		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA"))}
+	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
+		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
+			"lean": float(OS.get_environment("INCLINA"))}
 	if frames == 90 and view != "jogo":
 		_camera(view)
 	if frames == 94:

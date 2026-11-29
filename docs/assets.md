@@ -159,6 +159,9 @@ carro fantasma do replay: o jogo usa.
   - O relevo de cada pista fica no stream do disco (STREAMT/<tipo>/<pista>.000,
     como o RX01.000), não no archive: sem o stream dessas pistas só dá pra
     ver os objetos.
+- Piloto do ATV: Characters/Animations/InGame_MidSkel/HighDetail/AtV/RIDING
+  (13 .bac de 2 quadros: os 11 do ATV_Riding + REVERSE_LEFT/RIGHT). O
+  tools/piloto.py grava assets/piloto/piloto_atv.json (rodar de novo no PC).
 - Piloto: Characters/Models/Arms_POV (ARMS_POV.srd + Arms_POV.skl + 5
   animações por classe, AtV e Bike) = braços da câmera de guidão. O exe
   carrega ("Rider POV Skeleton/Animation/Instance", HANDLEBAR): é usado, serve

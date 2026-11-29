@@ -3,6 +3,7 @@
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/object_id.hpp>
+#include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
@@ -45,6 +46,19 @@ class PilotoCpp : public RefCounted {
 			const Vector3 &fora, const Vector3 &ref) const;
 	void segura_volante(double giro, double s, double &alcance);
 
+	// piloto do ATV (pose_atv do piloto.gd: ATV_Riding, grafo do 0x18d5d0)
+	struct Pose {
+		std::vector<Vector3> p;
+		std::vector<Quaternion> r;
+	};
+	bool atv = false;
+	std::vector<std::vector<std::vector<Vector3>>> cp;      // [clipe][quadro][osso]
+	std::vector<std::vector<std::vector<Quaternion>>> cr;
+	int braco[2][3] = { { 0, 0, 0 }, { 0, 0, 0 } };         // [mão][braço, antebraço, palma]
+	void clipe_atv(int c, double f, bool espelha, Pose &o) const;
+	static void mistura_atv(const Pose &a, const Pose &b, double w, Pose &o);
+	void ik_mao(const int *ossos, const Vector3 &alvo);
+
 protected:
 	static void _bind_methods();
 
@@ -52,6 +66,8 @@ public:
 	bool configurar(Object *piloto);
 	bool pose(double s, double extra);
 	double giro_volante(double s) const;
+	bool configurar_atv(Object *piloto);
+	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos);
 };
 
 } // namespace godot

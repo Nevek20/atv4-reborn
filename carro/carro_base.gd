@@ -462,6 +462,10 @@ var bici_t := 0.0             # 0x734
 var bici_lado := 0.0          # 0x738 (+1 = lado esquerdo pra cima, no nosso frame)
 var bici_rampa := 0.0         # 0x73c
 var bici_btn_ant := false     # 0x72c
+# estado do piloto do ATV (rider+0x2d8, 0x186670), nos sinais do jogo: d
+# direção (+ = direita), r rolagem (y do eixo da direita), i inclinação, ar e
+# vel em 0..1 (carro_montagem._estado_piloto_atv)
+var piloto_atv := {"d": 0.0, "r": 0.0, "i": 0.0, "ar": 0.0, "vel": 0.0}
 var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
 

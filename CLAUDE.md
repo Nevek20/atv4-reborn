@@ -195,6 +195,11 @@ Arquivos, modelos e pintura
   jogo (carro/rabo.gd, teste_rabo) no espaço do corpo: no buggy ele fica
   encostado nas costas e balança pelo pescoço, não pela velocidade (o eixo
   Z do ROOT sentado aponta pra cima). Não "melhorar" no chute.
+  Piloto do ATV (Driver="ATV"): ATV_Riding = 11 poses de 2 quadros no
+  grafo do 0x18d5d0 (piloto.gd pose_atv = piloto.cpp), origem FIXA =
+  ARSE - ROOT do TURN_CENTRE_SLOW (RAM rider+0x300), lados pela ROLAGEM,
+  IK da palma no HAND_RIGHT girado com o guidão. assets/piloto/
+  piloto_atv.json (tools/piloto.py). teste_piloto_atv.
 
 Física
 - Física a 50 Hz (PAL); o jogo DEPENDE do passo. Vídeo NTSC = 60 Hz.
@@ -475,7 +480,7 @@ Frota
   com tudo no máximo, só do jogador ("so_jogador", rival não sorteia). Tabelas por carro usam
   car.chave() (o Lazarus tem o id do Jericho).
 - ATVs (main.ATVS, os 10 na ordem do jogo; o Samurai 650 é o do save
-  state; teste_atv): mesma física do buggy, sem piloto até a etapa 1c. Peças
+  state; teste_atv): mesma física do buggy, piloto do ATV_Riding (1c). Peças
   "Body/<tipo>" do pecas.json (carenagem com a pintura, escape, nerfbar)
   presas na carroceria; balanças e eixo = classes do truck; amortecedor,
   guidão e coroa portados (suspension_visual + suspensao.cpp). "rally" do

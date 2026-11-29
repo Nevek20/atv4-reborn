@@ -743,6 +743,41 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
 - O ROOT da animação fica em (0, 1.1315, 0.3032) do piloto: é a origem =
   ARSE − isso do doc. O ARSE tem matriz (90° em y na maioria dos buggies),
   mas o piloto não gira com ela.
+- Piloto do ATV (dez/2026, etapa 1c): Driver="ATV" (vehicles.xml), senta no
+  ARSE igual (0x182b78 é o construtor comum). Animação ATV_Riding
+  (Setup/RiderAnimation.xml, DataDirectory ATV/RIDING): 11 clipes de 2
+  quadros (o 0 = direção no centro, o 1 = direção toda; 1/30 s), tocados
+  no tempo |direção| x duração e espelhados com direção < 0. Arquivos
+  (crc32 do "nome.bac" em minúsculas, sem o bit 0 = flag de comprimido):
+  TURN_CENTRE_SLOW 00140, _FAST 00139, _AIR 00138, BANK_LEFT_SLOW 00129,
+  _FAST 00128, BANK_RIGHT_SLOW 00131, _FAST 00130, LEAN_FORWARD_GROUND
+  00135, _AIR 00134, LEAN_BACK_GROUND 00133, _AIR 00132 (+ REVERSE_LEFT /
+  RIGHT 00136 / 00137, e a largada ATV/Start 00144..00147).
+  - Estado do piloto (rider+0x2d8, 0x186670 no tipo ATV, vtable 0x56a4bc;
+    0x186940 é a moto, 0x187060 o Seated): [0] direção += min(10, 1/dt) x
+    (corpo+0x3c4 - d) x dt; [1] rolagem += (direita.y 0xb4 - r) x 30 x
+    min(dt, 0.02); [2] inclinação += (0x378 - i) x 14 x dt (0 parado no
+    estado 1 do 0x2145b0 com v < 1 mph, 0x2040b8); [3] no ar (0x185b10):
+    alvo min(1, tempo sem roda 0x4e4 x 3.33), sobe x 5 / desce x 11;
+    [6] velocidade: alvo min(1, |v| 0xe0 / 30 m/s), x 15. Todos com limite.
+    Também: [0xb] acelerador 0.6 (x 10), [0xc] freio, [0xd] embreagem
+    (braços da câmera de guidão), [0xe..0x10] olhar pra trás (0x185dd0),
+    [0x11] fase da respiração (0x1862e0).
+  - Grafo (0x18d5d0, nós da tabela 0x54d460; o 0x230ad8 mistura: peso 0 =
+    A, 1 = B): n1 CENTRE_SLOW, n2 CENTRE_FAST, n3 CENTRE_AIR (no tempo |d|);
+    n8 Blend_Centre_Ground = (n1, n2, velocidade); n9 Blend_Centre = (n8,
+    n3, ar, flag 8); n7 FB_Ground / n6 FB_Air = LEAN_FORWARD_* com
+    inclinação >= 0, LEAN_BACK_* com < 0; n10 Blend_FB = (n7, n6, ar);
+    n13 Blend_FBC = (n9, n10, |inclinação|); rolagem r2 = clamp(2 x r);
+    n5 LR_Slow / n4 LR_Fast = BANK_*: r2 > 0 sem espelho, RIGHT com d >= 0
+    e LEFT com d < 0; r2 <= 0 espelhado, LEFT com d >= 0 e RIGHT com d < 0;
+    n11 Blend_LR = (n5, n4, velocidade); n12 Blend_LRC = (n9, n11, |r2|);
+    n14 Blend_LRCFBC = (n13, n12, |r2| / (|r2| + |i|)); n15 Blend_Out =
+    (n14, n3, 0). Os pesos x o fator de LOD (RiderAnimationLOD: 1 no alto).
+  - IK das mãos (0x1a15a0 / 0x1a1650): alvo = HANDLEBAR + giro(eixo do
+    HANDLEBAR, d x corpo+0x3bc) x (HAND_RIGHT - HANDLEBAR), a esquerda com
+    o x trocado, no espaço do piloto (- rider+0x300). Os pés ficam na
+    animação (FOOT_* não é lido).
 - Textura: material único "WHITE" num atlas 512x512 (braços, camisa,
   calça, capacete, luvas, óculos, rosto, botas; o UV da malha cai no
   Characters/Textures/Template/Rider_Template.bog). O jogo monta o atlas com

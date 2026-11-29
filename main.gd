@@ -108,7 +108,7 @@ const TRUCKS := [
 const BASE_ATV := "res://data/vehicles/atv_base.xml"      # Setup/VehicleParams/AtV/ATV.xml
 # as nossas da cabine e o piloto (etapa 1c) ficam desligados no ATV
 const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos", "painel", "motor_treme",
-	"motor_anima", "luzes", "farol", "fumaca", "som_motor", "piloto"]
+	"motor_anima", "luzes", "farol", "fumaca", "som_motor"]
 # ordem da lista do jogo (vehicles.xml FEOrder); o ATV_08 (Wildcat) é o
 # ATVCompMap_A (com para-lamas)
 const ATVS := [

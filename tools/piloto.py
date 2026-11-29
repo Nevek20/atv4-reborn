@@ -60,6 +60,23 @@ SKL_RABO = "other/00520_bloco.bin"     # Characters/Skeletons/PonyTail.skl
 SRD_RABO = "other/00517_bloco.bin"     # Characters/Models/PonyTail/PONYTAIL.srd
 BAC_RABO = ("raw/00507r_bloco.bin", 0, 514)   # PonyTail/HighDetail/Generic/PONY_TAIL_POSE.bac
 BAC = "other/00312_bloco.bin"          # Truck/Controls STEER_LEFT.bac
+# ATV_Riding (Setup/RiderAnimation.xml, DataDirectory ATV/RIDING), na ordem
+# dos encaixes do exe (tabela 0x54d4e0): 11 poses de 2 quadros (direção no
+# centro e direção toda). Arquivo = crc32("nome.bac" minúsculo) sem o bit 0
+# (flag de comprimido do índice)
+ATV_CLIPES = [
+    ("TURN_CENTRE_SLOW", "other/00140_bloco.bin"),
+    ("TURN_CENTRE_FAST", "other/00139_bloco.bin"),
+    ("TURN_CENTRE_AIR", "other/00138_bloco.bin"),
+    ("BANK_LEFT_SLOW", "other/00129_bloco.bin"),
+    ("BANK_LEFT_FAST", "other/00128_bloco.bin"),
+    ("BANK_RIGHT_SLOW", "other/00131_bloco.bin"),
+    ("BANK_RIGHT_FAST", "other/00130_bloco.bin"),
+    ("LEAN_FORWARD_GROUND", "other/00135_bloco.bin"),
+    ("LEAN_FORWARD_AIR", "other/00134_bloco.bin"),
+    ("LEAN_BACK_GROUND", "other/00133_bloco.bin"),
+    ("LEAN_BACK_AIR", "other/00132_bloco.bin"),
+]
 TEXTURA = "gob/00970_rider_fury.gob"   # Characters/Textures/Template/rider_fury.bog
 
 
@@ -317,6 +334,12 @@ def main():
         json.dump(out_f, open(os.path.join(a.out, "piloto_f.json"), "w"), separators=(",", ":"))
         print("[+] piloto feminino: %d vértices + rabo de cavalo (%d vértices, %d ossos)" % (
             len(out_f["pos"]) // 3, len(out_f["rabo"]["pos"]) // 3, len(out_f["rabo"]["ossos"])))
+    # piloto do ATV: os clipes do ATV_Riding (o mesmo esqueleto nos dois
+    # pilotos; carro/piloto.gd monta o grafo do 0x18d5d0)
+    atv = {"fonte": "tools/piloto.py: ATV_Riding (%s)" % ", ".join(f for _, f in ATV_CLIPES),
+           "clipes": [dict(ler_bac(ler(f)), nome=nm) for nm, f in ATV_CLIPES]}
+    json.dump(atv, open(os.path.join(a.out, "piloto_atv.json"), "w"), separators=(",", ":"))
+    print("[+] piloto do ATV: %d clipes de %d quadros" % (len(atv["clipes"]), len(atv["clipes"][0]["tempos"])))
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from gob_tex2png import convert
     im, info = convert(os.path.join(a.unpacked, TEXTURA))

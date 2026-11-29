@@ -24,6 +24,7 @@ python re/ia_vizinhos_ram.py arquivo.p2s :: save com rivais: a percepção de ca
 :: + CAM_OFF=0.3,0.9,-4 CAM_ALVO=0,0.85,-2.6 câmera livre (frame do jogo); PICK=x,y;x,y diz
 ::   a malha, textura, UV e ponto do jogo embaixo de cada pixel do print; CULL=0 carroceria com as 2 faces
 ::   CAM_MODELO=1 põe CAM_OFF/CAM_ALVO no frame do modelo (os pontos do jogo e do PICK), CAM_FOV=40
+::   VIRA=-1 direção, INCLINA=1 inclinação do piloto (ATV: + pra frente, - pra trás)
 
 :: peças da suspensão x RAM do jogo (130 matrizes, 6 buggies + Goliath, Buccaneer e Fireball), tremida e chão
 %GODOT% --headless --path . -s res://tests/teste_pecas.gd
@@ -41,6 +42,7 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/teste_atv.gd     :: os 10 ATVs montam (peças, pintura, câmbio x RAM dos rivais, C++ = GDScript); o ATV_10 anda
 %GODOT% --headless --path . -s res://tests/teste_atv_ar.gd  :: ATV no ar: inclinar, Flip, No_throttle, Roll_control, gravidade puxando (0x2129c0)
 %GODOT% --headless --path . -s res://tests/teste_atv_chao.gd :: ATV no chão: peso do piloto, empinar, endo, Bicycling (0x213c00, 0x214af8)
+%GODOT% --headless --path . -s res://tests/teste_piloto_atv.gd :: piloto do ATV: origem da RAM, IK das mãos, espelho, inclinação, taxas, C++ = GDScript
 %GODOT% --headless --path . -s res://tests/teste_camera_ram.gd    :: câmera parada x RAM de 6 save states (4 buggies, 2 trucks)
 %GODOT% --headless --path . -s res://tests/teste_camera_piloto.gd :: câmera do piloto: freada, curva, FOV, borrão, mouse (números de projeto)
 %GODOT% --headless --path . -s res://tests/teste_camera_orbita.gd  :: órbita: solto = câmera do jogo, lados, 3 voltas, volta curta, chão, mouse

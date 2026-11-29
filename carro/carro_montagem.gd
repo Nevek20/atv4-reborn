@@ -653,11 +653,20 @@ func _load_piloto() -> void:
 		piloto.free()
 		piloto = null
 		return
+	# ATV (Driver="ATV"): as poses do ATV_Riding; sem o piloto_atv.json
+	# (tools/piloto.py antigo) fica sem piloto, não o sentado do buggy
+	var eh_atv := vehicle_id.begins_with("ATV")
+	if eh_atv and not piloto.carregar_atv(PILOTO_DIR):
+		piloto.free()
+		piloto = null
+		return
 	piloto.name = "Piloto"
 	piloto.position = model_offset + banco() - piloto.root_pos
 	model_root.add_child(piloto)
 	if not piloto_escolhas.is_empty():
 		pintar_piloto(piloto_escolhas)
+	if eh_atv:
+		return
 	piloto.paredes = _paredes_do_piloto()
 	if BRACO_ABERTO.has(chave()) and OS.get_environment("COT_MIN") == "" and OS.get_environment("PAREDE") == "":
 		piloto.cotovelo_min = BRACO_ABERTO[chave()].x
@@ -740,6 +749,40 @@ func _paredes_do_piloto() -> Dictionary:
 ## centro do aro do volante que aparece (o do jogo, ou o gerado avançado)
 func sw_centro() -> Vector3:
 	return SW_CENTER + SW_AXIS.normalized() * (avanco_volante() + sw_avanco)
+
+
+## 0x186670 (piloto do ATV): o estado que o grafo usa, cada um com a taxa
+## do jogo (nos sinais do jogo). 0x2040b8: de ré (câmbio na ré a menos de
+## 1 mph pra frente) o piloto não inclina e a velocidade conta 0
+func _estado_piloto_atv(dt: float) -> void:
+	if dt <= 0.0:
+		return
+	var e := piloto_atv
+	var b := global_transform.basis
+	var re := gear == -1 and linear_velocity.dot(b.z) <= MPH_G
+	e.d = clampf(e.d + minf(10.0, 1.0 / dt) * (-steer - e.d) * dt, -1.0, 1.0)
+	e.r = clampf(e.r + (-b.x.y - e.r) * 30.0 * minf(dt, 0.02), -1.0, 1.0)
+	e.i = clampf(e.i + ((0.0 if re else lean) - e.i) * dt * 14.0, -1.0, 1.0)
+	var alvo_ar := minf(1.0, air_time * 3.3333333)     # tempo sem roda (0x4e4) x 3.33
+	e.ar = clampf(e.ar + (alvo_ar - e.ar) * dt * (5.0 if e.ar < alvo_ar else 11.0), 0.0, 1.0)
+	var alvo_v := 0.0 if re else minf(1.0, linear_velocity.length() / 30.0)
+	e.vel = clampf(e.vel + (alvo_v - e.vel) * dt * 15.0, 0.0, 1.0)
+
+
+## 0x1a1650: as mãos vão no HAND_RIGHT (e no espelho dele) girado em volta
+## do HANDLEBAR pelo eixo do guidão x direção do piloto x esterço máximo
+## (corpo+0x3bc; aqui o mesmo ângulo do guidão desenhado). Frame do esqueleto
+func _alvos_maos_atv() -> Array:
+	if not points.has("HANDLEBAR") or not points.has("HAND_RIGHT"):
+		return []
+	var piv: Vector3 = points.HANDLEBAR
+	var eixo: Vector3 = (points_rot.get("HANDLEBAR", Basis()) as Basis).y.normalized()
+	var giro := Basis(eixo, piloto_atv.d * P.vis_steer)
+	var dd: Vector3 = points.HAND_RIGHT - piv
+	var origem: Vector3 = banco() - piloto.root_pos  # esqueleto -> frame do jogo
+	var dir: Vector3 = piv + giro * dd - origem
+	var esq: Vector3 = piv + giro * Vector3(-dd.x, dd.y, dd.z) - origem
+	return [dir, esq]
 
 
 ## onde o piloto senta (frame do jogo): o ponto ARSE + BANCO_NOSSO
@@ -1348,7 +1391,13 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 			giro = piloto.giro_volante(rider_s)
 		sw_pivot.basis = Basis(SW_AXIS.normalized(), giro + treme)
 	var _t := Time.get_ticks_usec() if perf_on else 0
-	if piloto and not longe_vis:
+	if piloto and piloto.atv:
+		_estado_piloto_atv(dt)
+		if not longe_vis:
+			var e := piloto_atv
+			piloto.pose_atv(e.d, e.r, e.i, e.ar, e.vel, _alvos_maos_atv())
+			piloto.rabo_passo(dt, linear_velocity.length())
+	elif piloto and not longe_vis:
 		piloto.pose(rider_s, treme if VOLANTE_GIRA else 0.0)
 		piloto.rabo_passo(dt, linear_velocity.length())     # corpo+0xe0
 	if perf_on: _t = _pf("vis: piloto (braços IK)", _t)

@@ -2488,6 +2488,30 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     ficam em 1 e rodar_testes deu igual (bit a bit) antes e depois.
   - Sem número do jogo ainda pra calibrar (não tem save state empinando ou
     em 2 rodas): a conta é a do exe, falta conferir com o Matheus no jogo.
+- Etapa 1c, o piloto do ATV (dez/2026): Driver="ATV" (vehicles.xml) usa o
+  ATV_Riding do RiderAnimation.xml: 11 poses de 2 quadros (direção no
+  centro e toda) misturadas por um grafo montado em código (0x18d5d0; nós
+  da tabela 0x54d460, LOD do RiderAnimationLOD.xml). Os nomes dos arquivos
+  saíram pelo crc32 do "nome.bac" SEM o bit 0 (flag de comprimido do
+  índice: por isso só metade batia antes). Detalhe no engenharia_reversa.md.
+  - Origem do piloto (RAM do atv_cl01_largada): rider+0x2f0 = ARSE e
+    rider+0x300 = ARSE - ROOT do TURN_CENTRE_SLOW no quadro 0. A origem é
+    fixa e o quadril anda com a pose (o ROOT varia 60 cm entre os clipes).
+    Parado, as palmas da pose do jogo já caem no HAND_LEFT / HAND_RIGHT.
+  - Estado (0x186670): direção (x 10/s), rolagem do corpo (x 30), inclinação
+    (x 14; 0 de ré parado, 0x2040b8), no ar (tempo sem roda x 3.33; sobe x
+    5, desce x 11), velocidade (|v| / 30 m/s, x 15). Os lados (BANK_*) vêm
+    da ROLAGEM do ATV, não da direção; a direção é o tempo de cada clipe.
+  - IK (0x1a1650): palma no HAND_RIGHT (e no espelho dele) girado em volta
+    do HANDLEBAR pela direção do piloto x esterço; os pés ficam na pose
+    (FOOT_* não é lido). O solver de 2 ossos do jogo (0x19fd20) não foi
+    lido: o nosso põe a palma no alvo com o cotovelo no plano da pose.
+  - carro/piloto.gd pose_atv (GDScript, 0.08-0.26 ms) = PilotoCpp.pose_atv
+    (0.006-0.018 ms, diferença 4e-7); tools/piloto.py grava o
+    assets/piloto/piloto_atv.json (o mesmo pros 2 pilotos). teste_piloto_atv.
+  - Falta: celebração / derrota, a largada (ATV_Idle: START_*), as camadas
+    (respiração, olhar pra trás), queda (Crash), manobras (ATV_Stunts) e o
+    REVERSE_LEFT/RIGHT (não está no grafo de pilotagem).
 
 
 ## Pendente / ideias
