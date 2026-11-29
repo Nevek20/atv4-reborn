@@ -21,7 +21,7 @@ extends SceneTree
 ##    gerados (assets/pista/cl01, fora do git): nenhum faltando, 821 desenhadas
 ##    (a 2ª parte do StartTrap fica pra etapa 3), cada fardo / bloco com a cor
 ##    de luz da instância (até 0.78, 0.69, 0.64: nada em 1.0), e o céu com as
-##    2 cúpulas (a serra com névoa e sem repetir a textura); depois de 3 s
+##    2 cúpulas (a serra com névoa; textura presa na vertical); depois de 3 s
 ##    nenhum bloco saiu do lugar (congelados até alguém encostar).
 ## Sem o terreno gerado (assets/pista/terreno/cl01_*, fora do git) só avisa.
 ## Uso: godot --headless --path . -s res://tests/teste_cl01.gd
@@ -141,11 +141,17 @@ func _conferir_objetos() -> void:
 		_falha("céu: %d cúpulas (esperado 2)" % ceu.cupulas.size())
 		return
 	var serra: MeshInstance3D = ceu.cupulas[1].no
-	var m: StandardMaterial3D = serra.mesh.surface_get_material(0)
-	print("  céu: %s + %s (névoa na serra %s, repete %s)" % [ceu.cupulas[0].no.name, serra.name,
-		str(not m.disable_fog), str(m.texture_repeat)])
-	if serra.name != "MOUNTAINRANGE_Default" or m.disable_fog or m.texture_repeat:
-		_falha("serra (Inner, Fog=1): com névoa e sem repetir")
+	var m: Material = serra.mesh.surface_get_material(0)
+	var m_ceu: Material = (ceu.cupulas[0].no as MeshInstance3D).mesh.surface_get_material(0)
+	var presa := func(x: Material) -> bool:
+		return x is ShaderMaterial and "clamp(UV.y" in (x as ShaderMaterial).shader.code
+	print("  céu: %s + %s (névoa na serra %s, no céu %s; textura presa na vertical %s / %s)" % [
+		ceu.cupulas[0].no.name, serra.name, str(m.get_meta("nevoa", false)), str(m_ceu.get_meta("nevoa", false)),
+		str(presa.call(m_ceu)), str(presa.call(m))])
+	if serra.name != "MOUNTAINRANGE_Default" or not m.get_meta("nevoa", false) or m_ceu.get_meta("nevoa", true):
+		_falha("serra (Inner, Fog=1) com névoa e o céu (Fog=0) sem")
+	if not presa.call(m_ceu) or not presa.call(m):
+		_falha("textura das cúpulas tem que ficar presa na vertical (a saia do céu mostrava o azul de cima)")
 
 
 ## altura, material e largada x RAM (no 1º passo: o _ready do terreno já rodou)

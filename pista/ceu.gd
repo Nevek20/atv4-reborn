@@ -80,23 +80,10 @@ func _cupula(arq: String, y: float, rot: float, vel: float, alfa: float, ordem: 
 		m.vertex_color_is_srgb = true
 		var c := m.albedo_color
 		m.albedo_color = Color(c.r * COR_K_SRGB, c.g * COR_K_SRGB, c.b * COR_K_SRGB, alfa)
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		# Fog="0": sem névoa. Fog="1" (a serra da CL01, textura branca com o
-		# desenho no alfa): no jogo ela sai TODA na cor da névoa (print do
-		# atv_2rodas: 84, 84, 96 x névoa 91, 92, 102), além do fim dela; a
-		# nossa, ESCALA x maior (~1.8 km), também passa do fim (315 m): a névoa
-		# normal do Godot dá o mesmo
-		m.disable_fog = not com_nevoa
-		m.disable_receive_shadows = true
-		# repete só se a UV sai de 0..1 (céu e BACKDROP do RX01). A serra da
-		# CL01 vai de 0 a 1 exato: repetindo, o filtro misturava a linha de
-		# cima (transparente) com a de baixo (opaca) e desenhava uma linha no céu
-		m.texture_repeat = not _uv_dentro(malha, s)
-		if alfa < 1.0 or (m.albedo_texture and _tem_alfa(m.albedo_texture)):
-			# montanhas: borda com alfa em 4 níveis, mistura (a do céu, opaca, embaixo)
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.render_priority = ordem
-		malha.surface_set_material(s, m)
+		var transp: bool = alfa < 1.0 or (m.albedo_texture != null and _tem_alfa(m.albedo_texture))
+		# montanhas: borda com alfa em 4 níveis, mistura (a do céu, opaca, embaixo)
+		malha.surface_set_material(s, _material(m.albedo_color, m.albedo_texture, com_nevoa, transp,
+			ordem if transp else 0))
 	var mi := MeshInstance3D.new()
 	mi.name = arq
 	mi.mesh = malha
@@ -107,15 +94,54 @@ func _cupula(arq: String, y: float, rot: float, vel: float, alfa: float, ordem: 
 	cupulas.append({"no": mi, "y": y, "rot": rot, "vel": vel})
 
 
-## UV da superfície toda dentro de 0..1 (com folga de 1e-4)
-static func _uv_dentro(malha: Mesh, s: int) -> bool:
-	var uv = malha.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
-	if uv == null:
-		return false
-	for p in (uv as PackedVector2Array):
-		if p.x < -1e-4 or p.x > 1.0001 or p.y < -1e-4 or p.y > 1.0001:
-			return false
-	return true
+## Material da cúpula: o mesmo do StandardMaterial sem luz (cor x textura x
+## cor do vértice em sRGB, dos 2 lados), mas com a textura REPETINDO na
+## horizontal e PRESA na vertical (o GS do PS2 tem o modo por eixo; o Godot
+## só pros 2 juntos). A "saia" do céu (de 10° acima do horizonte até 25°
+## abaixo) tem v de 0.125 a -0.75: repetindo, mostrava o pedaço de cima do
+## céu (o azul claro com a borda reta a 10° que o Matheus viu na CL01, nov/
+## 2026); no jogo ali continua a cor do horizonte (print do atv_2rodas). No
+## RX01 a serra BACKDROP cobre a saia toda, e ela vai de u 0.625 a 2.625
+## (precisa repetir na horizontal). A serra da CL01 tem v de 0 a 1 exato:
+## presa, o topo (transparente) não mistura mais com a base (opaca).
+## Fog="0": sem névoa. Fog="1" (a serra da CL01, textura branca com o
+## desenho no alfa): no jogo ela sai TODA na cor da névoa (print do
+## atv_2rodas: 84, 84, 96 x névoa 91, 92, 102), além do fim dela; a nossa,
+## ESCALA x maior (~1.8 km), também passa do fim (315 m): a névoa do Godot
+## dá o mesmo
+static var _shaders := {}
+static func _material(cor: Color, tex: Texture2D, nevoa: bool, transp: bool, prioridade: int) -> ShaderMaterial:
+	var chave := "%s%s" % [nevoa, transp]
+	if not _shaders.has(chave):
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled%s;
+uniform vec4 cor : source_color = vec4(1.0);
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool tem_tex = true;
+vec3 linear(vec3 c) {
+	return mix(pow((c + vec3(0.055)) * (1.0 / (1.0 + 0.055)), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));
+}
+void fragment() {
+	vec4 t = vec4(1.0);
+	if (tem_tex) {
+		float h = float(textureSize(tex, 0).y);
+		vec2 uv = vec2(UV.x, clamp(UV.y, 0.5 / h, 1.0 - 0.5 / h));   // presa na vertical
+		t = texture(tex, uv);
+	}
+	ALBEDO = cor.rgb * t.rgb * linear(COLOR.rgb);
+%s}
+""" % ["" if nevoa else ", fog_disabled", "\tALPHA = cor.a * t.a * COLOR.a;\n" if transp else ""]
+		_shaders[chave] = sh
+	var sm := ShaderMaterial.new()
+	sm.shader = _shaders[chave]
+	sm.set_shader_parameter("cor", cor)
+	sm.set_shader_parameter("tex", tex)
+	sm.set_shader_parameter("tem_tex", tex != null)
+	sm.render_priority = prioridade
+	sm.set_meta("nevoa", nevoa)
+	return sm
 
 
 static func _tem_alfa(tex: Texture2D) -> bool:

@@ -273,7 +273,9 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Cor de luz da instância JÁ tem a luz Bantam do Environment (assada):
   não multiplicar de novo. Interativos (fardos, blocos, cercas) usam ela
   também (até nov/2026 saíam com 1.0). Cúpula com Fog="1" (serra da CL01)
-  sai na cor da névoa; cúpula com UV dentro de 0..1 não repete a textura.
+  sai na cor da névoa. Textura da cúpula REPETE na horizontal e fica PRESA
+  na vertical (shader do ceu.gd): repetindo na vertical a saia do céu
+  mostrava o azul de cima ("o céu acaba ali", CL01).
 
 Pista RX01
 - Terreno e material do stream do jogo (conferidos com a RAM). Objetos vêm

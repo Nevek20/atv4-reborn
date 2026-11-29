@@ -1820,7 +1820,11 @@ vazios). Tudo vem do evento:
   nessa cor (vale pros interativos também).
 - Céu: o XML pode dizer .rom (MOUNTAINRANGE_Default.rom); o loader abre o
   .pingu de Levels/SkyDomes do mesmo nome. Inner com Fog="1": na tela sai
-  na cor da névoa (textura branca, desenho no alfa).
+  na cor da névoa (textura branca, desenho no alfa). As cúpulas SKY_* têm
+  uma saia (y -27.55 até o anel de y -0.22) com v de -0.75 a 0.125: na tela
+  do jogo ela mostra a cor do horizonte = textura presa em v (repetindo em
+  u: o BACKDROP do RX01 vai de u 0.625 a 2.625). O registro CLAMP do GS
+  dessas texturas não foi lido; a prova é a tela.
 
 ## Céu (SkyDome)
 

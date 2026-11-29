@@ -2644,6 +2644,17 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   jogo (o RX01 tem a mesma margem; nada mexido), céu 0.91..0.97.
 - Blocos (fardos e TrackBlox) congelados até alguém encostar: ver "Blocos
   congelados" em Cercas e fardos (pedido do Matheus na CL01).
+- Céu "acabando" (o Matheus, prints na CL01: uma borda reta acima da serra e
+  azul claro embaixo). A cúpula do céu tem uma saia de 10° acima do
+  horizonte até 25° abaixo com v de 0.125 a -0.75; com a textura repetindo,
+  a saia mostrava o pedaço de cima do céu (azul claro). Na tela do jogo
+  (atv_2rodas) ali continua a cor do horizonte: textura presa na vertical
+  (o GS do PS2 tem modo por eixo). ceu.gd agora usa um shader com a mesma
+  conta do StandardMaterial (cor x textura x cor do vértice sRGB, sem luz,
+  2 lados) que repete na horizontal e prende na vertical (o BACKDROP do
+  RX01 vai de u 0.625 a 2.625 e precisa repetir). RX01 com a câmera da RAM
+  do bulldog.p2s: igual (diferença máxima de 2 níveis). No RX01 a serra
+  cobria a saia toda e ninguém viu.
 - Pendente: as cercas de chevron no morro (188 a 233 m da câmera do
   atv_2rodas) aparecem fracas no nosso e não no jogo: talvez LOD por modelo
   (fase dos mapas). A cor de luz das instâncias dos PINGUS (celeiro 0.34)
