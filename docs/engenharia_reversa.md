@@ -824,14 +824,22 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   <pista>_terrain.jpg é o mosaico (tile (tx, tz) no pixel (256 tx, 256 tz)).
   Cada pista tem um stream por Env: CL01.000 = Env Default, CL01.001 = Env
   SUPERCROSS (o evento dos saves do Matheus carrega o .001, nome na RAM).
-  Mesmo traçado, 3 a 5 cm de diferença nas costelas. Materials da CL_01 =
+  Relevo e material IGUAIS nos 2 (byte a byte nos .bin gerados); muda só a
+  textura dos tiles (luz assada pro sol de cada Env: no .001, sol baixo,
+  mais escura, sombras dos morros pro outro lado). Materials da CL_01 =
   unpacked/xml/03432 (data/materials_cl01.xml); Environment do Supercross =
   xml/03439 (data/environment_cl01.xml: sol baixo, névoa de 2.3 m até o
   DrawDistance 315.2, céu SKY_Sunrise_LowCloud).
 - Largada da CL01 (atv_cl01_largada e atv_parado_vira): rodas no jogo em
   (832.3, 4.0, z 2400.7), chão plano; no remake (864.7, 832.33) e −89,1°
-  (main.gd PISTAS). Altura do .000 x RAM nas 8 rodas: 0.00 mm, material
+  (main.gd PISTAS). Altura do stream x RAM nas 8 rodas: 0.00 mm, material
   igual (0 e 1, COMMON_1 e COMMON_2). tests/teste_cl01.gd.
+- Roda andando (atv_2rodas, 58 km/h numa lombada): W+0x130 NÃO é a altura
+  do chão. O jogo guarda o plano de contato (normal W+0x110, d W+0x11c) e o
+  ponto W+0x130 fica 4.3 / 2.8 cm abaixo dele (n·p + d < 0: roda afundada,
+  curso 0.392 com o máximo em 0.39). O plano cai no nosso relevo a 1.2 mm
+  e 1.0 cm (a 2ª roda está no alto da lombada: plano não acompanha a
+  curva). Parado (largada) o ponto e o chão coincidem.
 - Conferido: contato das rodas (W+0x130) e material (W+0x140) dos 6 save
   states da largada: altura a 0,1 mm, material 2 (COMMON_3 TARMAC) igual.
   tests/teste_chao.gd + tests/ref_ram_chao.json.

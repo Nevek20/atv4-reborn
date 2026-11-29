@@ -2555,9 +2555,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   main.spawn_xz() / spawn_yaw() (a pista da cena).
 - O terreno da CL01 fica FORA do git (assets/pista/terreno/cl01_*, gerado
   no PC pelo extrair_material), como os outros assets tirados do jogo.
-- Usado o CL01.000 (Env Default) porque foi o que veio; os saves carregam o
-  CL01.001 (Supercross): mesmo traçado, 3 a 5 cm de diferença nas
-  costelas. Trocar pro .001 quando o Matheus mandar.
+- 1ª entrega do CL01.000 (Env Default), o que veio primeiro. Os saves
+  carregam o CL01.001 (Supercross) e o Matheus mandou: relevo e material
+  são IGUAIS, só a textura muda (luz assada do pôr do sol: mais escura,
+  sombras pro outro lado). Agora o terreno sai do .001.
+- Erro meu na 1ª entrega: os "3 a 5 cm de diferença nas costelas" que eu
+  atribuí ao .000 x .001 eram o ponto de contato da RAM (W+0x130) no
+  atv_2rodas, que fica ABAIXO do chão andando (roda afundada, suspensão no
+  fim do curso). O plano de contato que o jogo guarda (W+0x110 / 0x11c)
+  bate com o relevo a 1.2 mm e 1 cm (lombada). teste_cl01 confere o plano,
+  não o ponto.
 
 
 ## Pendente / ideias

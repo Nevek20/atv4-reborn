@@ -261,10 +261,12 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   1536), remake = (z - Z0, y, x). Nada de 1024 fixo: Terrain.Z0
   (Terrain.usar_pista antes do new()). Terreno de pista nova = fora do git
   (gerado no PC pelo extrair_material).
-- CL01: Env Supercross (o dos saves), não o Default. Largada e chão
-  conferidos com a RAM (teste_cl01). Feito do .000 (Default); os saves
-  carregam o CL01.001: trocar quando vier. Objetos, céu, corrida, IA e
-  Holeshot = etapas 2 e 3.
+- CL01: Env Supercross (o dos saves), não o Default: terreno do
+  STREAMT/CL/CL01.001 (o .000 tem o mesmo relevo e material, só a luz
+  assada na textura muda). Largada e chão conferidos com a RAM
+  (teste_cl01). Andando, o contato W+0x130 da RAM fica ABAIXO do chão
+  (roda afundada): comparar o relevo com o plano W+0x110 / 0x11c, não com
+  o ponto. Objetos, céu, corrida, IA e Holeshot = etapas 2 e 3.
 
 Pista RX01
 - Terreno e material do stream do jogo (conferidos com a RAM). Objetos vêm
