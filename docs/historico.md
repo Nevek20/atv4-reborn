@@ -2465,6 +2465,26 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_atv_ar confere tudo isso com o ATV_10 solto a 200 m.
   - Moto (0x250 = 2 rodas): no ar o jogo ainda freia a guinada > 1 rad/s
     nos 2 primeiros segundos (x 0.85 em 5 rad/s). Fica pra moto.
+- Etapa 1b, parte 2 (nov/2026), car.gd (o 0x790 também no pneus.cpp):
+  - Peso do piloto (0x20e160, DriverWeightTransfer): com as 4 rodas no
+    chão a gravidade vai num ponto 0.3 m pro lado da direção (some até 50
+    mph) e 0.3 m x inclinação pra frente / trás (x 0x78c). Parado virando
+    tudo: 10 cm de diferença no curso esquerda x direita (teste_atv_chao).
+    É o carro inteiro que "muda de peso", não só o piloto: é a conta do jogo.
+  - Empinar / endo (0x213c00) e as escalas (0x213fc8): 0x78c (some deitado
+    de lado), 0x790 (derrapagem x 0.3 empinado, x 0.7 no endo: curvatura,
+    alvo e torque, no GDScript e no C++) e 0x794 (moto, só guardado).
+    Empinando com a frente no ar caindo (0x700) o jogo tira a resistência
+    angular X; nós também. 0x704 = aceleração pra frente no passo.
+  - Bicycling (0x214af8): botão + direção crua > 0.8 levanta o lado de
+    dentro até 40°, segura só com o botão; depois de 2 s solta abaixo de 15°.
+    Botão: Shift / X do controle (NOSSO, provisório até o Matheus dizer qual
+    é no PS2). Andando a 25 mph virando tudo, chega a 50° e as 2 rodas da
+    esquerda saem do chão.
+  - Buggies e trucks: Enable false, Torque 0, distâncias 0: as escalas
+    ficam em 1 e rodar_testes deu igual (bit a bit) antes e depois.
+  - Sem número do jogo ainda pra calibrar (não tem save state empinando ou
+    em 2 rodas): a conta é a do exe, falta conferir com o Matheus no jogo.
 
 
 ## Pendente / ideias

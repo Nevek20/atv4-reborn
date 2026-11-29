@@ -234,7 +234,10 @@ Física
 - No ar (0x2129c0): freio e acelerador CRUS (brk_cx, thr_cx), inclinação
   (lean, InputRates/Pitch) suavizada e crua. A resistência angular (ATV 6)
   segura o giro abaixo do máximo do XML: 58°/s inclinando, não 125. Não
-  "corrigir" o alvo (teste_atv_ar).
+  "corrigir" o alvo (teste_atv_ar). No chão: peso do piloto, empinar /
+  endo e Bicycling do exe (teste_atv_chao); o 0x790 (esc_dir) entra nos
+  pneus do GDScript E do C++. Teclas I / K (inclinar) e Shift / X
+  (Bicycling) são provisórias.
 
 Câmeras
 - A câmera mira a ORIGEM DO MODELO (veículo+0xaa0), não o CoM. Zoom -> FOV:

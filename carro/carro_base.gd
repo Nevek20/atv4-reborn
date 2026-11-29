@@ -449,6 +449,19 @@ var lean := 0.0
 var lean_cx := 0.0
 var flip_tras := 0            # 0x4f0: Flip pra trás (0..3, 3 = armado)
 var flip_frente := 0          # 0x4f4: Flip pra frente
+# empinar / endo (0x213c00) e as escalas pelo ângulo com o chão (0x213fc8)
+var esc_rolagem := 1.0        # 0x78c: some deitado de lado (empinar e peso pra frente)
+var esc_dir := 1.0            # 0x790: escala da derrapagem empinado / no endo
+var esc_moto := 1.0           # 0x794: rolagem da moto empinada (moto)
+var empinando := false        # 0x700: sem a resistência angular X neste passo
+var acel_frente := 0.0        # 0x704: aceleração pra frente no chão (m/s²)
+var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)
+# Bicycling (0x214af8): andar em 2 rodas com o botão virando forte
+var bici := false             # 0x730
+var bici_t := 0.0             # 0x734
+var bici_lado := 0.0          # 0x738 (+1 = lado esquerdo pra cima, no nosso frame)
+var bici_rampa := 0.0         # 0x73c
+var bici_btn_ant := false     # 0x72c
 var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
 
