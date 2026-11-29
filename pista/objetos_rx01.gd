@@ -1230,8 +1230,19 @@ const SOBE_PECA := 0.1           # fração da velocidade da batida pra cima
 const GIRO_PECA := 0.3           # rad/s por m/s de batida (máximo)
 const FREIO_PECA := 1.5          # linear_damp da peça (arrasto/chão: para em poucos metros)
 # sorteio próprio: o randf global é o mesmo da poeira e mudava a corrida do
-# bench_corrida entre C++ e GDScript (a poeira do GDScript sorteia nele)
-var _rng := RandomNumberGenerator.new()
+# bench_corrida entre C++ e GDScript (a poeira do GDScript sorteia nele).
+# Semente FIXA: o RandomNumberGenerator.new() do Godot 4 nasce com semente
+# aleatória, e o chute das peças mudava de uma rodada pra outra (o carro que
+# encostava numa peça seguia outro caminho: teste_batida_carros falhava 3 em
+# 4 vezes, nov/2026). Cada recomeço monta o objetos de novo = mesma sequência
+const SEMENTE_PECAS := 1
+var _rng := _rng_fixo()
+
+
+static func _rng_fixo() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = SEMENTE_PECAS
+	return r
 func _chutar(rb: RigidBody3D, vp: Vector3, n: Vector3, e: float) -> float:
 	var rel := vp - rb.linear_velocity
 	var vn := -rel.dot(n)             # quanto o carro entra na peça

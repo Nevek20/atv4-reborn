@@ -811,10 +811,44 @@ static func escala_ponto(altura: float) -> float:
 ## (corpo+0x8a8 = 0), a altura do corpo acima do chão por um raio de 10 m pra
 ## baixo (sem chão no alcance = 0); com roda no chão, 0 (RAM dos 4 save states
 ## parados: 0). Só pro tamanho do ponto no minimapa
+## O HUD anda no quadro (_process) e a física numa thread separada: fora do
+## passo o direct_space_state dá erro ("Space state is inaccessible", milhares
+## por corrida). O raio vai pro _physics_process (_alturas) e o quadro lê a
+## última altura medida de cada carro
 var _q_alt: PhysicsRayQueryParameters3D = null
+var _alturas := {}                       # id do carro -> [carro, altura do último passo]
 func _altura_mapa(c: Node) -> float:
 	if not (c is RigidBody3D) or int(c.get("grounded")) > 0:
 		return 0.0
+	if not Engine.is_in_physics_frame():
+		var id := c.get_instance_id()
+		if not _alturas.has(id):
+			_alturas[id] = [c, _altura_relevo(c)]
+		return _alturas[id][1]
+	return _altura_raio(c)
+
+
+func _physics_process(_dt: float) -> void:
+	for id in _alturas.keys():
+		var e: Array = _alturas[id]
+		if not is_instance_valid(e[0]):
+			_alturas.erase(id)
+			continue
+		var c: Node = e[0]
+		e[1] = 0.0 if int(c.get("grounded")) > 0 else _altura_raio(c)
+
+
+## sem o espaço da física (pausado ou fora da árvore): só o relevo
+func _altura_relevo(c: Node) -> float:
+	var t = c.get("terrain")
+	if t == null:
+		return 0.0
+	var p: Vector3 = c.global_position
+	var a: float = p.y - t.height_at(p.x, p.z)
+	return a if a <= 10.0 else 0.0
+
+
+func _altura_raio(c: Node) -> float:
 	var p: Vector3 = c.global_position
 	var ss: PhysicsDirectSpaceState3D = c.get_world_3d().direct_space_state if c.is_inside_tree() else null
 	if ss == null:

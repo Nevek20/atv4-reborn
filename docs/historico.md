@@ -2264,6 +2264,21 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   lado meio carro à frente 1.4 m/s (up.y 0.98); caindo em cima (1.2 m) só
   relatório: 1.4 a 5.8 m/s conforme o estado de antes, sem virar de cabeça
   pra baixo. Batida de trás empurra a 25 km/h (a correção ficou certa).
+  "Muda com o FPS" (nov/2026, o Matheus mandou investigar): o
+  teste_batida_carros falhava 3 em 4 vezes com a máquina carregada (no HEAD
+  também) e dava números diferentes até em 2 rodadas seguidas sem carga.
+  Gravando o estado dos carros a cada passo, as rodadas eram idênticas até
+  o carro encostar numa PEÇA de cerca quebrada: o chute das peças usava um
+  RandomNumberGenerator.new(), que no Godot 4 nasce com semente aleatória.
+  Não era FPS nem a física na thread separada (testado com ela na thread
+  principal: variava igual). Agora semente fixa (objetos_rx01 SEMENTE_PECAS;
+  cada recomeço monta o objetos de novo): 4 rodadas em paralelo saem
+  idênticas passo a passo. De quebra: o HUD media a altura do ponto do
+  minimapa com um raio fora do passo (5176 erros "Space state is
+  inaccessible" por rodada); o raio foi pro _physics_process do hud_jogo.
+  Pendente (não feito): a IA (ia.gd, ia_ultrapassar.gd) sorteia no randf
+  GLOBAL, que os efeitos visuais (motor_treme, no _process) também gastam
+  a cada quadro: as decisões dos rivais mudam com o FPS.
 - Volta do jogador pelo progresso (nov/2026, bug do Matheus: "terminei em
   primeiro e fiquei em quinto", "passar retardatário te faz cair uma
   posição"). A volta contava cruzando a CAIXA do checkpoint (15.8 m de

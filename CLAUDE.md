@@ -296,6 +296,10 @@ Pista RX01
   devolve a velocidade, e qualquer contato com congelado solta
   (_rede_congelados, 0.03 ms). Voltam congelados no ActiveResetTimeout ou
   dormindo sem sair do lugar. NOSSO o jeito; teste_quebra e teste_cl01.
+  Sorteio que mexe na física = RandomNumberGenerator com semente FIXA (o
+  .new() do Godot 4 nasce aleatório: o chute das peças de cerca deixava a
+  corrida diferente a cada rodada). Consulta de física (raio) só no
+  _physics_process: com a física na thread separada, no _process dá erro.
 - IA: o zero da rota é o CENTRO +0x5c do link e a borda é a do bloco extra
   (+0x68/+0x6c: o update dos pilotos 0x3525f8 liga DAT_0055155c = 1, o save
   state mostra 0); o +0x24 é a LARGURA (link sem bloco), não velocidade.
