@@ -43,6 +43,11 @@ class SuspensaoCpp : public RefCounted {
 		bool tem = false;
 		std::vector<ObjectID> mis;
 		Vector3 pivot, w, a0, ancora, wl, wr;
+		Vector3 top, bottom, eixo;       // ATV: amortecedor e guidão
+		Vector3 centro;                  // ATV: centro da coroa (NOSSO: gira nele)
+		bool tem_no_piv = false;         // coroa: o nó fica no pivô (_coroa_pivo)
+		Vector3 no_piv;
+		ObjectID spin;                   // ATV: nó do giro da roda RL (coroa)
 		double div = 1.0;
 		Tele tele;
 		std::vector<ObjectID> rodas;     // pivôs das rodas de trás (eixos)
@@ -57,6 +62,9 @@ class SuspensaoCpp : public RefCounted {
 	std::vector<Barra> barras;
 	bool truck = false;
 	PecaTruck frame_l, frame_r, brake_l, brake_r, axle, livre;
+	PecaTruck shock_l, shock_r, guidao, coroa;   // ATV
+	PecaTruck disco;                     // ATV, NOSSO: disco de freio girando (_disco_freio)
+	bool nosso_eixo = false;             // NOSSO: eixo de trás e rodas juntos (suspension_visual.nosso_eixo)
 	Dictionary rodas_truck;              // "FL".. -> roda (Dictionary)
 	Dictionary desloca;                  // BALANCA_DESLOCA do carro
 

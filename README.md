@@ -14,7 +14,9 @@ code and docs.
 > **Status:** playable. One track (RX01, Rallycross) with a full race: intro
 > flyover, countdown, 7 AI rivals, laps, the game's HUD, Score, results
 > screen and pause menu. 12 buggies, 12 trucks, one unused truck rescued
-> from the game files and one extra car of our own. ATVs and bikes are next.
+> from the game files and one extra car of our own. The 10 ATVs already
+> drive with the buggy physics; their rider, the ATV-only physics and the
+> bikes are next.
 
 ## Highlights
 
@@ -77,9 +79,10 @@ created in step 1.
 :: 1. textures from the game archive (~6 min)
 python tools\gob_tex2png.py <unpacked>\gob --out <textures>
 
-:: 2. buggies and trucks (body, parts, brakes, wheels, tires, livery)
+:: 2. buggies, trucks and the ATV (body, parts, brakes, wheels, tires, livery)
 python tools\gerar_buggies.py <unpacked> <textures>
 python tools\gerar_buggies.py <unpacked> <textures> --classe truck
+python tools\gerar_buggies.py <unpacked> <textures> --classe atv
 
 :: 3. driver, sounds and effects
 python tools\piloto.py <unpacked>
@@ -145,7 +148,9 @@ and the reasoning behind each decision.
 3. Every track
 4. Every game mode, then the career
 5. Graphics options (a "faithful" and an "enhanced" mode), then polish
-6. Local split-screen multiplayer is planned from the start; online
+6. A launcher: pick your ISO once, it extracts everything into the game
+   folder, and from then on the shortcut opens the game directly
+7. Local split-screen multiplayer is planned from the start; online
    multiplayer comes last
 
 ## Legal

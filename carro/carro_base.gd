@@ -192,6 +192,7 @@ var lascas: Node3D = null
 var cores_pintura := {}
 var _pintura = null               # camadas (carro/pintura.gd), na 1ª vez que precisa
 var _mats_pintura: Array[StandardMaterial3D] = []   # materiais com a pintura ("white")
+var livery_atual: Texture2D = null    # a pintura da carroceria (o para-lama do ATV, na suspensão, usa também)
 # oficina (aba Piloto, carro/piloto_pintura.gd): roupa, capacete, óculos,
 # luva, bota e as cores. {} = a textura do piloto.png (perfil padrão); o main
 # põe as salvas do jogador antes do _ready (os rivais ficam no padrão)
@@ -319,6 +320,15 @@ const MAX_STEER := 1.0        # steer já é normalizado (-1..1)
 # de trás pode ser descartada (painéis de duas faces não piscam mais).
 # Modelos gerados com o pingu2obj antigo precisam de CULL_DISABLED.
 const MODEL_CULL := BaseMaterial3D.CULL_BACK
+# recorte do alfa das texturas do jogo: o PS2 só descarta o alfa ~0. As
+# GEN_Components dos ATVs têm o alfa = brilho (72..218 de 255 no motor, nos
+# tubos e nas balanças) e 0 só no fundo da coroa, dos discos e das grades: no
+# jogo o motor é inteiro. Com o corte em 0.5 o motor saía "corroído". A
+# borda dos furos tem alfa 20 (escura, 93% encostada num 0: os "pixels
+# pretos" na coroa) e o menor alfa fora de borda é 48: o corte fica entre os
+# 2 (o limite do teste de alfa do PS2 não está no .pingu). As furadas dos
+# buggies (mesh_grey, treliça, grade do Lazarus) são 0 ou 254: não mudam
+const ALFA_CORTE := 0.1
 # cor do vértice do jogo: o PS2 multiplica a textura por ela (sombra "assada"
 # no modelo e a cor das lanternas: vidro claro na textura x vértice vermelho).
 # 0x80 = 1.0, vai até 2.0. pecas.json "cor_vertice" 2 = pingu2obj novo, que
@@ -432,7 +442,32 @@ var air_time := 0.0
 var air_lat_state := 0        # empurrão lateral no ar (0x6f4): 0 nada, 1 direita, 2 esquerda
 var air_lat_timer := 0.0
 var air_lat_scale := 1.0
-var sideslip := 0.0           # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
+# inclinação do piloto (corpo+0x374 cru / +0x378 suavizado, InputRates/Pitch,
+# o mesmo 0x241220 da direção): + = pra frente, - = pra trás. Todos os carros
+# recebem, mas nos buggies e trucks os blocos que leem ela são 0 no XML
+var lean := 0.0
+var lean_cx := 0.0
+var flip_tras := 0            # 0x4f0: Flip pra trás (0..3, 3 = armado)
+var flip_frente := 0          # 0x4f4: Flip pra frente
+# empinar / endo (0x213c00) e as escalas pelo ângulo com o chão (0x213fc8)
+var esc_rolagem := 1.0        # 0x78c: some deitado de lado (empinar e peso pra frente)
+var esc_dir := 1.0            # 0x790: escala da derrapagem empinado / no endo
+var esc_moto := 1.0           # 0x794: rolagem da moto empinada (moto)
+var empinando := false        # 0x700: sem a resistência angular X neste passo
+var acel_frente := 0.0        # 0x704: aceleração pra frente no chão (m/s²)
+var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)
+var giro_local := Vector3.ZERO # giro no frame do corpo logo depois da resistência (o da RAM, rad/s)
+# Bicycling (0x214af8): andar em 2 rodas com o botão virando forte
+var bici := false             # 0x730
+var bici_t := 0.0             # 0x734
+var bici_lado := 0.0          # 0x738 (+1 = lado esquerdo pra cima, no nosso frame)
+var bici_rampa := 0.0         # 0x73c
+var bici_btn_ant := false     # 0x72c
+# estado do piloto do ATV (rider+0x2d8, 0x186670), nos sinais do jogo: d
+# direção (+ = direita), r rolagem (y do eixo da direita), i inclinação, ar e
+# vel em 0..1 (carro_montagem._estado_piloto_atv)
+var piloto_atv := {"d": 0.0, "r": 0.0, "i": 0.0, "ar": 0.0, "vel": 0.0}
+var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
 
 # tremida das rodas no chão (0x202760, só visual). A cada passo de física do
@@ -485,6 +520,7 @@ var jitter_chao := 0.0        # veículo+0xac0: média do WheelJitter embaixo de
 # nenhum, 4.86 m/s num registro velho e 0.08 m/s encostado.
 var batida := 0.0             # corpo+0x7a0: maior velocidade de contato do último passo (m/s)
 var contatos := 0             # corpo+0x5a4: contatos do casco no último passo (pista/truques.gd)
+var fantasma := false         # veículo+0xb28 = 0: sem batida com outro carro (reposição, pista/repor_carro.gd)
 # o contato com o mundo fixo mais forte do passo, pro som da batida (0x36e7a8):
 # {vn, r (ponto - centro), mat}; vazio sem contato
 var contato_som := {}

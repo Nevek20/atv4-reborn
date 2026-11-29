@@ -37,6 +37,19 @@ extends Node3D
 ##   outra descendo o eixo do jogo fica reto e as rodas soltam das pontas;
 ##   aqui ele inclina pra ligar os 2 cubos e as rodas de trás inclinam junto.
 ##   Só o desenho: o centro das rodas continua o da física.
+## ATV (ATVCompMap_*, nov/2026): usa as classes do truck (LeftFrame,
+##   RightFrame, RearAxle com Axle e Rear_Arm) e mais (ids da tabela 0x550700:
+##   0 HANDLEBAR, 5 ARM_PIVOT, 6 AXLE_ANCHOR, 7/8 A_FRAME_LEFT/RIGHT,
+##   17..20 SHOCKS_BOTTOM/TOP_LEFT/RIGHT):
+##   LeftShocks/RightShocks (0x21e328 / 0x21e5b0): Rz(-/+ acos) em volta do
+##   SHOCKS_TOP_* até o SHOCKS_BOTTOM_* levado pela LeftFrame/RightFrame (o
+##   mesmo jeito do amortecedor dianteiro do buggy, na balança do truck).
+##   Handlebar (0x21dff8 / 0x21df88): eixo-ângulo (linha 1 da matriz do
+##   HANDLEBAR, esterço P+0x44) em volta do HANDLEBAR.
+##   Sprocket (0x21ec78): Rx(giro da roda RL, W+0x4c) em volta do
+##   AXLE_ANCHOR e depois a pose do RearAxle.
+##   Rodas: FrontLeftFrameWheel (0x220f08) = a da frente do buggy (centro pela
+##   balança A_FRAME_FRONT_*, 0x220110); RearLeftWheel = a do rally.
 ## O curso usado em tudo isso já tem a tremida das rodas no chão (car.gd,
 ## 0x202760), então balança, cubo, freio e amortecedor tremem juntos.
 ##
@@ -56,6 +69,16 @@ var spares := []             # transform de cada estepe (frame do modelo)
 var truck := {}              # peças dos trucks: frames, freios e eixo (ver o topo)
 var barras := []             # barras soltas das balanças/freios de trás (melhoria nossa, _barras)
 var _cpp: RefCounted = null  # update em C++ (fisica_cpp/src/suspensao.cpp, a mesma conta)
+# NOSSO (ATV, car._tem("eixo_segue_roda"), pedido do Matheus nov/2026): no
+# jogo o eixo de trás gira em arco no ARM_PIVOT apontando pro meio dos cubos
+# e a roda sobe reto, então o eixo (com a coroa e o disco) fica 5 cm atrás
+# do cubo parado e anda pra frente e pra trás com a suspensão (RAM do
+# atv_cl01). Aqui o eixo gira até o AXLE_ANCHOR ficar na ALTURA do meio dos
+# cubos, as rodas de trás vão presas na ponta dele (como uma balança de
+# verdade: o centro da roda anda uns cm pra trás, a altura é a da física) e
+# a coroa gira no centro dela (no jogo, no AXLE_ANCHOR: 6.6 mm fora)
+var nosso_eixo := false
+var corrente := {}           # NOSSO (_corrente): material, u por radiano, giro acumulado
 
 
 func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
@@ -105,7 +128,7 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 			corners.append(k)
 	if not rally and car._tem("barras_presas"):
 		_barras()
-	_build_truck(pts, dir, pecas)
+	_build_truck(pts, rot, dir, pecas)
 	# estepe (BuggyCompMap_A1/B1/C1: RearWheel em SpareWheel01)
 	for s in spare:
 		var pn: String = s + "Centre"
@@ -114,7 +137,197 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 			var xf := Transform3D(rot.get(pn, Basis()), pts[pn])
 			_place(mi, xf)
 			spares.append(xf)
+	nosso_eixo = String(car.vehicle_id).begins_with("ATV") and car._tem("eixo_segue_roda") and truck.has("RearAxle")
+	_coroa_pivo()
+	if String(car.vehicle_id).begins_with("ATV") and car._tem("disco_gira"):
+		_disco_freio()
+	if String(car.vehicle_id).begins_with("ATV") and car._tem("corrente_anima"):
+		_corrente()
 	liga_cpp()
+
+
+## A coroa gira ~3 rad por passo de 50 Hz em alta e o pivô dela fica a ~60 cm
+## da origem do nó: a interpolação de física do Godot (posição em reta, giro à
+## parte) cortava o arco e ela "saía do lugar" mais quanto mais rápido (FPS >
+## 50; no headless não aparece). Aqui a malha fica num nó com a origem no
+## pivô: a interpolação só gira esse nó no lugar
+func _coroa_pivo() -> void:
+	if not truck.has("Sprocket"):
+		return
+	var t: Dictionary = truck.Sprocket
+	var piv: Vector3 = Vector3(t.ancora.x, t.centro.y, t.centro.z) if nosso_eixo else t.ancora
+	var no := Node3D.new()
+	no.name = "CoroaPivo"
+	add_child(no)
+	var mi: MeshInstance3D = t.mi
+	remove_child(mi)
+	no.add_child(mi)
+	mi.transform = Transform3D(Basis(), -piv)
+	t.mi = no
+	t.malha = mi
+	t.no_piv = piv
+
+
+## NOSSO (corrente_anima, ATV; o Matheus pediu): a corrente é uma volta plana
+## de triângulos dentro do braço (Rear_Arm, x -0.105) com a faixa de elos da
+## GEN_Components (UV y > 0.9, u ao longo da volta). Ela só tem a face de um
+## lado: do outro sumia (descarte da face de trás). Aqui ela sai do braço
+## com material próprio de 2 faces e a textura anda com a coroa: na volta da
+## coroa o u anda k por radiano (medido na geometria), então o deslocamento
+## do u = -k x giro acumulado da roda RL. No jogo ela é parada
+func _corrente() -> void:
+	if not truck.has("RearAxle") or not truck.has("Sprocket") or truck.RearAxle.mis.size() < 2:
+		return
+	var braco: MeshInstance3D = truck.RearAxle.mis[1]   # "RearAxle/Rear_Arm"
+	var mesh := braco.mesh as ArrayMesh
+	if mesh == null:
+		return
+	var co: Dictionary = truck.Sprocket
+	var cy: float = co.centro.y
+	var cz: float = co.centro.z
+	var resto := ArrayMesh.new()
+	var malha := ArrayMesh.new()
+	var mats_resto := []
+	var mats := []
+	var ks := []                     # du/dpsi nas arestas da volta da coroa (atrás do centro)
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv = a[Mesh.ARRAY_TEX_UV]
+		var idx = a[Mesh.ARRAY_INDEX]
+		var n: int = idx.size() if idx != null else vs.size()
+		var fica := PackedInt32Array()
+		var sai := PackedInt32Array()
+		for t in range(0, n, 3):
+			var ii := [idx[t], idx[t + 1], idx[t + 2]] if idx != null else [t, t + 1, t + 2]
+			var e: bool = uv != null and absf(vs[ii[0]].x - vs[ii[1]].x) < 0.002 and absf(vs[ii[0]].x - vs[ii[2]].x) < 0.002
+			for i in ii:
+				if e and uv[i].y < 0.9:
+					e = false
+			for i in ii:
+				(sai if e else fica).append(i)
+			if e:
+				for j in 3:
+					var p0: Vector3 = vs[ii[j]]
+					var p1: Vector3 = vs[ii[(j + 1) % 3]]
+					if p0.z > cz or p1.z > cz:
+						continue
+					var a0 := atan2(p0.z - cz, p0.y - cy)
+					var a1 := atan2(p1.z - cz, p1.y - cy)
+					var da := wrapf(a1 - a0, -PI, PI)
+					var du: float = uv[ii[(j + 1) % 3]].x - uv[ii[j]].x
+					if absf(da) > 0.05 and absf(du) > 0.01:
+						ks.append(du / da)
+		var mat := braco.get_surface_override_material(s)
+		if not fica.is_empty():
+			var a2 := a.duplicate()
+			a2[Mesh.ARRAY_INDEX] = fica
+			resto.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+			mats_resto.append(mat)
+		if not sai.is_empty():
+			var a3 := a.duplicate()
+			a3[Mesh.ARRAY_INDEX] = sai
+			malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a3)
+			mats.append(mat)
+	if malha.get_surface_count() == 0 or ks.is_empty():
+		return
+	braco.mesh = resto
+	for i in mats_resto.size():
+		braco.set_surface_override_material(i, mats_resto[i])
+	var mi := MeshInstance3D.new()
+	mi.name = "Corrente"
+	mi.mesh = malha
+	var m2: StandardMaterial3D = (mats[0] as StandardMaterial3D).duplicate()
+	m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for i in malha.get_surface_count():
+		mi.set_surface_override_material(i, m2)
+	add_child(mi)
+	mi.position = off
+	truck.RearAxle.mis.append(mi)        # vai com a pose do eixo (como o braço)
+	ks.sort()
+	corrente = {"mat": m2, "k": ks[ks.size() / 2], "giro": 0.0, "ultimo": co.spin.rotation.x, "spin": co.spin}
+
+
+## textura da corrente andando com a coroa (GDScript nos 2 caminhos: é só o
+## deslocamento do UV do material, não a pose)
+func _corrente_passo() -> void:
+	if corrente.is_empty():
+		return
+	var g: float = corrente.spin.rotation.x
+	corrente.giro += wrapf(g - corrente.ultimo, -PI, PI)
+	corrente.ultimo = g
+	corrente.mat.uv1_offset.x = fposmod(-corrente.k * corrente.giro, 1.0)
+
+
+## NOSSO (disco_gira, ATV; o Matheus pediu): o disco de freio de trás é um
+## quadrado plano de 4 triângulos dentro do modelo do eixo (Axle), com a
+## imagem do disco da GEN_Components (UV 0.25..0.5 x 0.64..0.89), e o jogo não
+## gira o eixo: o disco ficava parado. Na vida real ele gira com o eixo. Aqui
+## esses triângulos saem do eixo e giram com a roda RL no centro do quadrado
+## (o mesmo eixo de giro da coroa), num nó com a origem no centro (como a
+## coroa, pela interpolação de física)
+func _disco_freio() -> void:
+	if not truck.has("RearAxle") or not truck.has("Sprocket"):
+		return
+	var ax: Dictionary = truck.RearAxle
+	var axle_mi: MeshInstance3D = ax.mis[0]      # "RearAxle" (o Axle) vem antes do Rear_Arm
+	var mesh := axle_mi.mesh as ArrayMesh
+	if mesh == null:
+		return
+	var resto := ArrayMesh.new()
+	var disco := ArrayMesh.new()
+	var mats_resto := []
+	var mats_disco := []
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv = a[Mesh.ARRAY_TEX_UV]
+		var idx = a[Mesh.ARRAY_INDEX]
+		var n: int = idx.size() if idx != null else vs.size()
+		var fica := PackedInt32Array()
+		var sai := PackedInt32Array()
+		for t in range(0, n, 3):
+			var ii := [idx[t], idx[t + 1], idx[t + 2]] if idx != null else [t, t + 1, t + 2]
+			var e_disco: bool = uv != null and absf(vs[ii[0]].x - vs[ii[1]].x) < 0.002 \
+				and absf(vs[ii[0]].x - vs[ii[2]].x) < 0.002
+			for i in ii:
+				if e_disco and not (uv[i].x > 0.24 and uv[i].x < 0.51 and uv[i].y > 0.62 and uv[i].y < 0.91):
+					e_disco = false
+			for i in ii:
+				(sai if e_disco else fica).append(i)
+				if e_disco:
+					lo = lo.min(vs[i])
+					hi = hi.max(vs[i])
+		var mat := axle_mi.get_surface_override_material(s)
+		if not fica.is_empty():
+			var a2 := a.duplicate()
+			a2[Mesh.ARRAY_INDEX] = fica
+			resto.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a2)
+			mats_resto.append(mat)
+		if not sai.is_empty():
+			var a3 := a.duplicate()
+			a3[Mesh.ARRAY_INDEX] = sai
+			disco.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a3)
+			mats_disco.append(mat)
+	if disco.get_surface_count() == 0:
+		return
+	axle_mi.mesh = resto
+	for i in mats_resto.size():
+		axle_mi.set_surface_override_material(i, mats_resto[i])
+	var c: Vector3 = (lo + hi) * 0.5
+	var no := Node3D.new()
+	no.name = "DiscoPivo"
+	add_child(no)
+	var mi := MeshInstance3D.new()
+	mi.name = "DiscoFreio"
+	mi.mesh = disco
+	for i in mats_disco.size():
+		mi.set_surface_override_material(i, mats_disco[i])
+	no.add_child(mi)
+	mi.transform = Transform3D(Basis(), -c)
+	truck.Disco = {"mi": no, "malha": mi, "no_piv": c, "centro": c, "spin": truck.Sprocket.spin}
 
 
 ## (re)liga o update em C++ conforme o carro_base.usar_cpp (F3)
@@ -127,7 +340,7 @@ func liga_cpp() -> void:
 
 
 ## peças do eixo rígido dos trucks (só monta as que o pecas.json tem)
-func _build_truck(pts: Dictionary, dir: String, pecas: Dictionary) -> void:
+func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary) -> void:
 	var rodas := {}
 	for w in car.wheels:
 		rodas[("F" if w.front else "R") + ("L" if w.left else "R")] = w
@@ -143,9 +356,17 @@ func _build_truck(pts: Dictionary, dir: String, pecas: Dictionary) -> void:
 				var tele := _telescopio(fr)
 				if not tele.is_empty():
 					truck[nome + "Frame"].tele = tele
-		var br := _part(dir, pecas.get("Front" + nome + "Brake", ""))
-		if br and w0 != null and rodas.has("F" + l):
-			truck["Front" + nome + "Brake"] = {"mi": br, "w": w0, "roda": rodas["F" + l]}
+		# + o para-lama do ATVCompMap_A (Fairing LeftMudGuard no FrontLeftBrake:
+		# "FrontLeftBrake/Fairing" no pecas.json, a mesma classe 0x221308)
+		var bn := "Front" + nome + "Brake"
+		var brs := []
+		for k: String in pecas:
+			if k == bn or k.begins_with(bn + "/"):
+				var mi := _part(dir, pecas[k])
+				if mi:
+					brs.append(mi)
+		if not brs.is_empty() and w0 != null and rodas.has("F" + l):
+			truck[bn] = {"mis": brs, "w": w0, "roda": rodas["F" + l]}
 	var traseiras := [rodas.get("RL"), rodas.get("RR")]
 	if traseiras.has(null):
 		return
@@ -164,6 +385,21 @@ func _build_truck(pts: Dictionary, dir: String, pecas: Dictionary) -> void:
 	if livre and pts.has("WHEEL_REAR_LEFT") and pts.has("WHEEL_REAR_RIGHT"):
 		truck.RearFreeAxle = {"mi": livre, "rodas": traseiras,
 			"wl": pts["WHEEL_REAR_LEFT"], "wr": pts["WHEEL_REAR_RIGHT"]}
+	# ATV: amortecedores na balança, guidão e coroa (ver o topo)
+	for lado: String in ["LEFT", "RIGHT"]:
+		var nome := lado.capitalize()
+		var sh := _part(dir, pecas.get(nome + "Shocks", ""))
+		var top := "SHOCKS_TOP_" + lado
+		var bot := "SHOCKS_BOTTOM_" + lado
+		if sh and truck.has(nome + "Frame") and pts.has(top) and pts.has(bot):
+			truck[nome + "Shocks"] = {"mi": sh, "top": pts[top], "bottom": pts[bot]}
+	var gd := _part(dir, pecas.get("Handlebar", ""))
+	if gd and pts.has("HANDLEBAR") and rot.has("HANDLEBAR"):
+		truck.Handlebar = {"mi": gd, "pivot": pts["HANDLEBAR"], "eixo": (rot["HANDLEBAR"] as Basis).y.normalized()}
+	var co := _part(dir, pecas.get("Sprocket", ""))
+	if co and truck.has("RearAxle") and pts.has("AXLE_ANCHOR") and rodas.has("RL"):
+		truck.Sprocket = {"mi": co, "ancora": pts["AXLE_ANCHOR"], "spin": rodas["RL"].spin_node,
+			"centro": co.mesh.get_aabb().get_center()}
 
 
 ## ponto pelo começo do nome, na ordem do arquivo (o jogo enche a tabela de
@@ -179,7 +415,7 @@ static func _ponto(pts: Dictionary, nome: String):
 ## jogo. Separado do update pro teste comparar com a RAM. inclina = melhoria
 ## nossa (car.gd "eixo_rigido"): o eixo de trás também inclina pra ligar as
 ## 2 rodas (o jogo só sobe ele pela média e a roda soltava da ponta)
-func pose_truck(x: Dictionary, steer: float, inclina := false) -> Dictionary:
+func pose_truck(x: Dictionary, steer: float, inclina := false, nosso := false) -> Dictionary:
 	var out := {}
 	for nome in ["LeftFrame", "RightFrame"]:
 		if truck.has(nome):
@@ -201,15 +437,40 @@ func pose_truck(x: Dictionary, steer: float, inclina := false) -> Dictionary:
 		if t.ancora.y < m.y:
 			a = -a
 		out.RearAxle = _about(a0, Basis(Vector3.RIGHT, -a))
+		var centro := m                 # pra onde o eixo aponta (o jogo: o meio dos cubos)
+		if nosso:
+			# NOSSO: o AXLE_ANCHOR no arco (raio dele em volta de a0) na altura
+			# do meio dos cubos. Basis(RIGHT, th) gira (z + i y) de -th
+			var r0 := Vector2(t.ancora.z - a0.z, t.ancora.y - a0.y)
+			var dy := clampf(m.y - a0.y, -r0.length(), r0.length())
+			var r1 := Vector2(signf(r0.x) * sqrt(maxf(r0.length_squared() - dy * dy, 0.0)), dy)
+			out.RearAxle = _about(a0, Basis(Vector3.RIGHT, r0.angle() - r1.angle()))
+			centro = Vector3(0.0, a0.y + r1.y, a0.z + r1.x)
 		if inclina:
 			# gira em volta da linha braço -> meio do eixo (como um eixo rígido
 			# de verdade, preso no ARM_PIVOT): o eixo (x do modelo) girado de
 			# phi em volta de u = (0, uy, uz) fica com inclinação tan(phi)·uz,
 			# então phi = atan(s / uz), s = inclinação entre os 2 cubos
-			var u := (m - a0).normalized()
+			var u := (centro - a0).normalized()
 			if absf(u.z) > 0.1:
 				var phi := atan(_inclinacao(t, x) / u.z)
 				out.RearAxle = _about(a0, Basis(u, phi)) * out.RearAxle
+	for nome in ["LeftShocks", "RightShocks"]:
+		if truck.has(nome):
+			var t: Dictionary = truck[nome]
+			var esq: bool = nome == "LeftShocks"
+			var b2: Vector3 = out["LeftFrame" if esq else "RightFrame"] * t.bottom
+			var a := acos(clampf((t.bottom - t.top).normalized().dot((b2 - t.top).normalized()), -1.0, 1.0))
+			out[nome] = _about(t.top, Basis(Vector3.BACK, -a if esq else a))
+	if truck.has("Handlebar"):
+		out.Handlebar = _about(truck.Handlebar.pivot, Basis(truck.Handlebar.eixo, steer))
+	if truck.has("Sprocket"):
+		var t: Dictionary = truck.Sprocket
+		var piv: Vector3 = Vector3(t.ancora.x, t.centro.y, t.centro.z) if nosso else t.ancora
+		out.Sprocket = out.RearAxle * _about(piv, Basis(Vector3.RIGHT, t.spin.rotation.x))
+	if truck.has("Disco"):                # NOSSO (_disco_freio): gira com o eixo
+		var t: Dictionary = truck.Disco
+		out.Disco = out.RearAxle * _about(t.centro, Basis(Vector3.RIGHT, t.spin.rotation.x))
 	if truck.has("RearFreeAxle"):
 		var t: Dictionary = truck.RearFreeAxle
 		out.RearFreeAxle = Transform3D(Basis(), Vector3(0.0, (x.RL + x.RR) * 0.5, 0.0))
@@ -353,6 +614,15 @@ func _mesh_instance(mesh: Mesh) -> MeshInstance3D:
 	for i in mesh.get_surface_count():
 		var m := mesh.surface_get_material(i)
 		var m2: StandardMaterial3D = m.duplicate() if m is StandardMaterial3D else StandardMaterial3D.new()
+		# pintura (o para-lama do ATV é Fairing): a mesma da carroceria
+		if m and m.resource_name.ends_with("_white") and car.livery_atual:
+			m2.albedo_texture = car.livery_atual
+			car._mats_pintura.append(m2)
+		# furo (coroa, discos e grades do ATV: o fundo preto da GEN_Components
+		# tem alfa 0): o mesmo recorte da carroceria
+		if m2.albedo_texture and car._tem_alfa(m2.albedo_texture):
+			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m2.alpha_scissor_threshold = car.ALFA_CORTE
 		car.material_do_jogo(m2)
 		mi.set_surface_override_material(i, m2)
 	add_child(mi)
@@ -365,7 +635,7 @@ static func _about(p: Vector3, b: Basis) -> Transform3D:
 	return Transform3D(b, p - b * p)
 
 
-func _place(mi: MeshInstance3D, xf: Transform3D) -> void:
+func _place(mi: Node3D, xf: Transform3D) -> void:
 	if mi:
 		mi.transform = Transform3D(Basis(), off) * xf
 
@@ -579,6 +849,7 @@ static func haste_estica(k: Dictionary, hs: Transform3D) -> Transform3D:
 
 ## steer_angle: ângulo das rodas no frame do jogo (car.gd a_jogo)
 func update(steer_angle: float) -> void:
+	_corrente_passo()
 	if _cpp and _cpp.update(steer_angle):
 		return
 	for k in corners:
@@ -606,14 +877,17 @@ func update(steer_angle: float) -> void:
 	for w in car.wheels:
 		x[("F" if w.front else "R") + ("L" if w.left else "R")] = clampf(w.x, w.min, w.max) + w.get("jit", 0.0)
 	var inclina: bool = car._tem("eixo_rigido")
-	var p := pose_truck(x, steer_angle, inclina)
+	var p := pose_truck(x, steer_angle, inclina, nosso_eixo)
 	var desloca: Dictionary = car.BALANCA_DESLOCA.get(car.chave(), {}) if car._tem("balanca_desloca") else {}
 	for nome in p:
 		var t: Dictionary = truck[nome]
 		if desloca.has(nome):
 			p[nome] = Transform3D(Basis(), desloca[nome]) * p[nome]
+		var xf: Transform3D = p[nome]
+		if t.has("no_piv"):              # coroa: o nó fica no pivô (_coroa_pivo)
+			xf = xf * Transform3D(Basis(), t.no_piv)
 		for mi in t.get("mis", [t.get("mi")]):
-			_place(mi, p[nome])
+			_place(mi, xf)
 		if t.has("tele"):
 			for k in t.tele.pecas:
 				_place(t.tele.pecas[k], pose_telescopio(t.tele, p[nome])[k])
@@ -625,3 +899,8 @@ func update(steer_angle: float) -> void:
 			var cam := atan(_inclinacao(t, x)) if inclina else 0.0
 			for w in t.rodas:
 				w.pivot.rotation.z = cam
+	# NOSSO (nosso_eixo): as rodas de trás presas na ponta do eixo
+	if nosso_eixo and p.has("RearAxle"):
+		var t: Dictionary = truck.RearAxle
+		t.rodas[0].pivot.position = off + p.RearAxle * t.wl
+		t.rodas[1].pivot.position = off + p.RearAxle * t.wr

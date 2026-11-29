@@ -3,7 +3,9 @@ extends SceneTree
 ## RAM dos save states (tests/ref_ram_pecas.json: linhas do jogo, 4ª linha =
 ## translação, frame do modelo), com o mesmo curso de cada roda. Carros: os
 ## que têm save state (Renegade, Sphinx, Inferno, Bulldog, Phantom, Storm e
-## o truck Goliath: frames, freios e eixo rígido, suspension_visual.pose_truck).
+## o truck Goliath: frames, freios e eixo rígido, suspension_visual.pose_truck;
+## o Samurai 650 do atv_cl01_largada: balanças, amortecedores, eixo, coroa,
+## guidão e rodas do ATV).
 ## Uso: godot --headless --path . -s res://tests/teste_pecas.gd
 
 const Car := preload("res://carro/car.gd")
@@ -21,7 +23,7 @@ var frames := 0
 func _initialize() -> void:
 	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_pecas.json"))
 	for nome in ref:
-		var v: Dictionary = Main.frota()[int(ref[nome].veh)]
+		var v: Dictionary = Main.frota_jogo()[int(ref[nome].veh)]
 		var c = Car.new()
 		c.asset_dir = v.dir
 		c.data_files = Main.dados(v)
@@ -81,7 +83,8 @@ func _conferir(nome: String, c, r: Dictionary) -> void:
 			print("  %-11s roda da física do lado errado (px %.3f)" % [cn, w.px])
 		var x: float = r.curso[cn]
 		var ps: Dictionary = susp.pose(k, x, 0.0)
-		_cmp("Frame_" + cn, ps.frame, _xf(p["Frame_" + cn].linhas))
+		if p.has("Frame_" + cn):          # o ATV não tem a peça da balança da frente
+			_cmp("Frame_" + cn, ps.frame, _xf(p["Frame_" + cn].linhas))
 		if p.has("Brake_" + cn):
 			_cmp("Brake_" + cn, ps.brake, _xf(p["Brake_" + cn].linhas))
 		_cmp("Wheel_" + cn, Transform3D(Basis(), ps.hub), _xf(p["Wheel_" + cn].linhas), true)
@@ -107,7 +110,8 @@ func _conferir_truck(c, susp, r: Dictionary) -> void:
 	var p: Dictionary = r.pecas
 	var x: Dictionary = r.curso
 	var ps: Dictionary = susp.pose_truck({"FL": x.FL, "FR": x.FR, "RL": x.RL, "RR": x.RR}, 0.0)
-	for nome in ["LeftFrame", "RightFrame", "FrontLeftBrake", "FrontRightBrake", "RearAxle", "RearFreeAxle"]:
+	for nome in ["LeftFrame", "RightFrame", "FrontLeftBrake", "FrontRightBrake", "RearAxle", "RearFreeAxle",
+			"LeftShocks", "RightShocks", "Handlebar", "Sprocket"]:
 		if p.has(nome):
 			if ps.has(nome):
 				_cmp(nome, ps[nome], _xf(p[nome].linhas))
@@ -115,8 +119,11 @@ func _conferir_truck(c, susp, r: Dictionary) -> void:
 				total += 1
 				falhas += 1
 				print("  %-11s FALTOU (peça não montada)" % nome)
+	var com_canto := {}                 # ATV: a roda da frente vai pela balança (já conferida)
+	for k in susp.corners:
+		com_canto[("F" if k.front else "R") + ("L" if k.left else "R")] = true
 	for w in c.wheels:
 		var cn: String = ("F" if w.front else "R") + ("L" if w.left else "R")
-		if p.has("Wheel_" + cn):
+		if p.has("Wheel_" + cn) and not com_canto.has(cn):
 			var hub: Vector3 = c.jogo(Vector3(w.px, w.y0 + float(x[cn]), w.pz))
 			_cmp("Wheel_" + cn, Transform3D(Basis(), hub), _xf(p["Wheel_" + cn].linhas), true)

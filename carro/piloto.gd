@@ -378,7 +378,7 @@ func _textura(caminho: String) -> Texture2D:
 ## no jogo é -s. extra = giro a mais do volante (rad, car.gd treme): as mãos
 ## acompanham
 func pose(s: float, extra := 0.0) -> void:
-	if skel == null:
+	if skel == null or atv:            # o do ATV é o pose_atv
 		return
 	if _cpp and _cpp.pose(s, extra):
 		return
@@ -745,3 +745,207 @@ func juntas_bracos() -> Array:
 ## posição do osso da cabeça no mundo (pra conferir a câmera do piloto)
 func cabeca_global() -> Vector3:
 	return skel.global_transform * skel.get_bone_global_pose(_cabeca).origin
+
+
+# ---------------------------------------------------- piloto do ATV (1c)
+# Driver="ATV": ATV_Riding (Setup/RiderAnimation.xml), 11 poses de 2 quadros
+# (assets/piloto/piloto_atv.json, tools/piloto.py) misturadas pelo grafo do
+# 0x18d5d0 com o estado do piloto (0x186670, car: piloto_atv). A origem do
+# piloto fica fixa (RAM: rider+0x300 = ARSE - ROOT do TURN_CENTRE_SLOW no
+# quadro 0) e o quadril anda com a pose. Mãos: IK de 2 ossos da palma até
+# o HAND_RIGHT (e o espelho dele) girado com o guidão (0x1a1650).
+var atv := false
+var _cp: Array = []               # [clipe][quadro][osso] Vector3
+var _cr: Array = []               # [clipe][quadro][osso] Quaternion
+var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, antebraço, palma]
+var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
+
+const ATV_ARQUIVO := "piloto_atv.json"
+
+
+func carregar_atv(dir: String) -> bool:
+	var arq := dir.path_join(ATV_ARQUIVO)
+	if skel == null or not FileAccess.file_exists(arq):
+		return false
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	_cp.clear()
+	_cr.clear()
+	for c in d.clipes:
+		var ps: Array = []
+		var rs: Array = []
+		for qd in c.quadros:
+			var p: Array = []
+			var r: Array = []
+			for o in qd:
+				p.append(Vector3(o[0], o[1], o[2]))
+				r.append(Quaternion(o[3], o[4], o[5], o[6]).normalized())
+			ps.append(p)
+			rs.append(r)
+		_cp.append(ps)
+		_cr.append(rs)
+	if _cp.size() != 11:
+		return false
+	# origem = ARSE - ROOT da pose parada (TURN_CENTRE_SLOW, quadro 0)
+	var raiz := skel.find_bone("ROOT")
+	var pai := skel.get_bone_parent(raiz)
+	root_pos = _cp[0][0][pai] + _cr[0][0][pai] * _cp[0][0][raiz]
+	_braco_atv.clear()
+	for lado in ["right", "left"]:
+		_braco_atv.append([skel.find_bone(lado + "_upper_arm"), skel.find_bone(lado + "_lower_arm"),
+			skel.find_bone(lado + "_palm")])
+	_vol = false
+	atv = true
+	_cpp_atv = _cpp != null and _cpp.configurar_atv(self)
+	pose_atv(0.0, 0.0, 0.0, 0.0, 0.0)
+	return true
+
+
+## um clipe do ATV no tempo |d| x duração (2 quadros: o 0 é a direção no
+## centro e o 1 a direção toda), espelhado como no STEER_LEFT
+func _clipe_atv(c: int, f: float, esp: bool) -> Array:
+	var n := _pais.size()
+	var op: Array = []
+	var orr: Array = []
+	op.resize(n)
+	orr.resize(n)
+	var p0: Array = _cp[c][0]
+	var p1: Array = _cp[c][1]
+	var r0: Array = _cr[c][0]
+	var r1: Array = _cr[c][1]
+	for b in n:
+		var src := _esp[b] if esp else b
+		var p: Vector3 = p0[src].lerp(p1[src], f)
+		var r: Quaternion = r0[src].slerp(r1[src], f)
+		if esp:
+			p.x = -p.x
+			r = Quaternion(r.x, -r.y, -r.z, r.w)
+		op[b] = p
+		orr[b] = r
+	return [op, orr]
+
+
+## 0x230ad8: peso 0 = A, 1 = B, no meio interpola osso a osso
+static func _mistura_atv(a: Array, b: Array, w: float) -> Array:
+	if w <= 0.0:
+		return a
+	if w >= 1.0:
+		return b
+	var n: int = a[0].size()
+	var op: Array = []
+	var orr: Array = []
+	op.resize(n)
+	orr.resize(n)
+	for k in n:
+		op[k] = (a[0][k] as Vector3).lerp(b[0][k], w)
+		orr[k] = (a[1][k] as Quaternion).slerp(b[1][k], w)
+	return [op, orr]
+
+
+## pose do ATV (0x18d5d0). Tudo nos sinais do jogo: d = direção do piloto
+## (+ = direita), r = rolagem (y do eixo da direita), i = inclinação (+ =
+## pra frente), ar e vel em 0..1. alvos = [mão direita, mão esquerda] no
+## frame do esqueleto (vazio = sem IK)
+func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array = []) -> void:
+	if skel == null or not atv:
+		return
+	if _cpp_atv and _cpp.pose_atv(d, r, i, ar, vel, alvos):
+		return
+	var esp := d < 0.0
+	var f := absf(d)
+	# centro: lento / rápido pela velocidade, depois o do ar
+	var n8: Array
+	if vel <= 0.0:
+		n8 = _clipe_atv(0, f, esp)
+	elif vel >= 1.0:
+		n8 = _clipe_atv(1, f, esp)
+	else:
+		n8 = _mistura_atv(_clipe_atv(0, f, esp), _clipe_atv(1, f, esp), vel)
+	var n9 := n8 if ar <= 0.0 else _mistura_atv(n8, _clipe_atv(2, f, esp), ar)
+	# frente / trás pela inclinação (chão e ar)
+	var ia := absf(i)
+	var n13 := n9
+	if ia > 0.0:
+		var g := 7 if i >= 0.0 else 9
+		var n10 := _clipe_atv(g, f, esp)
+		if ar > 0.0:
+			n10 = _mistura_atv(n10, _clipe_atv(g + 1, f, esp), ar)
+		n13 = _mistura_atv(n9, n10, ia)
+	# lados pela rolagem x 2 (o clipe sai pelo lado da rolagem e da direção)
+	var r2 := clampf(2.0 * r, -1.0, 1.0)
+	var lento: int
+	var esp_r: bool
+	if r2 > 0.0:
+		lento = 3 if esp else 5
+		esp_r = false
+	else:
+		lento = 5 if esp else 3
+		esp_r = true
+		r2 = -r2
+	var out := n13
+	if r2 > 0.0:
+		var n11: Array
+		if vel <= 0.0:
+			n11 = _clipe_atv(lento, f, esp_r)
+		elif vel >= 1.0:
+			n11 = _clipe_atv(lento + 1, f, esp_r)
+		else:
+			n11 = _mistura_atv(_clipe_atv(lento, f, esp_r), _clipe_atv(lento + 1, f, esp_r), vel)
+		var n12 := _mistura_atv(n9, n11, r2)
+		out = _mistura_atv(n13, n12, r2 / (r2 + ia))
+	_lp = (out[0] as Array).duplicate()
+	_lr = (out[1] as Array).duplicate()
+	for k in alvos.size():
+		_ik_mao(_braco_atv[k], alvos[k])
+	for b in skel.get_bone_count():
+		skel.set_bone_pose_position(b, _lp[b])
+		skel.set_bone_pose_rotation(b, _lr[b])
+	if _cabeca >= 0:
+		skel.set_bone_pose_scale(_cabeca, Vector3.ONE * (0.001 if sem_cabeca else 1.0))
+
+
+## globais de _lp/_lr (frame do esqueleto)
+func _globais_lp() -> Array:
+	var g: Array = []
+	g.resize(_pais.size())
+	for b in _pais.size():
+		var t := Transform3D(Basis(_lr[b]), _lp[b])
+		g[b] = t if _pais[b] < 0 else g[_pais[b]] * t
+	return g
+
+
+## IK de 2 ossos: o braço e o antebraço giram pra palma chegar no alvo, com
+## a mão presa no antebraço (o jeito dela fica o da animação) e o cotovelo
+## no mesmo plano da pose. (O solver do jogo, 0x19fd20, não foi lido: é o
+## IK de 2 ossos comum, conferir com a RAM quando tiver save state virando)
+func _ik_mao(ossos: Array, alvo: Vector3) -> void:
+	var sup: int = ossos[0]
+	var inf: int = ossos[1]
+	var palma: int = ossos[2]
+	var g := _globais_lp()
+	var s: Vector3 = g[sup].origin
+	var e: Vector3 = g[inf].origin
+	var p: Vector3 = g[palma].origin
+	var a := e.distance_to(s)
+	var bb := p.distance_to(e)
+	var para := alvo - s
+	var c := clampf(para.length(), absf(a - bb) + 1e-4, a + bb - 1e-4)
+	var n := (e - s).cross(p - s)
+	if n.length_squared() < 1e-10:
+		n = (e - s).cross(Vector3.UP)
+	n = n.normalized()
+	var dir := para.normalized()
+	var ang := acos(clampf((a * a + c * c - bb * bb) / (2.0 * a * c), -1.0, 1.0))
+	# n = (e - s) x (p - s): girar em volta de n leva o cotovelo pra palma,
+	# então da palma pro cotovelo é o giro NEGATIVO (com + o cotovelo
+	# espelhava pro outro lado da reta ombro-palma)
+	var e2 := s + dir.rotated(n, -ang) * a
+	# braço: leva o cotovelo pro lugar novo
+	var q1 := Quaternion((e - s).normalized(), (e2 - s).normalized())
+	var r_sup: Quaternion = q1 * g[sup].basis.get_rotation_quaternion()
+	var r_pai_sup: Quaternion = g[_pais[sup]].basis.get_rotation_quaternion()
+	_lr[sup] = (r_pai_sup.inverse() * r_sup).normalized()
+	# antebraço: leva a palma pro alvo
+	var p1 := e2 + q1 * (p - e)
+	var q2 := Quaternion((p1 - e2).normalized(), (alvo - e2).normalized())
+	var r_inf: Quaternion = q2 * q1 * g[inf].basis.get_rotation_quaternion()
+	_lr[inf] = (r_sup.inverse() * r_inf).normalized()

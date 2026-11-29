@@ -299,6 +299,10 @@ func _load_physics() -> void:
 	P.st_down = d.f("InputRates/Steer", "Digital_decrease_rate", 4.0)
 	P.st_opp = d.f("InputRates/Steer", "Digital_opposite_rate", 6.0)
 	P.st_damp = d.f("InputRates/Steer", "Digital_damp_increase_rate", 0.0)   # "true" = 1
+	P.pt_up = d.f("InputRates/Pitch", "Digital_increase_rate", 4.0)
+	P.pt_down = d.f("InputRates/Pitch", "Digital_decrease_rate", 4.0)
+	P.pt_opp = d.f("InputRates/Pitch", "Digital_opposite_rate", 4.0)
+	P.pt_damp = d.f("InputRates/Pitch", "Digital_damp_increase_rate", 0.0)
 
 	# arrasto e freio
 	P.air_drag = d.f("Misc", "Air_drag_coefficient", 1.0)
@@ -425,6 +429,59 @@ func _load_physics() -> void:
 	P.air_nt_acc = deg_to_rad(d.f("Stability/InAir/No_throttle_pitch_control", "Acceleration", 0.0))
 	P.air_nt_max = deg_to_rad(d.f("Stability/InAir/No_throttle_pitch_control", "Maximum_pitch_velocity", 0.0))
 	P.air_pitch_torque = d.f("Stability/InAir", "Pitch_torque", 0.0) * 1000.0
+	# só o ATV usa (buggy/truck: 0, ou escala 1): 0x20e160 e 0x2129c0
+	P.lb_time = d.f("Stability/InAir", "Lean_back_gravity_minimum_time", 0.3)
+	P.lb_scale = d.f("Stability/InAir", "Lean_back_gravity_scale", 1.0)
+	P.air_lean_acc = deg_to_rad(d.f("Stability/InAir/Lean_pitch_control", "Acceleration", 0.0))
+	P.air_lean_max = deg_to_rad(d.f("Stability/InAir/Lean_pitch_control", "Maximum_pitch_velocity", 0.0))
+	P.flip_time = d.f("Stability/InAir/Flip_control", "Maximum_time", 0.0)
+	P.flip_lo = d.f("Stability/InAir/Flip_control", "Pitch_input_lower_threshold", 0.0)
+	P.flip_hi = d.f("Stability/InAir/Flip_control", "Pitch_input_upper_threshold", 0.0)
+	P.flip_acc = deg_to_rad(d.f("Stability/InAir/Flip_control", "Acceleration", 0.0))
+	P.flip_max = deg_to_rad(d.f("Stability/InAir/Flip_control", "Maximum_pitch_velocity", 0.0))
+	P.roll_cos = d.f("Stability/InAir/Roll_control", "Cosine_upright_angle_threshold", 0.0)
+	P.roll_sin = d.f("Stability/InAir/Roll_control", "Sine_maximum_roll_angle", 0.0)
+	P.roll_acc = deg_to_rad(d.f("Stability/InAir/Roll_control", "Acceleration", 0.0))
+	P.roll_damp = d.f("Stability/InAir/Roll_control", "Damping", 0.0)
+	# peso do piloto (0x20e160), empinar / endo (0x213c00, 0x213fc8) e
+	# Bicycling (0x214af8): buggy/truck têm 0 ou Enable false. Torques do
+	# jogo em kN·m (massa em t): x 1000
+	P.dwt_lat = d.f("Stability/DriverWeightTransfer", "Lateral_distance", 0.0)
+	P.dwt_vmax = d.f("Stability/DriverWeightTransfer", "Lateral_maximum_speed", 50.0)
+	P.dwt_long = d.f("Stability/DriverWeightTransfer", "Longitudinal_distance", 0.0)
+	P.we_on = d.f("WheeliesAndEndos", "Enable", 0.0) != 0.0
+	P.we_thr = d.f("WheeliesAndEndos", "Wheelie_minimum_throttle", 0.2)
+	P.we_tail = d.f("WheeliesAndEndos", "Wheelie_tail_off_speed", 2.0)
+	P.we_acc0 = d.f("WheeliesAndEndos", "Wheelie_acceleration_zero_speed", 0.0)
+	P.we_acc1 = d.f("WheeliesAndEndos", "Wheelie_acceleration_upper_speed", 0.0)
+	P.we_vmax = d.f("WheeliesAndEndos", "Wheelie_upper_speed", 100.0)
+	P.we_damp = d.f("WheeliesAndEndos", "Wheelie_damping", 0.0)
+	P.endo_brk = d.f("WheeliesAndEndos", "Endo_minimum_footbrake", 0.5)
+	P.endo_vmin = d.f("WheeliesAndEndos", "Endo_minimum_speed", 5.0)
+	P.endo_tail = d.f("WheeliesAndEndos", "Endo_tail_off_speed", 15.0)
+	P.endo_acc = d.f("WheeliesAndEndos", "Endo_acceleration", 0.0)
+	P.endo_damp = d.f("WheeliesAndEndos", "Endo_damping", 0.0)
+	P.sc_sin0 = d.f("WheeliesAndEndos", "Steer_scale_sine_pitch_threshold", 1.0)
+	P.sc_sin1 = d.f("WheeliesAndEndos", "Steer_scale_sine_pitch_maximum", 1.0)
+	P.sc_st_wh = d.f("WheeliesAndEndos", "Steer_scale_wheelie", 1.0)
+	P.sc_st_endo = d.f("WheeliesAndEndos", "Steer_scale_endo", 1.0)
+	P.sc_moto_wh = d.f("WheeliesAndEndos", "Bike_roll_scale_wheelie", 1.0)
+	P.sc_moto_endo = d.f("WheeliesAndEndos", "Bike_roll_scale_endo", 1.0)
+	P.sc_roll0 = d.f("WheeliesAndEndos", "Wheelie_endo_scale_sine_roll_threshold", 1.0)
+	P.sc_roll1 = d.f("WheeliesAndEndos", "Wheelie_endo_scale_sine_roll_maximum", 1.0)
+	P.bi_thr = d.f("Bicycling", "Steer_threshold", 0.8)
+	P.bi_torque = d.f("Bicycling", "Torque", 0.0) * 1000.0
+	P.bi_damp = d.f("Bicycling", "Damping", 0.0) * 1000.0
+	P.bi_ang = deg_to_rad(d.f("Bicycling", "Angle", 0.0))
+	P.bi_stop = deg_to_rad(d.f("Bicycling", "Stop_angle", 0.0))
+	P.bi_tail = d.f("Bicycling", "Tail_off_speed", 10.0)
+	P.bi_rthr = deg_to_rad(d.f("Bicycling", "Steer_torque_roll_angle_threshold", 30.0))
+	P.bi_back = d.f("Bicycling", "Steer_roll_back_torque", 0.0) * 1000.0
+	P.bi_over = d.f("Bicycling", "Steer_roll_over_torque", 0.0) * 1000.0
+	P.bi_vmax = d.f("Bicycling", "Steer_max_speed", 50.0)
+	P.bi_ar = d.f("Bicycling", "Max_off_ground_time", 0.1)
+	P.bi_wob = d.f("Bicycling", "Wobble_increase_rate", 0.0) * 1000.0
+	P.bi_wobf = d.f("Bicycling", "Wobble_frequency", 0.0)
 	P.air_lat_time = d.f("Stability/InAir/Lateral_control", "Minimum_time", 0.3)
 	P.air_lat_tail = d.f("Stability/InAir/Lateral_control", "Tail_off_time", 2.0)
 	P.air_lat_thr = d.f("Stability/InAir/Lateral_control", "Steer_threshold", 0.3)
@@ -680,11 +737,15 @@ func _solve_static(w: Dictionary, f_load: float) -> float:
 func reset_to(pos: Vector3, yaw: float) -> void:
 	linear_velocity = Vector3.ZERO
 	angular_velocity = Vector3.ZERO
+	if poeira:
+		poeira.cortar()             # teleporte: a poeira não liga o lugar antigo ao novo
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
 	reset_physics_interpolation()   # teleporte: não interpolar do lugar antigo
 	pos_ant = pos
 	_v_antes = Vector3.ZERO         # o contato do lugar antigo não vira batida
 	_w_antes = Vector3.ZERO
+	air_time = 0.0                  # teleporte começa outro voo (Flip, Lean_back)
+	air_lat_state = 0
 	reset_drivetrain()
 
 
@@ -715,6 +776,19 @@ func reset_drivetrain() -> void:
 	steer_cx = 0.0
 	thr_cx = 0.0
 	brk_cx = 0.0
+	lean = 0.0
+	lean_cx = 0.0
+	flip_tras = 0
+	flip_frente = 0
+	esc_rolagem = 1.0
+	esc_dir = 1.0
+	esc_moto = 1.0
+	empinando = false
+	acel_frente = 0.0
+	_v_passo = Vector3.ZERO
+	bici = false
+	bici_t = 0.0
+	bici_rampa = 0.0
 	rev_timer = 0.0
 	ar_libera = false
 	emb_in = 0.0
@@ -760,9 +834,205 @@ func _unhandled_input(event: InputEvent) -> void:
 						_start_shift(-1)
 
 
+## 0x241220: taxa do comando suavizado (direção e inclinação). Abrindo do
+## mesmo lado, taxa de subida (com damp: x (1 - s²)); voltando pro centro,
+## de descida; passando pro outro lado, a oposta.
+static func _taxa_comando(s: float, cru: float, sobe: float, desce: float, oposta: float, damp: float) -> float:
+	if (cru > s and cru > 0.0) or (cru < s and cru < 0.0):
+		if s * cru >= 0.0:
+			return sobe * (1.0 - s * s) if damp != 0.0 else sobe
+		return oposta
+	return desce
+
+
+## sinal do jogo: 0 conta como +
+static func _sinal(x: float) -> float:
+	return -1.0 if x < 0.0 else 1.0
+
+
+## 0x211f08 resistência angular (Angular_resistance_3d): no jogo vem no
+## 0x20c278, LOGO DEPOIS de integrar o corpo e antes dos pneus e dos
+## controles: o giro no frame do corpo x res x dt sai direto do giro, e a
+## componente (do mundo) que trocaria de sinal vira 0. Empinando (0x700, do
+## passo anterior) o X não entra. Aqui, no começo do passo = depois da
+## integração do Godot. RAM (atv_mortal.p2s, puxando no ar): -51.33°/s =
+## (w + 7) x 0.88; como torque somado no mesmo passo dava -58.3
+func _resistencia_angular(dt: float) -> void:
+	var b := global_transform.basis
+	var w := angular_velocity
+	var wl := b.transposed() * w
+	var d := Vector3(0.0 if empinando else wl.x * P.ang_res.x * dt, wl.y * P.ang_res.y * dt,
+		wl.z * P.ang_res.z * dt)
+	var n := w - b * d
+	for i in 3:
+		if _sinal(n[i]) != _sinal(w[i]):
+			n[i] = 0.0
+	angular_velocity = n
+	giro_local = b.transposed() * n
+
+
+## 0x213fc8: escalas pelo ângulo do corpo em relação ao chão. 0x78c some
+## deitando de lado; 0x790 (derrapagem) e 0x794 (moto) vão pro valor do
+## empinar (bico pra cima) ou do endo entre os dois senos da arfagem.
+func _escalas_atv(n: Vector3, b: Basis) -> void:
+	var s_rol := absf(b.x.dot(n))
+	if s_rol > P.sc_roll1:
+		esc_rolagem = 0.0
+	elif s_rol > P.sc_roll0:
+		esc_rolagem = (P.sc_roll1 - s_rol) / (P.sc_roll1 - P.sc_roll0)
+	else:
+		esc_rolagem = 1.0
+	var s_arf := b.z.dot(n)             # + = bico pra cima
+	var cima := s_arf > 0.0
+	var a := absf(s_arf)
+	var alvo_dir: float = P.sc_st_wh if cima else P.sc_st_endo
+	var alvo_moto: float = P.sc_moto_wh if cima else P.sc_moto_endo
+	if a > P.sc_sin1:
+		esc_dir = alvo_dir
+		esc_moto = alvo_moto
+	elif a <= P.sc_sin0:
+		esc_dir = 1.0
+		esc_moto = 1.0
+	else:
+		var k: float = (a - P.sc_sin0) / (P.sc_sin1 - P.sc_sin0)
+		esc_dir = k * (alvo_dir - 1.0) + 1.0
+		esc_moto = k * (alvo_moto - 1.0) + 1.0
+
+
+## 0x213c00 empinar e endo (WheeliesAndEndos), torque no eixo lateral do
+## chão (+ = bico pra baixo, o mesmo número do jogo no nosso frame).
+## Empinar: todas as de trás no chão, andando pra frente, puxando (lean < 0).
+## Endo: todas as da frente no chão, empurrando, freando e desacelerando.
+## 0x700 (empinando): o lado que está no ar caindo de volta, sem a
+## resistência angular X.
+func _empinar(v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, b: Basis) -> void:
+	empinando = false
+	var nf := 0
+	var nr := 0
+	var nf_tot := 0
+	var nr_tot := 0
+	for w in wheels:
+		if w.front:
+			nf_tot += 1
+			if w.hit:
+				nf += 1
+		else:
+			nr_tot += 1
+			if w.hit:
+				nr += 1
+	_escalas_atv(n, b)
+	var mph_f := v.dot(fwd) / MPH_G                           # 0x418
+	var mph_p := (v - n * v.dot(n)).length() / MPH_G          # 0x440
+	var wx := (b.transposed() * angular_velocity).x
+	if nr == nr_tot and mph_f > 0.0:
+		var t := 0.0
+		if lean < 0.0:
+			var acc: float = P.we_acc1
+			if mph_f <= P.we_vmax:
+				acc = P.we_acc0 + mph_f / P.we_vmax * (P.we_acc1 - P.we_acc0)
+			t = acc * inertia.x * lean * esc_rolagem
+		if nf < 1:
+			if wx > 0.0:
+				empinando = true
+			else:
+				t -= P.we_damp * wx * inertia.x
+		elif throttle < P.we_thr or emb_in > 0.1:
+			t = 0.0
+		if mph_p < P.we_tail:
+			t *= mph_p / P.we_tail
+		apply_torque(left * t)
+	if nf != nf_tot:
+		return
+	if lean > 0.0 and brake_in > P.endo_brk and acel_frente < 0.0 and mph_p > P.endo_vmin:
+		var t: float = lean * -acel_frente * P.endo_acc
+		if nr < nr_tot:
+			if wx > 0.0:
+				t -= wx * P.endo_damp
+			if mph_p < P.endo_tail:
+				t *= mph_p / P.endo_tail
+		apply_torque(left * t * inertia.x)
+	if nr == 0 and wx < 0.0:
+		empinando = true
+
+
+## 0x20e160 peso do piloto (DriverWeightTransfer): a gravidade vai num ponto
+## r fora do CoM, pro lado da curva (some até Lateral_maximum_speed) e pra
+## frente / trás com a inclinação (x 0x78c). Devolve o torque r x m g.
+func _peso_piloto(v: Vector3, fwd: Vector3, left: Vector3, n: Vector3) -> Vector3:
+	var mph_p := (v - n * v.dot(n)).length() / MPH_G
+	var lat := 0.0
+	if mph_p < P.dwt_vmax:
+		lat = steer * P.dwt_lat * (1.0 - mph_p / P.dwt_vmax)
+	var r: Vector3 = left * lat + fwd * (lean * P.dwt_long * esc_rolagem)
+	return r.cross(Vector3.DOWN * mass * G)
+
+
+## 0x214af8 Bicycling: botão apertado virando forte (|direção crua| >
+## Steer_threshold) levanta o lado de dentro até Angle. Segura enquanto o
+## botão está apertado, com menos de 3 rodas no chão depois de 0.5 s, e
+## depois de 2 s solta se deitou menos que Stop_angle. A direção depois de
+## deitar mais que Steer_torque_roll_angle_threshold empurra (tombando) ou
+## puxa de volta, mais o balanço (Wobble). A conta vai nos números do jogo
+## (direção e lado trocados, x pra direita) e o torque volta espelhado.
+func _bicicleta(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, b: Basis, btn: bool) -> void:
+	if air_time >= P.bi_ar:             # 0x4e4: tempo sem roda no chão
+		bici = false
+		bici_btn_ant = btn
+		return
+	var s_rol := -b.x.y                 # 0xb4: y do eixo da direita do jogo
+	if not bici:
+		bici_t = 0.0
+		if btn and not bici_btn_ant and absf(steer_cx) > P.bi_thr:
+			bici_lado = -1.0 if -steer_cx > 0.0 else 1.0
+			bici = true
+			bici_rampa = 0.0
+	elif not btn:
+		bici = false
+	elif bici_t <= 0.5 or grounded < 3:
+		if bici_t > 2.0 and absf(s_rol) < sin(P.bi_stop):
+			bici = false
+		else:
+			bici_t += dt
+	else:
+		bici = false
+	if not bici:
+		bici_btn_ant = btn
+		return
+	var w_frente := -angular_velocity.dot(fwd)    # giro no z do chão, no jogo
+	var t: float = P.bi_torque * (-bici_lado * sin(P.bi_ang) - s_rol) - w_frente * P.bi_damp
+	if bici_rampa == 0.0:
+		if absf(s_rol) > sin(P.bi_rthr):
+			bici_rampa += dt
+	elif bici_rampa < 1.0:
+		bici_rampa = minf(bici_rampa + dt, 1.0)
+	var k := 0.0
+	if bici_rampa > 0.0:
+		var sl := _sinal(bici_lado)
+		var sg := _sinal(-steer)
+		var sgc := _sinal(-steer_cx)
+		if sg == sl and sgc == sl:
+			k = P.bi_back                  # virando pro outro lado: volta
+		elif sg != sl and sgc != sl:
+			k = P.bi_over                  # virando pro mesmo lado: tomba
+		k *= bici_rampa
+	if k != 0.0:
+		var mph_p := (v - n * v.dot(n)).length() / MPH_G
+		k *= -steer * absf(steer)
+		if mph_p < P.bi_vmax:
+			k *= mph_p / P.bi_vmax
+		t += k
+	t += P.bi_wob * bici_t * sin(P.bi_wobf * bici_t)
+	var mph_f := absf(v.dot(fwd)) / MPH_G
+	if mph_f < P.bi_tail:
+		t *= mph_f / P.bi_tail
+	apply_torque(fwd * -t)              # z do jogo -> o nosso (espelho)
+	bici_btn_ant = btn
+
+
 # ------------------------------------------------------------------ física
 func _physics_process(dt: float) -> void:
 	var _t := Time.get_ticks_usec() if perf_on else 0
+	_resistencia_angular(dt)
 	_batida_passo()
 	if perf_on: _t = _pf("batida", _t)
 	# ---- comandos
@@ -770,12 +1040,26 @@ func _physics_process(dt: float) -> void:
 	var brk_raw := 0.0
 	var st_raw := 0.0
 	var emb_btn := 0.0
+	var lean_raw := 0.0
+	var bici_btn := false              # corpo+0x394 bit 0 (Bicycling)
 	if test_input != null:
 		thr_raw = test_input.get("thr", 0.0)
 		brk_raw = test_input.get("brk", 0.0)
 		st_raw = test_input.get("steer", 0.0)
+		lean_raw = test_input.get("lean", 0.0)
 		emb_btn = test_input.get("emb", 1.0 if test_input.get("hb", false) else 0.0)
+		bici_btn = test_input.get("bici", false)
 	else:
+		# inclinar: no PS2 é o analógico esquerdo pra frente / pra trás. No
+		# teclado (NOSSO, o Matheus escolheu): Shift levanta o bico (puxa,
+		# -1), Ctrl abaixa (empurra, +1). As manobras vão pra mão direita
+		if Input.is_physical_key_pressed(KEY_CTRL):
+			lean_raw += 1.0
+		if Input.is_physical_key_pressed(KEY_SHIFT):
+			lean_raw -= 1.0
+		# Bicycling: L1 no PS2 (o Matheus lembra; o contrário do R1 da
+		# embreagem), LB no controle, Alt no teclado (NOSSO)
+		bici_btn = Input.is_physical_key_pressed(KEY_ALT)
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 			thr_raw = 1.0
 		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
@@ -791,10 +1075,15 @@ func _physics_process(dt: float) -> void:
 			var ax := -Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
 			if absf(ax) > 0.12:
 				st_raw = ax
+			var ay := -Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)   # pra cima = pra frente
+			if absf(ay) > 0.12:
+				lean_raw = ay
 		# botão da embreagem / Clutch Turn no A do controle (no PS2 é o R1;
 		# escolha do Matheus)
 		if Input.is_joy_button_pressed(0, JOY_BUTTON_A):
 			emb_btn = 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER):
+			bici_btn = true
 
 	if largada_presa:
 		brk_raw = 0.0           # o freio do jogador não conta (engataria a ré)
@@ -842,16 +1131,15 @@ func _physics_process(dt: float) -> void:
 	# como tanh: 0.77 em 0.17 s, 0.95 em 0.3 s); voltando pro centro, taxa de
 	# descida; passando pro outro lado, taxa oposta. (Normalised_rate_vs_speed
 	# é 1 em todas as velocidades nos buggies.)
-	var st_rate: float = P.st_down
-	if (st_raw > steer and st_raw > 0.0) or (st_raw < steer and st_raw < 0.0):
-		if steer * st_raw >= 0.0:
-			st_rate = P.st_up * (1.0 - steer * steer) if P.st_damp != 0.0 else P.st_up
-		else:
-			st_rate = P.st_opp
-	steer = move_toward(steer, st_raw, dt * st_rate)
+	steer = move_toward(steer, st_raw, dt * _taxa_comando(steer, st_raw, P.st_up, P.st_down, P.st_opp, P.st_damp))
 	if direcao_direta:
 		steer = st_raw          # rivais: a IA escreve o suavizado também (save state com rivais)
 	steer_cx = st_raw
+	# inclinação: mesma conta com InputRates/Pitch (4 em tudo no ATV)
+	lean = move_toward(lean, lean_raw, dt * _taxa_comando(lean, lean_raw, P.pt_up, P.pt_down, P.pt_opp, P.pt_damp))
+	if direcao_direta:
+		lean = lean_raw
+	lean_cx = lean_raw
 
 	# ---- suspensão portada (0x248768 contato, 0x248a80 mola, 0x2484c8 roda)
 	# Cada roda tem curso x e velocidade v próprios. A roda só "pega" no chão se
@@ -901,6 +1189,9 @@ func _physics_process(dt: float) -> void:
 	var spd := v.length()
 	if grounded > 0:
 		spd_ground = (v - ground_n * v.dot(ground_n)).length()   # no ar fica o último
+	# 0x704 (0x20c278): aceleração pra frente no chão no passo da integração
+	acel_frente = (v - _v_passo).dot(fwd) / dt
+	_v_passo = v
 
 	# ---- motor e câmbio
 	var driven_g := rear_g if REAR_DRIVE else grounded
@@ -917,8 +1208,16 @@ func _physics_process(dt: float) -> void:
 	if grounded > 0:
 		air_time = 0.0
 		air_lat_state = 0
+		flip_tras = 0           # 0x20d568: roda no chão zera os Flips
+		flip_frente = 0
 		air_lat_scale = 1.0
 		gravity_scale = 1.0
+		# 0x20cdd8: com roda no chão, empinar / endo e as escalas (o 0x790
+		# entra nos pneus logo depois)
+		if P.we_on:
+			_empinar(v, fwd, left, ground_n, b)
+		else:
+			empinando = false
 		if use_ported and cpp:
 			f_fwd = cpp.pneus(dt, v, fwd, left, ground_n, com_w, h_sum / grounded, drive)
 		elif use_ported:
@@ -937,10 +1236,18 @@ func _physics_process(dt: float) -> void:
 			if absf(s_p) < P.ap_max:
 				a_p *= (absf(s_p) - P.ap_th) / (P.ap_max - P.ap_th)
 			apply_torque(b.x * inertia.x * a_p * signf(s_p))
+		# 0x20e160 peso do piloto: com TODAS as rodas no chão a gravidade vai
+		# num ponto fora do CoM (pro lado da curva e pra onde ele inclina)
+		if grounded == wheels.size() and (P.dwt_lat != 0.0 or P.dwt_long != 0.0):
+			apply_torque(_peso_piloto(v, fwd, left, ground_n))
 	else:
+		empinando = false       # 0x20cdd8: sem roda no chão o 0x700 zera
 		# no ar (0x20e160 gravidade, 0x2100a0 torque de arfagem, 0x2129c0 controles)
 		air_time += dt
 		gravity_scale = P.grav_up if v.dot(Vector3.UP) > 0.0 else P.grav_down
+		# puxando pra trás depois de um tempo no ar a gravidade cai (0.8 no ATV)
+		if air_time > P.lb_time and lean < 0.0:
+			gravity_scale *= (P.lb_scale - 1.0) * absf(lean) + 1.0
 		apply_torque(b.x * P.air_pitch_torque)
 		var wl := b.transposed() * angular_velocity
 		# guinada: só depois de um tempo no ar, proporcional à direção
@@ -967,25 +1274,68 @@ func _physics_process(dt: float) -> void:
 				if old_state != air_lat_state:
 					air_lat_scale *= P.air_lat_change
 				apply_central_force(left * steer * P.air_lat_force * (air_lat_timer / P.air_lat_tail) * air_lat_scale)
-		# arfagem: freando o bico desce; sem acelerar também (mais devagar)
+		# Flip (0x2129c0): só no começo do voo. Pra trás: puxar tudo (<= -upper),
+		# aliviar (>= -lower) e puxar de novo arma (3); pra frente igual. Armado,
+		# a inclinação usa a aceleração do Flip. Desarma com o comando do outro
+		# lado depois do tempo, ou com roda no chão. Lê a inclinação crua.
+		if air_time < P.flip_time:
+			if flip_tras == 0 and lean_cx <= -P.flip_hi:
+				flip_tras = 1
+			elif flip_tras == 1 and lean_cx >= -P.flip_lo:
+				flip_tras = 2
+			elif flip_tras == 2 and lean_cx <= -P.flip_hi:
+				flip_tras = 3
+			if flip_frente == 0 and lean_cx >= P.flip_hi:
+				flip_frente = 1
+			elif flip_frente == 1 and lean_cx <= P.flip_lo:
+				flip_frente = 2
+			elif flip_frente == 2 and lean_cx >= P.flip_hi:
+				flip_frente = 3
+		if flip_tras == 3 and lean_cx >= 0.0 and air_time >= P.flip_time:
+			flip_tras = 0
+		if flip_frente == 3 and lean_cx <= 0.0 and air_time >= P.flip_time:
+			flip_frente = 0
+		# arfagem (+ = bico pra baixo): freio cru manda; senão Flip armado ou a
+		# inclinação. Sem acelerar (cru) e sem puxar, o bico desce devagar,
+		# menos quanto mais se empurra (1 - inclinação crua).
 		var tgt_p := 0.0
 		var acc_p := 0.0
-		if brake_in > 0.0:
+		var armado := flip_tras == 3 or flip_frente == 3
+		if brk_cx > 0.0:
 			tgt_p = P.air_brk_max
-			acc_p = brake_in * P.air_brk_acc * dt
-		if throttle == 0.0:
-			tgt_p = maxf(tgt_p, P.air_nt_max)
-			acc_p = maxf(acc_p, P.air_nt_acc * dt)
-		if acc_p != 0.0 and not (signf(wl.x) == signf(tgt_p) and absf(tgt_p) < absf(wl.x)):
+			acc_p = brk_cx * P.air_brk_acc * dt
+		elif armado:
+			tgt_p = lean * P.flip_max
+			acc_p = lean * P.flip_acc * dt
+		elif lean != 0.0:
+			tgt_p = lean * P.air_lean_max
+			acc_p = lean * P.air_lean_acc * dt
+		if not armado and thr_cx == 0.0 and lean_cx >= 0.0:
+			var k_nt := 1.0 - lean_cx
+			if tgt_p < 0.0:
+				tgt_p += P.air_nt_max
+				acc_p += k_nt * P.air_nt_acc * dt
+			else:
+				tgt_p = maxf(tgt_p, P.air_nt_max)
+				acc_p = maxf(acc_p, k_nt * P.air_nt_acc * dt)
+		if acc_p != 0.0 and not (_sinal(wl.x) == _sinal(tgt_p) and absf(tgt_p) < absf(wl.x)):
 			if tgt_p > 0.0 and wl.x > 0.0 and wl.x + acc_p > tgt_p:
 				acc_p = tgt_p - wl.x
+			elif tgt_p < 0.0 and wl.x < 0.0 and wl.x + acc_p < tgt_p:
+				acc_p = tgt_p - wl.x
 			apply_torque(b.x * inertia.x * acc_p / dt)
+		# rolagem: de pé (cima.y > Cosine_upright...), deita pro lado da curva
+		# até sen = direção x Sine_maximum_roll_angle. No nosso frame (x =
+		# esquerda) a conta fica com a mesma cara: b.x.y = sen da esquerda pra cima
+		if up.y > P.roll_cos:
+			var t_roll: float = ((-steer * P.roll_sin - b.x.y) * P.roll_acc - P.roll_damp * wl.z) * inertia.z
+			apply_torque(b.z * t_roll)
+
+	# 0x214af8 Bicycling (no chão e no ar: ele mesmo olha o tempo fora do chão)
+	if P.bi_torque > 0.0:
+		_bicicleta(dt, v, fwd, left, ground_n, b, bici_btn)
 
 	if perf_on: _t = _pf("pneus / no ar", _t)
-	# resistência angular do jogo (amortece rolagem e arfagem)
-	var w_loc := b.transposed() * angular_velocity
-	var res_loc: Vector3 = -Vector3(inertia.x * P.ang_res.x * w_loc.x, inertia.y * P.ang_res.y * w_loc.y, inertia.z * P.ang_res.z * w_loc.z)
-	apply_torque(b * res_loc)
 
 	if cpp:
 		cpp.agua_passo()
@@ -1029,12 +1379,16 @@ func _physics_process(dt: float) -> void:
 		_roda_suja_passo(1.0 / JIT_HZ)
 		if perf_on: _t = _pf("ef: sujeira", _t)
 		# rival além do som 3D (150 m): não solta poeira nem pedrinha nova
-		# (minúsculas na tela; as soltas continuam). NOSSO, só CPU
-		if poeira and not longe_som:
-			poeira.passo(1.0 / JIT_HZ, v)
+		# (minúsculas na tela; as soltas continuam andando e somem). NOSSO,
+		# só CPU. A poeira corta o grupo (voltando, não liga com a última)
+		if poeira:
+			if longe_som:
+				poeira.cortar()
+			else:
+				poeira.passo(1.0 / JIT_HZ, v)
 		if perf_on: _t = _pf("ef: poeira", _t)
-		if pedras and not longe_som:
-			pedras.passo(1.0 / JIT_HZ, v)
+		if pedras:
+			pedras.passo(1.0 / JIT_HZ, v, not longe_som)
 		if lascas:
 			lascas.passo(1.0 / JIT_HZ)
 		if perf_on: _t = _pf("ef: pedras e lascas", _t)
@@ -1275,7 +1629,8 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 
 	# ---- 0x20ede8: curvatura. Subesterço entra como U * v² * 0.001
 	var delta: float = steer * VehicleData.sample(steer_curve, mph) * DEG
-	var kappa: float = delta / ((P.axle_f - P.axle_r) + v_p * v_p * P.understeer_raw * mult_sub * 0.001)
+	# x 0x790 (escala do empinar / endo, 0x213fc8; 1 sem WheeliesAndEndos)
+	var kappa: float = delta / ((P.axle_f - P.axle_r) + v_p * v_p * P.understeer_raw * mult_sub * 0.001) * esc_dir
 	if absf(v_f) < 0.223472:
 		kappa *= absf(v_f) / 0.223472
 
@@ -1363,6 +1718,7 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 			target = -target
 	if mph < 5.0:
 		target *= mph / 5.0
+	target *= esc_dir                                      # 0x790
 	var err := target - sideslip
 	var w_err := sgn_v * v_p * kappa - yaw                 # falta de giro pra seguir a curva
 	var low: bool = mph <= P.ss_zero
@@ -1440,6 +1796,7 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 		torque = inertia.y * -rate
 		torque *= 1.0 - _corte_recuperacao(dt, v_f, v_p, yaw)
 
+	torque *= esc_dir                                      # 0x790
 	# divide força lateral e torque entre os eixos (estática de bicicleta)
 	var a_f: float = P.axle_f
 	var b_r: float = P.axle_r

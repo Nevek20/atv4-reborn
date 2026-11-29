@@ -23,7 +23,7 @@ struct Roda {
 // estado do carro que os pneus usam
 struct EstadoPneu {
 	double stf_blend, sideslip, steer, steer_cx, ps_qtd, ps_esc, ps_emb_ant, drive_slip;
-	double throttle, brake_in, mu_medio, amort_medio, air_time, emb_in, mult_sub;
+	double throttle, brake_in, mu_medio, amort_medio, air_time, emb_in, mult_sub, esc_dir;
 	int64_t ps_estado, gear, grounded;
 	bool rtc_patinou, lateral_game;
 };
@@ -214,6 +214,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	e.drive_slip = c->get(N.drive_slip);
 	e.rtc_patinou = c->get(N.rtc_patinou);
 	e.mult_sub = c->get(N.mult_sub);
+	e.esc_dir = c->get(N.esc_dir);
 
 	Array wd = c->get(N.wheels);
 	std::vector<Roda> ws((size_t)wd.size());
@@ -255,7 +256,8 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 
 	// curvatura
 	double delta = e.steer * steer_curve.sample(mph) * DEG;
-	double kappa = delta / ((p.axle_f - p.axle_r) + v_p * v_p * p.understeer_raw * e.mult_sub * 0.001);
+	// x 0x790 (escala do empinar / endo, 0x213fc8)
+	double kappa = delta / ((p.axle_f - p.axle_r) + v_p * v_p * p.understeer_raw * e.mult_sub * 0.001) * e.esc_dir;
 	if (absd(v_f) < 0.223472) {
 		kappa *= absd(v_f) / 0.223472;
 	}
@@ -350,6 +352,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	if (mph < 5.0) {
 		target *= mph / 5.0;
 	}
+	target *= e.esc_dir;  // 0x790
 	double err = target - e.sideslip;
 	double w_err = sgn_v * v_p * kappa - yaw;
 	bool low = mph <= p.ss_zero;
@@ -433,6 +436,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 		torque *= 1.0 - corte_recuperacao(e, ws, b, i_fl, dt, v_f, v_p, yaw);
 	}
 
+	torque *= e.esc_dir;  // 0x790
 	// divide entre os eixos
 	double a_f = p.axle_f;
 	double b_r = p.axle_r;

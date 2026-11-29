@@ -1,6 +1,6 @@
 extends SceneTree
 ## Curso parado x RAM: cada carro dos save states parados (tests/
-## ref_ram_pecas.json: 6 buggies, Goliath e Buccaneer) assenta 4 s num plano
+## ref_ram_pecas.json: 6 buggies, Goliath, Buccaneer e o Samurai) assenta 4 s num plano
 ## e o curso de cada roda tem que bater com o W+0xe8 da RAM. No jogo o passo
 ## é integra (0x2484c8) -> contato (0x248768) -> mola (0x248a80) -> pneus, então
 ## o x guardado (e desenhado) é o do contato; antes o remake integrava no fim
@@ -45,7 +45,7 @@ func _proximo() -> void:
 		print("teste_curso: %s" % ("ok" if falhas == 0 else "%d falhas" % falhas))
 		quit(1 if falhas else 0)
 		return
-	var v: Dictionary = Main.frota()[int(ref[nomes[i]].veh)]
+	var v: Dictionary = Main.frota_jogo()[int(ref[nomes[i]].veh)]
 	car = Car.new()
 	car.asset_dir = v.dir
 	car.data_files = Main.dados(v)

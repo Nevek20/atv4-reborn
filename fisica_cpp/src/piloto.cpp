@@ -28,6 +28,8 @@ void PilotoCpp::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("configurar", "piloto"), &PilotoCpp::configurar);
 	ClassDB::bind_method(D_METHOD("pose", "s", "extra"), &PilotoCpp::pose);
 	ClassDB::bind_method(D_METHOD("giro_volante", "s"), &PilotoCpp::giro_volante);
+	ClassDB::bind_method(D_METHOD("configurar_atv", "piloto"), &PilotoCpp::configurar_atv);
+	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos"), &PilotoCpp::pose_atv);
 }
 
 bool PilotoCpp::configurar(Object *pil) {
@@ -261,6 +263,212 @@ bool PilotoCpp::pose(double s, double extra) {
 		double alcance = pil->get("alcance");
 		segura_volante(giro_volante(s) + extra, s, alcance);
 		pil->set("alcance", alcance);
+	}
+	for (int b = 0; b < n; b++) {
+		sk->set_bone_pose_position(b, lp[b]);
+		sk->set_bone_pose_rotation(b, lr[b]);
+	}
+	if (cabeca >= 0) {
+		bool sem = pil->get("sem_cabeca");
+		sk->set_bone_pose_scale(cabeca, Vector3(1, 1, 1) * (real_t)(sem ? 0.001 : 1.0));
+	}
+	return true;
+}
+
+
+// ------------------------------------------------- piloto do ATV (pose_atv)
+// configurar_atv: copia os clipes do ATV_Riding e os ossos dos braços do
+// piloto.gd (carregar_atv). Precisa do configurar antes (pais, espelho)
+bool PilotoCpp::configurar_atv(Object *pil) {
+	atv = false;
+	if (pil == nullptr || n == 0) {
+		return false;
+	}
+	Array cps = pil->get("_cp");
+	Array crs = pil->get("_cr");
+	Array bracos = pil->get("_braco_atv");
+	if (cps.size() != 11 || crs.size() != 11 || bracos.size() != 2) {
+		return false;
+	}
+	cp.assign(11, {});
+	cr.assign(11, {});
+	for (int c = 0; c < 11; c++) {
+		Array qp = cps[c];
+		Array qr = crs[c];
+		if (qp.size() < 2) {
+			return false;
+		}
+		for (int k = 0; k < 2; k++) {
+			Array bp = qp[k];
+			Array br = qr[k];
+			std::vector<Vector3> vp(n);
+			std::vector<Quaternion> vr(n);
+			for (int b = 0; b < n; b++) {
+				vp[b] = bp[b];
+				vr[b] = br[b];
+			}
+			cp[c].push_back(vp);
+			cr[c].push_back(vr);
+		}
+	}
+	for (int m = 0; m < 2; m++) {
+		Array o = bracos[m];
+		for (int j = 0; j < 3; j++) {
+			braco[m][j] = (int)(int64_t)o[j];
+		}
+	}
+	lp.assign(n, Vector3());
+	lr.assign(n, Quaternion());
+	g.assign(n, Transform3D());
+	atv = true;
+	return true;
+}
+
+// _clipe_atv
+void PilotoCpp::clipe_atv(int c, double f, bool espelha, Pose &o) const {
+	o.p.resize(n);
+	o.r.resize(n);
+	const std::vector<Vector3> &p0 = cp[c][0], &p1 = cp[c][1];
+	const std::vector<Quaternion> &r0 = cr[c][0], &r1 = cr[c][1];
+	for (int b = 0; b < n; b++) {
+		int src = espelha ? esp[b] : b;
+		Vector3 p = p0[src].lerp(p1[src], (real_t)f);
+		Quaternion r = r0[src].slerp(r1[src], (real_t)f);
+		if (espelha) {
+			p.x = -p.x;
+			r = Quaternion(r.x, -r.y, -r.z, r.w);
+		}
+		o.p[b] = p;
+		o.r[b] = r;
+	}
+}
+
+// _mistura_atv (0x230ad8: 0 = A, 1 = B)
+void PilotoCpp::mistura_atv(const Pose &a, const Pose &b, double w, Pose &o) {
+	if (w <= 0.0) {
+		o = a;
+		return;
+	}
+	if (w >= 1.0) {
+		o = b;
+		return;
+	}
+	size_t m = a.p.size();
+	o.p.resize(m);
+	o.r.resize(m);
+	for (size_t k = 0; k < m; k++) {
+		o.p[k] = a.p[k].lerp(b.p[k], (real_t)w);
+		o.r[k] = a.r[k].slerp(b.r[k], (real_t)w);
+	}
+}
+
+// _ik_mao
+void PilotoCpp::ik_mao(const int *ossos, const Vector3 &alvo) {
+	int sup = ossos[0], inf = ossos[1], palma = ossos[2];
+	for (int b = 0; b < n; b++) {
+		Transform3D t(Basis(lr[b]), lp[b]);
+		g[b] = pais[b] < 0 ? t : g[pais[b]] * t;
+	}
+	Vector3 s = g[sup].origin, e = g[inf].origin, p = g[palma].origin;
+	double a = e.distance_to(s);
+	double bb = p.distance_to(e);
+	Vector3 para = alvo - s;
+	double c = para.length();
+	double lo = std::abs(a - bb) + 1e-4, hi = a + bb - 1e-4;
+	c = c < lo ? lo : (c > hi ? hi : c);
+	Vector3 nn = (e - s).cross(p - s);
+	if (nn.length_squared() < 1e-10) {
+		nn = (e - s).cross(Vector3(0, 1, 0));
+	}
+	nn = nn.normalized();
+	Vector3 dir = para.normalized();
+	double cs = (a * a + c * c - bb * bb) / (2.0 * a * c);
+	cs = cs < -1.0 ? -1.0 : (cs > 1.0 ? 1.0 : cs);
+	double ang = std::acos(cs);
+	Vector3 e2 = s + dir.rotated(nn, (real_t)-ang) * (real_t)a;   // giro negativo (piloto.gd)
+	Quaternion q1((e - s).normalized(), (e2 - s).normalized());
+	Quaternion r_sup = q1 * g[sup].basis.get_rotation_quaternion();
+	Quaternion r_pai_sup = g[pais[sup]].basis.get_rotation_quaternion();
+	lr[sup] = (r_pai_sup.inverse() * r_sup).normalized();
+	Vector3 p1 = e2 + q1.xform(p - e);
+	Quaternion q2((p1 - e2).normalized(), (alvo - e2).normalized());
+	Quaternion r_inf = q2 * q1 * g[inf].basis.get_rotation_quaternion();
+	lr[inf] = (r_sup.inverse() * r_inf).normalized();
+}
+
+// pose_atv: false = não configurado (o GDScript faz)
+bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos) {
+	if (!atv) {
+		return false;
+	}
+	Skeleton3D *sk = Object::cast_to<Skeleton3D>(ObjectDB::get_instance(skel_id));
+	Object *pil = ObjectDB::get_instance(pil_id);
+	if (sk == nullptr || pil == nullptr) {
+		return false;
+	}
+	bool esp_d = d < 0.0;
+	double f = std::abs(d);
+	Pose x1, x2, n8, n9, n13, out;
+	if (vel <= 0.0) {
+		clipe_atv(0, f, esp_d, n8);
+	} else if (vel >= 1.0) {
+		clipe_atv(1, f, esp_d, n8);
+	} else {
+		clipe_atv(0, f, esp_d, x1);
+		clipe_atv(1, f, esp_d, x2);
+		mistura_atv(x1, x2, vel, n8);
+	}
+	if (ar <= 0.0) {
+		n9 = n8;
+	} else {
+		clipe_atv(2, f, esp_d, x1);
+		mistura_atv(n8, x1, ar, n9);
+	}
+	double ia = std::abs(i);
+	n13 = n9;
+	if (ia > 0.0) {
+		int gc = i >= 0.0 ? 7 : 9;
+		Pose n10;
+		clipe_atv(gc, f, esp_d, n10);
+		if (ar > 0.0) {
+			clipe_atv(gc + 1, f, esp_d, x1);
+			Pose t;
+			mistura_atv(n10, x1, ar, t);
+			n10 = t;
+		}
+		mistura_atv(n9, n10, ia, n13);
+	}
+	double r2 = 2.0 * r;
+	r2 = r2 < -1.0 ? -1.0 : (r2 > 1.0 ? 1.0 : r2);
+	int lento;
+	bool esp_r;
+	if (r2 > 0.0) {
+		lento = esp_d ? 3 : 5;
+		esp_r = false;
+	} else {
+		lento = esp_d ? 5 : 3;
+		esp_r = true;
+		r2 = -r2;
+	}
+	out = n13;
+	if (r2 > 0.0) {
+		Pose n11, n12;
+		if (vel <= 0.0) {
+			clipe_atv(lento, f, esp_r, n11);
+		} else if (vel >= 1.0) {
+			clipe_atv(lento + 1, f, esp_r, n11);
+		} else {
+			clipe_atv(lento, f, esp_r, x1);
+			clipe_atv(lento + 1, f, esp_r, x2);
+			mistura_atv(x1, x2, vel, n11);
+		}
+		mistura_atv(n9, n11, r2, n12);
+		mistura_atv(n13, n12, r2 / (r2 + ia), out);
+	}
+	lp = out.p;
+	lr = out.r;
+	for (int64_t k = 0; k < alvos.size() && k < 2; k++) {
+		ik_mao(braco[k], alvos[k]);
 	}
 	for (int b = 0; b < n; b++) {
 		sk->set_bone_pose_position(b, lp[b]);

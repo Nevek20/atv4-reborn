@@ -538,6 +538,107 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     parado: 12.73°).
   - RearFreeAxle (0x21ee00): identidade, sobe (x_RL + x_RR)/2.
   - Rodas desses mapas = as do rally (WHEEL + x).
+- ATVs (ATVCompMap_Generic / _A, nov/2026). Tabela de ids dos pontos
+  (pares id, nome em 0x550700): 0 HANDLEBAR, 1..4 WHEEL_*, 5 ARM_PIVOT,
+  6 AXLE_ANCHOR, 7/8 A_FRAME_LEFT/RIGHT, 9..16 A_FRAME(_END)_FRONT/REAR_*,
+  17/18 SHOCKS_BOTTOM/TOP_LEFT, 19/20 SHOCKS_BOTTOM/TOP_RIGHT. Classes
+  (índice k na 0x5502c8, método +0x1c): 1 Handlebar 0x1fc150, 4 LeftShocks
+  0x1fc318, 5 RightShocks 0x1fc3a0, 7 Sprocket 0x1fc4c8; LeftFrame,
+  RightFrame e RearAxle (Axle e Rear_Arm) = as do truck. Rodas: 34/35
+  FrontLeft/RightFrameWheel 0x1fd3e0 / 0x1fd468 (pose 0x220f08: centro
+  0x220110 pela balança A_FRAME_FRONT_*, R = 0x61e390(giro, esterço) x
+  matriz do WHEEL, linha 0 negada); RearLeftWheel = a do rally.
+  - Handlebar (0x21dff8, R de 0x21df88): eixo-ângulo 0x61e6c8 (linha 1 da
+    matriz do HANDLEBAR, esterço P+0x44) em volta do HANDLEBAR. No ATV_10 o
+    eixo é (0, 0.889, -0.459): a coluna inclinada 27°.
+  - LeftShocks / RightShocks (0x21e328 / 0x21e5b0): b2 = SHOCKS_BOTTOM
+    levado pela pose da LeftFrame / RightFrame (0x21e0b8 / 0x21e1f0);
+    a = acos(norm(BOTTOM - TOP)·norm(b2 - TOP)) com clamp; R = Rz(-a) na
+    esquerda, Rz(a) na direita, em volta do SHOCKS_TOP. O acos é 3D e o
+    giro só em z: não alinha exato quando o curso muda o comprimento.
+  - Sprocket (0x21ec78): Rx(W+0x4c da roda 1 = RL, 0x2222e8) em volta do
+    AXLE_ANCHOR e depois a pose do RearAxle (0x21e998) em volta do
+    ARM_PIVOT.
+  - Peças em Position="Body" (Fairing, Exhaust, Nerfbar, Bumper, Lighting):
+    cCompPlace_Body 0x1fc100 = identidade, no frame do modelo.
+- Física só do ATV (nov/2026, etapa 1b; buggy/truck têm esses blocos
+  zerados ou Enable false, por isso nunca foram portados). Params (veículo
+  +0x364): DriverWeightTransfer +0xc20 Lateral_distance, +0xc24
+  Lateral_maximum_speed (mph), +0xc28 Longitudinal_distance; InAir +0xc4c/
+  +0xc50 gravidade subindo/descendo, +0xc54 Lean_back_gravity_minimum_time,
+  +0xc58 Lean_back_gravity_scale, +0xc5c Pitch_torque; Yaw +0xc60..c68;
+  Roll_control +0xc6c Cosine_upright_angle_threshold, +0xc70
+  Sine_maximum_roll_angle, +0xc74 Acceleration (graus), +0xc78 Damping;
+  Brake_pitch +0xc7c/c80; Lean_pitch +0xc84/c88; No_throttle +0xc8c/c90;
+  Flip_control +0xc94 Maximum_time, +0xc98 Pitch_input_lower_threshold,
+  +0xc9c upper, +0xca0 Acceleration, +0xca4 Maximum_pitch_velocity;
+  Lateral_control +0xca8..cb8; WheeliesAndEndos +0xe74 Enable, +0xe78..ec0
+  na ordem do XML; Bicycling +0xf98..fcc na ordem do XML.
+  - Entradas (corpo+0x368, 0x240f20 suaviza com 0x241220): direção
+    0x36c/0x370, INCLINAÇÃO 0x374/0x378 (InputRates/Pitch; + = pra frente,
+    - = pra trás), acelerador 0x37c/0x380, embreagem 0x384/0x388, freio
+    0x38c/0x390, flags 0x394 (bit 0 = botão do Bicycling; bits 0x2..0x20 =
+    cada canal analógico).
+  - Despachante 0x20cdd8: com roda no chão e Enable -> 0x213c00 (empinar /
+    endo); Bicycling.Torque > 0 -> 0x214af8; tempo no ar 0x3d0 > 0 ->
+    0x2129c0. 0x20d568 (contato): no ar 0x3d0 e 0x4e4 += dt; no chão zeram
+    e zera os estados do Flip (0x4f0/0x4f4) e do empurrão lateral (0x6f4).
+  - 0x20e160 gravidade: no ar, depois de +0xc54 s e inclinação 0x378 < 0,
+    gravidade x ((+0xc58 - 1)|0x378| + 1). Com TODAS as rodas no chão, a
+    gravidade vai num ponto deslocado do CoM (peso do piloto): lateral do
+    chão x 0x370 x +0xc20 x (1 - mph/+0xc24) (0 acima) + frente do chão x
+    0x378 x +0xc28 x 0x78c; torque = r x (m g).
+  - 0x2129c0 no ar, arfagem: freio (0x38c) -> Brake_pitch; senão Flip
+    armado (0x4f0 ou 0x4f4 = 3) -> alvo 0x378 x +0xca4, acel 0x378 x +0xca0
+    x dt; senão 0x378 != 0 -> Lean_pitch (+0xc88, +0xc84). Sem Flip armado,
+    acelerador cru 0 e 0x374 >= 0: k = 1 - 0x374; alvo < 0 -> alvo +=
+    No_throttle max e acel += k x acc x dt; senão max(...) com k. Limite nos
+    2 sentidos (alvo < 0 também). Flip (só com tempo no ar < +0xc94): 0x4f0
+    (pra trás) 0 -> 1 com 0x374 <= -upper, 1 -> 2 com >= -lower, 2 -> 3 com
+    <= -upper; 0x4f4 igual pra frente; o 3 volta a 0 com a inclinação do
+    outro lado e tempo >= +0xc94. Roll: com cima.y (0xc4) > +0xc70...: torque
+    no eixo da frente = ((-0x370 x +0xc70 - direita.y) x DEG x +0xc74 -
+    +0xc78 x giro_frente) x I_z.
+  - 0x213c00 empinar/endo (rodas da frente W+0x40&4, de trás &8; 0x3a0 / 0x3a4
+    = quantas). 0x213fc8 antes: 0x78c = 1 até sen da rolagem em relação ao
+    chão +0xebc, 0 a partir de +0xec0 (linha no meio); 0x790 (escala da
+    direção) = 1 até sen da arfagem +0xea4, Steer_scale_wheelie (bico pra
+    cima) / _endo a partir de +0xea8. Empinar (de trás todas no chão, v pra
+    frente > 0): 0x378 < 0 -> T = acel(0 mph +0xe80 .. +0xe88 mph +0xe84)
+    x I_x x 0x378 x 0x78c; frente no ar: giro de arfagem > 0 -> 0x700 = 1,
+    senão T -= +0xe8c x giro x I_x; frente no chão e (acelerador 0x380 <
+    +0xe78 ou embreagem 0x388 > 0.1) -> T = 0; v no chão < +0xe7c -> x
+    v/+0xe7c; eixo = lateral do chão. Endo (frente todas no chão, 0x378 > 0,
+    freio 0x390 > +0xe90, 0x704 < 0, v > +0xe94): T = 0x378 x -0x704 x
+    +0xe9c; de trás no ar: giro > 0 -> T -= giro x +0xea0, v < +0xe98 -> x
+    v/+0xe98; x I_x. 0x704 = aceleração pra frente no chão (0x20c278).
+  - 0x211f08 resistência angular (params +0x30/34/38 = Angular_resistance_3d;
+    chamada no 0x20c278 LOGO DEPOIS do 0x24ae08 que integra o corpo, e o
+    0x2129c0 vem no 0x20a230, fase dos pneus; RAM do atv_mortal: (w + acc dt)
+    x (1 - res dt) = w, -51.33°/s): giro no frame do corpo (no do
+    chão com BikeBalancing.Enable +0xd3c e fora do chão < 0.051 s) x res x
+    dt, tirado do giro; com 0x700 (empinar) o X não entra; componente que
+    trocaria de sinal vira 0. O integrador ainda tem Linear/Angular_
+    damping_1d (corpo+0x120/0x124: v x (1 - min(1, d dt))), 0 nos carros.
+  - 0x2129c0 com 0x250 = 2 rodas (moto) e tempo no ar < 2 s: guinada local
+    acima de 1 rad/s x (1 - 0.0375 (|w| - 1)), 0.85 a partir de 5 rad/s.
+  - 0x790 entra na derrapagem 3 vezes: curvatura (0x20ede8), alvo (depois do
+    x mph/5) e torque antes de dividir nos eixos (0x20efa0).
+  - 0x214af8 Bicycling: fora do chão >= +0xfc4 desliga. Desligado: aperta o
+    botão (flags bit 0, borda) com |0x36c| > +0xf98 -> lado = -sinal(0x36c),
+    liga. Ligado: solta -> desliga; até 0.5 s ou < 3 rodas no chão continua
+    (tempo += dt; depois de 2 s desliga se |direita.y| < sen(+0xfac)); senão
+    desliga. Torque no eixo da frente do chão = +0xfa0 x (-lado x
+    sen(+0xfa8) - direita.y) - giro_frente x +0xfa4 + (rampa 0..1 em 1 s
+    depois de |direita.y| > sen(+0xfb4)) x (+0xfb8 voltando / +0xfbc
+    tombando) x 0x370|0x370| x min(1, mph/+0xfc0) + +0xfc8 x t x
+    sen(+0xfcc x t); v pra frente < +0xfb0 -> x v/+0xfb0. Unidade de torque
+    do jogo (t, kN): x 1000 no remake.
+- Câmbio na RAM (atv_cl01_largada): bloco efetivo do veículo (rpm, ré -15,
+  marchas 1..5, final em +0x18 depois da 1ª) e, perto, a cópia do XML em
+  pares (não tunado, tunado). Jogador (ATV_10) final 1.02; os 4 rivais com
+  o ATV.xml base (0.96 -> 1.20) têm 1.08 = t 0.5 (FinalDriveRatio_Standard
+  de fábrica): o 1.02 do jogador é do perfil.
 - Conferido: tests/teste_pecas.gd compara 110 matrizes de 7 carros
   (Renegade, Sphinx, Inferno, Bulldog, Phantom, Storm e o truck Goliath)
   com a RAM dos save states parados, erro < 0.01 mm. Classes das rodas de
@@ -643,6 +744,41 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
 - O ROOT da animação fica em (0, 1.1315, 0.3032) do piloto: é a origem =
   ARSE − isso do doc. O ARSE tem matriz (90° em y na maioria dos buggies),
   mas o piloto não gira com ela.
+- Piloto do ATV (dez/2026, etapa 1c): Driver="ATV" (vehicles.xml), senta no
+  ARSE igual (0x182b78 é o construtor comum). Animação ATV_Riding
+  (Setup/RiderAnimation.xml, DataDirectory ATV/RIDING): 11 clipes de 2
+  quadros (o 0 = direção no centro, o 1 = direção toda; 1/30 s), tocados
+  no tempo |direção| x duração e espelhados com direção < 0. Arquivos
+  (crc32 do "nome.bac" em minúsculas, sem o bit 0 = flag de comprimido):
+  TURN_CENTRE_SLOW 00140, _FAST 00139, _AIR 00138, BANK_LEFT_SLOW 00129,
+  _FAST 00128, BANK_RIGHT_SLOW 00131, _FAST 00130, LEAN_FORWARD_GROUND
+  00135, _AIR 00134, LEAN_BACK_GROUND 00133, _AIR 00132 (+ REVERSE_LEFT /
+  RIGHT 00136 / 00137, e a largada ATV/Start 00144..00147).
+  - Estado do piloto (rider+0x2d8, 0x186670 no tipo ATV, vtable 0x56a4bc;
+    0x186940 é a moto, 0x187060 o Seated): [0] direção += min(10, 1/dt) x
+    (corpo+0x3c4 - d) x dt; [1] rolagem += (direita.y 0xb4 - r) x 30 x
+    min(dt, 0.02); [2] inclinação += (0x378 - i) x 14 x dt (0 parado no
+    estado 1 do 0x2145b0 com v < 1 mph, 0x2040b8); [3] no ar (0x185b10):
+    alvo min(1, tempo sem roda 0x4e4 x 3.33), sobe x 5 / desce x 11;
+    [6] velocidade: alvo min(1, |v| 0xe0 / 30 m/s), x 15. Todos com limite.
+    Também: [0xb] acelerador 0.6 (x 10), [0xc] freio, [0xd] embreagem
+    (braços da câmera de guidão), [0xe..0x10] olhar pra trás (0x185dd0),
+    [0x11] fase da respiração (0x1862e0).
+  - Grafo (0x18d5d0, nós da tabela 0x54d460; o 0x230ad8 mistura: peso 0 =
+    A, 1 = B): n1 CENTRE_SLOW, n2 CENTRE_FAST, n3 CENTRE_AIR (no tempo |d|);
+    n8 Blend_Centre_Ground = (n1, n2, velocidade); n9 Blend_Centre = (n8,
+    n3, ar, flag 8); n7 FB_Ground / n6 FB_Air = LEAN_FORWARD_* com
+    inclinação >= 0, LEAN_BACK_* com < 0; n10 Blend_FB = (n7, n6, ar);
+    n13 Blend_FBC = (n9, n10, |inclinação|); rolagem r2 = clamp(2 x r);
+    n5 LR_Slow / n4 LR_Fast = BANK_*: r2 > 0 sem espelho, RIGHT com d >= 0
+    e LEFT com d < 0; r2 <= 0 espelhado, LEFT com d >= 0 e RIGHT com d < 0;
+    n11 Blend_LR = (n5, n4, velocidade); n12 Blend_LRC = (n9, n11, |r2|);
+    n14 Blend_LRCFBC = (n13, n12, |r2| / (|r2| + |i|)); n15 Blend_Out =
+    (n14, n3, 0). Os pesos x o fator de LOD (RiderAnimationLOD: 1 no alto).
+  - IK das mãos (0x1a15a0 / 0x1a1650): alvo = HANDLEBAR + giro(eixo do
+    HANDLEBAR, d x corpo+0x3bc) x (HAND_RIGHT - HANDLEBAR), a esquerda com
+    o x trocado, no espaço do piloto (- rider+0x300). Os pés ficam na
+    animação (FOOT_* não é lido).
 - Textura: material único "WHITE" num atlas 512x512 (braços, camisa,
   calça, capacete, luvas, óculos, rosto, botas; o UV da malha cai no
   Characters/Textures/Template/Rider_Template.bog). O jogo monta o atlas com
@@ -1511,18 +1647,41 @@ vazios). Tudo vem do evento:
   3.333 (1 -> 0); 2 = repõe (0x15bc50: 0x200fe0 acha o ponto, 0x183018 põe
   o carro, veículo+0xb28 = 0) e vai pro 3; 3 espera o quadro seguinte
   (DAT_007f48d8+0x80) e 0x15bfe0 vai pro 4; 4 = +0x68 = (1 - cos(178 t)) /
-  2 por 0.3 s (piscando), repete enquanto a caixa do carro encosta na de
-  outro (0x15c350) e acaba em 0x15c090 (+0x68 = 1, veículo+0xb28 = 1,
-  estado 0). Com "na hora" (as caixas) pula o 1 direto pro 2. Tempo padrão
+  2 por 0.3 s; depois +0x68 = 1 e espera a caixa do carro (vtable +0x94,
+  min/max alinhados aos eixos) sair da de todo outro corredor (0x15c350) e
+  acaba em 0x15c090 (+0x68 = 1, veículo+0xb28 = 1, estado 0, +0x64 = 0.3).
+  Com "na hora" pula o 1: estado 2, repõe e vai pro 4. Tempo padrão
   (DAT_007f5334+0xc -> +0x14 -> +0x10) = 40 na RAM (vai pro 0x200fe0).
+  Criado em 0x1581f8 (corredor+0xfc = 0x15ba00(veículo, +0xf4, +0xf8);
+  +0x70 = 1 reposição ligada, 0x511750 desliga). Quem pede: 0x4d3538 (o
+  progresso: fora, contramão, checkpoint) (-1, 1, 0, 0); 0x542208
+  cInstantRespotBox (-1, 1, 0, 0), só com o objeto parado (0x159e28:
+  estado != 0); 0x3646d0 preso #2 da IA e 0x34f5e0 (IA) (-1, 1, 1, 0) na
+  hora; 0x2017a8 jogador preso (-1, 0, 0, 0). Forçado com pedido andando:
+  estado 1 com o +0x64 que estava (só do 0 começa em 0.3).
+- veículo+0xb28 = batida carro com carro ligada: 0x151028 (o par de
+  colisão) só chama o contato com os dois != 0. 0 no reposto (0x15bc50) até
+  o fim do 4, e na montagem do corredor (0x1645a0).
+- +0x68 NINGUÉM LÊ (nov/2026): varredura do ELF inteiro (lw corredor+0xfc
+  seguido de lw/lwc1 +0x68 com a mesma base em até 300 instruções; getters
+  "lwc1 f0, 0x68(a0); jr ra"; funções que recebem o objeto em a0) e a
+  decompilação de 0x150000..0x240000: o único acesso fora do objeto é o
+  +0x70 (0x2017a8) e o +4 (estado). O carro não pisca no PAL.
+- Jogador preso (0x2017a8, update do veículo): com (corredor+0x108)+8 == 1
+  (humano), objeto +0x70, veículo+0xa78, relógio no estado 10 (0x17afb0) e
+  0x17afc0: rodas no chão (corpo+0x3c8) < rodas (corpo+0x250), |v|
+  (corpo+0xe0) < 1.0 (DAT_0055051c), |giro|^2 (corpo+0xa0, o estado do
+  corpo é posição +0x70, +0x80, velocidade +0x90, giro +0xa0) < 0.55^2
+  (DAT_00550520) e corpo+0x3d0 < 0.2 (DAT_00550524) -> veículo+0x9f8 += dt;
+  > 0.69 (DAT_00550518) pede. Senão o +0x9f8 desce dt até 0. corpo+0x3d0 =
+  tempo sem roda no chão com corpo+0x1fc == 0 (0x20d568; o +0x1fc as rodas
+  incrementam em 0x20cf28, não lido); corpo+0x4e4 = tempo sem roda no chão.
 - Tela preta: no estado 1, pra cada viewport do jogador (0x15b9e8 /
   0x15b9d8) que não está escurecendo (0x457698) chama 0x4576c8 (fader+0xd8
   = 1, viewport+0x118 = 1); no 3 -> 4 o 0x4576e0 volta. Fader =
   viewport+0x114 (lista de viewports DAT_007f48b4 +0x10), update 0x2b3700:
   +0xdc += dt / +0xd0 indo pro preto, -= dt / +0xd4 voltando; +0xd0 =
   +0xd4 = 0.2 na RAM (pause, placar_final, andando_em_linha_reta).
-- Não portado ainda: o carro piscando (+0x68, quem lê não foi achado) e o
-  veículo+0xb28 (sem batida carro com carro enquanto pisca?).
 - Não achados: quem liga corredor+0x120 +0x24/+0x28 (zeradas na RAM); as
   caixas do 0x543b88 ([0x7f5f5c], lista vazia no RX01, limites +0xc0/+0xc4).
   Na RAM (corrida_no_normal) o pedido do jogador tem a = 0.2, c = 3.0 de uma
@@ -1872,6 +2031,22 @@ JSON "interativos"). tests/teste_quebra.gd.
   0x212988 zera no começo do passo), +0x440 velocidade no plano do chão,
   +0xe0 |v|, +0x6c0 derrapagem (0x20da90: asin(lateral / |v| no plano) com
   rodas no chão, 0 no ar ou abaixo de sqrt(0.1) m/s).
+- Nível e evento atuais: DAT_007f4728 (estado do jogo) +8 = tipo do evento
+  (0x4b12c0: tabela 0x83dda0 de pares {número, nome}: 0 SUPERCROSS, 1
+  RALLYCROSS, 2 ARENACROSS, 3/4 NATIONAL_LIGHT/HEAVY, 5..8 HILLCLIMB, 9/10
+  HEAD2HEAD, 11 FREESTYLE, 12 CIRCUIT, 13 P2P, 14 ENDUROCROSS, 15 RALLY, 16
+  SNOWCROSS, ...); +0xc -> nome do nível (0x171008; string em +0x14, ex.
+  "CL_01"; 0 = DAT_007f8348).
+- Minimapa (OBJECT_MINIMAP, classe em 0x48ddc8..0x48ed50): 0x48ddc8 lê o
+  MINIMAPS.xml (+0x80 mScaleX, +0x84 mScaleZ, +0x88 mOffsetX, +0x8c mOffsetZ,
+  +0x70 mXBase, +0x78 mZBase; com DAT_007f3e3c+0x18 == 1, scaleX e offsetX x
+  0.75); 0x48e7e0 monta a matriz 2D (+0x90 = -scaleX/1000, +0xa4 =
+  -scaleZ/1000, +0xb0/+0xb4 = -offset - canto do quadro); 0x48e198 a cada
+  quadro: ponto = matriz x (x - base, z - base) do corpo (vtable +0x54 do
+  veículo) e tamanho = o do sprite x (1 + clamp(veículo+0xae4 x 0.1, 0, 1)).
+  veículo+0xae4 (0x203fd0): sem roda no chão (corpo+0x8a8 = 0) ou
+  corpo+0x21c = 0, corpo+0x74 (y) - chão de um raio de 10 m pra baixo
+  (0x1bcb88); sem chão = -9e30 (o clamp dá 0); com roda no chão, 0.
 - HUD 0x47cf00: formatos 0x5dd828 "%u", 0x5dd830 "%u X%u", 0x5dd820 "%s
   + %s"; cores em RAM 0x83d270 (amarela) e 0x83d260 (vermelha); fila
   0x48a118 (2 s / 3 s) depois de limpar (0x492608 → 0x48a358); cor no
