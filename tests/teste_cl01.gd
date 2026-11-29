@@ -13,13 +13,23 @@ extends SceneTree
 ##    guarda (normal W+0x110, d W+0x11c) cai no nosso relevo a < 1.5 cm. O
 ##    ponto W+0x130 em si fica 4.3 / 2.8 cm ABAIXO desse plano (roda afundada,
 ##    suspensão no fim do curso): não comparar ele com a altura do chão;
-##  - o ATV_10 solto na largada assenta com as 4 rodas no chão e fica parado.
+##  - o ATV_10 solto na largada assenta com as 4 rodas no chão e fica parado;
+##  - etapa 2: o evento CL_01_SUPERCROSS (data/cl01_objetos.json, do
+##    tools/rx01_objetos.py --pista cl01): 822 instâncias (85 pingus, 737
+##    bantams), 25 modelos com KDt, os TrackBlox soltos (Wildcard do
+##    InstanceDatabase, casco GEN_TrackBlox(_Long).hsc). Com os modelos
+##    gerados (assets/pista/cl01, fora do git): nenhum faltando, 821 desenhadas
+##    (a 2ª parte do StartTrap fica pra etapa 3), cada fardo / bloco com a cor
+##    de luz da instância (até 0.78, 0.69, 0.64: nada em 1.0), e o céu com as
+##    2 cúpulas (a serra com névoa e sem repetir a textura).
 ## Sem o terreno gerado (assets/pista/terreno/cl01_*, fora do git) só avisa.
 ## Uso: godot --headless --path . -s res://tests/teste_cl01.gd
 
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 const Terrain := preload("res://pista/terrain.gd")
+const Objetos := preload("res://pista/objetos_rx01.gd")
+const Ceu := preload("res://pista/ceu.gd")
 
 # contato das rodas no mundo do jogo (x, y, z) e material (W+0x140), da
 # saída do tools/extrair_material.py --ram nos 2 saves
@@ -68,6 +78,72 @@ func _initialize() -> void:
 	root.add_child(car)
 
 
+## etapa 2: o evento (JSON, sempre) e, com os modelos gerados, a montagem
+func _conferir_objetos() -> void:
+	var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/cl01_objetos.json"))
+	if not j is Dictionary:
+		_falha("sem data/cl01_objetos.json")
+		return
+	var pingus := 0
+	var blocos_json := 0
+	for it in j.instancias:
+		pingus += 1 if it.tipo == "pingu" else 0
+		var q: Dictionary = j.interativos.get(it.modelo, {})
+		blocos_json += 1 if q.get("classe", "") == "cObjectTrackBlock" else 0
+	var com_kdt := 0
+	for m in j.colisao:
+		com_kdt += 1 if j.colisao[m].has("triangulos") else 0
+	print("  evento: %d instâncias (%d pingus), %d modelos com KDt, %d soltos (fardos e TrackBlox)" % [
+		j.instancias.size(), pingus, com_kdt, blocos_json])
+	if j.instancias.size() != 822 or pingus != 85:
+		_falha("instâncias do evento (esperado 822, 85 pingus)")
+	if com_kdt != 25:
+		_falha("modelos com KDt: %d (esperado 25)" % com_kdt)
+	for m in ["GEN_TrackBlox_Chevron_01.bantam", "GEN_TrackBlox_Long_Laegers.bantam"]:
+		var q: Dictionary = j.interativos.get(m, {})
+		if q.get("classe", "") != "cObjectTrackBlock" or not j.colisao.get(m, {}).has("esferas"):
+			_falha("%s sem a classe ou o casco do InstanceDatabase" % m)
+	if not FileAccess.file_exists("res://assets/pista/cl01/modelos.json"):
+		print("  (sem assets/pista/cl01: python tools/rx01_objetos.py <unpacked> --pista cl01)")
+		return
+	var ob = Objetos.new()
+	root.add_child(ob)
+	ob.montar()
+	var max_cor := 0.0
+	var sem_cor := 0
+	for b in ob.blocos:
+		var mmi: MultiMeshInstance3D = null
+		for c in (b.corpo as Node).get_children():
+			if c is MultiMeshInstance3D:
+				mmi = c
+		if mmi == null:
+			sem_cor += 1
+			continue
+		var cor: Color = mmi.get_meta("cor", Color.WHITE)
+		max_cor = maxf(max_cor, maxf(cor.r, maxf(cor.g, cor.b)))
+	print("  objetos: %d desenhadas, %d modelos, faltando %s, %d soltos (maior cor de luz %.2f)" % [
+		ob.instancias, ob.modelos, str(ob.faltando), ob.blocos.size(), max_cor])
+	if not ob.faltando.is_empty():
+		_falha("modelos faltando: %s" % str(ob.faltando))
+	if ob.instancias != 821:
+		_falha("instâncias desenhadas: %d (esperado 821)" % ob.instancias)
+	if ob.blocos.size() != blocos_json or sem_cor > 0:
+		_falha("soltos: %d (esperado %d), %d sem a cor da instância" % [ob.blocos.size(), blocos_json, sem_cor])
+	if absf(max_cor - 0.78) > 0.01:
+		_falha("cor de luz dos soltos: máx %.2f (esperado 0.78 = 0.85 x Bantam)" % max_cor)
+	var ceu = Ceu.new()
+	root.add_child(ceu)
+	if not ceu.montar() or ceu.cupulas.size() != 2:
+		_falha("céu: %d cúpulas (esperado 2)" % ceu.cupulas.size())
+		return
+	var serra: MeshInstance3D = ceu.cupulas[1].no
+	var m: StandardMaterial3D = serra.mesh.surface_get_material(0)
+	print("  céu: %s + %s (névoa na serra %s, repete %s)" % [ceu.cupulas[0].no.name, serra.name,
+		str(not m.disable_fog), str(m.texture_repeat)])
+	if serra.name != "MOUNTAINRANGE_Default" or m.disable_fog or m.texture_repeat:
+		_falha("serra (Inner, Fog=1): com névoa e sem repetir")
+
+
 ## altura, material e largada x RAM (no 1º passo: o _ready do terreno já rodou)
 func _conferir_chao() -> void:
 	var dmax := 0.0
@@ -114,6 +190,7 @@ func _physics_process(_dt: float) -> bool:
 	var sp: Vector2 = Main.PISTAS.cl01.spawn
 	if passos == 0:
 		_conferir_chao()
+		_conferir_objetos()
 		car.reset_to(Vector3(sp.x, terrain.height_at(sp.x, sp.y) + 0.8, sp.y), deg_to_rad(Main.PISTAS.cl01.yaw))
 		car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0, "lean": 0.0}
 	passos += 1

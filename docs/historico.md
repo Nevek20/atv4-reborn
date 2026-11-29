@@ -2565,6 +2565,50 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   fim do curso). O plano de contato que o jogo guarda (W+0x110 / 0x11c)
   bate com o relevo a 1.2 mm e 1 cm (lombada). teste_cl01 confere o plano,
   não o ponto.
+- Etapa 2 (objetos e céu, nov/2026; o Matheus conferiu a etapa 1: "tudo
+  bate"). tools/rx01_objetos.py ganhou --pista (o RX01 sai byte a byte
+  igual). Evento = o que a RAM carrega (CL_01_SUPERCROSS), instâncias da
+  pasta do Env Supercross (Event/Supercross/Supercross/#488ff0f6): 822
+  (85 pingus, 737 bantams), 34 modelos. Achados:
+  - Nomes no archive: maiúsculas trocadas (GEN_StartTrap = GEN_STARTTRAP) e
+    vários só com hash: achar() resolve como o jogo (sem diferenciar
+    maiúscula ou pelo crc32 do nome sem o bit 0).
+  - O GEN_StartTrap (o portão da largada) tem 2 registros por instância
+    (97862b6c = 2; 1 em tudo do RX01), mesma matriz: base e portão.
+    Desenhado 1 vez; o portão que cai e a colisão dele = etapa 3.
+  - Listas de textura não extraídas: poste e cacto, pela mesma eliminação
+    do RX01 (GEN_telepole, 13 bytes no .pfn; PLANT_Cactus).
+  - KDt sem nome: 8 casados pela caixa (cacto, curva do guard-rail,
+    cabana, barraco, barreira DuraBlue, os 2 arcos, que são iguais, e as
+    placas 02, o mesmo d84cda80 do RX01). 7 sobram (objetos fora do evento).
+  - TrackBlox = cObjectTrackBlock (soltos como o fardo) pelo Wildcard="true"
+    do InstanceDatabase (o ModelName é o começo do nome) e com o casco do
+    CollSkin (GEN_TrackBlox(_Long).hsc), não o do próprio modelo.
+  - O único .wahoo da pasta são prédios de LA fora do mapa (x -497..329,
+    z -148..183): sem multidão na CL01.
+  - Céu: Outer SKY_Sunrise_LowCloud e Inner MOUNTAINRANGE_Default.rom (o
+    XML pode dizer .rom; a ferramenta só pegava .clm). A serra é textura
+    BRANCA com o desenho no alfa e Fog="1": no jogo sai toda na cor da
+    névoa (84, 84, 96 no print do atv_2rodas x névoa 91, 92, 102), então a
+    névoa normal do Godot na cúpula ampliada (além do fim, 315 m) dá o
+    mesmo. A UV dela vai de 0 a 1 exato: repetindo, o filtro desenhava uma
+    linha branca no céu; agora só repete cúpula com UV fora de 0..1.
+  - Cor de luz das instâncias: na CL01 vai de 0.3 (o Bantam do InShadow) a
+    (0.78, 0.69, 0.64) = 0.85 x a cor do Bantam do InSun; no RX01 de 0.3 a
+    1.0 (Bantam branco 1.0). Ou seja, a luz Bantam do Environment JÁ está
+    na cor da instância (assada no evento): não multiplicar de novo.
+  - ERRO ANTIGO corrigido: os interativos (fardos, blocos, cercas e peças)
+    viravam corpo com a malha pura, SEM a cor da instância (saíam com 1.0;
+    no RX01 também). Com a câmera da RAM do atv_empinando os fardos ficavam
+    0.43 / 0.50 / 0.65 do jogo; agora 0.94..1.08 / 0.95..0.99 / ~0.8.
+- Conferência com a tela do jogo (Screenshot.png dos saves) renderizando
+  com a câmera da RAM (posição, direção, zoom; a tela do jogo é letterbox:
+  meia-altura visível = 0.375 / zoom x 0.75) no Forward+: chão 1.04..1.2 do
+  jogo (o RX01 tem a mesma margem; nada mexido), céu 0.91..0.97.
+- Pendente: as cercas de chevron no morro (188 a 233 m da câmera do
+  atv_2rodas) aparecem fracas no nosso e não no jogo: talvez LOD por modelo
+  (fase dos mapas). A cor de luz das instâncias dos PINGUS (celeiro 0.34)
+  não é usada (eles recebem o sol do Godot, como no RX01 aprovado).
 
 
 ## Pendente / ideias

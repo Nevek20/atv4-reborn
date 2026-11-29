@@ -1799,6 +1799,29 @@ vazios). Tudo vem do evento:
 - PS2 sem tonemap. Godot faz a luz em espaço linear e o PS2 na cor da tela:
   o mesmo ambiente 0.66 clareava muito mais no remake.
 
+## Objetos e céu de outras pistas (CL01, nov/2026)
+
+- tools/rx01_objetos.py --pista cl01: evento CL_01_SUPERCROSS (nome na
+  RAM dos saves), instâncias Levels/CL_01/Event/Supercross/Supercross/
+  #488ff0f6 (a pasta do Env; tem também Default/#488ff0f6 pro Env Default),
+  entidades SUPERCROSS.bin, céu Env/Supercross/Environment.xml.
+- Archive: o jogo acha arquivo sem diferenciar maiúscula e pelo hash do
+  nome (#crc32(minúsculo) ^ 0xFFFFFFFF, sem o bit 0 = flag de comprimido):
+  tools/rx01_objetos.py achar().
+- Pingus: 97862b6c no chunk do modelo = registros por instância (2 no
+  GEN_StartTrap, a mesma matriz; 1 em todos do RX01). JSON: "parte".
+- InstanceDatabase: Wildcard="true" = o ModelName é o começo do nome do
+  modelo (GEN_TrackBlox_Long pega GEN_TrackBlox_Long_Laegers; o mais
+  comprido ganha); CollSkin pode ser de outro nome (o .hsc do casco).
+- Cor de luz da instância (pingu +0x70, bantam +0x40): assada no evento a
+  partir do Environment: sol = Strength x Colour do Bantam do InSun (CL01:
+  0.85 x (0.914, 0.808, 0.756) = (0.78, 0.69, 0.64), o máximo nos 737
+  bantams), sombra = o do InShadow (0.3). Na tela dos saves os fardos saem
+  nessa cor (vale pros interativos também).
+- Céu: o XML pode dizer .rom (MOUNTAINRANGE_Default.rom); o loader abre o
+  .pingu de Levels/SkyDomes do mesmo nome. Inner com Fog="1": na tela sai
+  na cor da névoa (textura branca, desenho no alfa).
+
 ## Céu (SkyDome)
 
 Porta em ceu.gd (nov/2026). Environment.xml da pista (Levels/RX_01/Env/

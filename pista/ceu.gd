@@ -17,8 +17,12 @@ extends Node3D
 ## ficam mais perto que o céu (39 x 43 m), como na ordem do jogo.
 
 const Terrain := preload("res://pista/terrain.gd")
-const ARQ := "res://data/environment_rx01.xml"
-const PASTA := "res://assets/pista/rx01/ceu/"
+## por pista (Terrain.pista): o Environment.xml dela e as cúpulas em
+## assets/pista/<pista>/ceu (CL01: SKY_Sunrise_LowCloud, sem Inner)
+static var ARQ: String:
+	get: return "res://data/environment_%s.xml" % Terrain.pista
+static var PASTA: String:
+	get: return "res://assets/pista/%s/ceu/" % Terrain.pista
 const ESCALA := 70.0                     # 43 m -> 3 km (a câmera vê até 4 km)
 const COR_K_SRGB := 255.0 / 128.0       # cor do vértice do pingu2obj (0x80 = 1.0)
 ## melhoria nossa: texturas do céu ampliadas (Upscayl x4 do Matheus, montanhas
@@ -51,11 +55,11 @@ func montar() -> bool:
 				return v.to_float() if v != "" else p
 			var arq := x.get_named_attribute_value_safe("Filename").replace("\\", "/").get_file().get_basename()
 			_cupula(arq, g.call("YOffset", 0.0), g.call("Rotation", 0.0), g.call("RotationSpeed", 0.0),
-				g.call("Alpha", 1.0), cupulas.size())
+				g.call("Alpha", 1.0), cupulas.size(), g.call("Fog", 0.0) > 0.5)
 	return not cupulas.is_empty()
 
 
-func _cupula(arq: String, y: float, rot: float, vel: float, alfa: float, ordem: int) -> void:
+func _cupula(arq: String, y: float, rot: float, vel: float, alfa: float, ordem: int, com_nevoa := false) -> void:
 	var caminho := PASTA + arq + ".obj"
 	if alfa < 0.01 or not ResourceLoader.exists(caminho):
 		return
@@ -77,9 +81,17 @@ func _cupula(arq: String, y: float, rot: float, vel: float, alfa: float, ordem: 
 		var c := m.albedo_color
 		m.albedo_color = Color(c.r * COR_K_SRGB, c.g * COR_K_SRGB, c.b * COR_K_SRGB, alfa)
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-		m.disable_fog = true                 # Fog="0" no XML
+		# Fog="0": sem névoa. Fog="1" (a serra da CL01, textura branca com o
+		# desenho no alfa): no jogo ela sai TODA na cor da névoa (print do
+		# atv_2rodas: 84, 84, 96 x névoa 91, 92, 102), além do fim dela; a
+		# nossa, ESCALA x maior (~1.8 km), também passa do fim (315 m): a névoa
+		# normal do Godot dá o mesmo
+		m.disable_fog = not com_nevoa
 		m.disable_receive_shadows = true
-		m.texture_repeat = true
+		# repete só se a UV sai de 0..1 (céu e BACKDROP do RX01). A serra da
+		# CL01 vai de 0 a 1 exato: repetindo, o filtro misturava a linha de
+		# cima (transparente) com a de baixo (opaca) e desenhava uma linha no céu
+		m.texture_repeat = not _uv_dentro(malha, s)
 		if alfa < 1.0 or (m.albedo_texture and _tem_alfa(m.albedo_texture)):
 			# montanhas: borda com alfa em 4 níveis, mistura (a do céu, opaca, embaixo)
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -93,6 +105,17 @@ func _cupula(arq: String, y: float, rot: float, vel: float, alfa: float, ordem: 
 	mi.extra_cull_margin = 16384.0
 	add_child(mi)
 	cupulas.append({"no": mi, "y": y, "rot": rot, "vel": vel})
+
+
+## UV da superfície toda dentro de 0..1 (com folga de 1e-4)
+static func _uv_dentro(malha: Mesh, s: int) -> bool:
+	var uv = malha.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV]
+	if uv == null:
+		return false
+	for p in (uv as PackedVector2Array):
+		if p.x < -1e-4 or p.x > 1.0001 or p.y < -1e-4 or p.y > 1.0001:
+			return false
+	return true
 
 
 static func _tem_alfa(tex: Texture2D) -> bool:

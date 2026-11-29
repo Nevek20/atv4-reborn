@@ -266,7 +266,14 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   assada na textura muda). Largada e chão conferidos com a RAM
   (teste_cl01). Andando, o contato W+0x130 da RAM fica ABAIXO do chão
   (roda afundada): comparar o relevo com o plano W+0x110 / 0x11c, não com
-  o ponto. Objetos, céu, corrida, IA e Holeshot = etapas 2 e 3.
+  o ponto. Objetos e céu (etapa 2): tools/rx01_objetos.py --pista cl01;
+  objetos_rx01.gd, ceu.gd e multidao.gd leem data/<pista>_* e
+  assets/pista/<pista>/. Arquivo do archive: achar() (maiúscula e hash).
+  Corrida, IA, Holeshot e o portão (StartTrap, 2 partes) = etapa 3.
+- Cor de luz da instância JÁ tem a luz Bantam do Environment (assada):
+  não multiplicar de novo. Interativos (fardos, blocos, cercas) usam ela
+  também (até nov/2026 saíam com 1.0). Cúpula com Fog="1" (serra da CL01)
+  sai na cor da névoa; cúpula com UV dentro de 0..1 não repete a textura.
 
 Pista RX01
 - Terreno e material do stream do jogo (conferidos com a RAM). Objetos vêm

@@ -25,8 +25,12 @@ extends Node3D
 ## pontos "particle Hay"): ficam sem colisão até portar isso.
 
 const Terrain := preload("res://pista/terrain.gd")
-const ARQ := "res://data/rx01_objetos.json"
-const PASTA := "res://assets/pista/rx01/"
+## por pista (Terrain.pista): data/<pista>_objetos.json e assets/pista/<pista>/
+## (tools/rx01_objetos.py --pista <pista>)
+static var ARQ: String:
+	get: return "res://data/%s_objetos.json" % Terrain.pista
+static var PASTA: String:
+	get: return "res://assets/pista/%s/" % Terrain.pista
 const COR_K_SRGB := 255.0 / 128.0       # car.gd: no albedo vira o COR_K do pingu2obj
 
 var instancias := 0
@@ -116,6 +120,10 @@ func montar() -> bool:
 					_camadas[m] = info[m].camadas
 	var por := {}
 	for it in j.instancias:
+		# 2ª parte da mesma instância (só o GEN_StartTrap da CL01: base e
+		# portão, a mesma matriz no evento; o portão que cai é da etapa 3)
+		if int(it.get("parte", 0)) > 0:
+			continue
 		if not por.has(it.modelo):
 			por[it.modelo] = []
 		por[it.modelo].append(it)
@@ -501,7 +509,28 @@ func _forma(col: Dictionary, chave: String, x: Transform3D, corpo_xf: Transform3
 	return f
 
 
-func _malha_no(malha: Mesh, it: Dictionary, local: Transform3D) -> MeshInstance3D:
+## malha de um objeto interativo (fardo, bloco, cerca e as peças dela). Bantam
+## leva a cor de luz da instância (+0x40) como os fixos: na CL01 ela vai de
+## 0.3 (sombra) a 0.85 x a luz Bantam do Environment.xml (0.78, 0.69, 0.64) e
+## os fardos do jogo saem nessa cor (print do atv_empinando: 0.43 / 0.50 /
+## 0.65 do nosso, as cores 0.35..0.46 / 0.46 / 0.70 deles). Até nov/2026 os
+## interativos saíam com 1.0 (no RX01 também: lá os fardos vão de 0.3 a 1.0)
+func _malha_no(malha: Mesh, it: Dictionary, local: Transform3D) -> GeometryInstance3D:
+	if it.get("tipo", "") == "bantam":
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = malha
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		var c: Array = it.get("cor", [1, 1, 1, 1])
+		mm.set_instance_color(0, Color(c[0], c[1], c[2], 1.0))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.set_meta("cor", Color(c[0], c[1], c[2], 1.0))   # o renderer sem tela não devolve (teste_cl01)
+		mmi.transform = local
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return mmi
 	var mi := MeshInstance3D.new()
 	mi.mesh = malha
 	mi.transform = local
@@ -1124,9 +1153,13 @@ func _dormir_pecas(dt: float) -> void:
 ## aviso pro HUD (vazio = tudo carregado)
 func aviso() -> String:
 	if instancias == 0:
-		return "objetos da pista: rode tools/rx01_objetos.py <unpacked>"
+		return "objetos da pista: rode tools/rx01_objetos.py <unpacked>%s" % _opcao_pista()
 	var f := Array(faltando).filter(func(m): return not String(m).ends_with(".wahoo"))
-	return "" if f.is_empty() else "objetos da pista: faltam %d modelos (rode tools/rx01_objetos.py)" % f.size()
+	return "" if f.is_empty() else "objetos da pista: faltam %d modelos (rode tools/rx01_objetos.py%s)" % [f.size(), _opcao_pista()]
+
+
+static func _opcao_pista() -> String:
+	return "" if Terrain.pista == "rx01" else " --pista " + Terrain.pista
 
 
 ## KDt de cada instância no mundo, num corpo estático só

@@ -50,8 +50,10 @@ Sai:
 import argparse
 import json
 import os
+import re
 import struct
 import sys
+import zlib
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(AQUI)
@@ -64,10 +66,41 @@ K_CLASSE = 0x489C80F9
 CHAVES_TEXTO = {K_NOME, K_CLASSE, 0xDD734945, 0x9BE64DE6}
 VX, VY, VZ = 0x484DC9B4, 0x3F4AF922, 0xA643A898
 T_PINGUS, T_BANTAMS, T_MODELO, T_GRUPO = 0x1C85CAC0, 0xE0BAF2B2, 0xE9ABA222, 0x1B05A8D9
+K_PARTES = 0x97862B6C
 
-# blocos do archive (data/arquivos.tsv)
-ARQ_INSTANCIAS = "Levels/RX_01/Event/Rallycross/Default/#def5772a"
-ARQ_ENTIDADES = "Levels/RX_01/Event/Rallycross/RALLYCROSS.bin"
+# blocos do archive (data/arquivos.tsv), por pista (--pista). O evento é o
+# que o jogo carrega (RAM): RX01 Rallycross; CL01 CL_01_SUPERCROSS, com as
+# instâncias da pasta do Env Supercross (o .001 do stream)
+PISTAS = {
+    "rx01": {"nivel": "RX_01",
+             "instancias": "Levels/RX_01/Event/Rallycross/Default/#def5772a",
+             "entidades": "Levels/RX_01/Event/Rallycross/RALLYCROSS.bin",
+             "ambiente": "Levels/RX_01/Env/Default/Environment.xml",
+             "multidao": ("Levels/RX_01/Models/Wahoos/RX01_Crowds.wahoo", "Levels/RX_01/Models/Wahoos/#5d1b7d96"),
+             "detalhe": "Levels/RX_01/Env/Default/Default/DETAIL.bog"},
+    "cl01": {"nivel": "CL_01",
+             "instancias": "Levels/CL_01/Event/Supercross/Supercross/#488ff0f6",
+             "entidades": "Levels/CL_01/Event/Supercross/SUPERCROSS.bin",
+             "ambiente": "Levels/CL_01/Env/Supercross/Environment.xml",
+             # o único .wahoo da pasta (#c080c6ae + o .wfn #b971edfc) são
+             # prédios de LA (texturas LA_Building*) em x -497..329, z -148..183:
+             # fora do mapa da CL01 (x 0..1536, z 1536..3072), sobra de outra
+             # pista. Sem multidão
+             "multidao": None,
+             "detalhe": "Levels/CL_01/Env/Supercross/Default/DETAIL.bog"},
+}
+PISTA = "rx01"
+NIVEL = "Levels/RX_01"
+ARQ_INSTANCIAS = PISTAS["rx01"]["instancias"]
+ARQ_ENTIDADES = PISTAS["rx01"]["entidades"]
+
+
+def usar_pista(nome):
+    global PISTA, NIVEL, ARQ_INSTANCIAS, ARQ_ENTIDADES, ARQ_AMBIENTE, ARQ_MULTIDAO, ARQ_MULTIDAO_NOMES, ARQ_DETALHE
+    c = PISTAS[nome]
+    PISTA, NIVEL = nome, "Levels/" + c["nivel"]
+    ARQ_INSTANCIAS, ARQ_ENTIDADES, ARQ_AMBIENTE, ARQ_DETALHE = c["instancias"], c["entidades"], c["ambiente"], c["detalhe"]
+    ARQ_MULTIDAO, ARQ_MULTIDAO_NOMES = c["multidao"] or (None, None)
 
 
 def ler_indice():
@@ -79,6 +112,32 @@ def ler_indice():
         if len(c) >= 5:
             out[c[0]] = (int(c[1]), int(c[2]), c[3], c[4])
     return out
+
+
+_IND_MIN = None
+_IND_HASH = None
+
+
+def achar(ind, cam):
+    """caminho do archive como o jogo acha: exato, sem diferenciar maiúscula
+    (GEN_StartTrap.pingu = GEN_STARTTRAP.pingu) ou pelo hash do nome na mesma
+    pasta (#crc32(minúsculo) ^ 0xFFFFFFFF, sem o bit 0, que é a flag de
+    comprimido do índice). None se não tem"""
+    global _IND_MIN, _IND_HASH
+    if cam in ind:
+        return cam
+    if _IND_MIN is None:
+        _IND_MIN = {k.lower(): k for k in ind}
+        _IND_HASH = {}
+        for k in ind:
+            m = re.match(r"(.*)/#([0-9a-f]{8})$", k)
+            if m:
+                _IND_HASH[(m.group(1).lower(), int(m.group(2), 16) & ~1)] = k
+    k = _IND_MIN.get(cam.lower())
+    if k:
+        return k
+    pasta, nome = cam.rsplit("/", 1)
+    return _IND_HASH.get((pasta.lower(), (zlib.crc32(nome.lower().encode("latin-1")) ^ 0xFFFFFFFF) & ~1))
 
 
 def bloco(unpacked, ind, caminho):
@@ -161,22 +220,28 @@ def instancias(d):
             for e in filhos(d, c):
                 if u32(d, e + 8) == T_MODELO:
                     cs = campos(d, e)
-                    modelos.append((cs[K_NOME], cs[K_N]))
+                    # 97862b6c = registros por instância (1 em tudo do RX01; 2 no
+                    # GEN_StartTrap da CL01: a base e o portão, mesma matriz)
+                    modelos.append((cs[K_NOME], cs[K_N], cs.get(K_PARTES, 1)))
                 elif u32(d, e + 8) == T_GRUPO:
                     total = u32(d, e + 16)
                     p = e + 24
                     regs = [struct.unpack_from("<40f", d, p + 160 * k) for k in range(total)]
-            assert sum(n for _, n in modelos) == len(regs), "pingus: contagem"
+            assert sum(n * pt for _, n, pt in modelos) == len(regs), "pingus: contagem"
             k = 0
-            for nome, n in modelos:
+            for nome, n, partes in modelos:
                 for _ in range(n):
-                    r = regs[k]
-                    k += 1
-                    flags = struct.unpack("<I", struct.pack("<f", r[27]))[0]
-                    out.append({"modelo": nome, "tipo": "pingu",
-                                "linhas": [list(r[0:3]), list(r[4:7]), list(r[8:11])],
-                                "pos": list(r[12:15]), "cor": list(r[28:32]),
-                                "centro": list(r[16:19]), "flags": flags})
+                    for parte in range(partes):
+                        r = regs[k]
+                        k += 1
+                        flags = struct.unpack("<I", struct.pack("<f", r[27]))[0]
+                        it = {"modelo": nome, "tipo": "pingu",
+                              "linhas": [list(r[0:3]), list(r[4:7]), list(r[8:11])],
+                              "pos": list(r[12:15]), "cor": list(r[28:32]),
+                              "centro": list(r[16:19]), "flags": flags}
+                        if partes > 1:
+                            it["parte"] = parte
+                        out.append(it)
         elif tipo == T_BANTAMS:
             for e in filhos(d, c):
                 if u32(d, e + 8) != T_MODELO:
@@ -380,18 +445,20 @@ def hsc(d):
 
 
 # ------------------------------------------------------------------ texturas
-def textura(unpacked, ind, nome, pasta, feitas, pasta_jogo="Levels/RX_01/Models/Textures", mistura=False):
+def textura(unpacked, ind, nome, pasta, feitas, pasta_jogo=None, mistura=False):
     """<pasta_jogo>/<nome>.bog -> pasta/<nome>.png (com alfa se o jogo tem
     furo: > 1% dos pixels com alfa < 20, como o alfa_texturas). mistura = a
     textura de um lote transparente (+0x00 = 1 no .pingu): sai sempre com o
     alfa do PS2 (0x80 = 1.0) levado pro PNG (x 2, cortado em 255)"""
+    if pasta_jogo is None:
+        pasta_jogo = NIVEL + "/Models/Textures"
     if mistura:
         nome_m = nome + "#mistura"
         if nome_m in feitas:
             return feitas[nome_m]
         feitas[nome_m] = None
-        cam = "%s/%s.bog" % (pasta_jogo, nome)
-        if cam not in ind or not ind[cam][3].startswith("gob/"):
+        cam = achar(ind, "%s/%s.bog" % (pasta_jogo, nome))
+        if cam is None or not ind[cam][3].startswith("gob/"):
             return None
         from gob_tex2png import convert
         import numpy as np
@@ -406,8 +473,8 @@ def textura(unpacked, ind, nome, pasta, feitas, pasta_jogo="Levels/RX_01/Models/
     if nome in feitas:
         return feitas[nome]
     feitas[nome] = None
-    cam = "%s/%s.bog" % (pasta_jogo, nome)
-    if cam not in ind:
+    cam = achar(ind, "%s/%s.bog" % (pasta_jogo, nome))
+    if cam is None:
         return None
     onde = ind[cam][3]
     if not onde.startswith("gob/"):
@@ -436,15 +503,20 @@ def _extraido(ind, cam):
 # não extraídos): por eliminação são as 3 texturas do RX01 que sobram sem
 # modelo (e o .pfn de 13 bytes = "water_puddle\n")
 LISTAS_FALTANDO = {"GEN_HayBale.bantam": ["GEN_HayBale"], "GEN_Rock_Group.bantam": ["GEN_Rock"],
-                   "WATER_puddle01.pingu": ["water_puddle"]}
+                   "WATER_puddle01.pingu": ["water_puddle"],
+                   # CL01 (nov/2026), pela mesma eliminação: o .pfn do poste tem
+                   # 13 bytes ("GEN_telepole\n") e a lista do cacto 132 (1 nome);
+                   # são as 2 texturas de poste e cacto da pasta que sobram
+                   "GEN_TelegraphPole.pingu": ["GEN_telepole"], "PLANT_Cactus_01.bantam": ["PLANT_Cactus"]}
 
 
 def lista_bantam(unpacked, ind, nome):
     """texturas do bantam: o #hash logo DEPOIS dele no archive. O unpacked não
     tem alguns desses (GEN_HayBale e GEN_Rock_Group no RX01): aí vale o do
     mesmo bantam em outra pista (o arquivo é o mesmo, 680/2425 bytes)"""
-    for cam in ["Levels/RX_01/Models/Bantams/" + nome] + sorted(
-            k for k in ind if k.endswith("/Models/Bantams/" + nome) and not k.startswith("Levels/RX_01/")):
+    primeiro = achar(ind, NIVEL + "/Models/Bantams/" + nome)
+    for cam in ([primeiro] if primeiro else []) + sorted(
+            k for k in ind if k.endswith("/Models/Bantams/" + nome) and not k.startswith(NIVEL + "/")):
         pasta = cam.rsplit("/", 1)[0] + "/#"
         off = ind[cam][0]
         depois = sorted((v[0], k) for k, v in ind.items() if k.startswith(pasta) and v[0] > off)
@@ -456,7 +528,8 @@ def lista_bantam(unpacked, ind, nome):
 def lista_pingu(unpacked, ind, base):
     """texturas do pingu: o .pfn (nomes por linha); se não foi extraído, o do
     mesmo modelo em outra pista"""
-    for cam in ["Levels/RX_01/Models/Pingus/%s.pfn" % base] + sorted(
+    primeiro = achar(ind, NIVEL + "/Models/Pingus/%s.pfn" % base)
+    for cam in ([primeiro] if primeiro else []) + sorted(
             k for k in ind if k.endswith("/Models/Pingus/%s.pfn" % base)):
         if _extraido(ind, cam):
             return [n.strip() for n in bloco(unpacked, ind, cam).decode("latin-1").split("\n") if n.strip()]
@@ -486,7 +559,7 @@ def modelos(unpacked, ind, out, nomes):
     for nome in sorted(nomes):
         base, ext = nome.rsplit(".", 1)
         if ext == "pingu":
-            cam = "Levels/RX_01/Models/Pingus/%s" % nome
+            cam = achar(ind, NIVEL + "/Models/Pingus/%s" % nome)
             d = bloco(unpacked, ind, cam)
             strips = pingu2obj.parse(d)
             lotes = pingu2obj.read_batches(d)
@@ -535,7 +608,7 @@ def modelos(unpacked, ind, out, nomes):
                         {"obj": "%s_camada%d.obj" % (base, c0), "textura": t[0],
                          "tris": pingu2obj.camada_tris(d, sts)})
         elif ext == "bantam":
-            cam = "Levels/RX_01/Models/Bantams/%s" % nome
+            cam = achar(ind, NIVEL + "/Models/Bantams/%s" % nome)
             d = bloco(unpacked, ind, cam)
             tiras = bantam(d)
             tnomes = lista_bantam(unpacked, ind, nome)
@@ -582,10 +655,20 @@ KDT_POR_CAIXA = {
     "d84cda80": ["GEN_AD_Board_02_DUB_01.bantam"], "81456214": ["GEN_AM_Bleacher_Wood.pingu"],
     "d1878b1e": ["US_Bleacher_Wood_02.pingu"], "ece7a2ae": ["US_Bleacher_Wood_03.pingu"],
     "d46b21f2": ["US_Building_Cabin02.pingu"], "b93bc618": ["GEN_Loudspeaker.pingu"],
+    # CL01 (nov/2026), mesma conta: cacto 0.00, curva do guard-rail 0.36,
+    # cabana US_Hut_1 0.48, barraco 0.06, barreira DuraBlue 0.65 (os pés do
+    # modelo descem), arcos de largada e chegada 0.00 (os 2 KDt são iguais,
+    # triângulo a triângulo) e as placas 02 = o mesmo KDt d84cda80 do RX01.
+    # Sobram 7 KDt de objetos que o evento Supercross não usa
+    "07b5ba72": ["PLANT_Cactus_01.bantam"], "0911d002": ["GEN_Barrier_Armco_InnerCurve.bantam"],
+    "3f3fa26c": ["US_Hut_1.pingu"], "53dc89d8": ["US_Old_Shanty_Building.pingu"],
+    "de695a80": ["GEN_AD_BarrierMetal_Long_DuraBlue.bantam"],
+    "bd40873c": ["GEN_AM_StartArch.pingu"], "cc065d30": ["GEN_AM_FinishArch.pingu"],
 }
+KDT_POR_CAIXA["d84cda80"] += ["GEN_AD_Board_02_Laegers.bantam", "GEN_AD_Board_02_TrinityRacing.bantam"]
 
 
-ARQ_AMBIENTE = "Levels/RX_01/Env/Default/Environment.xml"
+ARQ_AMBIENTE = PISTAS["rx01"]["ambiente"]
 
 
 def ceu(unpacked, ind, out):
@@ -597,12 +680,14 @@ def ceu(unpacked, ind, out):
     import hashlib
     import pingu2obj
     xml = bloco(unpacked, ind, ARQ_AMBIENTE)
-    open(os.path.join(PROJ, "data", "environment_rx01.xml"), "wb").write(xml)
+    open(os.path.join(PROJ, "data", "environment_%s.xml" % PISTA), "wb").write(xml)
     pasta = os.path.join(out, "ceu")
     os.makedirs(os.path.join(pasta, "tex"), exist_ok=True)
     feitas = {}
     feitos = []
-    for nome in re.findall(rb'Filename="Levels\\SkyDomes\\([^".]+)\.clm"', xml):
+    # .clm ou .rom no XML (o loader troca pela extensão do modelo; a serra da
+    # CL01 é MOUNTAINRANGE_Default.rom)
+    for nome in re.findall(rb'Filename="Levels\\SkyDomes\\([^".]+)\.(?:clm|rom)"', xml):
         nome = nome.decode()
         cam = "Levels/SkyDomes/%s.pingu" % nome
         if cam not in ind:
@@ -640,7 +725,7 @@ def colisao(unpacked, ind, nomes):
     pasta sem nome conhecido)"""
     import zlib
     out = {}
-    kdts = {k.rsplit("#", 1)[1]: k for k in ind if k.startswith("Levels/RX_01/Models/KDt/#")}
+    kdts = {k.rsplit("#", 1)[1]: k for k in ind if k.startswith(NIVEL + "/Models/KDt/#")}
     usados = set()
     for nome in sorted(nomes):
         base = nome.rsplit(".", 1)[0]
@@ -654,8 +739,8 @@ def colisao(unpacked, ind, nomes):
             c["triangulos"] = kdt(bloco(unpacked, ind, kdts[h]))
             c["kdt"] = h
             usados.add(h)
-        cam = "Levels/RX_01/Models/HsC/%s.hsc" % base
-        if cam in ind:
+        cam = achar(ind, NIVEL + "/Models/HsC/%s.hsc" % base)
+        if cam:
             c.update(hsc(bloco(unpacked, ind, cam)))
         if c:
             out[nome] = c
@@ -670,8 +755,8 @@ def particula_pts(unpacked, ind, nome):
     -> data/particles.xml) e o sistema (Effects/WorldFX.xml ->
     data/world_fx.xml)"""
     import xml.etree.ElementTree as ET
-    cam = "Levels/RX_01/Models/PtS/Bantams/%s.pts" % nome.rsplit(".", 1)[0]
-    if cam not in ind:
+    cam = achar(ind, NIVEL + "/Models/PtS/Bantams/%s.pts" % nome.rsplit(".", 1)[0])
+    if cam is None:
         return {}
     d = bloco(unpacked, ind, cam)
     if not d.startswith(b"POINT"):
@@ -739,20 +824,29 @@ def quebraveis(ind, nomes, unpacked=None):
         return {}
     raiz = ET.parse(arq).getroot()
     por_nome = {}
+    curingas = []
     for e in raiz:
         mn = e.get("ModelName")
         it = e.find("Interactive")
         if mn is None or it is None:
             continue
         por_nome[mn.lower()] = (e, it)
+        if e.get("Wildcard") == "true":
+            curingas.append((mn.lower(), e, it))
     bantams = {k.rsplit("/", 1)[1].rsplit(".", 1)[0].lower(): k.rsplit("/", 1)[1]
-               for k in ind if k.startswith("Levels/RX_01/Models/Bantams/")}
+               for k in ind if k.startswith(NIVEL + "/Models/Bantams/")}
     out = {}
     for nome in sorted(nomes):
         base = nome.rsplit(".", 1)[0].lower()
-        if base not in por_nome:
-            continue
-        e, it = por_nome[base]
+        if base in por_nome:
+            e, it = por_nome[base]
+        else:
+            # Wildcard="true": o ModelName é o começo do nome (GEN_TrackBlox_Long
+            # pega o GEN_TrackBlox_Long_Laegers); o mais comprido ganha
+            cand = [c for c in curingas if base.startswith(c[0])]
+            if not cand:
+                continue
+            _, e, it = max(cand, key=lambda c: len(c[0]))
         f = lambda k, p=0.0: float(it.get(k, p))
         ang = it.find("AngResistance")
         if ang is None:
@@ -761,12 +855,17 @@ def quebraveis(ind, nomes, unpacked=None):
              "massa": f("Mass"), "atrito": f("Friction"), "dureza": f("Hardness"),
              "reset": f("ActiveResetTimeout"), "som": e.get("CollisionSample", ""),
              "ang": [float(ang.get(k, 0)) for k in "XYZ"] if ang is not None else [0, 0, 0]}
+        casco = it.get("CollSkin", "").rsplit(".", 1)[0]
+        if casco and casco.lower() != base:
+            q["casco"] = casco                 # o .hsc é de outro nome (TrackBlox)
         de = it.find("Destructible")
         if de is not None:
             q["quebra"] = float(de.get("ShatterImpulse", 0))
             q["pecas"] = []
             for fr in de.findall("Fragment"):
                 m = bantams.get(fr.get("Model", "").lower())
+                if m is None and achar(ind, NIVEL + "/Models/Bantams/%s.bantam" % fr.get("Model", "")):
+                    m = fr.get("Model") + ".bantam"
                 if m:
                     q["pecas"].append({"modelo": m, "casco": fr.get("CollSkin", "").rsplit(".", 1)[0]})
         pt = it.find("ParticleTrigger")
@@ -779,8 +878,7 @@ def quebraveis(ind, nomes, unpacked=None):
     return out
 
 
-ARQ_MULTIDAO = "Levels/RX_01/Models/Wahoos/RX01_Crowds.wahoo"
-ARQ_MULTIDAO_NOMES = "Levels/RX_01/Models/Wahoos/#5d1b7d96"    # o .wfn (nomes)
+ARQ_MULTIDAO, ARQ_MULTIDAO_NOMES = PISTAS["rx01"]["multidao"]    # o .wahoo e o .wfn (nomes)
 
 
 def anims_uv():
@@ -810,7 +908,7 @@ def multidao(unpacked, ind):
     -1}, +0x50 dados VIF. Dados: UNPACK V4-32 posição (mundo do jogo; w com
     0x8000 = vértice sem triângulo, tira de 4 por pessoa), V3-8 normal,
     V2-32 UV, V4-8 cor (0x80 = 1.0)"""
-    if ARQ_MULTIDAO not in ind or ARQ_MULTIDAO_NOMES not in ind:
+    if ARQ_MULTIDAO is None or ARQ_MULTIDAO not in ind or ARQ_MULTIDAO_NOMES not in ind:
         return None
     d = bloco(unpacked, ind, ARQ_MULTIDAO)
     w = bloco(unpacked, ind, ARQ_MULTIDAO_NOMES)
@@ -868,9 +966,13 @@ def multidao(unpacked, ind):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
-    ap.add_argument("--out", default=os.path.join(PROJ, "assets", "pista", "rx01"))
+    ap.add_argument("--pista", default="rx01", choices=sorted(PISTAS))
+    ap.add_argument("--out")
     ap.add_argument("--so-json", action="store_true")
     a = ap.parse_args()
+    usar_pista(a.pista)
+    if a.out is None:
+        a.out = os.path.join(PROJ, "assets", "pista", PISTA)
     ind = ler_indice()
     d = bloco(a.unpacked, ind, ARQ_INSTANCIAS)
     inst = instancias(d)
@@ -889,6 +991,12 @@ def main():
             c = colisao(a.unpacked, ind, {p["casco"] + ".bantam"})[0]
             if c:
                 col[p["casco"] + ".casco"] = list(c.values())[0]
+    # interativo com o casco (CollSkin) de outro nome: as esferas desse .hsc
+    for nome, q in qb.items():
+        if "casco" in q:
+            cam = achar(ind, NIVEL + "/Models/HsC/%s.hsc" % q["casco"])
+            if cam:
+                col.setdefault(nome, {}).update(hsc(bloco(a.unpacked, ind, cam)))
     print("colisão: %d modelos com KDt, %d com HsC; KDt sem modelo: %d" % (
         sum("triangulos" in c for c in col.values()), sum("esferas" in c for c in col.values()), len(sobra)))
     md = multidao(a.unpacked, ind)
@@ -898,7 +1006,7 @@ def main():
               sum(sum(len(l["pos"]) for l in o["lotes"]) for o in md["objetos"]) // 4))
     json.dump({"fonte": [ARQ_INSTANCIAS, ARQ_ENTIDADES], "instancias": inst, "entidades": ents,
                "colisao": col, "interativos": qb, "multidao": md},
-              open(os.path.join(PROJ, "data", "rx01_objetos.json"), "w"), separators=(",", ":"))
+              open(os.path.join(PROJ, "data", "%s_objetos.json" % PISTA), "w"), separators=(",", ":"))
     if a.so_json:
         return
     os.makedirs(a.out, exist_ok=True)
@@ -914,7 +1022,7 @@ def main():
     print("detalhe do chão: %s" % detalhe_chao(a.unpacked, ind))
 
 
-ARQ_DETALHE = "Levels/RX_01/Env/Default/Default/DETAIL.bog"
+ARQ_DETALHE = PISTAS["rx01"]["detalhe"]
 
 
 def detalhe_chao(unpacked, ind):
@@ -927,7 +1035,7 @@ def detalhe_chao(unpacked, ind):
     from gob_tex2png import convert
     im, _ = convert(os.path.join(unpacked, ind[ARQ_DETALHE][3]))
     alfa = im.convert("RGBA").getchannel("A")
-    destino = os.path.join(PROJ, "assets", "pista", "terreno", "rx01_detalhe.png")
+    destino = os.path.join(PROJ, "assets", "pista", "terreno", "%s_detalhe.png" % PISTA)
     alfa.save(destino)
     return "%s (%dx%d)" % (os.path.relpath(destino, PROJ), alfa.size[0], alfa.size[1])
 

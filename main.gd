@@ -161,7 +161,7 @@ const SPAWN_YAW := -154.9                 # graus, frente = +Z do carro
 # até ter o menu). Largada da CL_01 = centro das 4 rodas do atv_cl01_largada.p2s
 # (jogo (832.3, z 2400.7), chão plano a 4.0 m, a altura do stream bate com a
 # RAM a 0.1 mm). Ambiente = o Env do evento: Supercross na CL_01 (o dos saves).
-# Objetos, céu, corrida e IA ainda só no RX01 (CL01 etapas 2 e 3)
+# Objetos e céu em todas (CL01 etapa 2); corrida e IA ainda só no RX01 (etapa 3)
 const PISTAS := {
 	"rx01": {"nome": "RX_01", "spawn": SPAWN_XZ, "yaw": SPAWN_YAW,
 		"ambiente": "res://data/environment_rx01.xml"},
@@ -226,20 +226,20 @@ func _ready() -> void:
 	_make_environment()
 	terrain = Terrain.new()
 	add_child(terrain)
-	if rx01:
-		# casas, arquibancadas, placas, guard-rail, pedras, árvores... do evento
-		# Rallycross do RX01 (porta do jogo, objetos_rx01.gd)
-		objetos = ObjetosRX01.new()
-		objetos.name = "Objetos"
-		add_child(objetos)
-		objetos.montar()
-		# céu do jogo (SkyDome do Environment.xml: nuvens + montanhas, ceu.gd)
-		ceu = Ceu.new()
-		ceu.name = "Ceu"
-		add_child(ceu)
-		if not ceu.montar():
-			ceu.queue_free()
-			ceu = null
+	# casas, arquibancadas, placas, guard-rail, pedras, árvores... do evento
+	# da pista (porta do jogo, objetos_rx01.gd; RX01 Rallycross, CL01
+	# Supercross)
+	objetos = ObjetosRX01.new()
+	objetos.name = "Objetos"
+	add_child(objetos)
+	objetos.montar()
+	# céu do jogo (SkyDome do Environment.xml: nuvens + montanhas, ceu.gd)
+	ceu = Ceu.new()
+	ceu.name = "Ceu"
+	add_child(ceu)
+	if not ceu.montar():
+		ceu.queue_free()
+		ceu = null
 
 	spawn_vehicle(0, spawn_point(), deg_to_rad(spawn_yaw()))
 	if rx01:

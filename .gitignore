@@ -8,6 +8,7 @@ assets/pintura/
 assets/hud/
 assets/ui/
 assets/pista/rx01/
+assets/pista/cl01/
 assets/pista/terreno/hd/
 # terreno das pistas novas: gerado no PC pelo tools/extrair_material.py (docs/comandos.md)
 assets/pista/terreno/cl01_*
