@@ -1034,7 +1034,8 @@ func _physics_process(dt: float) -> void:
 			lean_raw += 1.0
 		if Input.is_physical_key_pressed(KEY_K):
 			lean_raw -= 1.0
-		# Bicycling: Shift no teclado, X do controle (NOSSO, provisório)
+		# Bicycling: L1 no PS2 (o Matheus lembra; o contrário do R1 da
+		# embreagem), LB no controle. Shift no teclado (NOSSO, provisório)
 		bici_btn = Input.is_physical_key_pressed(KEY_SHIFT)
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 			thr_raw = 1.0
@@ -1058,7 +1059,7 @@ func _physics_process(dt: float) -> void:
 		# escolha do Matheus)
 		if Input.is_joy_button_pressed(0, JOY_BUTTON_A):
 			emb_btn = 1.0
-		if Input.is_joy_button_pressed(0, JOY_BUTTON_X):
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER):
 			bici_btn = true
 
 	if largada_presa:

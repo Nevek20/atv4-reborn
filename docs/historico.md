@@ -2478,8 +2478,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     angular X; nós também. 0x704 = aceleração pra frente no passo.
   - Bicycling (0x214af8): botão + direção crua > 0.8 levanta o lado de
     dentro até 40°, segura só com o botão; depois de 2 s solta abaixo de 15°.
-    Botão: Shift / X do controle (NOSSO, provisório até o Matheus dizer qual
-    é no PS2). Andando a 25 mph virando tudo, chega a 50° e as 2 rodas da
+    Botão: L1 no PS2 (o Matheus lembra: "o contrário do de derrapar", que é
+    o R1), LB no controle; confirmar com o bit 0 do 0x394 num save state
+    segurando o L1. Teclado: Shift (provisório). Andando a 25 mph virando tudo, chega a 50° e as 2 rodas da
     esquerda saem do chão.
   - Buggies e trucks: Enable false, Torque 0, distâncias 0: as escalas
     ficam em 1 e rodar_testes deu igual (bit a bit) antes e depois.

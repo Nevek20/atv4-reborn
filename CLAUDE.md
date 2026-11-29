@@ -236,7 +236,8 @@ Física
   segura o giro abaixo do máximo do XML: 58°/s inclinando, não 125. Não
   "corrigir" o alvo (teste_atv_ar). No chão: peso do piloto, empinar /
   endo e Bicycling do exe (teste_atv_chao); o 0x790 (esc_dir) entra nos
-  pneus do GDScript E do C++. Teclas I / K (inclinar) e Shift / X
+  pneus do GDScript E do C++. Bicycling = L1 (LB no controle; o
+  Matheus lembra, falta a RAM). Teclas I / K (inclinar) e Shift
   (Bicycling) são provisórias.
 
 Câmeras
