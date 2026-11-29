@@ -1029,14 +1029,15 @@ func _physics_process(dt: float) -> void:
 		bici_btn = test_input.get("bici", false)
 	else:
 		# inclinar: no PS2 é o analógico esquerdo pra frente / pra trás. No
-		# teclado I / K (NOSSO, provisório)
-		if Input.is_physical_key_pressed(KEY_I):
+		# teclado (NOSSO, o Matheus escolheu): Shift levanta o bico (puxa,
+		# -1), Ctrl abaixa (empurra, +1). As manobras vão pra mão direita
+		if Input.is_physical_key_pressed(KEY_CTRL):
 			lean_raw += 1.0
-		if Input.is_physical_key_pressed(KEY_K):
+		if Input.is_physical_key_pressed(KEY_SHIFT):
 			lean_raw -= 1.0
 		# Bicycling: L1 no PS2 (o Matheus lembra; o contrário do R1 da
-		# embreagem), LB no controle. Shift no teclado (NOSSO, provisório)
-		bici_btn = Input.is_physical_key_pressed(KEY_SHIFT)
+		# embreagem), LB no controle, Alt no teclado (NOSSO)
+		bici_btn = Input.is_physical_key_pressed(KEY_ALT)
 		if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 			thr_raw = 1.0
 		if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):

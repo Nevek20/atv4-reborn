@@ -237,8 +237,9 @@ Física
   "corrigir" o alvo (teste_atv_ar). No chão: peso do piloto, empinar /
   endo e Bicycling do exe (teste_atv_chao); o 0x790 (esc_dir) entra nos
   pneus do GDScript E do C++. Bicycling = L1 (LB no controle; o
-  Matheus lembra, falta a RAM). Teclas I / K (inclinar) e Shift
-  (Bicycling) são provisórias.
+  Matheus lembra, falta a RAM). Teclado (o Matheus escolheu): Espaço
+  embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling; manobras
+  na mão direita quando vierem.
 
 Câmeras
 - A câmera mira a ORIGEM DO MODELO (veículo+0xaa0), não o CoM. Zoom -> FOV:

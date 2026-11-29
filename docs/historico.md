@@ -2444,7 +2444,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Comando de inclinar (corpo+0x374 cru / +0x378 suavizado) com o
     InputRates/Pitch pelo mesmo 0x241220 da direção (car._taxa_comando).
     Controle: analógico esquerdo pra cima / pra baixo (o do PS2). Teclado
-    I / K NOSSO, provisório até o Matheus escolher. Rivais: 0.
+    (o Matheus escolheu): Shift levanta o bico, Ctrl abaixa; o Espaço
+    continua na embreagem e as manobras vão pra mão direita (J K L I, U O)
+    quando forem portadas. Rivais: 0.
   - No ar (0x2129c0): Flip (puxa / alivia / puxa arma, só nos primeiros
     0.9 s), arfagem pela ordem do exe (freio CRU, Flip armado, inclinação;
     No_throttle com acelerador CRU e x (1 - inclinação crua), limite nos 2
@@ -2480,7 +2482,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     dentro até 40°, segura só com o botão; depois de 2 s solta abaixo de 15°.
     Botão: L1 no PS2 (o Matheus lembra: "o contrário do de derrapar", que é
     o R1), LB no controle; confirmar com o bit 0 do 0x394 num save state
-    segurando o L1. Teclado: Shift (provisório). Andando a 25 mph virando tudo, chega a 50° e as 2 rodas da
+    segurando o L1. Teclado (o Matheus escolheu): Alt. Andando a 25 mph virando tudo, chega a 50° e as 2 rodas da
     esquerda saem do chão.
   - Buggies e trucks: Enable false, Torque 0, distâncias 0: as escalas
     ficam em 1 e rodar_testes deu igual (bit a bit) antes e depois.
