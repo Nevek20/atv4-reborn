@@ -6,7 +6,8 @@ extends RefCounted
 ## fábrica (vehicle_data.factory_tuning: efeitos somam por tipo, presos em
 ## 0..1). Pneu (Tire): os do catálogo (componentes.xml); muda o atrito
 ## (Override do material do chão) e a roda (TYRE_<pneu>_<tamanho>, car.gd).
-## Aro (Alloy): a textura ALLOY da roda (IG_WHEEL_HEAVYCLASS_0N, carro_montagem).
+## Aro (Alloy): a textura ALLOY da roda (IG_WHEEL_HEAVYCLASS_0N; ATV
+## IG_WHEEL_Douglas_Alloy_0N e ITP; carro_montagem).
 ## Para-choque (Bumper): só visual (mIsPhysical="false"), o modelo
 ## FrontBumper no ponto BUMPER do carro (carro_montagem._load_parachoque);
 ## de fábrica NOT_INSTALLED; o RallyCompMap (Storm, Chimera) não tem.
@@ -112,8 +113,9 @@ static func _pneus(classe: String, out: Dictionary) -> void:
 			elif n == classe and dentro:
 				break
 	# NOSSO: o aro 8 (IG_WHEEL_HEAVYCLASS_08) está pronto no archive e o
-	# catálogo não lista: entra como extra no fim (gerar_buggies copia)
-	if out.slots.has("Alloy") and not out.slots.Alloy.has("WHEEL_08"):
+	# catálogo não lista: entra como extra no fim (gerar_buggies copia). Só
+	# buggy e truck (o ATV não tem HEAVYCLASS)
+	if classe in ["Buggy", "Truck"] and out.slots.has("Alloy") and not out.slots.Alloy.has("WHEEL_08"):
 		out.slots.Alloy.append("WHEEL_08")
 		out.efeitos["WHEEL_08"] = {}
 
@@ -157,8 +159,10 @@ static func rotulo(peca: String) -> String:
 		return "Para-choque %d" % peca.get_slice("_", 1).to_int()
 	if peca.begins_with("LIGHTRIG_"):
 		return "Barra %d (%s)" % [peca.get_slice("_", 1).to_int(), "grande" if peca.ends_with("LARGE") else "pequena"]
-	if peca.begins_with("WHEEL_"):
+	if peca.begins_with("WHEEL_") and peca.substr(6).is_valid_int():
 		return "Aro %d%s" % [peca.substr(6).to_int(), " (extra)" if peca == "WHEEL_08" else ""]
+	if peca.begins_with("WHEEL_"):         # ATV: o nome da peça (WHEEL_ITP_Delta_Chrome = ITP Delta Chrome)
+		return peca.substr(6).replace("_", " ")
 	if not peca.contains("_Level") and not peca.contains("_Prototype") and peca.to_upper() == peca:
 		var tipo := {"DIRT": "Terra", "MUD": "Lama", "SAND": "Areia", "SNOW": "Neve", "GENERAL": "Uso geral"}
 		var p := peca.split("_")

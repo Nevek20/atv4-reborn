@@ -2788,9 +2788,26 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   TYRE_DIRT_BUDGET_ATV), não TYRE_<modelo>_<tamanho> por #crc. Agora saem os
   11; o de fábrica (Wheel_Generic, 180 triângulos) vira a TYRE_DIRT_BUDGET_ATV
   com cravos pela mesma regra (raio do modelo 0.274 / 0.279 x 0.249 da
-  genérica; a física continua com o 0.246 do XML). Os aros do ATV
-  (WHEEL_Douglas_Alloy_0N, ITP...) têm o mesmo problema da classe e não
-  foram mexidos: trocar o aro muda a textura de fábrica e precisa de prova.
+  genérica; a física continua com o 0.246 do XML).
+  Aros do ATV (nov/2026): a ALLOY dos modelos de roda do ATV (128x128, 16
+  cores, 5 furos; igual nos 12 pneus) NÃO é nenhum dos 8 aros do catálogo
+  (IG_WHEEL_*, 64x64). Na RAM, pedaços de 64 bytes de cada .gob: a ALLOY não
+  está em nenhum save de ATV (0 pedaços); na atv_cl01_largada estão a
+  IG_WHEEL_Douglas_Alloy_04 (75/77, os rivais de fábrica: DefaultConfig dos
+  10 ATVs = WHEEL_Douglas_Alloy_04) e a IG_WHEEL_ITP_C-Series_Cast (76/77, o
+  ATV do Matheus; #2b901fea no archive, nome pelo CRC32); atv_mortal,
+  atv_2rodas e atv_parado_vira só a ITP Cast. Então o jogo põe sempre a
+  IG_<mInGameModelName> do aro no material ALLOY, de fábrica também. Antes o
+  ATV saía com a ALLOY de 5 furos (errado). Agora: gerar_buggies acha a
+  classe "ATV" (sem diferenciar maiúscula) e o nome em hash; carro_montagem
+  usa o Alloy da DefaultConfig quando não tem compra (aro_fabrica). No
+  buggy/truck o de fábrica (WHEEL_01) é a ALLOY pixel a pixel (conferido nas
+  rodas de buggy_01, buggy_10, truck_01 e Lazarus): nada muda. O aro 8 extra
+  fica só em buggy e truck; a oficina só lista aro que está no pecas.json.
+  Rótulo no ATV = o nome da peça (Douglas Alloy 04, ITP Delta Chrome...).
+  Fora do catálogo (não usados): as _Black (Douglas 01/03/04, ITP Cast e
+  C-Lock), Delta Black/Red/Steel, T9Comp_Black, T9Pro_Aluminium e a
+  GRide_20Inch (raios dourados); nenhuma aparece nos saves. teste_pneu.
   Cravos "meio invisíveis vistos de trás" (o Matheus): na banda do
   DIRT_BUDGET 484 dos 1210 triângulos têm aresta solta, os cravos são caixas
   abertas. O _acertar_giro não vira nenhum (o giro está certo). O PS2

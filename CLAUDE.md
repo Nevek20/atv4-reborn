@@ -153,8 +153,10 @@ Arquivos, modelos e pintura
   TYRE_DIRT_BUDGET_ATV, pasta com nome, classe "ATV" no catálogo). Roda e
   lama da roda dos 2 LADOS: os cravos são caixas abertas (o PS2 desenha os
   2 lados; de um lado só "somem vistos de trás"). Aro =
-  só a textura ALLOY da roda (IG_WHEEL_HEAVYCLASS_0N; a de fábrica é a 01;
-  o 8 é extra NOSSO, fora do catálogo). Tune & Setup (aba Ajuste): câmbio,
+  só a textura ALLOY da roda, trocada SEMPRE pela IG_<aro>, de fábrica
+  também (DefaultConfig Alloy): buggy/truck IG_WHEEL_HEAVYCLASS_0N (a 01 =
+  a ALLOY; o 8 é extra NOSSO, só deles); ATV IG_WHEEL_Douglas_Alloy_04 (RAM:
+  a ALLOY de 5 furos do modelo nem carrega). Tune & Setup (aba Ajuste): câmbio,
   amortecedor, marchas e final (GearRatioTuning 0..1, liberados pelo nível
   do câmbio como o 0x3ec5d0: Level2 final, Level3+ marchas). Para-choque
   = só visual (mIsPhysical false): FrontBumper no ponto BUMPER do .pts

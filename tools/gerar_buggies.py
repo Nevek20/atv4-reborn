@@ -266,26 +266,40 @@ def pneus_da_roda(arqs, unpacked, pasta, roda):
     return out
 
 
-# aros compráveis (catálogo, Alloy WHEEL_01..07 -> Wheel_Heavyclass_0N): no
-# jogo é só a textura do material ALLOY das rodas (a ALLOY de fábrica é igual
-# pixel a pixel à IG_WHEEL_HEAVYCLASS_01). Copia as da classe pra rodas/.
+# aros compráveis (catálogo, Alloy): no jogo é só a textura do material ALLOY
+# das rodas, trocada pela IG_<mInGameModelName> do aro. Buggy e truck: WHEEL_01..07
+# -> IG_WHEEL_HEAVYCLASS_0N (a ALLOY de fábrica é igual pixel a pixel à 01). ATV:
+# WHEEL_Douglas_Alloy_0N e os ITP (a ALLOY do modelo, 5 furos, nem carrega: na
+# RAM da largada da CL01 estão a Douglas_Alloy_04 dos rivais de fábrica e a
+# ITP_C-Series_Cast do Matheus, nov/2026). Copia as da classe pra rodas/.
 def aros(unpacked, texturas, pasta, rodas_dir):
     """{componente: png em rodas_dir} dos aros da classe"""
     import glob
     import shutil
+    import zlib
     import xml.etree.ElementTree as ET
     raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
-    c = raiz.find(pasta)
+    c = next((e for e in raiz if e.tag.lower() == pasta.lower()), None)      # "ATV" x pasta "AtV"
     al = c.find("Alloy") if c is not None else None
     arqs = ler_arquivos()
     out = {}
     lista = [(e.get("mComponentName"), e.get("mInGameModelName")) for e in (al if al is not None else [])]
     # NOSSO: a IG_WHEEL_HEAVYCLASS_08 está pronta no archive (buggy e truck)
-    # mas o catálogo não lista; entra como aro extra (o Matheus pediu)
+    # mas o catálogo não lista; entra como aro extra (o Matheus pediu). No ATV
+    # não existe (o laço pula)
     lista.append(("WHEEL_08", "Wheel_Heavyclass_08"))
     for comp, modelo in lista:
-        nome = "IG_" + modelo.upper()
-        f = arqs.get(("Vehicles/%s/Textures/Wheel/%s.bog" % (pasta, nome)).lower())
+        pasta_tex = "Vehicles/%s/Textures/Wheel" % pasta
+        nome = "IG_%s.bog" % modelo
+        f = arqs.get(("%s/%s" % (pasta_tex, nome)).lower())
+        if not f:
+            # nome só como #crc32(minúsculo) ^ 0xFFFFFFFF, sem o bit 0 (a flag
+            # de comprimido do índice): IG_WHEEL_ITP_C-Series_Cast = #2b901fea
+            h = (zlib.crc32(nome.lower().encode()) ^ 0xFFFFFFFF) & ~1
+            for b in (h, h | 1):
+                f = arqs.get(("%s/#%08x" % (pasta_tex, b)).lower())
+                if f:
+                    break
         if not f:
             continue
         base = os.path.splitext(os.path.basename(f[0]))[0]          # 22398_IG_WHEEL_HEAVYCLASS_01

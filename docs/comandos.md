@@ -160,7 +160,7 @@ python tests/teste_pintura.py <unpacked>      :: caixas do .bed x quadros do nú
 python tools/piloto_pintura.py <unpacked>   :: textura do piloto montada como o jogo + camadas (o tools/piloto.py já chama)
 %GODOT% --headless --path . -s res://tests/teste_piloto_pintura.gd   :: piloto montado no Godot = o do tool (padrão e o dos saves), C++ = GDScript
 %GODOT% --headless --path . -s res://tests/teste_upgrade.gd          :: peças compradas: conta de fábrica igual, Mosquito de fábrica x tudo no máximo (0-100)
-%GODOT% --headless --path . -s res://tests/teste_pneu.gd             :: pneu e aro comprados: 11 pneus e 7 aros do catálogo, roda e textura do aro trocam, atrito na terra
+%GODOT% --headless --path . -s res://tests/teste_pneu.gd             :: pneu e aro comprados: 11 pneus e os aros do catálogo (buggy/truck 7 + o 8 extra, ATV 8), roda e textura do aro trocam (de fábrica: a IG do Alloy da DefaultConfig, no ATV a Douglas_Alloy_04), atrito na terra
 %GODOT% --headless --path . -s res://tests/teste_borrao_rodas.gd     :: borrão das rodas: shader nas 4, 8 cópias por roda (escondidas parado, visíveis rápido, sem lama), BORRAO_RODAS=0 desliga
 %GODOT% --headless --path . -s res://tests/teste_ajuste.gd           :: Tune & Setup: marchas/final custom, Level0 ignora a final, amortecedor, o que cada câmbio libera, Renegade curto x longo
 python tools/hud_jogo.py <unpacked>       :: HUD do jogo -> assets/hud (texturas, caixas, fontes, kerning, textos das mensagens, seta.obj) e data/hud_circuit.xml

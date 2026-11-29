@@ -623,12 +623,17 @@ func _abrir_upgrade() -> void:
 	if _upg.slots.has("Lighting"):
 		var lz: Dictionary = car.pecas.get("luzes", {})
 		_upg.slots.Lighting = _upg.slots.Lighting.filter(func(p): return p == "NOT_INSTALLED" or lz.has(p))
+	# aro: só os que o gerar_buggies copiou (pecas.json "aros"; pasta antiga
+	# do ATV não tinha nenhum e escolher não mudava nada)
+	if _upg.slots.has("Alloy"):
+		var ar: Dictionary = car.pecas.get("aros", {})
+		_upg.slots.Alloy = _upg.slots.Alloy.filter(func(p): return ar.has(p))
 	if not mesmo:
 		_upg_esc = (car.pecas_escolhidas as Dictionary).duplicate()
 	for c in _lista_upg.get_children():
 		c.queue_free()
 	for slot in PECAS_UPG.SLOTS:
-		if not _upg.slots.has(slot) or not _upg_fab.has(slot):
+		if not _upg.slots.has(slot) or not _upg_fab.has(slot) or (_upg.slots[slot] as Array).is_empty():
 			continue
 		if car.ACESSORIOS.has(slot) and not car.tem_acessorio(slot):
 			continue                     # Storm e Chimera (RallyCompMap): sem para-choque e barra

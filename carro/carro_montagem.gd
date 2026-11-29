@@ -58,11 +58,15 @@ func _make_wheel_mesh(w: Dictionary) -> void:
 		var mesh: Mesh = load(path) as Mesh
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		# aro comprado (oficina, Upgrade): a textura do material ALLOY vira a
-		# IG_WHEEL_HEAVYCLASS_0N do aro (a de fábrica é a 01)
+		# aro (oficina, Upgrade): a textura do material ALLOY vira a IG_ do aro
+		# (IG_WHEEL_HEAVYCLASS_0N, IG_WHEEL_Douglas_Alloy_0N...). Sem compra, o
+		# da DefaultConfig: no ATV a ALLOY do modelo (5 furos) nem carrega, o
+		# jogo põe a Douglas_Alloy_04 (RAM); no buggy/truck a 01 = a ALLOY
 		var aro: Texture2D = null
 		var al: Dictionary = pecas.get("aros", {})
 		var esc_aro := String(pecas_escolhidas.get("Alloy", ""))
+		if esc_aro == "":
+			esc_aro = aro_fabrica()
 		if al.has(esc_aro):
 			var ap := asset_dir.path_join(al[esc_aro]).simplify_path()
 			if ResourceLoader.exists(ap):
@@ -242,6 +246,15 @@ func tem_parachoque() -> bool:
 
 
 ## depois da física (precisa dos pontos BUMPER e LIGHTRIG)
+## aro de fábrica (vehicles.xml DefaultConfig, Alloy) do carro
+static var _aro_fab := {}
+func aro_fabrica() -> String:
+	var veh: String = tuning_id if tuning_id != "" else vehicle_id
+	if not _aro_fab.has(veh):
+		_aro_fab[veh] = String(preload("res://carro/pecas.gd").fabrica(veh).config.get("Alloy", ""))
+	return _aro_fab[veh]
+
+
 func _load_acessorios() -> void:
 	for slot in ACESSORIOS:
 		var mi := _load_acessorio(slot)
