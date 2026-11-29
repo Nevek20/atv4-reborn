@@ -9,6 +9,8 @@ assets/hud/
 assets/ui/
 assets/pista/rx01/
 assets/pista/terreno/hd/
+# terreno das pistas novas: gerado no PC pelo tools/extrair_material.py (docs/comandos.md)
+assets/pista/terreno/cl01_*
 assets/**/*.import
 # pastas antigas (até nov/2026; tools/migrar_assets.py move pras novas)
 assets/renegade/

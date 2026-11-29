@@ -38,7 +38,7 @@ desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
 ## Estrutura
 
 ```
-main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++), menu de carros (Tab, V);
+main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), menu de carros (Tab, V);
                      VEHICLES = buggies, TRUCKS, EXTRAS (nossos), frota() = os três, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)
 carro/               o carro
@@ -70,12 +70,12 @@ menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
                      fader.gd (tela preta da reposição), botoes.gd (ícones PS / Xbox / PC, NOSSO)
 efeitos/             poeira.gd, pedras.gd, lascas.gd, palha.gd (portas do jogo), fumaca.gd (nossa)
-pista/               terrain.gd (relevo e material do RX01), objetos_rx01.gd, multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas), ia.gd (rivais),
+pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas), ia.gd (rivais),
                      reposicao.gd (reposição automática do jogo, R na corrida), truques.gd (Score: Slide e AirTime)
 som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão, pouso, batida do jogo),
                      som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados)
 data/                XMLs e JSONs do jogo (física buggy_NN.xml, pontos, câmeras, peças, pista)
-assets/              gerados pelos tools (fora do git, menos o terreno): carros/ (buggy_NN, truck_NN,
+assets/              gerados pelos tools (fora do git, menos o terreno do RX01): carros/ (buggy_NN, truck_NN,
                      truck_bonus, escort, rodas, parachoques, luzes), piloto/, pista/ (rx01, terreno), efeitos/, sons/, hud/
 fisica_cpp/          física do carro em C++ (GDExtension; godot-cpp 4.5 é submódulo): src/ (motor.cpp,
                      pneus.cpp, rodas.cpp, curvas.cpp, efeitos.cpp; visual e som: piloto.cpp,
@@ -103,7 +103,8 @@ python re/exe_util.py SCES_546.88 str NOME | jal 0xEND | words 0xEND 32   :: ca�
 Gerar assets no PC (fora do git; detalhes em docs/comandos.md):
 `tools/gerar_buggies.py` (carros, `--classe truck`), `tools/gerar_pintura.py`,
 `tools/fx_jogo.py` (texturas de efeito), `tools/sfx_jogo.py` (sons),
-`tools/rx01_objetos.py` (pista), `tools/piloto.py`, `tools/carro_glb.py`
+`tools/rx01_objetos.py` (pista), `tools/extrair_material.py` (terreno da
+CL01), `tools/piloto.py`, `tools/carro_glb.py`
 (carros extras nossos), `tools/hud_jogo.py` (HUD), `tools/fex_jogo.py` (telas do menu).
 
 Na nuvem (Claude Code web) o `.claude/hooks/session-start.sh` instala o
@@ -254,6 +255,16 @@ Câmeras
 - Do save state, só a câmera ativa atualiza (a de suavização ~40/s).
 - Para-choque (On_Front, mRenderVehicle 0): nada do carro aparece, nem as
   rodas. Capô (On_Hood): o carro aparece, o piloto não.
+
+Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
+- Stream com N tiles de 128 m por lado: Z0 = N x 128 (RX01 1024, CL01
+  1536), remake = (z - Z0, y, x). Nada de 1024 fixo: Terrain.Z0
+  (Terrain.usar_pista antes do new()). Terreno de pista nova = fora do git
+  (gerado no PC pelo extrair_material).
+- CL01: Env Supercross (o dos saves), não o Default. Largada e chão
+  conferidos com a RAM (teste_cl01). Feito do .000 (Default); os saves
+  carregam o CL01.001: trocar quando vier. Objetos, céu, corrida, IA e
+  Holeshot = etapas 2 e 3.
 
 Pista RX01
 - Terreno e material do stream do jogo (conferidos com a RAM). Objetos vêm

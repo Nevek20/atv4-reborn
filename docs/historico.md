@@ -2533,6 +2533,33 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     REVERSE_LEFT/RIGHT (não está no grafo de pilotagem).
 
 
+## Pista CL01 (nov/2026)
+
+- O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos
+  saves dele, com Holeshot). Plano combinado: 1) relevo, material e chão
+  (treino livre), 2) objetos e ambiente (céu), 3) corrida, IA e Holeshot.
+- Etapa 1: tools/extrair_material.py generalizado (N tiles por lado, Z0 =
+  N x 128, --nome, --textura grava o mosaico das texturas dos tiles); o
+  RX01 sai byte a byte igual. terrain.gd por pista (Terrain.usar_pista antes
+  do new(); Z0 do <pista>_height.json); corrida.gd e hud_jogo.gd usam o
+  Terrain.Z0 no lugar do 1024.
+- Conferido com a RAM dos 2 saves parados na largada: altura 0.00 mm nas 8
+  rodas, material igual; largada = centro das rodas e a frente do save
+  (teste_cl01). ATV_10 assenta parado nas 4 rodas.
+- Ambiente = Env/Supercross/Environment.xml (o evento dos saves), não o
+  Default. Sem objetos, céu (ProceduralSky do Godot por enquanto), corrida
+  e IA na CL01 até as etapas 2 e 3.
+- Troca: F4 no treino livre (próxima pista com terreno gerado, recarrega a
+  cena) e PISTA=cl01 (main.pista()). Até ter o menu. Os testes que usam
+  Main.SPAWN_XZ continuam no RX01; os prints / gravar_* usam
+  main.spawn_xz() / spawn_yaw() (a pista da cena).
+- O terreno da CL01 fica FORA do git (assets/pista/terreno/cl01_*, gerado
+  no PC pelo extrair_material), como os outros assets tirados do jogo.
+- Usado o CL01.000 (Env Default) porque foi o que veio; os saves carregam o
+  CL01.001 (Supercross): mesmo traçado, 3 a 5 cm de diferença nas
+  costelas. Trocar pro .001 quando o Matheus mandar.
+
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando

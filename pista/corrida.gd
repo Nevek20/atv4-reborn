@@ -94,7 +94,7 @@ var _arco_alvo: Array = []
 
 ## jogo (x, y, z) -> mundo do Godot (z - 1024, y, x)
 static func mundo(p: Array) -> Vector3:
-	return Vector3(p[2] - 1024.0, p[1], p[0])
+	return Vector3(p[2] - preload("res://pista/terrain.gd").Z0, p[1], p[0])
 
 
 static func dir_mundo(d: Array) -> Vector3:

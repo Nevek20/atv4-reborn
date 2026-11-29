@@ -103,6 +103,12 @@ python tools/casco.py <unpacked>          :: --tabela mostra a caixa de todos os
 
 :: terreno do RX01 (alturas + material) a partir do stream do jogo
 python tools/extrair_material.py <dados>/stream/RX01.000 assets/pista/terreno --materiais <dados>/unpacked/xml/12280
+:: terreno da CL_01 (fora do git: gerar no PC; sem ele o F4 não troca e PISTA=cl01 abre o RX01)
+python tools/extrair_material.py <dados>/stream/CL01.000 assets/pista/terreno --textura --materiais data/materials_cl01.xml
+:: + --ram nome=arquivo.ram confere altura e material com as rodas de um save parado (tools/ler_savestate.py --dump)
+:: treino livre noutra pista: F4 troca (recarrega a cena) ou PISTA=cl01 abre direto (vale nos prints e gravar_*)
+set PISTA=cl01& %GODOT% --path .
+%GODOT% --headless --path . -s res://tests/teste_cl01.gd   :: CL01: altura e material x RAM na largada, Z0 1536, ATV parado nas 4 rodas
 :: objetos e céu do RX01 (posições + colisão -> data/rx01_objetos.json, Environment.xml -> data/environment_rx01.xml;
 :: modelos, texturas e cúpulas do céu -> assets/pista/rx01)
 python tools/rx01_objetos.py <unpacked>          :: --so-json só o JSON; depois abrir o editor (importa os .obj)

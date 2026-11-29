@@ -157,6 +157,36 @@ var veh_idx := 0
 # É asfalto (COMMON_3 TARMAC), então ali a roda não treme.
 const SPAWN_XZ := Vector2(540.3, 580.8)
 const SPAWN_YAW := -154.9                 # graus, frente = +Z do carro
+# pistas do treino livre (F4 troca e recarrega a cena; PISTA=cl01 abre direto;
+# até ter o menu). Largada da CL_01 = centro das 4 rodas do atv_cl01_largada.p2s
+# (jogo (832.3, z 2400.7), chão plano a 4.0 m, a altura do stream bate com a
+# RAM a 0.1 mm). Ambiente = o Env do evento: Supercross na CL_01 (o dos saves).
+# Objetos, céu, corrida e IA ainda só no RX01 (CL01 etapas 2 e 3)
+const PISTAS := {
+	"rx01": {"nome": "RX_01", "spawn": SPAWN_XZ, "yaw": SPAWN_YAW,
+		"ambiente": "res://data/environment_rx01.xml"},
+	"cl01": {"nome": "CL_01", "spawn": Vector2(864.7, 832.33), "yaw": -89.1,
+		"ambiente": "res://data/environment_cl01.xml"},
+}
+static var pista_atual := ""
+
+
+## a pista desta cena: a do F4, senão PISTA=, senão o RX01; sem o terreno
+## gerado (tools/extrair_material.py) volta pro RX01
+static func pista() -> String:
+	if pista_atual == "":
+		pista_atual = OS.get_environment("PISTA").to_lower() if OS.has_environment("PISTA") else "rx01"
+	if not PISTAS.has(pista_atual) or not FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % pista_atual):
+		pista_atual = "rx01"
+	return pista_atual
+
+
+func spawn_xz() -> Vector2:
+	return PISTAS[pista()].spawn
+
+
+func spawn_yaw() -> float:
+	return PISTAS[pista()].yaw
 
 const Car := preload("res://carro/car.gd")
 const Terrain := preload("res://pista/terrain.gd")
@@ -191,30 +221,34 @@ var orbita = CameraOrbita.new()
 
 
 func _ready() -> void:
+	Terrain.usar_pista(pista())
+	var rx01 := pista() == "rx01"
 	_make_environment()
 	terrain = Terrain.new()
 	add_child(terrain)
-	# casas, arquibancadas, placas, guard-rail, pedras, árvores... do evento
-	# Rallycross do RX01 (porta do jogo, objetos_rx01.gd)
-	objetos = ObjetosRX01.new()
-	objetos.name = "Objetos"
-	add_child(objetos)
-	objetos.montar()
-	# céu do jogo (SkyDome do Environment.xml: nuvens + montanhas, ceu.gd)
-	ceu = Ceu.new()
-	ceu.name = "Ceu"
-	add_child(ceu)
-	if not ceu.montar():
-		ceu.queue_free()
-		ceu = null
+	if rx01:
+		# casas, arquibancadas, placas, guard-rail, pedras, árvores... do evento
+		# Rallycross do RX01 (porta do jogo, objetos_rx01.gd)
+		objetos = ObjetosRX01.new()
+		objetos.name = "Objetos"
+		add_child(objetos)
+		objetos.montar()
+		# céu do jogo (SkyDome do Environment.xml: nuvens + montanhas, ceu.gd)
+		ceu = Ceu.new()
+		ceu.name = "Ceu"
+		add_child(ceu)
+		if not ceu.montar():
+			ceu.queue_free()
+			ceu = null
 
-	spawn_vehicle(0, spawn_point(), deg_to_rad(SPAWN_YAW))
-	corrida = preload("res://pista/corrida.gd").new()
-	corrida.name = "Corrida"
-	add_child(corrida)
-	if not corrida.montar(self):
-		corrida.queue_free()
-		corrida = null
+	spawn_vehicle(0, spawn_point(), deg_to_rad(spawn_yaw()))
+	if rx01:
+		corrida = preload("res://pista/corrida.gd").new()
+		corrida.name = "Corrida"
+		add_child(corrida)
+		if not corrida.montar(self):
+			corrida.queue_free()
+			corrida = null
 
 	cam = Camera3D.new()
 	cam.far = 4000.0
@@ -399,7 +433,7 @@ static func ler_ambiente(caminho: String = AMBIENTE_XML) -> Dictionary:
 
 
 func _make_environment() -> void:
-	var amb := ler_ambiente()
+	var amb := ler_ambiente(PISTAS[pista()].ambiente)
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.36, 0.52, 0.74)
 	sky_mat.sky_horizon_color = Color(0.78, 0.74, 0.66)
@@ -444,7 +478,8 @@ func _make_environment() -> void:
 
 
 func spawn_point() -> Vector3:
-	return Vector3(SPAWN_XZ.x, terrain.height_at(SPAWN_XZ.x, SPAWN_XZ.y) + 1.5, SPAWN_XZ.y)
+	var p := spawn_xz()
+	return Vector3(p.x, terrain.height_at(p.x, p.y) + 1.5, p.y)
 
 
 func _input(event: InputEvent) -> void:
@@ -476,6 +511,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), fps_label.visible)
 			KEY_F3:
 				_troca_cpp()
+			KEY_F4:
+				_troca_pista()
 			KEY_C:
 				_troca_camera()
 			KEY_G:
@@ -489,7 +526,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				car.reset_to(Vector3(p.x, terrain.height_at(p.x, p.z) + 1.5, p.z), car.global_rotation.y)
 				reset_camera()
 			KEY_T:
-				car.reset_to(spawn_point(), deg_to_rad(SPAWN_YAW))
+				car.reset_to(spawn_point(), deg_to_rad(spawn_yaw()))
 				car.limpar_sujeira()        # recomeço da corrida: o jogo zera (0x223db0)
 				reset_camera()
 			KEY_ENTER, KEY_KP_ENTER:
@@ -667,10 +704,10 @@ func _process(delta: float) -> void:
 			car.FP_UP, car.FP_BACK, car.FP_PITCH, car.FP_FOV, "ligados" if cam_piloto.ligado else "desligados"]
 		if car.painel:
 			fp += "\npainel: lado %+.2f (-/=)  altura %+.2f (9/0)" % [car.painel.ajuste.x, car.painel.ajuste.y]
-	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s (%s)\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nP: pneus portados/antigos   L: lateral jogo/remendo   M: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nC ou Select: câmera (%s)%s   V: próximo carro   Tab: menu de carros   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   Esc: sair" % [
+	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s (%s)\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nP: pneus portados/antigos   L: lateral jogo/remendo   M: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nC ou Select: câmera (%s)%s   V: próximo carro   Tab: menu de carros   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   F4: pista (%s)   Esc: sair" % [
 		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, ("pneus portados do jogo" if car.use_ported else "pneus antigos") + (", lateral do jogo" if car.lateral_game else ", lateral remendo"), CAM_NAMES[cam_mode],
 		" (analógico direito ou botão direito do mouse: girar em volta do carro)" if ORBITA and cam_mode <= 1 else "", car.volante_estilo if car.sw_malha else "do jogo", ("mudo" if AudioServer.is_bus_mute(0) else (car.som.pasta.get_file() if car.som else "sem loops")),
-		("ligado" if Farol.ligado else "desligado") if car.farol else "(sem farol no modelo)"]
+		("ligado" if Farol.ligado else "desligado") if car.farol else "(sem farol no modelo)", PISTAS[pista()].nome]
 	hud.text += fp
 	var aviso_som: String = SomJogo.aviso()
 	if aviso_som != "":
@@ -749,6 +786,19 @@ func ground_normal(x: float, z: float) -> Vector3:
 
 ## F3: liga/desliga a física, o visual e o som em C++ em todos os carros, na
 ## hora (comparar o F2 no mesmo lugar). Sem a biblioteca não faz nada.
+## F4: próxima pista do PISTAS (só as com o terreno gerado) e recarrega a cena
+func _troca_pista() -> void:
+	var nomes: Array = PISTAS.keys()
+	var i := nomes.find(pista())
+	for k in range(1, nomes.size() + 1):
+		var n: String = nomes[(i + k) % nomes.size()]
+		if FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % n):
+			if n != pista():
+				pista_atual = n
+				get_tree().reload_current_scene()
+			return
+
+
 func _troca_cpp() -> void:
 	var Base := preload("res://carro/carro_base.gd")
 	if not Base.cpp_carregou():

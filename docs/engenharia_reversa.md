@@ -816,6 +816,22 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   copiado em data/materials_rx01.xml). Mapa em rx01_material.bin.
 - Os .bin ficam no layout do jogo (linha = z, coluna = x); terrain.gd
   transpõe na carga (ver Mão abaixo).
+- Outras pistas (nov/2026, CL_01): mesmo formato com N tiles por lado (RX01
+  8, CL01 12; a contagem sai do stream). A struct do relevo (*0x7f48dc)
+  cobre x 0..N·128 e z N·128..2N·128, então Z0 = N·128 (1024 no RX01, 1536
+  na CL01) e o remake é (z − Z0, y, x) (Terrain.Z0, do <pista>_height.json).
+  A entrada D de cada tile é a textura dele (GOB 256x256): o
+  <pista>_terrain.jpg é o mosaico (tile (tx, tz) no pixel (256 tx, 256 tz)).
+  Cada pista tem um stream por Env: CL01.000 = Env Default, CL01.001 = Env
+  SUPERCROSS (o evento dos saves do Matheus carrega o .001, nome na RAM).
+  Mesmo traçado, 3 a 5 cm de diferença nas costelas. Materials da CL_01 =
+  unpacked/xml/03432 (data/materials_cl01.xml); Environment do Supercross =
+  xml/03439 (data/environment_cl01.xml: sol baixo, névoa de 2.3 m até o
+  DrawDistance 315.2, céu SKY_Sunrise_LowCloud).
+- Largada da CL01 (atv_cl01_largada e atv_parado_vira): rodas no jogo em
+  (832.3, 4.0, z 2400.7), chão plano; no remake (864.7, 832.33) e −89,1°
+  (main.gd PISTAS). Altura do .000 x RAM nas 8 rodas: 0.00 mm, material
+  igual (0 e 1, COMMON_1 e COMMON_2). tests/teste_cl01.gd.
 - Conferido: contato das rodas (W+0x130) e material (W+0x140) dos 6 save
   states da largada: altura a 0,1 mm, material 2 (COMMON_3 TARMAC) igual.
   tests/teste_chao.gd + tests/ref_ram_chao.json.

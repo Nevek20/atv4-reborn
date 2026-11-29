@@ -1,0 +1,77 @@
+<Root FileVersion="1.0">
+   <Lighting>
+      <InSun>
+         <Ambient Strength="0.4">
+            <Colour R="1.0" G="1.0" B="1.0" A="1.0"/>
+         </Ambient>
+         <Sun Strength="1.0">
+            <Colour R="0.9961" G="0.8924" B="0.8086" A="1.0"/>
+            <Dir X="-0.463" Y="-0.282" Z="-0.839"/>
+         </Sun>
+         <Bantam Strength="0.85">
+            <Colour R="0.9137" G="0.8079" B="0.7561" A="1.0"/>
+         </Bantam>
+         <RiderSun Strength="1.0">
+            <Colour R="0.9922" G="0.7777" B="0.5875" A="1.0"/>
+         </RiderSun>
+         <VehicleSun Strength="1.0">
+            <Colour R="0.9922" G="0.9365" B="0.8871" A="1.0"/>
+         </VehicleSun>
+         <Rider Strength="0.5000">
+            <Colour R="0.7403" G="0.7425" B="0.8353" A="1.0"/>
+         </Rider>
+         <Vehicle Strength="0.5125">
+            <Colour R="0.9490" G="0.8150" B="0.8150" A="1.0"/>
+         </Vehicle>
+      </InSun>
+      <InShadow>
+         <Ambient Strength="0.2">
+            <Colour R="1.0" G="1.0" B="1.0" A="1.0"/>
+         </Ambient>
+         <Sun Strength="0.2">
+            <Colour R="1.0" G="1.0" B="1.0" A="1.0"/>
+         </Sun>
+         <Bantam Strength="0.3">
+            <Colour R="1.0" G="1.0" B="1.0" A="1.0"/>
+         </Bantam>
+         <RiderSun Strength="0.4">
+            <Colour R="0.9725" G="0.8889" B="0.8276" A="1.0"/>
+         </RiderSun>
+         <VehicleSun Strength="0.4281">
+            <Colour R="0.9725" G="0.8889" B="0.8276" A="1.0"/>
+         </VehicleSun>
+         <Rider Strength="0.2727">
+            <Colour R="0.8777" G="0.9011" B="0.9098" A="1.0"/>
+         </Rider>
+         <Vehicle Strength="0.3547">
+            <Colour R="0.8097" G="0.8541" B="0.8824" A="1.0"/>
+         </Vehicle>
+      </InShadow>
+      <DynamicShadow Intensity="0.5" InShadowMultiply="0.8"/>
+      <Specular InShadowMultiply="0.2">
+         <Colour R="0.5" G="0.5" B="0.5" A="1.0"/>
+         <Dir X="-0.463" Y="-0.282" Z="-0.839"/>
+         <VehicleSpecular MultipassFadeStart="20.0" MultipassFadeEnd="30.0" FresnelMin="0.25" FresnelMax="1.0" Power="9" Max="0.9"/>
+      </Specular>
+      <Overbright ActualBrightness="1.879" TargetBrightness="1.6" Threshold="0.8" Power="3.0" GrassBrightness="0.917">
+         <Colour R="0.9725" G="0.8334" B="0.7208" A="1"/>
+      </Overbright>
+   </Lighting>
+   <Fog Start="2.3" Density="0.0">
+      <Colour R="0.3561" G="0.3592" B="0.4000" A="1.0"/>
+   </Fog>
+   <DrawDistance Terrain="315.2" Instances="321.8"/>
+   <SkyDome>
+      <Outer Filename="Levels\SkyDomes\SKY_Sunrise_LowCloud.clm" YOffset="7.8" Rotation="62.8" RotationSpeed="0.0" Alpha="1.0" Fog="0"/>
+      <Inner Filename="Levels\SkyDomes\MOUNTAINRANGE_Default.rom" YOffset="-6.0" Rotation="284.9" RotationSpeed="0" Alpha="1" Fog="1"/>
+   </SkyDome>
+   <SunHalo Enabled="1" Name="Sun" Brightness="1.0" Size="0.2750">
+      <Colour R="0.9569" G="0.8229" B="0.6492" A="1.0"/>
+      <Position X="234" Y="140" Z="476"/>
+   </SunHalo>
+   <Bloom Enabled="0" Amount="1.4" BaseAmount="0.9" BlurLevel="1.0" ColourScale="0.7" ColourThreshold="0.8" UseAlpha="0">
+      <ColourAdjust R="1.0" G="1.0" B="1.0" A="1.0"/>
+   </Bloom>
+   <Reverb Type="0" BaseLevel="0.1"/>
+   <SoundBanks Surfaces="NORMAL" Weather="BREEZE"/>
+</Root>

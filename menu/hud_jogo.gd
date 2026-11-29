@@ -1063,7 +1063,7 @@ static func _quando(h: Array, p: float) -> float:
 
 ## mundo do Godot -> (x, z) do jogo: mundo = (z - 1024, y, x) do jogo
 static func _jogo_xz(p: Vector3) -> Array:
-	return [p.z, p.x + 1024.0]
+	return [p.z, p.x + preload("res://pista/terrain.gd").Z0]
 
 
 var _cache_nos := {}

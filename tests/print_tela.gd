@@ -90,6 +90,9 @@ func _initialize() -> void:
 		view = args[1]
 	if args.size() > 2:
 		veh = int(args[2])
+		if not args[2].is_valid_int():        # id do jogo (ATV_10, BUGGY_10...)
+			var ids: Array = preload("res://main.gd").frota_jogo().map(func(x): return x.id)
+			veh = maxi(ids.find(args[2]), 0)
 	if OS.has_environment("VISTAS"):
 		vistas = OS.get_environment("VISTAS").split(",", false)
 	if OS.has_environment("CURSOS"):
@@ -140,7 +143,7 @@ func _spawn(i: int) -> void:
 	c.terrain = main.terrain
 	main.add_child(c)
 	main.car = c
-	c.reset_to(main.spawn_point(), deg_to_rad(main.SPAWN_YAW))
+	c.reset_to(main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 	main.gcams.clear()
 	main.cam_ready = false
 
@@ -152,7 +155,7 @@ func _process(_dt: float) -> bool:
 			_spawn(veh)
 		else:
 			main.car.queue_free()
-			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.SPAWN_YAW))
+			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 	if multi:
 		return _process_multi()
 	if frames == 3 and OS.has_environment("CAM_MODO"):     # vista "jogo": 0 perto, 1 longe, 2 capô, 3 para-choque, 4 piloto
