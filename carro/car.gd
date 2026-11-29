@@ -850,6 +850,27 @@ static func _sinal(x: float) -> float:
 	return -1.0 if x < 0.0 else 1.0
 
 
+## 0x211f08 resistência angular (Angular_resistance_3d): no jogo vem no
+## 0x20c278, LOGO DEPOIS de integrar o corpo e antes dos pneus e dos
+## controles: o giro no frame do corpo x res x dt sai direto do giro, e a
+## componente (do mundo) que trocaria de sinal vira 0. Empinando (0x700, do
+## passo anterior) o X não entra. Aqui, no começo do passo = depois da
+## integração do Godot. RAM (atv_mortal.p2s, puxando no ar): -51.33°/s =
+## (w + 7) x 0.88; como torque somado no mesmo passo dava -58.3
+func _resistencia_angular(dt: float) -> void:
+	var b := global_transform.basis
+	var w := angular_velocity
+	var wl := b.transposed() * w
+	var d := Vector3(0.0 if empinando else wl.x * P.ang_res.x * dt, wl.y * P.ang_res.y * dt,
+		wl.z * P.ang_res.z * dt)
+	var n := w - b * d
+	for i in 3:
+		if _sinal(n[i]) != _sinal(w[i]):
+			n[i] = 0.0
+	angular_velocity = n
+	giro_local = b.transposed() * n
+
+
 ## 0x213fc8: escalas pelo ângulo do corpo em relação ao chão. 0x78c some
 ## deitando de lado; 0x790 (derrapagem) e 0x794 (moto) vão pro valor do
 ## empinar (bico pra cima) ou do endo entre os dois senos da arfagem.
@@ -1011,6 +1032,7 @@ func _bicicleta(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, 
 # ------------------------------------------------------------------ física
 func _physics_process(dt: float) -> void:
 	var _t := Time.get_ticks_usec() if perf_on else 0
+	_resistencia_angular(dt)
 	_batida_passo()
 	if perf_on: _t = _pf("batida", _t)
 	# ---- comandos
@@ -1314,12 +1336,6 @@ func _physics_process(dt: float) -> void:
 		_bicicleta(dt, v, fwd, left, ground_n, b, bici_btn)
 
 	if perf_on: _t = _pf("pneus / no ar", _t)
-	# resistência angular do jogo (0x211f08: giro do corpo x res x dt, que o
-	# torque -I res w somado reproduz). Empinando (0x700) o X não entra
-	var w_loc := b.transposed() * angular_velocity
-	var res_x: float = 0.0 if empinando else P.ang_res.x
-	var res_loc: Vector3 = -Vector3(inertia.x * res_x * w_loc.x, inertia.y * P.ang_res.y * w_loc.y, inertia.z * P.ang_res.z * w_loc.z)
-	apply_torque(b * res_loc)
 
 	if cpp:
 		cpp.agua_passo()

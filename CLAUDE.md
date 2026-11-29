@@ -237,12 +237,13 @@ Física
 - Derrapagem não volta sozinha (RecoveryTorqueCutting). Não "afrouxar" no
   chute (o Matheus comparou e ficou pior).
 - No ar (0x2129c0): freio e acelerador CRUS (brk_cx, thr_cx), inclinação
-  (lean, InputRates/Pitch) suavizada e crua. A resistência angular (ATV 6)
-  segura o giro abaixo do máximo do XML: 58°/s inclinando, não 125. Não
-  "corrigir" o alvo (teste_atv_ar). No chão: peso do piloto, empinar /
+  (lean, InputRates/Pitch) suavizada e crua. A resistência angular
+  (0x211f08) vem DEPOIS de integrar: car._resistencia_angular no começo do
+  passo, direto no giro (não como torque). ATV (6): puxando no ar 51.33°/s
+  (RAM atv_mortal), não o 125 do XML. Não "corrigir" (teste_atv_ar). No chão: peso do piloto, empinar /
   endo e Bicycling do exe (teste_atv_chao); o 0x790 (esc_dir) entra nos
-  pneus do GDScript E do C++. Bicycling = L1 (LB no controle; o
-  Matheus lembra, falta a RAM). Teclado (o Matheus escolheu): Espaço
+  pneus do GDScript E do C++. Bicycling = L1 (LB no controle; RAM
+  do atv_2rodas: bit 0 do 0x394). Teclado (o Matheus escolheu): Espaço
   embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling; manobras
   na mão direita quando vierem.
 

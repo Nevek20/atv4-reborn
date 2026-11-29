@@ -14,6 +14,7 @@ python tests/rodar_testes.py accel --veh 0 --hz 60                 :: passo NTSC
 
 :: save state do PCSX2 -> valores reais do jogo
 python tools/ler_savestate.py arquivo.p2s
+python re/atv_ram.py arquivo.p2s           :: ATV do jogador: comandos, Flip, giro, escalas do empinar, Bicycling, curso, piloto
 python tools/ler_savestate.py arquivo.p2s --json estado.json   :: estado do carro pro remake
 python re/ia_alvo_ram.py arquivo.p2s     :: save com rivais: velocidade-alvo e pedais do jogo x a nossa conta (coluna exe = arco 2 do 0x35a150)
 python re/truques_ram.py a.p2s b.p2s     :: Score de cada corredor na RAM: pontos por minuto, maior combo, combo mais longo, catchup do corpo

@@ -456,6 +456,7 @@ var esc_moto := 1.0           # 0x794: rolagem da moto empinada (moto)
 var empinando := false        # 0x700: sem a resistência angular X neste passo
 var acel_frente := 0.0        # 0x704: aceleração pra frente no chão (m/s²)
 var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)
+var giro_local := Vector3.ZERO # giro no frame do corpo logo depois da resistência (o da RAM, rad/s)
 # Bicycling (0x214af8): andar em 2 rodas com o botão virando forte
 var bici := false             # 0x730
 var bici_t := 0.0             # 0x734

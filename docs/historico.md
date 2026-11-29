@@ -2456,14 +2456,11 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - O freio e o acelerador do ar liam o SUAVIZADO (brake_in, throttle);
     o exe lê o cru (0x38c, 0x37c). Vale pros buggies e trucks também (o
     bico desce na hora em que solta, não 0.5 s depois). rodar_testes igual.
-  - Resistência angular (0x211f08, fase do motor, ANTES da integração; os
-    controles do ar vêm na fase dos pneus, depois): ω_local x res x dt
-    direto no giro, por eixo do corpo, sem passar do zero. O nosso torque
-    -I res ω somado dá a mesma conta. ATV tem X = Z = 6 (buggy 1 / 2.5),
-    então o giro não chega no máximo do XML: inclinando 350 / 6 = 58°/s
-    (não 125), Flip 950 / 6 = 158°/s (cambalhota de 360° em ~2.3 s),
-    No_throttle 25 / 1.12 = 22°/s. Com o 0x700 (empinando, roda da frente
-    subindo) o jogo tira a resistência X: entra com o empinar (parte 2).
+  - Resistência angular (0x211f08): ω_local x res x dt direto no giro, por
+    eixo do corpo, sem passar do zero. ATV tem X = Z = 6 (buggy 1 / 2.5),
+    então o giro não chega no máximo do XML. Com o 0x700 (empinando) o jogo
+    tira a resistência X. CORRIGIDO com a RAM (dez/2026, abaixo): ela vem
+    DEPOIS de integrar, não somada como torque.
   - teste_atv_ar confere tudo isso com o ATV_10 solto a 200 m.
   - Moto (0x250 = 2 rodas): no ar o jogo ainda freia a guinada > 1 rad/s
     nos 2 primeiros segundos (x 0.85 em 5 rad/s). Fica pra moto.
@@ -2488,6 +2485,24 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     ficam em 1 e rodar_testes deu igual (bit a bit) antes e depois.
   - Sem número do jogo ainda pra calibrar (não tem save state empinando ou
     em 2 rodas): a conta é a do exe, falta conferir com o Matheus no jogo.
+- Save states do ATV (dez/2026, Matheus; re/atv_ram.py): atv_parado_vira,
+  atv_ar_puxando, atv_mortal (o lento: segurando pra trás, Flip no 1),
+  atv_empinando, atv_2rodas. Bateu: peso do piloto (parado virando: a
+  esquerda afunda 99.5 mm a mais = o nosso), 0x78c / 0x790 / 0x794 (1 /
+  0.3 / 0.1 empinado a 50°; 0.9856 com rolagem 0.093; 0 com rolagem 0.59
+  em relação ao chão), Bicycling (botão = bit 0 do 0x394 = L1, lado -1
+  virando pra direita, o lado de dentro sobe, rampa 0 abaixo do sen 30°) e
+  o estado do piloto (rolagem, ar, velocidade). NÃO bateu: o giro puxando no
+  ar, -51.33°/s depois de 1.54 s (o nosso dava -58.3). A conta é (w + 7) x
+  0.88 = w: no 0x20c278 o jogo integra o corpo (0x24ae08) e SÓ DEPOIS chama
+  a resistência (0x211f08), antes dos controles. Agora car.gd
+  _resistencia_angular amortece o giro no começo do passo (depois da
+  integração do Godot), com a regra do sinal e o 0x700 do passo anterior.
+  Equilíbrios: puxando 51.33°/s (RAM), Flip 139.3°/s, No_throttle 22°/s.
+  Vale pra todos: rodar_testes, largada e truck do vídeo iguais; derrapagem
+  e entrada mudam décimos de °/s (o giro final da derrapagem ficou mais
+  perto da RAM: 178.7 contra 178.9, era 178.3). O mortal rápido (puxa,
+  solta, puxa: Flip armado) ainda sem save state.
 - Etapa 1c, o piloto do ATV (dez/2026): Driver="ATV" (vehicles.xml) usa o
   ATV_Riding do RiderAnimation.xml: 11 poses de 2 quadros (direção no
   centro e toda) misturadas por um grafo montado em código (0x18d5d0; nós

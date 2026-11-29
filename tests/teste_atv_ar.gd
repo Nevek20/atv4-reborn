@@ -12,12 +12,13 @@ extends SceneTree
 ##  - acelerando: nada mexe na arfagem;
 ##  - Roll_control: virando deita pro lado da curva; solto, endireita;
 ##  - roda no chão zera o Flip (0x20d568).
-## A resistência angular do ATV é 6 (buggy 1) e vem antes dos controles no
-## passo do exe (0x211f08 na fase do motor, 0x2129c0 na dos pneus, depois da
-## integração), igual ao nosso torque somado: o giro não chega no máximo do
-## XML. Equilíbrio: aceleração cheia -> acc / res (350 / 6 = 58.3°/s no
-## Lean_pitch, 950 / 6 = 158°/s no Flip); preso no alvo -> alvo / (1 + res
-## dt) (25 / 1.12 = 22.3°/s no No_throttle).
+## A resistência angular do ATV é 6 (buggy 1) e no exe vem LOGO DEPOIS de
+## integrar (0x211f08 no 0x20c278) e antes dos controles: o giro não chega
+## no máximo do XML. Equilíbrio (giro guardado = depois da resistência):
+## aceleração cheia -> (w + acc dt) x (1 - res dt) = w: 350 x 0.88 / 6 =
+## 51.33°/s no Lean_pitch (a RAM do atv_mortal.p2s, puxando no ar 1.5 s: -51.33),
+## 950 x 0.88 / 6 = 139.3°/s no Flip; preso no alvo -> alvo x (1 - res dt):
+## 25 x 0.88 = 22°/s no No_throttle.
 ## Uso: godot --headless --path . -s res://tests/teste_atv_ar.gd
 
 const Car := preload("res://carro/car.gd")
@@ -35,7 +36,7 @@ var med := {}
 
 # nome, duração (s), comandos por tempo
 var CENAS := [
-	{"nome": "puxa", "dur": 1.0},
+	{"nome": "puxa", "dur": 1.54},     # o tempo no ar do atv_mortal.p2s
 	{"nome": "flip", "dur": 0.9},
 	{"nome": "empurra", "dur": 1.0},
 	{"nome": "solto", "dur": 1.0},
@@ -117,8 +118,7 @@ func _physics_process(dt: float) -> bool:
 	for k in ["thr", "brk", "steer", "lean"]:
 		car.test_input[k] = cmd.get(k, 0.0)
 	t += dt
-	var wl: Vector3 = car.global_transform.basis.transposed() * car.angular_velocity
-	var wx := rad_to_deg(wl.x)
+	var wx := rad_to_deg(car.giro_local.x)    # depois da resistência (o que a RAM guarda)
 	match c.nome:
 		"puxa":
 			if car.lean != 0.0 and med.get("leans", []).size() < 5:
@@ -142,6 +142,12 @@ func _physics_process(dt: float) -> bool:
 	return true
 
 
+## giro de equilíbrio com a aceleração cheia (°/s): (w + acc dt)(1 - res dt) = w
+func _equilibrio(acc: float) -> float:
+	var k: float = car.P.ang_res.x / 50.0
+	return rad_to_deg(acc) * (1.0 - k) / car.P.ang_res.x
+
+
 func _perto(nome: String, x: float, alvo: float, tol: float) -> void:
 	if absf(x - alvo) > tol:
 		_falha("%s: %.3f (esperado %.3f ± %.3f)" % [nome, x, alvo, tol])
@@ -156,7 +162,7 @@ func _conferir(nome: String) -> void:
 			print("  puxa: inclinação nos 5 primeiros passos %s, Flip %d, arfagem %.1f°/s, gravidade x %.3f" % [str(med.leans), med.flip, wx, med.g])
 			for i in 5:
 				_perto("inclinação suavizada no passo %d" % (i + 1), med.leans[i], -0.08 * (i + 1), 1e-4)
-			_perto("arfagem puxando (Lean_pitch)", wx, -rad_to_deg(car.P.air_lean_acc) / car.P.ang_res.x, 0.5)
+			_perto("arfagem puxando 1.54 s (Lean_pitch; RAM -51.33)", wx, -51.33, 0.05)
 			_perto("gravidade puxando (1.3 x 0.8)", med.g, 1.3 * 0.8, 0.001)
 			if med.flip != 1:
 				_falha("puxando direto o Flip não fica no 1 (%d)" % med.flip)
@@ -164,14 +170,14 @@ func _conferir(nome: String) -> void:
 			print("  flip: estado %d, arfagem %.1f°/s" % [med.flip, wx])
 			if med.flip != 3:
 				_falha("puxa-alivia-puxa não armou o Flip (%d)" % med.flip)
-			if wx > -0.95 * rad_to_deg(car.P.flip_acc) / car.P.ang_res.x:
+			if wx > -0.95 * _equilibrio(car.P.flip_acc):
 				_falha("Flip armado girou devagar (%.1f°/s)" % wx)
 		"empurra":
 			print("  empurra: arfagem %.1f°/s" % wx)
-			_perto("arfagem empurrando (Lean_pitch)", wx, rad_to_deg(car.P.air_lean_acc) / car.P.ang_res.x, 0.5)
+			_perto("arfagem empurrando (Lean_pitch)", wx, _equilibrio(car.P.air_lean_acc), 0.3)
 		"solto":
 			print("  solto: arfagem %.1f°/s" % wx)
-			_perto("arfagem solto sem acelerar (No_throttle)", wx, rad_to_deg(car.P.air_nt_max) / (1.0 + car.P.ang_res.x / 50.0), 0.3)
+			_perto("arfagem solto sem acelerar (No_throttle)", wx, rad_to_deg(car.P.air_nt_max) * (1.0 - car.P.ang_res.x / 50.0), 0.3)
 		"acelera":
 			print("  acelera: arfagem %.1f°/s" % wx)
 			_perto("arfagem acelerando", wx, 0.0, 1.0)

@@ -613,8 +613,9 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     +0xe9c; de trás no ar: giro > 0 -> T -= giro x +0xea0, v < +0xe98 -> x
     v/+0xe98; x I_x. 0x704 = aceleração pra frente no chão (0x20c278).
   - 0x211f08 resistência angular (params +0x30/34/38 = Angular_resistance_3d;
-    chamada no 0x20c0d0, fase do motor, antes da integração 0x23efa8; o
-    0x2129c0 vem no 0x20a230, fase dos pneus): giro no frame do corpo (no do
+    chamada no 0x20c278 LOGO DEPOIS do 0x24ae08 que integra o corpo, e o
+    0x2129c0 vem no 0x20a230, fase dos pneus; RAM do atv_mortal: (w + acc dt)
+    x (1 - res dt) = w, -51.33°/s): giro no frame do corpo (no do
     chão com BikeBalancing.Enable +0xd3c e fora do chão < 0.051 s) x res x
     dt, tirado do giro; com 0x700 (empinar) o X não entra; componente que
     trocaria de sinal vira 0. O integrador ainda tem Linear/Angular_

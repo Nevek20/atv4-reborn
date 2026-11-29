@@ -143,9 +143,11 @@ func _physics_process(dt: float) -> bool:
 func _conferir(nome: String) -> void:
 	match nome:
 		"peso_esq", "peso_dir":
-			print("  %s: curso esquerda - direita %.1f mm" % [nome, med.curso * 1000.0])
-			if nome == "peso_esq" and med.curso < 0.002:
-				_falha("virando pra esquerda o peso não foi pra esquerda")
+			print("  %s: curso esquerda - direita %.1f mm (RAM do atv_parado_vira: 99.5 pra esquerda)" % [nome, med.curso * 1000.0])
+			# RAM do atv_parado_vira.p2s (parado, guidão todo pra esquerda, chão
+			# plano): esquerda (0.1599 + 0.1652) / 2 - direita (0.0614 + 0.0649) / 2
+			if nome == "peso_esq" and absf(med.curso - 0.0995) > 0.003:
+				_falha("virando pra esquerda: %.1f mm (RAM 99.5)" % (med.curso * 1000.0))
 			if nome == "peso_dir" and med.curso > -0.002:
 				_falha("virando pra direita o peso não foi pra direita")
 			if nome == "peso_esq":
