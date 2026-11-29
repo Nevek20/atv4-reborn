@@ -599,18 +599,26 @@ func _interativo(it: Dictionary, q: Dictionary, malha: Mesh, col: Dictionary) ->
 		# relevo, simulados a cada passo) e uns 10 escorregavam mais de 0.5 m
 		# sozinhos em 10 s. No jogo o fardo fica parado até alguém bater
 		rb.transform = global_transform.affine_inverse() * cx
+		# parado (estático) até alguém ir encostar: ver CONGELA_BLOCOS
+		rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+		rb.freeze = CONGELA_BLOCOS
+		_congelados += 1 if CONGELA_BLOCOS else 0
 		add_child(rb)
 		rb.sleeping = true
 		_fardos_assentar = PASSOS_ASSENTAR
 		var pq: Dictionary = q.get("particula", {})
-		if not pq.get("pontos", []).is_empty():
-			rb.contact_monitor = true         # impulso dos contatos (ParticleTrigger)
-			rb.max_contacts_reported = 8
+		# contatos: o impulso da palha (ParticleTrigger) e o bloco solto que
+		# encosta num congelado solta ele
+		rb.contact_monitor = true
+		rb.max_contacts_reported = 8
+		_bloco_do_corpo[rb.get_instance_id()] = blocos.size()
 		rb.sleeping_state_changed.connect(_bloco_acordou.bind(blocos.size()))
-		_blocos_ativos.append(blocos.size())
-		blocos.append({"corpo": rb, "xf0": cx, "mexido": false, "t": 0.0,
+		if not CONGELA_BLOCOS:
+			_blocos_ativos.append(blocos.size())
+		blocos.append({"corpo": rb, "xf0": cx, "mexido": false, "t": 0.0, "forma": forma,
 			"reset": float(q.get("reset", 0.0)), "q": q, "malha_local": cx.affine_inverse() * x,
-			"acum": [0.0, 0.0, 0.0, 0.0], "emite": 0.0, "som_t": 0.0})
+			"acum": [0.0, 0.0, 0.0, 0.0], "emite": 0.0, "som_t": 0.0,
+			"palha": not pq.get("pontos", []).is_empty()})
 		if palha == null and not pq.get("pontos", []).is_empty() and Palha.pronta():
 			palha = Palha.new()
 			palha.name = "Palha"
@@ -630,8 +638,11 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(r):
 			carro = r
 			_cercas(dt)
+			_soltar_blocos(dt)
 	carro = jog
 	_cercas(dt)
+	_soltar_blocos(dt)
+	_rede_congelados()
 	_resto(dt)
 
 
@@ -796,8 +807,16 @@ func _resto(dt: float) -> void:
 	for i in _blocos_ativos:
 		var b: Dictionary = blocos[i]
 		var rb: RigidBody3D = b.corpo
+		if rb.freeze:
+			continue
 		_bloco_batida(b, dt)
 		_fardo_dorme(b, rb, dt)
+		# dormiu perto do lugar (não mexido) e sem palha saindo: congela onde
+		# está (num morro ele escorregaria depois sozinho)
+		if CONGELA_BLOCOS and rb.sleeping and not b.mexido and b.emite <= 0.0:
+			rb.freeze = true
+			_congelados += 1
+			continue
 		if _bloco_parado(b, rb):
 			continue
 		fica.append(i)
@@ -818,6 +837,9 @@ func _resto(dt: float) -> void:
 				rb.linear_velocity = Vector3.ZERO
 				rb.angular_velocity = Vector3.ZERO
 				b.mexido = false
+				if CONGELA_BLOCOS:
+					rb.freeze = true
+					_congelados += 1
 	_blocos_ativos = fica
 	if palha:
 		palha.passo(dt)
@@ -832,6 +854,152 @@ var _blocos_ativos: Array[int] = []
 # passos depois de montar, quem ninguém mexeu volta a dormir
 const PASSOS_ASSENTAR := 5
 var _fardos_assentar := 0
+
+
+## Blocos soltos (fardo, TrackBlox) PARADOS até alguém ir encostar (o
+## Matheus, nov/2026: "pode deixar eles parados e só mexerem depois que
+## alguém encostar?"; no jogo ficam no lugar). Nos morros da CL01 eles
+## escorregavam e caíam sozinhos, e o ActiveResetTimeout devolvia pro lugar
+## de 10 em 10 s (no RX01 um ou outro). Agora: congelado (estático) na pose
+## do evento; solto ANTES do passo em que um carro (casco ou roda) vai
+## encostar, pela mesma varredura das cercas (a forma do bloco andando
+## contra o carro, cast_motion); qualquer corpo que encoste num congelado
+## solta ele (_rede_congelados); e congela de novo quando o
+## ActiveResetTimeout devolve pro lugar (ou quando dorme sem ter saído dele).
+## Rede: se mesmo assim o carro bateu num congelado (a previsão errou),
+## solta e devolve a velocidade de antes do passo (senão era uma parede).
+## NOSSO: o jeito de prever (o jogo olha os contatos de verdade, 0x153390)
+const CONGELA_BLOCOS := true
+var _congelados := 0                     # blocos congelados agora
+var rede_blocos := 0                     # vezes que a rede pegou (a previsão errou; teste_quebra)
+var _bloco_do_corpo := {}                # id do RigidBody3D -> índice em blocos
+var _vel_ant_blocos := {}                # id do carro -> [v, w] antes do último passo
+const RAIO_BLOCOS := 8.0                 # m em volta do carro (o casco + o TrackBlox_Long, 3.7 m de meio)
+const GRADE_BLOCO := 16.0
+var _grade_blocos := {}                  # Vector2i -> [índices em blocos]
+var _grade_blocos_n := -1
+
+
+func _blocos_perto(p: Vector3, r: float) -> Array:
+	if _grade_blocos_n != blocos.size():
+		_grade_blocos.clear()
+		for i in blocos.size():
+			var o: Vector3 = (blocos[i].xf0 as Transform3D).origin
+			var k := Vector2i(floori(o.x / GRADE_BLOCO), floori(o.z / GRADE_BLOCO))
+			if not _grade_blocos.has(k):
+				_grade_blocos[k] = []
+			(_grade_blocos[k] as Array).append(i)
+		_grade_blocos_n = blocos.size()
+	var out: Array = []
+	for gx in range(floori((p.x - r) / GRADE_BLOCO), floori((p.x + r) / GRADE_BLOCO) + 1):
+		for gz in range(floori((p.z - r) / GRADE_BLOCO), floori((p.z + r) / GRADE_BLOCO) + 1):
+			var l = _grade_blocos.get(Vector2i(gx, gz))
+			if l:
+				out.append_array(l)
+	return out
+
+
+func soltar_bloco(i: int) -> void:
+	var rb: RigidBody3D = blocos[i].corpo
+	if not rb.freeze:
+		return
+	rb.freeze = false
+	rb.sleeping = false
+	_congelados -= 1
+	_bloco_acordou(i)
+
+
+## antes do passo, pro carro atual (o jogador ou um rival)
+func _soltar_blocos(dt: float) -> void:
+	if carro == null or not is_instance_valid(carro) or blocos.is_empty():
+		return
+	var id := carro.get_instance_id()
+	# rede: contato do passo anterior com bloco congelado
+	var ant = _vel_ant_blocos.get(id)
+	var st := PhysicsServer3D.body_get_direct_state(carro.get_rid())
+	if st and _congelados > 0:
+		var bateu := false
+		for k in st.get_contact_count():
+			var o := st.get_contact_collider_object(k)
+			if o is RigidBody3D and (o as RigidBody3D).freeze:
+				var j: int = _bloco_do_corpo.get(o.get_instance_id(), -1)
+				if j >= 0:
+					soltar_bloco(j)
+					bateu = true
+		if bateu:
+			rede_blocos += 1
+		if bateu and ant != null:
+			carro.linear_velocity = ant[0]
+			carro.angular_velocity = ant[1]
+			if _dbg:
+				print("    rede: carro bateu em bloco congelado (%.1f km/h)" % ((ant[0] as Vector3).length() * 3.6))
+	_vel_ant_blocos[id] = [carro.linear_velocity, carro.angular_velocity]
+	if _congelados <= 0:
+		return
+	var v: Vector3 = carro.linear_velocity
+	var pc: Vector3 = carro.global_position
+	var raio := RAIO_BLOCOS + v.length() * dt * 1.5
+	var perto := _blocos_perto(pc, raio)
+	if perto.is_empty():
+		return
+	var espaco := get_world_3d().direct_space_state
+	carro.collision_layer |= BIT_CARRO
+	var rodas := _rodas_tocam(espaco, v * dt)
+	for i in perto:
+		var b: Dictionary = blocos[i]
+		var rb: RigidBody3D = b.corpo
+		# sem camada = sem colisão (ninguém encosta; o medir_perda faz isso)
+		if not rb.freeze or rb.collision_layer == 0 or rb.global_position.distance_to(pc) > raio:
+			continue
+		if rodas.has(rb.get_instance_id()):
+			soltar_bloco(i)
+			continue
+		# a forma do bloco andando contra o carro = o carro andando até ele
+		var qp := PhysicsShapeQueryParameters3D.new()
+		qp.shape = b.forma
+		qp.transform = rb.global_transform
+		qp.collision_mask = BIT_CARRO
+		qp.motion = -v * dt * 1.5
+		var f: PackedFloat32Array = espaco.cast_motion(qp)
+		if f.size() >= 2 and f[1] < 1.0:
+			soltar_bloco(i)
+
+
+## ids dos corpos que os raios das rodas do carro acertam no passo seguinte
+## (a roda é raio, não forma: em cima de bloco congelado ela só empurraria o
+## carro)
+func _rodas_tocam(espaco: PhysicsDirectSpaceState3D, passo: Vector3) -> Dictionary:
+	var out := {}
+	var ws = carro.get("wheels")
+	if ws == null:
+		return out
+	var up: Vector3 = carro.global_transform.basis.y
+	var q := PhysicsRayQueryParameters3D.new()
+	q.exclude = [carro.get_rid()]
+	for w in ws:
+		var top: Vector3 = carro.global_transform * Vector3(w.px, w.y0 + w.max, w.pz) + passo
+		q.from = top
+		q.to = top - up * ((w.max - w.min) + w.r + 0.05)
+		var hit := espaco.intersect_ray(q)
+		if not hit.is_empty() and hit.collider:
+			out[(hit.collider as Object).get_instance_id()] = true
+	return out
+
+
+## rede geral: bloco congelado com contato no passo anterior (carro que o
+## objetos não conhece, peça de cerca, bloco vizinho já solto) é solto um
+## passo depois. Congelado não tem contato com o chão nem com os objetos
+## fixos (estático com estático não vira par no motor), só com corpo andando
+func _rede_congelados() -> void:
+	if _congelados <= 0:
+		return
+	for i in blocos.size():
+		var rb: RigidBody3D = blocos[i].corpo
+		if not rb.freeze:
+			continue
+		var st := PhysicsServer3D.body_get_direct_state(rb.get_rid())
+		if st and st.get_contact_count() > 0:
+			soltar_bloco(i)
 
 
 func _bloco_acordou(i: int) -> void:
@@ -921,7 +1089,7 @@ func _som(o: Dictionary, amostra: String) -> void:
 var _gravidade = null                    # CPU: o default_gravity, lido uma vez
 func _bloco_batida(b: Dictionary, dt: float) -> void:
 	var rb: RigidBody3D = b.corpo
-	if not rb.contact_monitor:
+	if not b.get("palha", false):
 		return
 	# CPU: já dormindo no passo anterior = a velocidade é a mesma (o motor não
 	# integra corpo dormindo; mexer nela acorda), o v_ant já é ela e o impulso

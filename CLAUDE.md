@@ -289,8 +289,13 @@ Pista RX01
   verdade e quebra a cerca que segurou com impulso alto (senão vira parede e
   joga o carro). Peças: não batem no carro; chute na quebra e o carro
   empurra as que alcança (só um lado, reação <= 0.25 t·m/s; NOSSO).
-  Fardo fica dormindo até alguém bater (o 1º passo do motor acorda corpo
-  novo: objetos_rx01 põe pra dormir de novo) e dorme quase parado (NOSSO).
+  Fardo e TrackBlox ficam CONGELADOS (estáticos) na pose do evento até
+  alguém ir encostar (o Matheus pediu: nos morros da CL01 escorregavam,
+  caíam e voltavam): previsão antes do passo pra cada carro registrado
+  (carro e rivais: cast_motion da forma + raios das rodas), rede que solta e
+  devolve a velocidade, e qualquer contato com congelado solta
+  (_rede_congelados, 0.03 ms). Voltam congelados no ActiveResetTimeout ou
+  dormindo sem sair do lugar. NOSSO o jeito; teste_quebra e teste_cl01.
 - IA: o zero da rota é o CENTRO +0x5c do link e a borda é a do bloco extra
   (+0x68/+0x6c: o update dos pilotos 0x3525f8 liga DAT_0055155c = 1, o save
   state mostra 0); o +0x24 é a LARGURA (link sem bloco), não velocidade.

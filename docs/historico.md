@@ -432,6 +432,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   mexido (> 0.5 m), com o carro a > 4 m; AngResistance -> angular_damp.
   teste_quebra: a 60 km/h a cerca quebra e o carro segue a 63; a 4 km/h
   (impulso 1.3) segura; fardo sai 13 m e volta.
+  Blocos congelados (nov/2026, o Matheus na CL01: "os blocos ficam
+  escorregando e caindo e voltando ao lugar... pode deixar eles parados e
+  só mexerem depois que alguém encostar?"; no RX01 era um ou outro). Os
+  corpos dormiam, mas qualquer coisa acordava (o 1º passo do motor, um
+  vizinho encostado, o carro perto) e nos morros e rampas da CL01 eles
+  escorregavam; o ActiveResetTimeout devolvia de 10 em 10 s e caíam de
+  novo. Sem carro nenhum, em 15 s, 11 dos 161 blocos da CL01 saíam do
+  lugar. Agora (NOSSO o jeito, o jogo olha os contatos de verdade no
+  0x153390): congelado estático na pose do evento; antes do passo, pra
+  cada carro registrado (jogador e rivais), a forma do bloco varrida contra
+  o carro (cast_motion, como nas cercas) e os raios das rodas no passo
+  seguinte soltam o bloco; rede: carro que bateu num congelado solta ele e
+  volta pra velocidade de antes; qualquer contato com congelado solta
+  (_rede_congelados: carro não registrado, peça de cerca, vizinho solto).
+  Volta a congelar no ActiveResetTimeout e quando dorme sem ter saído do
+  lugar. Resultado: 0 de 161 (CL01) e 0 de 51 (RX01) saem sozinhos;
+  teste_quebra: a previsão solta antes da batida (rede 0), o fardo sai 13.8
+  m e volta congelado. medir_perda (fardo): de frente o carro perdia -6.3
+  km/h (ganhava: o fardo já tinha assentado torto) e agora 0.93; a 30° 4.7
+  -> 9.4 km/h: o fardo sai da pose exata do evento e dá um pulinho de
+  assentar quando é solto, bem na batida (impulso de 0.5 sem o carro). Um
+  caso só, varia muito com o ângulo.
   Cercas, 2ª rodada (nov/2026, Matheus: "às vezes ficam indestrutíveis,
   bati de frente um pouco de lado e fui jogado longe" e "quando quebra não
   tem física nenhuma, fica parada caída no lugar"):
@@ -2605,6 +2627,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   com a câmera da RAM (posição, direção, zoom; a tela do jogo é letterbox:
   meia-altura visível = 0.375 / zoom x 0.75) no Forward+: chão 1.04..1.2 do
   jogo (o RX01 tem a mesma margem; nada mexido), céu 0.91..0.97.
+- Blocos (fardos e TrackBlox) congelados até alguém encostar: ver "Blocos
+  congelados" em Cercas e fardos (pedido do Matheus na CL01).
 - Pendente: as cercas de chevron no morro (188 a 233 m da câmera do
   atv_2rodas) aparecem fracas no nosso e não no jogo: talvez LOD por modelo
   (fase dos mapas). A cor de luz das instâncias dos PINGUS (celeiro 0.34)

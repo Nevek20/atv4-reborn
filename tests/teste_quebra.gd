@@ -5,7 +5,10 @@ extends SceneTree
 ##     saem voando com a batida e o carro passa sem parar;
 ##  2. a 4 km/h (1.2 x 1.1 = 1.3 < 2) a cerca segura;
 ##  3. o fardo (0.1 t, solto) sai empurrado a 30 km/h e volta pro lugar
-##     depois do ActiveResetTimeout (10 s) com o carro longe.
+##     depois do ActiveResetTimeout (10 s) com o carro longe. Os fardos ficam
+##     CONGELADOS (estáticos) até alguém ir encostar: a previsão solta antes
+##     da batida (a rede não pode precisar pegar) e, de volta no lugar, ele
+##     congela de novo.
 ## Uso: godot --headless --path . -s res://tests/teste_quebra.gd
 
 const Car := preload("res://carro/car.gd")
@@ -98,6 +101,9 @@ func _physics_process(dt: float) -> bool:
 			return true
 		print("  %d cercas e %d fardos interativos" % [objetos.cercas.size(), objetos.blocos.size()])
 		_checa(objetos.cercas.size() == 128 and objetos.blocos.size() == 51, "103 + 25 cercas e 51 fardos")
+		var cong: int = objetos.blocos.filter(func(b): return (b.corpo as RigidBody3D).freeze).size()
+		print("  fardos congelados no começo: %d de %d" % [cong, objetos.blocos.size()])
+		_checa(cong == objetos.blocos.size(), "fardos parados (congelados) até alguém encostar")
 		for c in objetos.cercas:
 			if String(c.it.modelo).begins_with("GEN_Barrier_RallyFence") and _livre(c):
 				alvo = c
@@ -175,8 +181,9 @@ func _physics_process(dt: float) -> bool:
 		_checa(max_palha > 0, "palha sai do fardo (ParticleTrigger Impact)")
 		_checa(bat3.any(func(e): return e[1] == "Hay"), "som Hay na batida do fardo")
 		var andou: float = (bloco.corpo as Node3D).global_position.distance_to((bloco.xf0 as Transform3D).origin)
-		print("  fardo a 30 km/h: andou %.2f m" % andou)
+		print("  fardo a 30 km/h: andou %.2f m, rede %d (a previsão soltou antes: 0)" % [andou, objetos.rede_blocos])
 		_checa(andou > 0.5, "fardo sai empurrado")
+		_checa(objetos.rede_blocos == 0, "a previsão solta o fardo antes da batida")
 		car.queue_free()
 		car = null
 		objetos.carro = null
@@ -193,6 +200,8 @@ func _physics_process(dt: float) -> bool:
 		var d: float = (bloco.corpo as Node3D).global_position.distance_to((bloco.xf0 as Transform3D).origin)
 		print("  fardo depois de 11 s: a %.2f m do lugar" % d)
 		_checa(d < 0.5, "fardo volta pro lugar (ActiveResetTimeout 10 s)")
+		print("  de volta: congelado %s" % str((bloco.corpo as RigidBody3D).freeze))
+		_checa((bloco.corpo as RigidBody3D).freeze, "de volta no lugar ele congela de novo")
 		print("teste_quebra: %s" % ("ok" if falhas == 0 else "%d falhas" % falhas))
 		return true
 	return false

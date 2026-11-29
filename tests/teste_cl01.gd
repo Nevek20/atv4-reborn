@@ -21,7 +21,8 @@ extends SceneTree
 ##    gerados (assets/pista/cl01, fora do git): nenhum faltando, 821 desenhadas
 ##    (a 2ª parte do StartTrap fica pra etapa 3), cada fardo / bloco com a cor
 ##    de luz da instância (até 0.78, 0.69, 0.64: nada em 1.0), e o céu com as
-##    2 cúpulas (a serra com névoa e sem repetir a textura).
+##    2 cúpulas (a serra com névoa e sem repetir a textura); depois de 3 s
+##    nenhum bloco saiu do lugar (congelados até alguém encostar).
 ## Sem o terreno gerado (assets/pista/terreno/cl01_*, fora do git) só avisa.
 ## Uso: godot --headless --path . -s res://tests/teste_cl01.gd
 
@@ -48,6 +49,7 @@ const PLANOS_RAM := [
 
 var terrain
 var car
+var objetos = null                      # objetos_rx01.gd montado (com os modelos gerados)
 var falhas := 0
 var passos := 0
 var pos0: Vector3
@@ -109,6 +111,8 @@ func _conferir_objetos() -> void:
 	var ob = Objetos.new()
 	root.add_child(ob)
 	ob.montar()
+	objetos = ob
+	ob.carro = car
 	var max_cor := 0.0
 	var sem_cor := 0
 	for b in ob.blocos:
@@ -208,5 +212,17 @@ func _physics_process(_dt: float) -> bool:
 		_falha("ATV parado na largada sem as 4 rodas no chão")
 	if car.linear_velocity.length() > 0.05 or anda > 0.05:
 		_falha("ATV parado na largada se mexendo")
+	if objetos:
+		# os soltos ficam parados (congelados) no lugar do evento até alguém
+		# encostar (o Matheus: nos morros eles escorregavam, caíam e voltavam)
+		var soltos := 0
+		var longe := 0.0
+		for b in objetos.blocos:
+			var rb: RigidBody3D = b.corpo
+			soltos += 0 if rb.freeze else 1
+			longe = maxf(longe, rb.global_position.distance_to((b.xf0 as Transform3D).origin))
+		print("  blocos depois de 3 s: %d soltos de %d, o mais longe do lugar a %.3f m" % [soltos, objetos.blocos.size(), longe])
+		if soltos > 0 or longe > 0.001:
+			_falha("bloco se mexeu sozinho")
 	print("teste_cl01: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
 	return true
