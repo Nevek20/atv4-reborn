@@ -24,6 +24,8 @@ extends RefCounted
 const OBTURADOR := 1.0        # fração do quadro com o "obturador aberto"
 const GIRO_MAX := 1.3         # rad: acima disso o aro já é um disco e a conta
                               # linear riscava o aro (3 rad, print); ~130 km/h a 50 FPS
+## prioridade da lama da roda (sujeira.gd): antes das cópias, como era
+const PRIORIDADE_LAMA := -10
 const COPIAS := 9             # roda + 8 fantasmas (ímpar: a do meio é a roda; com 5
                               # os cravos apareciam em degraus no contorno)
 const GIRO_FANTASMA := 0.12   # rad por quadro (~12 km/h): abaixo disso sem cópias
@@ -146,7 +148,11 @@ static func material(m: StandardMaterial3D, fantasma := 0) -> Material:
 	if fantasma:
 		s.set_shader_parameter("alfa", 1.0 / float(fantasma + 1))
 		s.set_shader_parameter("vies", VIES)
-		s.render_priority = fantasma          # desenha na ordem: média igual
+		# desenha na ordem (média igual), ANTES dos outros transparentes (0):
+		# com 1..8 as cópias saíam por cima da poeira na frente da roda e ela
+		# "sumia" passando por cima do pneu (o Matheus, nov/2026). A lama da
+		# roda (sujeira.gd) fica em PRIORIDADE_LAMA, antes das cópias
+		s.render_priority = fantasma - COPIAS    # -8..-1
 	return s
 
 

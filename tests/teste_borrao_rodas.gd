@@ -53,6 +53,12 @@ func _process(_d: float) -> bool:
 				for c in f.get_children():
 					if c.name == "Camada":
 						_falha("cópia ganhou a camada de lama")
+				# antes dos outros transparentes (a poeira é 0): com prioridade
+				# positiva as cópias pintavam a roda por cima da poeira na frente
+				for i in f.mesh.get_surface_count():
+					var m = f.get_surface_override_material(i)
+					if m and (m.render_priority >= 0 or m.render_priority <= main.car.RodaBorrao.PRIORIDADE_LAMA):
+						_falha("cópia com render_priority %d (tem que ficar entre a lama e 0)" % m.render_priority)
 		parado = _giro()
 		main.car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 0.0}
 	if q == 160:

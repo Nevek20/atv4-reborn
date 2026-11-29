@@ -500,6 +500,9 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   é sRGB) que borra girando |omega| x dt, até 1.3 rad. O jogo não tem. A
   forma (cravos, contorno) só borra com as 8 cópias transparentes da roda do
   jogador (só a textura não resolvia: "parado e andando ao mesmo tempo").
+  Cópias com render_priority NEGATIVO (-8..-1; lama da roda -10): com
+  positivo elas pintavam a roda por cima da poeira (prioridade ganha da
+  distância no Godot).
 - Mola visual integrada no quadro: passos pequenos (a do motor_treme dava
   NaN abaixo de ~37 FPS, o velho "!v.is_finite()").
 - Motor treme e anima, painel, cabine fechada: tabelas por carro em

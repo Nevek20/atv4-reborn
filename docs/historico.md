@@ -2318,6 +2318,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   por roda), preso em 1.3 rad (com 3 rad a conta linear riscava o aro).
   Parado: 1 amostra, igual ao material de antes (só serrilhado de borda
   muda). BORRAO_RODAS=0 desliga. tests/teste_borrao_rodas.gd.
+- Poeira "invisível passando por cima dos pneus" (o Matheus, nov/2026): as
+  cópias transparentes do borrão tinham render_priority 1..8 e a poeira 0;
+  no Godot a prioridade ganha da distância, então as cópias (só no carro do
+  jogador, rodando) pintavam a roda por cima da nuvem que estava na frente.
+  Agora as cópias vão de -8 a -1 (mesma ordem entre elas: média igual) e
+  saem antes de todo transparente de prioridade 0; a lama da roda fica em
+  -10, embaixo delas como antes (senão perdia o borrão). Print no Forward+
+  com o Renegade a 60 km/h na terra, câmera atrás da roda: antes o pneu
+  aparecia nítido através da nuvem, agora a poeira cobre.
 - O Matheus testou: "não mudou nada, o pneu parece parado e andando ao
   mesmo tempo". No Forward+ (lavapipe) o borrão da textura funcionava, mas
   os cravos dos pneus comprados, o contorno poligonal e os parafusos do cubo
