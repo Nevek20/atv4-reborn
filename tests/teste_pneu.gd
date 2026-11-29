@@ -7,6 +7,9 @@ extends SceneTree
 ## cravos (NOSSO, carro_base DIRT_BUDGET_CRAVOS) quando o pecas.json tem ela
 ## (gerar_buggies novo). Aro (Alloy): os 7 do
 ## catálogo; troca a textura ALLOY da roda pela IG_WHEEL_HEAVYCLASS_0N.
+## ATV (nov/2026): o de fábrica (Wheel_Generic) também troca pela
+## TYRE_DIRT_BUDGET_ATV com cravos quando o pecas.json tem ela. A roda é
+## desenhada dos 2 lados (os cravos são caixas abertas; o PS2 desenha os 2).
 ## Uso: godot --headless --path . -s res://tests/teste_pneu.gd
 
 const PECAS := preload("res://carro/pecas.gd")
@@ -49,6 +52,37 @@ func _process(_d: float) -> bool:
 				_falha("de fábrica devia usar a TYRE_DIRT_BUDGET com cravos")
 		else:
 			print("  (pecas.json sem DIRT_BUDGET: rode o gerar_buggies; fica a genérica)")
+		# roda dos 2 lados (shader do borrão ou o material comum)
+		var lados := true
+		for w in main.car.wheels:
+			var mi: MeshInstance3D = w.get("malha_roda")
+			if mi == null:
+				continue
+			for i in mi.mesh.get_surface_count():
+				var m = mi.get_surface_override_material(i)
+				if m is ShaderMaterial:
+					lados = lados and "cull_disabled" in (m as ShaderMaterial).shader.code
+				elif m is BaseMaterial3D:
+					lados = lados and (m as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_DISABLED
+		print("  roda dos 2 lados: %s" % str(lados))
+		if not lados:
+			_falha("a roda tem que ser desenhada dos 2 lados (os cravos são caixas abertas)")
+		# ATV de fábrica: a TYRE_DIRT_BUDGET_ATV com cravos
+		for v in main.frota_jogo():
+			if v.id != "ATV_10":
+				continue
+			var atv = load("res://carro/car.gd").new()
+			main.configurar(atv, v)
+			atv.terrain = main.terrain
+			root.add_child(atv)
+			var pja = JSON.parse_string(FileAccess.get_file_as_string(atv.asset_dir.path_join("pecas.json")))
+			var cr: String = String(pja.get("pneus", {}).get("DIRT_BUDGET", {}).get("FrontWheel", ""))
+			print("  ATV_10: %d pneus no pecas.json, roda de fábrica %s" % [pja.get("pneus", {}).size(), String(atv.wheel_front_file).get_file()])
+			if cr == "":
+				print("  (pecas.json do ATV sem pneus: rode o gerar_buggies --classe atv)")
+			elif not String(atv.wheel_front_file).ends_with(cr.get_file()):
+				_falha("ATV de fábrica devia usar a TYRE_DIRT_BUDGET_ATV com cravos")
+			atv.queue_free()
 		main.car.queue_free()
 		var c = main.car
 		var p: Vector3 = c.global_position

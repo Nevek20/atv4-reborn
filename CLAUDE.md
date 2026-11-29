@@ -149,7 +149,10 @@ Arquivos, modelos e pintura
   (main.remontar_carro), não recarregar a física no lugar. Pneu = roda
   inteira TYRE_<pneu>_<tamanho> (pecas.json "pneus") + atrito do Override do
   material; de fábrica é a TYRE_GENERIC (RAM), não a TYRE_DIRT_BUDGET, mas
-  aparece a DIRT_BUDGET com cravos (NOSSO, DIRT_BUDGET_CRAVOS). Aro =
+  aparece a DIRT_BUDGET com cravos (NOSSO, DIRT_BUDGET_CRAVOS; no ATV a
+  TYRE_DIRT_BUDGET_ATV, pasta com nome, classe "ATV" no catálogo). Roda e
+  lama da roda dos 2 LADOS: os cravos são caixas abertas (o PS2 desenha os
+  2 lados; de um lado só "somem vistos de trás"). Aro =
   só a textura ALLOY da roda (IG_WHEEL_HEAVYCLASS_0N; a de fábrica é a 01;
   o 8 é extra NOSSO, fora do catálogo). Tune & Setup (aba Ajuste): câmbio,
   amortecedor, marchas e final (GearRatioTuning 0..1, liberados pelo nível

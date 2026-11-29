@@ -74,6 +74,12 @@ func _make_wheel_mesh(w: Dictionary) -> void:
 				if aro and m2.albedo_texture and m2.albedo_texture.resource_path.get_file().contains("ALLOY"):
 					m2.albedo_texture = aro
 				material_do_jogo(m2)
+				# dos 2 lados: os cravos dos pneus de terra são caixas abertas
+				# (484 dos 1210 triângulos da banda do DIRT_BUDGET têm aresta
+				# solta); o PS2 desenha os 2 lados e no jogo eles ficam
+				# inteiros. De um lado só, vistos de trás, ficavam "meio
+				# invisíveis" (o Matheus, nov/2026)
+				m2.cull_mode = BaseMaterial3D.CULL_DISABLED
 				# borrão de movimento (NOSSO, roda_borrao.gd): mesma cor, borra girando
 				mi.set_surface_override_material(i, RodaBorrao.material(m2) if BORRAO_RODAS else m2)
 		w.malha_roda = mi

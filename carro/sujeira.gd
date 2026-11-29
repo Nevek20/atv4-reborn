@@ -93,7 +93,8 @@ func montar(car) -> bool:
 	carro = _material(SHADER_CAMADA, load(TEX))
 	carro.set_shader_parameter("cor_k", car.cor_k())
 	if ResourceLoader.exists(TEX_LAMA):
-		lama = _material(SHADER_CAMADA, load(TEX_LAMA))
+		# dos 2 lados, como a roda (os cravos são caixas abertas)
+		lama = _material(SHADER_CAMADA.replace("cull_back", "cull_disabled"), load(TEX_LAMA))
 		lama.set_shader_parameter("so_alfa", true)
 		lama.set_shader_parameter("nivel", 1.0)
 		lama.set_shader_parameter("cor_k", car.cor_k())

@@ -235,10 +235,11 @@ def copiar(dados, dst):
 # A TYRE_DIRT_BUDGET (com cravos, a da tela de seleção) entra também: o carro
 # de fábrica usa ela como melhoria NOSSA (pedido do Matheus, nov/2026).
 def catalogo_pneus(unpacked, classe):
-    """{componente: modelo da corrida} dos pneus da classe (Buggy, Truck)"""
+    """{componente: modelo da corrida} dos pneus da classe (Buggy, Truck,
+    AtV: no XML a classe é "ATV", por isso sem diferenciar maiúscula)"""
     import xml.etree.ElementTree as ET
     raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
-    c = raiz.find(classe)
+    c = next((e for e in raiz if e.tag.lower() == classe.lower()), None)
     t = c.find("Tire") if c is not None else None
     return {e.get("mComponentName"): e.get("mInGameModelName") for e in (t if t is not None else [])}
 
@@ -252,7 +253,12 @@ def pneus_da_roda(arqs, unpacked, pasta, roda):
         h = "%08x" % (zlib.crc32(("%s_%s" % (modelo, tam)).lower().encode()) ^ 0xFFFFFFFF)
         r = {}
         for lado in ("FrontWheel", "RearWheel"):
-            b = bloco(arqs, "Vehicles/%s/%s/Wheel/#%s/%s.pingu" % (pasta, LOD, h, lado))
+            # buggy / truck: TYRE_<modelo>_<tamanho>, pasta só com o #crc. ATV:
+            # o modelo já é a pasta inteira (TYRE_DIRT_BUDGET_ATV, com nome no
+            # archive; a roda de fábrica é a Wheel_Generic, um tamanho só)
+            b = bloco(arqs, "Vehicles/%s/%s/Wheel/%s/%s.pingu" % (pasta, LOD, modelo, lado))
+            if b is None:
+                b = bloco(arqs, "Vehicles/%s/%s/Wheel/#%s/%s.pingu" % (pasta, LOD, h, lado))
             if b is not None:
                 r[lado] = b
         if len(r) == 2:

@@ -115,6 +115,10 @@ static var _shader_fantasma: Shader
 
 static func _codigo(fantasma: bool) -> String:
 	var c := SHADER
+	# a roda de verdade dos 2 lados (RODA_2_LADOS no carro_montagem); as
+	# cópias transparentes do borrão continuam de um lado só
+	if not fantasma:
+		c = c.replace("cull_back", "cull_disabled")
 	c = c.replace("{MODO}", ", blend_mix, depth_draw_never" if fantasma else "")
 	c = c.replace("{VERTEX}", FANTASMA_VERTEX if fantasma else "")
 	c = c.replace("{FRAG}", "\tALPHA = alfa;" if fantasma else "")

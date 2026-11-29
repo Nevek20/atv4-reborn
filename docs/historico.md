@@ -2755,6 +2755,24 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   a DIRT_BUDGET no pecas.json "pneus" e o carro de fábrica usa ela
   (carro_base DIRT_BUDGET_CRAVOS; sem ela no pecas.json, a genérica). Só
   visual: atrito e física do DIRT_BUDGET iguais. teste_pneu confere.
+  ATV igual (nov/2026, o Matheus: "os pneus dos ATVs fazem a mesma coisa"):
+  o gerar_buggies não exportava pneu nenhum pro ATV. O catálogo (14882) tem a
+  classe "ATV" e a ferramenta procurava "AtV" (a pasta); e no ATV o modelo
+  já é a pasta, com nome no archive (Vehicles/AtV/Models_4K/Wheel/
+  TYRE_DIRT_BUDGET_ATV), não TYRE_<modelo>_<tamanho> por #crc. Agora saem os
+  11; o de fábrica (Wheel_Generic, 180 triângulos) vira a TYRE_DIRT_BUDGET_ATV
+  com cravos pela mesma regra (raio do modelo 0.274 / 0.279 x 0.249 da
+  genérica; a física continua com o 0.246 do XML). Os aros do ATV
+  (WHEEL_Douglas_Alloy_0N, ITP...) têm o mesmo problema da classe e não
+  foram mexidos: trocar o aro muda a textura de fábrica e precisa de prova.
+  Cravos "meio invisíveis vistos de trás" (o Matheus): na banda do
+  DIRT_BUDGET 484 dos 1210 triângulos têm aresta solta, os cravos são caixas
+  abertas. O _acertar_giro não vira nenhum (o giro está certo). O PS2
+  desenha os 2 lados (a mesma razão do _acertar_giro existir na carroceria:
+  triângulos virados aparecem no jogo); a roda era de um lado só e, por
+  onde falta face, via-se através do cravo. Agora a roda (shader do borrão
+  e material comum) e a lama dela são dos 2 lados; as cópias transparentes
+  do borrão continuam de um lado.
   Tune & Setup FEITO (nov/2026, oficina aba Ajuste): os itens do menu do
   jogo (textos TUNE_AND_SETUP: GEARBOX, SHOCKS, GEAR RATIOS, FINAL DRIVE;
   balanço de freio não aparece pra buggy/truck, fica o 0.5 do perfil).
