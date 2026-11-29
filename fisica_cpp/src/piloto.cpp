@@ -385,7 +385,7 @@ void PilotoCpp::ik_mao(const int *ossos, const Vector3 &alvo) {
 	double cs = (a * a + c * c - bb * bb) / (2.0 * a * c);
 	cs = cs < -1.0 ? -1.0 : (cs > 1.0 ? 1.0 : cs);
 	double ang = std::acos(cs);
-	Vector3 e2 = s + dir.rotated(nn, (real_t)ang) * (real_t)a;
+	Vector3 e2 = s + dir.rotated(nn, (real_t)-ang) * (real_t)a;   // giro negativo (piloto.gd)
 	Quaternion q1((e - s).normalized(), (e2 - s).normalized());
 	Quaternion r_sup = q1 * g[sup].basis.get_rotation_quaternion();
 	Quaternion r_pai_sup = g[pais[sup]].basis.get_rotation_quaternion();

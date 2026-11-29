@@ -70,6 +70,15 @@ func _physics_process(_dt: float) -> bool:
 	print("  parado sem IK: palma direita %s (HAND_RIGHT %s)" % [str(pr), str(hr)])
 	if pr.distance_to(hr) > 0.002 or pl.distance_to(Vector3(-hr.x, hr.y, hr.z)) > 0.002:
 		_falha("a pose parada do jogo não põe as palmas nas manoplas")
+	# parado o alvo é onde a palma já está: o IK não pode mexer no braço (o
+	# cotovelo espelhado também põe a palma no lugar)
+	var cot0 := [_osso("right_lower_arm"), _osso("left_lower_arm")]
+	car.piloto_atv.d = 0.0
+	pil.pose_atv(0.0, 0.0, 0.0, 0.0, 0.0, car._alvos_maos_atv())
+	var dc := maxf(_osso("right_lower_arm").distance_to(cot0[0]), _osso("left_lower_arm").distance_to(cot0[1]))
+	print("  parado com IK: cotovelo saiu %.4f m da animação" % dc)
+	if dc > 0.005:
+		_falha("IK mexeu no cotovelo parado (dobrou pro outro lado?)")
 	# IK com a direção toda pros 2 lados
 	var cab := {}
 	for d in [1.0, -1.0]:
@@ -82,6 +91,15 @@ func _physics_process(_dt: float) -> bool:
 		if er > 0.001 or el > 0.001:
 			_falha("IK não pôs a palma no alvo (direção %+.0f)" % d)
 		cab[d] = _osso("head")
+		# cotovelo do mesmo lado da animação (pra fora e pra baixo), sem virar
+		for lado in [["right", 1.0], ["left", -1.0]]:
+			var cot := _osso(lado[0] + "_lower_arm")
+			var omb := _osso(lado[0] + "_upper_arm")
+			var pal := _osso(lado[0] + "_palm")
+			var cot_a: Vector3 = cot0[0] if lado[0] == "right" else cot0[1]
+			var meio := (omb + pal) * 0.5
+			if (cot - meio).dot(cot_a - meio) < 0.0:
+				_falha("cotovelo %s virou pro outro lado (direção %+.0f)" % [lado[0], d])
 	print("  cabeça direção +1 %s, -1 %s" % [str(cab[1.0]), str(cab[-1.0])])
 	if absf(cab[1.0].x + cab[-1.0].x) > 0.002 or absf(cab[1.0].z - cab[-1.0].z) > 0.002:
 		_falha("direção +1 e -1 não são espelhadas")

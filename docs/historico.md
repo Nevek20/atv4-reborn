@@ -2506,6 +2506,10 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     do HANDLEBAR pela direção do piloto x esterço; os pés ficam na pose
     (FOOT_* não é lido). O solver de 2 ossos do jogo (0x19fd20) não foi
     lido: o nosso põe a palma no alvo com o cotovelo no plano da pose.
+    1ª entrega com o giro do cotovelo com o sinal trocado: a palma chegava
+    na manopla, mas o cotovelo espelhava pro outro lado (34 cm, "braços
+    bugados" nas prints do Matheus). teste_piloto_atv agora confere que
+    parado o IK não mexe no braço e que o cotovelo não vira de lado.
   - carro/piloto.gd pose_atv (GDScript, 0.08-0.26 ms) = PilotoCpp.pose_atv
     (0.006-0.018 ms, diferença 4e-7); tools/piloto.py grava o
     assets/piloto/piloto_atv.json (o mesmo pros 2 pilotos). teste_piloto_atv.

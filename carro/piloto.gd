@@ -935,7 +935,10 @@ func _ik_mao(ossos: Array, alvo: Vector3) -> void:
 	n = n.normalized()
 	var dir := para.normalized()
 	var ang := acos(clampf((a * a + c * c - bb * bb) / (2.0 * a * c), -1.0, 1.0))
-	var e2 := s + dir.rotated(n, ang) * a
+	# n = (e - s) x (p - s): girar em volta de n leva o cotovelo pra palma,
+	# então da palma pro cotovelo é o giro NEGATIVO (com + o cotovelo
+	# espelhava pro outro lado da reta ombro-palma)
+	var e2 := s + dir.rotated(n, -ang) * a
 	# braço: leva o cotovelo pro lugar novo
 	var q1 := Quaternion((e - s).normalized(), (e2 - s).normalized())
 	var r_sup: Quaternion = q1 * g[sup].basis.get_rotation_quaternion()
