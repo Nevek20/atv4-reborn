@@ -231,6 +231,10 @@ Física
   freio de mão: o botão é a embreagem (Clutch Turn ao soltar).
 - Derrapagem não volta sozinha (RecoveryTorqueCutting). Não "afrouxar" no
   chute (o Matheus comparou e ficou pior).
+- No ar (0x2129c0): freio e acelerador CRUS (brk_cx, thr_cx), inclinação
+  (lean, InputRates/Pitch) suavizada e crua. A resistência angular (ATV 6)
+  segura o giro abaixo do máximo do XML: 58°/s inclinando, não 125. Não
+  "corrigir" o alvo (teste_atv_ar).
 
 Câmeras
 - A câmera mira a ORIGEM DO MODELO (veículo+0xaa0), não o CoM. Zoom -> FOV:

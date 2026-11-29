@@ -2437,6 +2437,34 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     RX01, 4 rodas no chão 96% em reta. Virando ele levanta a roda de dentro
     (bitola estreita, CoM alto): esperado, mas o controle do piloto (peso,
     Bicycling, Roll) é da etapa 1b, sem número do jogo ainda.
+- Etapa 1b, parte 1 (nov/2026): mapa do exe dos blocos só do ATV no
+  engenharia_reversa.md (entradas corpo+0x368, 0x20cdd8, 0x20e160,
+  0x2129c0, 0x213c00, 0x213fc8, 0x214af8). Portados no car.gd (só
+  GDScript: o ar não tem C++):
+  - Comando de inclinar (corpo+0x374 cru / +0x378 suavizado) com o
+    InputRates/Pitch pelo mesmo 0x241220 da direção (car._taxa_comando).
+    Controle: analógico esquerdo pra cima / pra baixo (o do PS2). Teclado
+    I / K NOSSO, provisório até o Matheus escolher. Rivais: 0.
+  - No ar (0x2129c0): Flip (puxa / alivia / puxa arma, só nos primeiros
+    0.9 s), arfagem pela ordem do exe (freio CRU, Flip armado, inclinação;
+    No_throttle com acelerador CRU e x (1 - inclinação crua), limite nos 2
+    sentidos) e Roll_control (deita pro lado da curva até sen 0.5, solto
+    endireita). Gravidade x 0.8 puxando depois de 0.3 s (0x20e160). Roda
+    no chão zera o Flip (0x20d568); reset_to zera o tempo no ar.
+  - O freio e o acelerador do ar liam o SUAVIZADO (brake_in, throttle);
+    o exe lê o cru (0x38c, 0x37c). Vale pros buggies e trucks também (o
+    bico desce na hora em que solta, não 0.5 s depois). rodar_testes igual.
+  - Resistência angular (0x211f08, fase do motor, ANTES da integração; os
+    controles do ar vêm na fase dos pneus, depois): ω_local x res x dt
+    direto no giro, por eixo do corpo, sem passar do zero. O nosso torque
+    -I res ω somado dá a mesma conta. ATV tem X = Z = 6 (buggy 1 / 2.5),
+    então o giro não chega no máximo do XML: inclinando 350 / 6 = 58°/s
+    (não 125), Flip 950 / 6 = 158°/s (cambalhota de 360° em ~2.3 s),
+    No_throttle 25 / 1.12 = 22°/s. Com o 0x700 (empinando, roda da frente
+    subindo) o jogo tira a resistência X: entra com o empinar (parte 2).
+  - teste_atv_ar confere tudo isso com o ATV_10 solto a 200 m.
+  - Moto (0x250 = 2 rodas): no ar o jogo ainda freia a guinada > 1 rad/s
+    nos 2 primeiros segundos (x 0.85 em 5 rad/s). Fica pra moto.
 
 
 ## Pendente / ideias

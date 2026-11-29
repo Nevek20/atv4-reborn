@@ -39,6 +39,7 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/teste_roda.gd    :: giro das rodas por torque (no ar, preso)
 %GODOT% --headless --path . -s res://tests/teste_camera_passo.gd  :: câmera de órbita sem vai e volta
 %GODOT% --headless --path . -s res://tests/teste_atv.gd     :: os 10 ATVs montam (peças, pintura, câmbio x RAM dos rivais, C++ = GDScript); o ATV_10 anda
+%GODOT% --headless --path . -s res://tests/teste_atv_ar.gd  :: ATV no ar: inclinar, Flip, No_throttle, Roll_control, gravidade puxando (0x2129c0)
 %GODOT% --headless --path . -s res://tests/teste_camera_ram.gd    :: câmera parada x RAM de 6 save states (4 buggies, 2 trucks)
 %GODOT% --headless --path . -s res://tests/teste_camera_piloto.gd :: câmera do piloto: freada, curva, FOV, borrão, mouse (números de projeto)
 %GODOT% --headless --path . -s res://tests/teste_camera_orbita.gd  :: órbita: solto = câmera do jogo, lados, 3 voltas, volta curta, chão, mouse

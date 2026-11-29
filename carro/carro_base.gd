@@ -442,7 +442,14 @@ var air_time := 0.0
 var air_lat_state := 0        # empurrão lateral no ar (0x6f4): 0 nada, 1 direita, 2 esquerda
 var air_lat_timer := 0.0
 var air_lat_scale := 1.0
-var sideslip := 0.0           # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
+# inclinação do piloto (corpo+0x374 cru / +0x378 suavizado, InputRates/Pitch,
+# o mesmo 0x241220 da direção): + = pra frente, - = pra trás. Todos os carros
+# recebem, mas nos buggies e trucks os blocos que leem ela são 0 no XML
+var lean := 0.0
+var lean_cx := 0.0
+var flip_tras := 0            # 0x4f0: Flip pra trás (0..3, 3 = armado)
+var flip_frente := 0          # 0x4f4: Flip pra frente
+var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
 
 # tremida das rodas no chão (0x202760, só visual). A cada passo de física do

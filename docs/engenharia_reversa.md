@@ -561,6 +561,78 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     ARM_PIVOT.
   - Peças em Position="Body" (Fairing, Exhaust, Nerfbar, Bumper, Lighting):
     cCompPlace_Body 0x1fc100 = identidade, no frame do modelo.
+- Física só do ATV (nov/2026, etapa 1b; buggy/truck têm esses blocos
+  zerados ou Enable false, por isso nunca foram portados). Params (veículo
+  +0x364): DriverWeightTransfer +0xc20 Lateral_distance, +0xc24
+  Lateral_maximum_speed (mph), +0xc28 Longitudinal_distance; InAir +0xc4c/
+  +0xc50 gravidade subindo/descendo, +0xc54 Lean_back_gravity_minimum_time,
+  +0xc58 Lean_back_gravity_scale, +0xc5c Pitch_torque; Yaw +0xc60..c68;
+  Roll_control +0xc6c Cosine_upright_angle_threshold, +0xc70
+  Sine_maximum_roll_angle, +0xc74 Acceleration (graus), +0xc78 Damping;
+  Brake_pitch +0xc7c/c80; Lean_pitch +0xc84/c88; No_throttle +0xc8c/c90;
+  Flip_control +0xc94 Maximum_time, +0xc98 Pitch_input_lower_threshold,
+  +0xc9c upper, +0xca0 Acceleration, +0xca4 Maximum_pitch_velocity;
+  Lateral_control +0xca8..cb8; WheeliesAndEndos +0xe74 Enable, +0xe78..ec0
+  na ordem do XML; Bicycling +0xf98..fcc na ordem do XML.
+  - Entradas (corpo+0x368, 0x240f20 suaviza com 0x241220): direção
+    0x36c/0x370, INCLINAÇÃO 0x374/0x378 (InputRates/Pitch; + = pra frente,
+    - = pra trás), acelerador 0x37c/0x380, embreagem 0x384/0x388, freio
+    0x38c/0x390, flags 0x394 (bit 0 = botão do Bicycling; bits 0x2..0x20 =
+    cada canal analógico).
+  - Despachante 0x20cdd8: com roda no chão e Enable -> 0x213c00 (empinar /
+    endo); Bicycling.Torque > 0 -> 0x214af8; tempo no ar 0x3d0 > 0 ->
+    0x2129c0. 0x20d568 (contato): no ar 0x3d0 e 0x4e4 += dt; no chão zeram
+    e zera os estados do Flip (0x4f0/0x4f4) e do empurrão lateral (0x6f4).
+  - 0x20e160 gravidade: no ar, depois de +0xc54 s e inclinação 0x378 < 0,
+    gravidade x ((+0xc58 - 1)|0x378| + 1). Com TODAS as rodas no chão, a
+    gravidade vai num ponto deslocado do CoM (peso do piloto): lateral do
+    chão x 0x370 x +0xc20 x (1 - mph/+0xc24) (0 acima) + frente do chão x
+    0x378 x +0xc28 x 0x78c; torque = r x (m g).
+  - 0x2129c0 no ar, arfagem: freio (0x38c) -> Brake_pitch; senão Flip
+    armado (0x4f0 ou 0x4f4 = 3) -> alvo 0x378 x +0xca4, acel 0x378 x +0xca0
+    x dt; senão 0x378 != 0 -> Lean_pitch (+0xc88, +0xc84). Sem Flip armado,
+    acelerador cru 0 e 0x374 >= 0: k = 1 - 0x374; alvo < 0 -> alvo +=
+    No_throttle max e acel += k x acc x dt; senão max(...) com k. Limite nos
+    2 sentidos (alvo < 0 também). Flip (só com tempo no ar < +0xc94): 0x4f0
+    (pra trás) 0 -> 1 com 0x374 <= -upper, 1 -> 2 com >= -lower, 2 -> 3 com
+    <= -upper; 0x4f4 igual pra frente; o 3 volta a 0 com a inclinação do
+    outro lado e tempo >= +0xc94. Roll: com cima.y (0xc4) > +0xc70...: torque
+    no eixo da frente = ((-0x370 x +0xc70 - direita.y) x DEG x +0xc74 -
+    +0xc78 x giro_frente) x I_z.
+  - 0x213c00 empinar/endo (rodas da frente W+0x40&4, de trás &8; 0x3a0 / 0x3a4
+    = quantas). 0x213fc8 antes: 0x78c = 1 até sen da rolagem em relação ao
+    chão +0xebc, 0 a partir de +0xec0 (linha no meio); 0x790 (escala da
+    direção) = 1 até sen da arfagem +0xea4, Steer_scale_wheelie (bico pra
+    cima) / _endo a partir de +0xea8. Empinar (de trás todas no chão, v pra
+    frente > 0): 0x378 < 0 -> T = acel(0 mph +0xe80 .. +0xe88 mph +0xe84)
+    x I_x x 0x378 x 0x78c; frente no ar: giro de arfagem > 0 -> 0x700 = 1,
+    senão T -= +0xe8c x giro x I_x; frente no chão e (acelerador 0x380 <
+    +0xe78 ou embreagem 0x388 > 0.1) -> T = 0; v no chão < +0xe7c -> x
+    v/+0xe7c; eixo = lateral do chão. Endo (frente todas no chão, 0x378 > 0,
+    freio 0x390 > +0xe90, 0x704 < 0, v > +0xe94): T = 0x378 x -0x704 x
+    +0xe9c; de trás no ar: giro > 0 -> T -= giro x +0xea0, v < +0xe98 -> x
+    v/+0xe98; x I_x. 0x704 = aceleração pra frente no chão (0x20c278).
+  - 0x211f08 resistência angular (params +0x30/34/38 = Angular_resistance_3d;
+    chamada no 0x20c0d0, fase do motor, antes da integração 0x23efa8; o
+    0x2129c0 vem no 0x20a230, fase dos pneus): giro no frame do corpo (no do
+    chão com BikeBalancing.Enable +0xd3c e fora do chão < 0.051 s) x res x
+    dt, tirado do giro; com 0x700 (empinar) o X não entra; componente que
+    trocaria de sinal vira 0. O integrador ainda tem Linear/Angular_
+    damping_1d (corpo+0x120/0x124: v x (1 - min(1, d dt))), 0 nos carros.
+  - 0x2129c0 com 0x250 = 2 rodas (moto) e tempo no ar < 2 s: guinada local
+    acima de 1 rad/s x (1 - 0.0375 (|w| - 1)), 0.85 a partir de 5 rad/s.
+  - 0x790 entra na derrapagem 3 vezes: curvatura (0x20ede8), alvo (depois do
+    x mph/5) e torque antes de dividir nos eixos (0x20efa0).
+  - 0x214af8 Bicycling: fora do chão >= +0xfc4 desliga. Desligado: aperta o
+    botão (flags bit 0, borda) com |0x36c| > +0xf98 -> lado = -sinal(0x36c),
+    liga. Ligado: solta -> desliga; até 0.5 s ou < 3 rodas no chão continua
+    (tempo += dt; depois de 2 s desliga se |direita.y| < sen(+0xfac)); senão
+    desliga. Torque no eixo da frente do chão = +0xfa0 x (-lado x
+    sen(+0xfa8) - direita.y) - giro_frente x +0xfa4 + (rampa 0..1 em 1 s
+    depois de |direita.y| > sen(+0xfb4)) x (+0xfb8 voltando / +0xfbc
+    tombando) x 0x370|0x370| x min(1, mph/+0xfc0) + +0xfc8 x t x
+    sen(+0xfcc x t); v pra frente < +0xfb0 -> x v/+0xfb0. Unidade de torque
+    do jogo (t, kN): x 1000 no remake.
 - Câmbio na RAM (atv_cl01_largada): bloco efetivo do veículo (rpm, ré -15,
   marchas 1..5, final em +0x18 depois da 1ª) e, perto, a cópia do XML em
   pares (não tunado, tunado). Jogador (ATV_10) final 1.02; os 4 rivais com
