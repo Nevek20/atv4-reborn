@@ -303,7 +303,10 @@ Pista RX01
   dormindo sem sair do lugar. NOSSO o jeito; teste_quebra e teste_cl01.
   Sorteio que mexe na física = RandomNumberGenerator com semente FIXA (o
   .new() do Godot 4 nasce aleatório: o chute das peças de cerca deixava a
-  corrida diferente a cada rodada). Consulta de física (raio) só no
+  corrida diferente a cada rodada). A IA sorteia SÓ no ia.rng, semeado uma
+  vez no criar (SEMENTE_IA=n fixa): o randf global os efeitos gastam a cada
+  quadro e os rivais mudavam com o FPS (teste_ia confere pista/ia*.gd).
+  Consulta de física (raio) só no
   _physics_process: com a física na thread separada, no _process dá erro.
 - IA: o zero da rota é o CENTRO +0x5c do link e a borda é a do bloco extra
   (+0x68/+0x6c: o update dos pilotos 0x3525f8 liga DAT_0055155c = 1, o save

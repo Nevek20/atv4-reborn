@@ -2276,9 +2276,26 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   idênticas passo a passo. De quebra: o HUD media a altura do ponto do
   minimapa com um raio fora do passo (5176 erros "Space state is
   inaccessible" por rodada); o raio foi pro _physics_process do hud_jogo.
-  Pendente (não feito): a IA (ia.gd, ia_ultrapassar.gd) sorteia no randf
-  GLOBAL, que os efeitos visuais (motor_treme, no _process) também gastam
-  a cada quadro: as decisões dos rivais mudam com o FPS.
+  IA com gerador próprio (nov/2026, feito): a IA sorteava no randf GLOBAL
+  (pilotos e carros do grid com Array.shuffle, desvio da Skill, relógio de
+  4 a 4.5 s do #5), que os efeitos visuais (motor_treme, no _process)
+  também gastam a cada QUADRO: as decisões dos rivais mudavam com o FPS.
+  Agora tudo no ia.rng (RandomNumberGenerator), semeado uma vez no
+  ia.criar com um randi() do global (SEMENTE_IA=n fixa); o embaralhar é um
+  Fisher-Yates nele (o shuffle do Array usa o global). bench_corrida com
+  --fixed-fps 50 x 144: antes os rivais acabavam em lugares diferentes
+  (595.75 x 599.76 no mesmo rival), agora os 8 carros saem iguais nas duas
+  rodadas. Corrida diferente a cada largada continua (a semente vem do
+  global), mas a mesma em qualquer FPS. NOSSO o gerador (o sorteio do exe
+  não foi lido). teste_ia confere que pista/ia*.gd não chama randf, randi,
+  shuffle nem pick_random no global. Mudou o sorteio da frota com o
+  seed(3) do teste_batida_carros: o rival da conta virou o Viper (BUGGY_09)
+  e o caso "de lado meio carro à frente" subia a 5.5 a 10.8 m/s. Não era a
+  batida: os dois cruzavam um morro de 0.8 m a 25 m/s (chão subindo 5 m/s
+  à frente) e decolavam juntos. O teste agora fixa o rival no Bulldog
+  (RIVAL_CARRO, o carro de quando os casos foram montados): penetração
+  0.118 m, empurrão 22.3 km/h, casos 1.18 / 1.14 / 7.46 m/s (antes 1.18 /
+  0.30 / 7.48; os outros rivais, longe, são outros carros agora).
 - Volta do jogador pelo progresso (nov/2026, bug do Matheus: "terminei em
   primeiro e fiquei em quinto", "passar retardatário te faz cair uma
   posição"). A volta contava cruzando a CAIXA do checkpoint (15.8 m de

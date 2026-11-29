@@ -72,6 +72,15 @@ const BONUS_SKILL := 0.4         # (Skill - 0.5) x 2 x 0.2
 # desvio dos pilotos fracos (0x360550 / 0x3603d0): (0.5 - Skill) x 2 x sorteio
 # de 0 a 10 m, lado sorteado; nos primeiros 5 s do relógio fica no zero
 const SKILL_DESVIO := 10.0
+## Sorteios da IA (rivais e carros do grid, desvio da Skill, relógio do #5)
+## num gerador PRÓPRIO, semeado uma vez na largada (criar) com um número do
+## gerador global. Antes iam no randf global, que os efeitos visuais (motor
+## tremendo, tremida, som) também gastam a cada QUADRO: as decisões dos
+## rivais mudavam com o FPS (nov/2026). Agora: corrida diferente a cada
+## largada, mas, dada a semente, a mesma em qualquer FPS. NOSSO o gerador (o
+## sorteio do jogo é o do exe, não lido)
+var rng := RandomNumberGenerator.new()
+var semente := 0                         # a da largada atual (diagnóstico / replay)
 const SKILL_T := 5.0
 const ESPERA_T := 2.0            # 0x364b08: o "esperar" solta a 2 s do Go! (save idle_antes_do_Go)
 const FATOR_ATRAS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
@@ -419,14 +428,17 @@ static func aplicar_catchup(car, s: float) -> void:
 ## 7 rivais nas posições 2..8 do grid, da classe do carro do jogador
 func criar() -> void:
 	limpar()
+	# SEMENTE_IA=n fixa (diagnóstico); senão um número do global na largada
+	semente = int(OS.get_environment("SEMENTE_IA")) if OS.has_environment("SEMENTE_IA") else randi()
+	rng.seed = semente
 	var truck: bool = main.car.vehicle_id.begins_with("TRUCK")
 	var classe := "Truck" if truck else "Buggy"
 	var frota: Array = (main.TRUCKS if truck else main.VEHICLES).filter(
 		func(v): return v.id != main.car.vehicle_id and not v.get("so_jogador", false))
 	var pilotos: Array = dados.pilotos.filter(
 		func(p): return p.rivalry == "POTENTIAL" and classe in p.classes)
-	pilotos.shuffle()
-	frota.shuffle()
+	_embaralhar(pilotos)
+	_embaralhar(frota)
 	# diagnóstico (docs/comandos.md): RIVAL_CARRO=nome põe os 7 no mesmo carro
 	if OS.has_environment("RIVAL_CARRO"):
 		var so: Array = frota.filter(func(v): return v.name == OS.get_environment("RIVAL_CARRO"))
@@ -456,7 +468,7 @@ func criar() -> void:
 			main.objetos.rivais.append(c)
 		rivais.append({"car": c, "nome": pl.nome, "skill": float(pl.skill), "numero": int(pl.numero),
 			"carro": v.name, "r": {}, "preso": 0.0,
-			"desvio": desvio_skill(float(pl.skill)), "repostos": 0, "res": 0, "lod": 0, "lat": 0.0,
+			"desvio": desvio_skill(float(pl.skill), rng), "repostos": 0, "res": 0, "lod": 0, "lat": 0.0,
 			"bonus": maxf(float(pl.skill) - 0.5, 0.0) * BONUS_SKILL, "cu": 0.0,
 			# Score do rival: o mesmo gerente de truques do jogador (no jogo
 			# cada corredor tem o seu, corredor+0x15c; a RAM mostra os 8
@@ -472,11 +484,20 @@ func criar() -> void:
 ## (0.5 - Skill) x 2 x [0, 10) m pra um lado sorteado; Skill >= 0.5 fica no
 ## zero (na RAM, 4 dos 5 rivais assim miravam a 0.0 m do centro). O jogo
 ## sorteia quando o comportamento de corrida começa; NOSSO: 1 vez por corrida
-static func desvio_skill(skill: float) -> float:
+static func desvio_skill(skill: float, r: RandomNumberGenerator) -> float:
 	if skill >= 0.5:
 		return 0.0
-	var d := (0.5 - skill) * 2.0 * randf_range(0.0, SKILL_DESVIO)
-	return -d if randf() < 0.5 else d
+	var d := (0.5 - skill) * 2.0 * r.randf_range(0.0, SKILL_DESVIO)
+	return -d if r.randf() < 0.5 else d
+
+
+## Array.shuffle() usa o gerador global: embaralha com o da IA (Fisher-Yates)
+func _embaralhar(a: Array) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = a[i]
+		a[i] = a[j]
+		a[j] = t
 
 
 ## LOD e sombra dos rivais (ver LOD_LOW)
@@ -863,7 +884,7 @@ func _pensar(x: Dictionary, car, dt: float) -> bool:
 		return false
 	if comp != 7:
 		x.comp = 7
-		x.desvio = desvio_skill(float(x.get("skill", 1.0)))
+		x.desvio = desvio_skill(float(x.get("skill", 1.0)), rng)
 	# #7 (0x3603d0): nos primeiros 5 s do relógio (0 até o Go!) o modo 0 do
 	# 0x359730 (o ponto da direção na fração lateral do próprio carro: cada um
 	# segue na faixa do grid); depois o modo 1 com o desvio da Skill
