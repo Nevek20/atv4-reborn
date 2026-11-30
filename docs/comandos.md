@@ -145,6 +145,7 @@ python tools/fx_jogo.py <unpacked>
 
 :: piloto (malha, esqueleto, animação da direção, textura) -> assets/piloto
 python tools/piloto.py <unpacked>
+python tools/piloto.py <unpacked> --so-manobras   :: só os clipes das manobras do ATV: data/manobras_atv.json (durações, no git) e assets/piloto/manobras_atv.json (quadros)
 
 :: assets/ das pastas antigas (renegade, sphinx, fx, sfx, rx01, terrain...) pras novas (carros/, pista/, efeitos/, sons/)
 python tools/migrar_assets.py            :: --ver só mostra; depois %GODOT% --headless --path . --import
@@ -176,6 +177,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_pausa.gd   :: pausa na corrida (congela, HUD some, Respot só parado, Esc volta, Quit com ARE YOU SURE?, sons) e Race again (Restart / Exit)
 %GODOT% --path . --resolution 640x480 -s res://tests/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
 %GODOT% --headless --path . -s res://tests/teste_truques.gd         :: Score: estados, 1º quadro da RAM, fórmulas do exe, combo x multiplicador, HUD e o carro pulando/derrapando
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd  :: manobras do ATV: tabela, desgaste, leitor de botões, controlador, pontos, giro, chão, queda e o ATV_10 caindo de 12 m
 python re/hud_ram.py arquivo.p2s           :: HUD na RAM do save state: matrizes, ponteiro, números, barras x rpm/marcha/velocidade do carro
 python re/hud_ref.py arquivo.p2s           :: refaz tests/ref_hud_4x3.json (matriz de cada quadro do HUD_CIRCUIT na RAM)
 python re/hud_textos.py arquivo.p2s        :: refaz tests/ref_hud_textos.json (cada letra dos textos do HUD na RAM + a fonte carregada; sem o nome do perfil)

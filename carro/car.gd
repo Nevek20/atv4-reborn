@@ -33,6 +33,8 @@ func _ready() -> void:
 	_load_model()                 # antes da física: define model_offset
 	_marca("modelo")
 	_load_physics()
+	if String(vehicle_id).begins_with("ATV"):
+		manobras = Manobras.new("ATV")
 	_load_acessorios()            # depois da física: para-choque e barra de luz (BUMPER, LIGHTRIG)
 	_load_piloto()                # depois da física: precisa do ponto ARSE
 	_marca("física+piloto")
@@ -746,7 +748,67 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	_w_antes = Vector3.ZERO
 	air_time = 0.0                  # teleporte começa outro voo (Flip, Lean_back)
 	air_lat_state = 0
+	piloto_no_carro = true          # reposto: o piloto em cima de novo
+	if manobras:
+		manobras.zerar()            # 0x1ab530
 	reset_drivetrain()
+
+
+## 0x159978 (o veículo 0x203e88 e o piloto 0x183320): o piloto sai do carro
+## (piloto+0x2b8 = 0, veículo+0xa78 = 0) e a manobra acaba (0x1ab760). Quem
+## repõe: o main (provisório até a queda do piloto ser portada)
+func cair(motivo: int) -> void:
+	if not piloto_no_carro:
+		return
+	piloto_no_carro = false
+	if manobras:
+		manobras.terminar()
+	caiu.emit(motivo)
+
+
+## botões e direção das manobras do jogador. Controle: Triangle = Y (em
+## cima), Circle = B (na direita), direção = analógico esquerdo ou
+## direcional (0x397610, config. 0). Teclado (o Matheus aprovou, nov/2026):
+## a direção de dirigir + J / K / L (com WASD) ou Z / X (com as setas); L =
+## os dois juntos (TriangleCircle; nas setas, Z + X). NOSSO: o C fica na
+## câmera até decidir a tecla dela
+var _mb_b := 0
+func _botoes_manobra(d: PackedFloat32Array) -> PackedFloat32Array:
+	_mb_b = 0
+	if Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_Z) \
+			or Input.is_physical_key_pressed(KEY_L):
+		_mb_b |= Manobras.TRI
+	if Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_X) \
+			or Input.is_physical_key_pressed(KEY_L):
+		_mb_b |= Manobras.CIR
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		d[0] = 1.0
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		d[1] = 1.0
+	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
+		d[2] = 1.0
+	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
+		d[3] = 1.0
+	if Input.get_connected_joypads().size() > 0:
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_Y):
+			_mb_b |= Manobras.TRI
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_B):
+			_mb_b |= Manobras.CIR
+		var ax := Input.get_joy_axis(0, JOY_AXIS_LEFT_X)
+		var ay := Input.get_joy_axis(0, JOY_AXIS_LEFT_Y)
+		d[0] = maxf(d[0], clampf(-ay, 0.0, 1.0))
+		d[1] = maxf(d[1], clampf(ay, 0.0, 1.0))
+		d[2] = maxf(d[2], clampf(-ax, 0.0, 1.0))
+		d[3] = maxf(d[3], clampf(ax, 0.0, 1.0))
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_UP):
+			d[0] = 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_DOWN):
+			d[1] = 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_LEFT):
+			d[2] = 1.0
+		if Input.is_joy_button_pressed(0, JOY_BUTTON_DPAD_RIGHT):
+			d[3] = 1.0
+	return d
 
 
 func reset_drivetrain() -> void:
@@ -816,7 +878,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				manual = not manual
 			KEY_P:
 				use_ported = not use_ported
-			KEY_L:
+			KEY_F7:                 # (era o L; o L virou manobra)
 				lateral_game = not lateral_game
 			KEY_E, KEY_PAGEUP:
 				if manual:
@@ -1042,6 +1104,8 @@ func _physics_process(dt: float) -> void:
 	var emb_btn := 0.0
 	var lean_raw := 0.0
 	var bici_btn := false              # corpo+0x394 bit 0 (Bicycling)
+	var mb_b := 0                      # manobras: Triangle 2, Circle 4 (0x397358)
+	var mb_dir := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])   # cima, baixo, esq, dir
 	if test_input != null:
 		thr_raw = test_input.get("thr", 0.0)
 		brk_raw = test_input.get("brk", 0.0)
@@ -1049,6 +1113,13 @@ func _physics_process(dt: float) -> void:
 		lean_raw = test_input.get("lean", 0.0)
 		emb_btn = test_input.get("emb", 1.0 if test_input.get("hb", false) else 0.0)
 		bici_btn = test_input.get("bici", false)
+		if test_input.get("tri", false):
+			mb_b |= Manobras.TRI
+		if test_input.get("cir", false):
+			mb_b |= Manobras.CIR
+		var dd = test_input.get("dirs", null)
+		if dd != null:
+			mb_dir = PackedFloat32Array(dd)
 	else:
 		# inclinar: no PS2 é o analógico esquerdo pra frente / pra trás. No
 		# teclado (NOSSO, o Matheus escolheu): Shift levanta o bico (puxa,
@@ -1084,6 +1155,18 @@ func _physics_process(dt: float) -> void:
 			emb_btn = 1.0
 		if Input.is_joy_button_pressed(0, JOY_BUTTON_LEFT_SHOULDER):
 			bici_btn = true
+		if manobras != null:
+			mb_dir = _botoes_manobra(mb_dir)
+			mb_b = _mb_b
+
+	# manobras (0x158a18, antes do veículo andar; rodas no chão do passo
+	# anterior): leitor de botões -> pedido -> controlador do piloto; pousou
+	# no meio da manobra = queda (motivo 3)
+	if manobras != null:
+		var no_ar := grounded == 0
+		manobra_pedido = manobras.ler(dt, no_ar, mb_b, mb_dir)
+		if manobras.passo(dt, manobra_pedido, no_ar, piloto_no_carro, contatos > 0):
+			cair(Manobras.QUEDA_MANOBRA)
 
 	if largada_presa:
 		brk_raw = 0.0           # o freio do jogador não conta (engataria a ré)

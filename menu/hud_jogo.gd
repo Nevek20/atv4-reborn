@@ -97,7 +97,18 @@ const COR_FRENTE := Color8(44, 248, 44)
 # grava em hud.json "textos"; sem ela, o inglês do text/15205_en.txt)
 const TEXTOS_CORRIDA := {"Get_Ready": "Get Ready", "Go_": "Go!", "GET_ON_THE_GAS": "GET ON THE GAS!",
 	"Lap_Complete": "Lap Complete", "Final_Lap": "Final Lap", "Race_Complete": "Race Complete",
-	"Too_Fast_For_Respot": "Too Fast For Respot", "Slide": "Slide", "AirTime": "Air Time"}
+	"Too_Fast_For_Respot": "Too Fast For Respot", "Slide": "Slide", "AirTime": "Air Time",
+	# ATV (pista/truques.gd): chão, giros e as manobras do piloto (Name do tricks.xml)
+	"Wheelie": "Wheelie", "Bicycle_Left": "Bicycle Left", "Bicycle_Right": "Bicycle Right",
+	"Endo": "Endo", "Backward_Flip": "Backflip", "Forward_Flip": "Frontflip",
+	"BarHop_Starfish": "BarHop Starfish", "Heel_Clicker": "Heel Clicker", "Nac_Nac": "Nac-Nac",
+	"No_Hander": "No Hander", "Indian_Air": "Indian Air", "Nothing": "Nothing",
+	"Point_Back": "Point Back", "Rodeo": "Rodeo", "Superman": "Superman",
+	"No_Footed_Nac": "No Footed Nac", "Pendulum": "Pendulum", "HartAttack": "Hart Attack",
+	"Cliffhanger": "Cliffhanger", "LazyBoy": "Lazy Boy", "Saran_Wrap": "Saran Wrap",
+	"Stripper": "One Footed Cordova", "Holyman": "Holy Man", "Tsunami": "Tsunami",
+	"Three60_Body_Varial": "360 Body Varial", "DeadBody": "Flat Out", "Front_Varial": "Front Varial",
+	"Running_Man": "Running Man", "Rock_Solid": "Rock Solid", "Tweak_Air": "Tweak Air"}
 const T_GET_READY := 2.5          # DAT_00567758 (0x479688)
 const T_GO := 4.0                 # 0x4796c0 caso 6: bandeira verde e "Go!"
 const T_BANDEIRA := 3.0           # 0x47e560: inteira 3 s, depois some em 1 s

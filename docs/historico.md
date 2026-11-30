@@ -2630,6 +2630,46 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (respiração, olhar pra trás), queda (Crash), manobras (ATV_Stunts) e o
     REVERSE_LEFT/RIGHT (não está no grafo de pilotagem).
 
+- Manobras, parte 1: a lógica (nov/2026). Pedido do Matheus: terminar os
+  ATVs antes da corrida da CL01 (o portão fica pra quando fechar ela).
+  Ordem combinada: manobras -> piloto caindo -> rivais com o jeito do ATV
+  -> moto. Mapa do exe no engenharia_reversa.md ("Manobras do ATV").
+  - carro/manobras.gd (um por ATV, car.manobras): tabela das 24 AirTricks
+    do tricks.xml (combinação, pontos, mínimos do desgaste, tempos de ida e
+    volta do 0x1a2d70), leitor de botões do jogador (0x396f00: arma no ar
+    sem botão, junta botão + direção até 0.4 s, segura, solta),
+    controlador do piloto (0x1ab580: fila, ida, segurando, volta) e a
+    parte do 0x158a18 (só no ar; batida do casco limpa a fila; outra só
+    entra com a da vez voltando; pousou fora do SafeFrame = queda motivo 3).
+  - pista/truques.gd com o gerente do ATV: estados de chão 0x524318
+    (Wheelie, Bicycle, Endo, 150 por segundo, máximo 1000), manobra do
+    piloto (0x522738: ScorePoints + int(HoldPoints x segurando), desgaste
+    0.8^n de 10 em 10 com n = no combo + em combos bancados, mínimo 10%),
+    giro (0x521470: Backflip 1750 passando de 198° pra trás, Frontflip 2500
+    passando de 324° pra frente, um só pra frente por pulo) e piloto caído
+    = combo perdido + 5 s sem contar (0x523570). Rivais de ATV usam o mesmo
+    gerente (sem manobra por enquanto: o jeito do ATV da IA é o item 3).
+  - Botões: o jogo (config. 0, 0x397610) usa Triangle, Circle e os dois
+    juntos (as configs 2 e 3 trocam o Circle pelo Square). Controle: Y =
+    Triangle, B = Circle (as posições do PS2), direção no analógico
+    esquerdo ou direcional. Teclado (aprovado): direção de dirigir + J (Tri)
+    / K (Circle) / L (os dois) ou Z / X (Z + X juntos) com as setas. O C
+    continua na câmera (pergunta pro Matheus). O debug lateral_game saiu
+    do L pro F7.
+  - Nomes no HUD pela tabela de textos (Name do tricks.xml; tools/hud_jogo.py
+    grava; reserva no hud_jogo.gd). Tipos de evento: 1 manobra do piloto,
+    6 giro (o HUD mostra igual ao "fechou").
+  - Clipes: tools/piloto.py --so-manobras grava data/manobras_atv.json (só
+    as durações, no git: o tempo de volta precisa) e
+    assets/piloto/manobras_atv.json (os quadros, pra animação). Os .bac das
+    manobras usam índice de rotação de 16 bits (ler_bac estendido).
+  - PROVISÓRIO (NOSSO) até a queda do piloto: pousou no meio da manobra, na
+    corrida pede a reposição do jogo (0.3 s + tela preta), no treino livre
+    repõe no lugar. O piloto ainda não anima a manobra (parte 2: ATV_Stunts).
+  - tests/teste_manobras.gd: tabela, desgaste, leitor, controlador, pontos,
+    giro, estados de chão, queda e o ATV_10 caindo de 12 m (Nac-Nac solto
+    soma 500 e pousa; segurando até o chão o piloto cai e o combo se perde).
+
 
 ## Pista CL01 (nov/2026)
 

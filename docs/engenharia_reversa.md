@@ -2118,6 +2118,93 @@ JSON "interativos"). tests/teste_quebra.gd.
   0x48a118 (2 s / 3 s) depois de limpar (0x492608 → 0x48a358); cor no
   objeto 0x48a138 / 0x4749d0 (troca, não multiplica).
 
+## Manobras do ATV (nov/2026)
+
+- Gerente do ATV (0x5213a0 classe 0 -> 0x5242a0, objeto de estado com a
+  vtable 0x5fa398): +0x14 giro ligado (0x527f98 = 1; buggy/truck 0x527fa8 =
+  0), +0x1c piloto caiu (0x5246b8: piloto+0x2b8 ^ 1), +0x24 estado
+  (0x524318), +0x2c manobra do piloto (0x524678: piloto+0x2dc +4), +0x34
+  segurando (0x524690 -> 0x1ab868). Moto: 0x5246d0, vtable 0x5fa358 (estado
+  0x524748).
+- Estado 0x524318: rodas no chão por roda (objeto +0xc.., corpo+0x898,
+  ordem FL, RL, FR, RR), ângulo = acos(frente do corpo 0xd0 . frente do chão
+  0x400). 0 Wheelie (FL, FR no ar, RL, RR no chão, > 0.2), 3 Endo (só as da
+  frente, > 0.25 e freio 0x390 > 0.5), 1 Bicycle_Left (FL, RL) e 2
+  Bicycle_Right (FR, RR) com 0x730 (Bicycling) ou a sobra +0x24 (1-2 rodas
+  ou 0x4e4 < 0.2); rodas 0 -> 9, 1 -> 10, senão 8. No 0x5220d8 o 10 com
+  corpo+0x250 (nº de rodas) > 2 vira o anterior; 9 com manobra (+0x180) ou
+  giro completo fecha o de chão (caso 5), senão segue (3); 7 e 10 caso 0;
+  casos 0 e 3 = 0x52270c (só +0xbc = estado). Estado 8/9 com +0x180 também
+  zera os relógios do fim do combo.
+- Passo 0x522c18 com o ATV: +0x270 -= dt; perdeu o combo (+0x290 = relógio)
+  -> 5 s sem nada; piloto em cima: 0x521f60 (+0x1c4 no ar, +0x1c8 decolou),
+  0x521d98 (giro), 0x5220d8, 0x522738; combo aberto: piloto caiu ->
+  0x523570, senão 0x523e18 (fase 2 com manobra do piloto -> fase 0).
+- Manobra do piloto 0x522738: +0x178 anterior, +0x17c atual (-1/-2 =
+  nenhuma), +0x180 andando, +0x184 tempo, +0x188 segurando (só com
+  0x1ab868). Pontos = 0x1a3018(t, n) + int(0x1a3090(t, n) x +0x188), n =
+  +0xc+4i (no combo, 0 ou 1) + +0x298+4i (combos bancados; o 0x523718 soma
+  as 30 primeiras). Começou/seguindo: 0x5234f8 (novo = +0xc+4i == 0); acabou
+  (atual -1) ou +0x330 (o controlador terminou): 0x522f08 fecha (combo +=,
+  +1, +1 diferente se novo e +0xc+4i = 1, evento tipo 1, +0x188 = 0, fase
+  1). Os de chão marcam +0x84+4e, os giros +0xa0+4k.
+- Desgaste 0x1a3018: n = 0 -> ScorePoints (+0xc); senão max(round10(0.8^n x
+  pontos), +0x14). 0x1a3090 igual com HoldPoints (+0x10), de 5 em 5, +0x18.
+  round_k = int(x / k + 0.5) x k (0x1a2710). Mínimos (0x1a2b20): +0x14 =
+  max(round10(0.1 x pontos), 10), +0x18 = max(round5(0.1 x hold), 5)
+  (Root mStalePercentage 0.8 em DAT_007f4720+4, mTerminalStalePercentage
+  0.1 em +8).
+- Manobra (0x80 bytes, construtor 0x1a2a80, leitor 0x1a2b20 / 0x1a2790):
+  +0 Name, +8 ControlCombo (enum 0x54d6a0: Triangle 2, Circle 4, L1 8,
+  direção << 4: cima 0x10, baixo 0x20, esq 0x40, dir 0x80, diagonais
+  somadas), +0xc ScorePoints, +0x10 HoldPoints (100), +0x1c FallOffAngle,
+  +0x20 FallOffFraction, AnimData em +0x24: MainClip, ExitClip,
+  TrickSpeedFactor (1), ReturnSpeedFactor (1), TrickFrame, LoopFrame,
+  ReturnFrame, BlendFrame (4), SafeFrame, ReverseOut, HoldTrick (1); +0x50
+  ligada (os 2 clipes existem), +0x54 ida = TrickFrame x 0.04 / TSF, +0x58
+  volta = ReverseOut 1 ? ReturnFrame x 0.04 / RSF : (duração do ExitClip -
+  ReturnFrame x 0.04) / RSF (0 -> 1e-4) (0x1a2d70).
+- Clipes: Characters/Animations/InGame_MidSkel/HighDetail/AtV/Stunts/#h, h =
+  crc32("clipe.bac" minúsculo, sem o xor final) sem o bit 0. BAC 2.07 tipo
+  1 com índice de rotação de 16 bits (D+0x2d = 0x10).
+- Leitor de botões do jogador 0x396f00 (máquina 0x2ed180, tempo em +0xc;
+  chamado pelo esquema de controle com "no ar" = corpo+0x8a8 < 1; 0x396d20
+  põe o pedido em +0x30 da entrada): fora do ar volta pro 0 (do 3 devolve
+  -2). No ar: 0 (sem botão -> 1), 1 (botão -> zera e 2), 2 (0x397128 soma e
+  guarda o pico das 4 direções, botões |= ; 0x3971e0 direção; achou
+  (0x3973f8: a 1ª ligada com combo igual) -> 3 e devolve o índice; 0.4 s
+  sem achar -> 0), 3 (ainda com todos os botões e HoldTrick -> segue; senão
+  -> 0 e -2). 0x3971e0: as 2 maiores médias; 2ª > 0.5 = diagonal, 1ª > 0.6
+  = ela, senão as com pico >= 0.92 (DAT_007d19b8). 0x397358: Triangle =
+  ação +0x44, Circle = +0x4c da config. (0x397610: config. 0 e 1 Triangle
+  e Circle; 2 e 3 Triangle e Square); direção = ações 21..24 (analógico
+  esquerdo e direcional).
+- Controlador do piloto (piloto+0x2dc, 0x1ab4b0): +4 índice, +0xc fila,
+  +0x2c manobra, +0x30 ida, +0x34 volta, +0x38 voltando. 0x1ab580: a fila
+  anda (0x1ab688: -2 põe voltando; índice só entra sem manobra, 0x1ab6d8);
+  depois +0x30 += dt, voltando e +0x30 > +0x54 -> +0x34 += dt, > +0x58 ->
+  0x1ab760 (fim) e o gerente +0x330 = 1. 0x1ab840 livre (sem manobra ou
+  voltando), 0x1ab868 segurando (+0x30 > +0x54, sem voltar), 0x1ab8c8
+  seguro (HoldTrick: +0x34 >= +0x58 - SafeFrame x 0.04; senão +0x30 >=
+  +0x54 + +0x58 - SafeFrame x 0.04), 0x1ab7c0 fração da pose.
+- Corredor 0x158a18: com nenhuma roda no chão (0x204120) ou pedido -2:
+  pausa, batida do casco no quadro (corpo+0x5a4) ou piloto fora (+0x2b8 /
+  veículo+0xa78) limpam a fila; com manobra indo e não voltando o pedido
+  vira -1; entra na fila (tipo de controle 4 põe o -2 junto e não cai);
+  no chão sem pedido: limpa a fila. Depois 0x1ab580 e, se não seguro e no
+  chão: 0x159978(motivo 3) = queda: veículo 0x203e88 (+0xb24 = 1, +0xa78 =
+  0) e piloto 0x183320 (+0x2b8 = 0, 0x1ab760).
+- Giro 0x521470 (+0x220 a, +0x224 b, +0x228 tipo = 2 flip, +0x230 linhas
+  do quadro anterior, +0x260 trava): por quadro a += acos(frente . frente
+  ant), b += acos(cima . cima ant), os dois com o sinal de frente . cima ant;
+  trava e os 2 > 342° destrava e zera. 0x521828 (sem trava): a >= 0 e os 2
+  > 198° (pra trás), ou os 2 < -324° (pra frente). 0x521d98: completo ->
+  0x523230 (combo += SpinTricks[tipo x 2 + (a < 0)], texto 0x81 Backflip /
+  0x292 Frontflip, +0x270 = 1.0, fase 1) e trava; decolou -> 0x521958
+  (zera); depois soma. Tipo 0 (giro em Y, 270°) não é usado.
+- Bancar 0x523718 e perder 0x523570 travam o giro (0x521930); perder zera
+  +0x178/+0x17c, +0x180, +0x184/+0x188 e marca +0x290.
+
 ## Telas do menu (.fex) e resultados
 
 - .fex (UI_PS2): 00 00 03 00 + bloco raiz; bloco = f0 0d ab cd, tamanho

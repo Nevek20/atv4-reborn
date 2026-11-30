@@ -377,8 +377,21 @@ func spawn_vehicle(i: int, pos: Vector3, yaw: float) -> void:
 	if gt != "":
 		car.manual = gt.ends_with("Manual")
 	car.reset_to(pos, yaw)
+	car.caiu.connect(_piloto_caiu)
 	gcams.clear()
 	cam_ready = false
+
+
+## o piloto caiu (pousou no meio da manobra, 0x159978 motivo 3). PROVISÓRIO
+## (NOSSO) até a queda do piloto ser portada (próximo item do ATV): na
+## corrida pede a reposição do jogo (espera 0.3 s e a tela preta); no treino
+## livre repõe no lugar (o R)
+func _piloto_caiu(_motivo: int) -> void:
+	if corrida and corrida.estado == corrida.CORRENDO and corrida.ia and corrida.ia.repor_jog:
+		corrida.ia.pedir_repor_jogador()
+		return
+	var p: Vector3 = car.global_position
+	car.reset_to(Vector3(p.x, terrain.height_at(p.x, p.z) + 1.5, p.z), car.global_rotation.y)
 
 
 ## luz e névoa da pista (PORTA, nov/2026; docs Luz e névoa): o leitor do

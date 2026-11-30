@@ -32,6 +32,24 @@ extends RefCounted
 ## no tipo de evento 0xc; o RX01 é 0 na RAM) e recordes (+0x19c..).
 ## Conferido com a RAM (seta.p2s: total 6512 = 3256 x 2; estado 5 com
 ## derrapagem 17.2° a 25.5 m/s, tempo 0.02 e taxa 500 no 1º quadro).
+##
+## ATV (gerente 0x5242a0, vtable 0x5fa398; nov/2026):
+##   estado 0x524318: 0 Wheelie (só as de trás no chão, bico a > 0.2 rad do
+##   chão), 3 Endo (só as da frente, > 0.25 rad e freio 0x390 > 0.5), 1 / 2
+##   Bicycle (só as da esquerda / direita com o Bicycling ligado, 0x730, ou
+##   que acabou de soltar com 1-2 rodas ou < 0.2 s no ar), 9 no ar, 10 uma
+##   roda (no ATV, 4 rodas, o 0x5220d8 troca pelo anterior), senão 8. Os do
+##   chão: Score 150, Accel 0, Max 1000 (Endo começa parado).
+##   Manobra do piloto (0x522738, carro/manobras.gd): pontos = ScorePoints
+##   + int(HoldPoints x tempo segurando), os 2 com desgaste 0.8^n (n = já
+##   feita no combo + em combos bancados na corrida, 0x1a3018 / 0x1a3090);
+##   fecha quando o piloto termina ou troca (tipo 1 pro HUD).
+##   Giro (0x521470 / 0x521828, só o flip, +0x228 = 2): soma o ângulo do
+##   bico (frente e cima do corpo contra o quadro anterior) desde a
+##   decolagem; > 198° pra trás = Backward_Flip (1750), < -324° pra frente =
+##   Forward_Flip (2500) (0x523230, tipo 6; trava até 342° pra trás).
+##   Piloto caiu (veículo +0x1c da vtable): o combo se perde (0x523570) e o
+##   gerente para 5 s.
 
 const ARQ := "res://data/tricks.xml"
 const V_MIN := 2.2347221          # corpo+0x440 (m/s): começa e soma acima disso
@@ -44,11 +62,26 @@ const FOLGA := 0.5                # s depois do fim do truque (+0x288)
 const CHAO_BANCA := 0.75          # s com 3+ rodas no chão (+0x278)
 const FIM_BANCA := 5.0            # s com menos rodas (+0x27c)
 const AR_ZERA := 0.75             # s no ar que zeram os relógios (+0x284)
-const NOMES := {4: "Slide", 5: "Slide", 6: "AirTime"}   # enum 0x7f64a8 (RAM)
+# enum 0x7f64a8 (tabela 0x54d728): os GroundTricks pelo estado
+const NOMES := {0: "Wheelie", 1: "Bicycle_Left", 2: "Bicycle_Right", 3: "Endo",
+	4: "Slide", 5: "Slide", 6: "AirTime"}
+# SpinTricks (tabela 0x54d760): índice = tipo x 2 + (ângulo < 0); só o flip
+# (tipo 2) anda no jogo
+const GIROS := {4: "Backward_Flip", 5: "Forward_Flip"}
+const PARADO := 5.0               # 0x522c18: s parado depois de perder o combo (+0x290)
+const GIRO_MSG := 1.0             # +0x270 (0x523230): o giro fica na tela antes do ao vivo
+const ANG_EMPINA := 0.2           # 0x524318: rad do bico em relação ao chão
+const ANG_ENDO := 0.25
+const FREIO_ENDO := 0.5           # corpo+0x390
+const BICI_AR := 0.2              # corpo+0x4e4: Bicycle segue logo depois de soltar
+const GIRO_TRAS := 3.4557521      # 0x521828: 198° pra trás
+const GIRO_FRENTE := -5.6548667   # -324° pra frente
+const GIRO_ZERA := 5.969026       # 0x521470: 342° destrava o próximo giro pra trás
+const Manobras := preload("res://carro/manobras.gd")
 
-# tipos do evento pro HUD (+0x3d8): 0 mostrando, 2 fechou, 3 perdeu, 4 bancou,
-# 5 holeshot
-enum { AO_VIVO = 0, FECHOU = 2, PERDEU = 3, BANCOU = 4, HOLESHOT = 5 }
+# tipos do evento pro HUD (+0x3d8): 0 mostrando, 1 manobra do piloto, 2
+# fechou, 3 perdeu, 4 bancou, 5 holeshot, 6 giro
+enum { AO_VIVO = 0, TRUQUE = 1, FECHOU = 2, PERDEU = 3, BANCOU = 4, HOLESHOT = 5, GIRO = 6 }
 
 var tabela := {}                  # estado -> [Score, Max, Accel]
 var ligado := false               # +0x294 (a corrida começou) e não chegou (+8)
@@ -77,11 +110,57 @@ var holeshot_pts := 0             # <Prestige><Holeshot Score> do grupo (ATV / m
 # aviso pro HUD (+0x33c texto, +0x384 novo; 0x47bb58 mostra 2 s no
 # UNLATCHED_TRICK_MESSAGE): {"chave": texto do jogo, "nome": quem}
 var aviso := {}
+# ATV (0x5242a0): estado 0x524318, manobras do piloto e o giro (+0x14 = 1)
+var atv := false
+var aereos: Array = []            # AirTricks do grupo (carro/manobras.gd)
+var giros := {}                   # SpinTricks: 4 Backward_Flip, 5 Forward_Flip
+var stale := 0.8                  # mStalePercentage
+var usos_corrida := {}            # +0x298 + 4 x i: em combos já bancados (desgaste)
+var tr_ant := -1                  # +0x178: manobra do piloto no quadro anterior
+var tr_cur := -1                  # +0x17c
+var tr_ativo := false             # +0x180
+var tr_tempo := 0.0               # +0x184
+var tr_hold := 0.0                # +0x188: segurando (HoldPoints)
+var bici_seg := false             # objeto de estado +0x24
+var no_ar_giro := false           # +0x1c4 (0x521f60)
+var decolou := false              # +0x1c8 (só no quadro da decolagem)
+var giro_a := 0.0                 # +0x220: pela frente do corpo
+var giro_b := 0.0                 # +0x224: por cima do corpo
+var giro_trava := false           # +0x260
+var giro_y := Vector3.UP          # +0x230..: cima e frente do quadro anterior
+var giro_z := Vector3.BACK
+var t_giro_msg := 0.0             # +0x270
+var t_parado := 0.0               # +0x290
 
 
 func _init(grupo := "Buggy") -> void:
 	tabela = ler_tabela(grupo)
 	holeshot_pts = ler_holeshot(grupo)
+	atv = grupo == "ATV"
+	if atv:
+		aereos = Manobras.tabela_de(grupo)
+		giros = ler_giros(grupo)
+		var f := FileAccess.open(ARQ, FileAccess.READ)
+		if f:
+			stale = float(Manobras.raiz(f.get_as_text()).stale)
+
+
+## <SpinTricks> do grupo: 4 Backward_Flip, 5 Forward_Flip (enum 0x54d760)
+static func ler_giros(grupo: String) -> Dictionary:
+	var out := {}
+	var f := FileAccess.open(ARQ, FileAccess.READ)
+	if f == null:
+		return out
+	var x := f.get_as_text()
+	var i := x.find('<Group Name="%s">' % grupo)
+	if i < 0:
+		return out
+	var j := x.find("</Group>", i)
+	for k in GIROS:
+		var m := RegEx.create_from_string('<%s Score="(\\d+)"' % GIROS[k]).search(x.substr(i, j - i))
+		if m:
+			out[k] = int(m.get_string(1))
+	return out
 
 
 ## <Prestige><Holeshot Score="..."/> do grupo (0x1a43a8 acha pelo nome)
@@ -116,8 +195,9 @@ func holeshot(meu: bool, nome: String) -> void:
 	_fase(1)
 
 
-## GroundTricks do grupo (Buggy / Truck) na ordem do enum: Slide vale pros
-## estados 4 e 5, AirTime pro 6 (0x1a34e8 lê os 7 nomes do 0x7f64a8)
+## GroundTricks do grupo na ordem do enum: Wheelie 0, Bicycle 1 e 2, Endo 3
+## (ATV), Slide nos estados 4 e 5, AirTime no 6 (0x1a34e8 lê os 7 nomes do
+## 0x7f64a8)
 static func ler_tabela(grupo: String) -> Dictionary:
 	var out := {}
 	var f := FileAccess.open(ARQ, FileAccess.READ)
@@ -128,7 +208,9 @@ static func ler_tabela(grupo: String) -> Dictionary:
 	if i < 0:
 		return out
 	var j := x.find("</GroundTricks>", i)
-	var bloco := x.substr(i, j - i)
+	if j < 0 or j > x.find("</Group>", i):
+		return out
+	var bloco := x.substr(x.find("<GroundTricks>", i), j - x.find("<GroundTricks>", i))
 	var rx := RegEx.create_from_string('<(\\w+) Score="([-\\d.]+)" Accel="([-\\d.]+)" Max="([-\\d.]+)"')
 	for m in rx.search_all(bloco):
 		for e in NOMES:
@@ -156,6 +238,19 @@ func zerar() -> void:
 	ar = 0.0
 	evento = {}
 	ultimo = 0
+	usos_corrida.clear()
+	tr_ant = -1
+	tr_cur = -1
+	tr_ativo = false
+	tr_tempo = 0.0
+	tr_hold = 0.0
+	no_ar_giro = false
+	decolou = false
+	giro_a = 0.0
+	giro_b = 0.0
+	giro_trava = false
+	t_giro_msg = 0.0
+	t_parado = 0.0
 
 
 func _zerar_combo() -> void:
@@ -181,26 +276,106 @@ static func estado_carro(rodas: int, ar_: float, beta: float, v: float) -> int:
 	return 8
 
 
-## um quadro (0x522c18) com o carro do jogador
+## 0x524318: estado do ATV. ch = rodas no chão na ordem do jogo (FL, RL, FR,
+## RR: corpo+0x898); ang = rad entre a frente do corpo (0xd0) e a do chão
+## (0x400); freio = 0x390; bici = 0x730 com a sobra do objeto (+0x24)
+func estado_atv(ch: Array, rodas: int, ang: float, freio: float, bici: bool, t_sem_roda: float) -> int:
+	var b := bici
+	if not b and bici_seg:
+		if rodas == 1 or rodas == 2:
+			b = true
+		elif t_sem_roda < BICI_AR:
+			b = true
+	bici_seg = b
+	var fl: bool = ch[0]
+	var rl: bool = ch[1]
+	var fr: bool = ch[2]
+	var rr: bool = ch[3]
+	if not fl and not fr and rl and rr and ang > ANG_EMPINA:
+		return 0
+	if fl:
+		if fr and not rl and not rr and ang > ANG_ENDO and freio > FREIO_ENDO:
+			return 3
+		if not fr and rl and not rr and b:
+			return 1
+	if not fl and fr and not rl and rr and b:
+		return 2
+	if rodas == 0:
+		return 9
+	if rodas == 1:
+		return 10
+	return 8
+
+
+## um quadro (0x522c18) com o carro (jogador ou rival)
 func passo(dt: float, car) -> void:
 	var n: Vector3 = car.n_chao
 	var v: Vector3 = car.linear_velocity
-	# derrapagem do jogo (0x6c0) = -sideslip (o carro é espelhado)
-	passo_dados(dt, int(car.grounded), int(car.contatos), -float(car.sideslip), v.length(),
-		(v - n * v.dot(n)).length())
+	var vp := (v - n * v.dot(n)).length()
+	if not atv:
+		# derrapagem do jogo (0x6c0) = -sideslip (o carro é espelhado)
+		passo_dados(dt, int(car.grounded), int(car.contatos), -float(car.sideslip), v.length(), vp)
+		return
+	var ch := []
+	for i in car.jit_order:            # ordem do jogo: FL, RL, FR, RR
+		ch.append(bool(car.wheels[i].hit))
+	var b: Basis = car.global_transform.basis
+	var f := b.z
+	var fc := (f - n * f.dot(n))
+	var ang := 0.0
+	if fc.length_squared() > 1e-8:
+		ang = acos(clampf(f.dot(fc.normalized()), -1.0, 1.0))
+	var rodas := int(car.grounded)
+	var est := estado_atv(ch, rodas, ang, float(car.brake_in), bool(car.bici), float(car.air_time))
+	passo_atv(dt, rodas, int(car.contatos), est, vp, car.get("manobras"), b,
+		bool(car.get("piloto_no_carro")) if car.get("piloto_no_carro") != null else true)
 
 
 func passo_dados(dt: float, rodas: int, contatos: int, beta: float, v3: float, vp: float) -> void:
 	if not ligado:
 		return
-	var bateu := contatos > 0
 	# corpo+0x3d0: no ar soma, no chão zera; batida do casco zera (0x215248)
 	ar = ar + dt if rodas == 0 else 0.0
-	if bateu:
+	if contatos > 0:
 		ar = 0.0
-	_chao(dt, estado_carro(rodas, ar, beta, v3), vp, bateu)
+	_passo(dt, rodas, contatos, estado_carro(rodas, ar, beta, v3), vp, null, Basis(), true)
+
+
+## o do ATV: est = estado_atv; m = carro/manobras.gd do piloto (ou null);
+## b = base do corpo (o giro); no_carro = piloto em cima (piloto+0x2b8)
+func passo_atv(dt: float, rodas: int, contatos: int, est: int, vp: float, m, b: Basis, no_carro: bool) -> void:
+	if not ligado:
+		return
+	_passo(dt, rodas, contatos, est, vp, m, b, no_carro)
+
+
+## 0x522c18
+func _passo(dt: float, rodas: int, contatos: int, est: int, vp: float, m, b: Basis, no_carro: bool) -> void:
+	t_giro_msg = maxf(t_giro_msg - dt, 0.0)
+	if t_parado > 0.0:                  # perdeu o combo: 5 s parado
+		t_parado -= dt
+		if t_parado > 0.0:
+			return
+		t_parado = 0.0
+	if no_carro:
+		# 0x521f60: no ar desde a decolagem (+0x1c4; +0x1c8 só nesse quadro)
+		if not no_ar_giro:
+			if rodas == 0:
+				decolou = true
+				no_ar_giro = true
+		elif rodas != 0:
+			no_ar_giro = false
+		if atv:
+			_giro(b)
+		if est == 10 and atv:
+			est = estado                # 0x5220d8: 4 rodas e uma no chão segue como estava
+		_chao(dt, est, vp, contatos > 0)
+		_aereo(dt, m)
 	if combo_ativo:
-		_fim_combo(dt, rodas)
+		if not no_carro:
+			_perder()                   # veículo +0x1c da vtable: o piloto caiu
+		else:
+			_fim_combo(dt, rodas)
 	if rodas == 0:
 		t_no_ar += dt
 		if t_no_ar >= AR_ZERA:
@@ -210,6 +385,126 @@ func passo_dados(dt: float, rodas: int, contatos: int, beta: float, v3: float, v
 		t_no_ar = 0.0
 	if folga > 0.0:
 		folga = maxf(folga - dt, 0.0)
+	decolou = false
+
+
+## 0x521d98 (só no ar): giro completo -> pontos (0x523230); depois soma o
+## giro do quadro (0x521470, zerando na decolagem: 0x521958)
+func _giro(b: Basis) -> void:
+	if not no_ar_giro:
+		return
+	if giro_completo():
+		var k := 4 + (1 if giro_a < 0.0 else 0)
+		_giro_pontos(k)
+		giro_trava = true               # 0x521930 (tipo 2)
+		combo_ativo = true
+	if decolou:
+		giro_y = b.y
+		giro_z = b.z
+		giro_trava = false
+		giro_a = 0.0
+		giro_b = 0.0
+	girar(b)
+
+
+## 0x521470 (tipo 2, o flip): ângulo da frente (z) e de cima (y) contra o
+## quadro anterior, com o sinal de frente . cima_anterior (bico subindo = +)
+func girar(b: Basis) -> void:
+	var dz := clampf(b.z.dot(giro_z), -1.0, 1.0)
+	var dy := clampf(b.y.dot(giro_y), -1.0, 1.0)
+	var a := 0.0 if dz == 1.0 else acos(dz)
+	var c := 0.0 if dy == 1.0 else acos(dy)
+	if b.z.dot(giro_y) < 0.0:
+		a = -a
+		c = -c
+	if a < PI and c < PI:
+		giro_a += a
+		giro_b += c
+	if giro_trava and giro_a > GIRO_ZERA and giro_b > GIRO_ZERA:
+		giro_trava = false
+		giro_a = 0.0
+		giro_b = 0.0
+	giro_y = b.y
+	giro_z = b.z
+
+
+## 0x521828 (tipo 2)
+func giro_completo() -> bool:
+	if giro_trava:
+		return false
+	if giro_a >= 0.0:
+		return absf(giro_a) > GIRO_TRAS and absf(giro_b) > GIRO_TRAS
+	return giro_a < GIRO_FRENTE and giro_b < GIRO_FRENTE
+
+
+## 0x523230: o giro soma direto no combo (sem desgaste), +1 diferente se é
+## novo no combo; o HUD mostra 1 s antes de voltar pro ao vivo (+0x270)
+func _giro_pontos(k: int) -> void:
+	combo += int(giros.get(k, 0))
+	n_truques += 1
+	if int(usados.get(200 + k, 0)) == 0:
+		mult += 1
+		usados[200 + k] = 1
+	combo_ativo = true
+	vivo = []
+	evento = {"nome": GIROS[k], "pontos": combo, "mult": mult, "tipo": GIRO}
+	_fase(1)
+	t_giro_msg = GIRO_MSG
+
+
+## 0x522738: a manobra do piloto (m.idx; m.terminou = acabou a volta,
+## +0x330). Começou ou seguindo: conta o tempo (e o segurando) e mostra;
+## acabou (ou terminou e já veio outra): fecha a anterior com os pontos
+func _aereo(dt: float, m) -> void:
+	tr_ant = tr_cur
+	var cur: int = int(m.idx) if m != null else -1
+	var fim: bool = m != null and bool(m.terminou)
+	if m != null:
+		m.terminou = false
+	tr_cur = cur
+	if tr_ant < 0:
+		if cur >= 0:
+			_aereo_anda(dt, m)
+		return
+	if cur < 0:
+		tr_ativo = false
+		_fechar_aereo(tr_ant, _pts_aereo(tr_ant))
+		return
+	if fim:
+		_fechar_aereo(tr_ant, _pts_aereo(tr_ant))
+	_aereo_anda(dt, m)
+
+
+func _aereo_anda(dt: float, m) -> void:
+	tr_ativo = true
+	tr_tempo += dt
+	if m.segurando():
+		tr_hold += dt
+	var p := _pts_aereo(tr_cur)
+	_mostrar_nome(String(aereos[tr_cur].nome), p, int(usados.get(100 + tr_cur, 0)) == 0)
+
+
+## 0x1a3018 + int(0x1a3090 x segurando): n = no combo (0 ou 1) + bancadas
+func _pts_aereo(k: int) -> int:
+	var t: Dictionary = aereos[k]
+	var n := int(usados.get(100 + k, 0)) + int(usos_corrida.get(k, 0))
+	var h := 0
+	if tr_hold > 0.0:
+		h = int(Manobras.pontos_hold(t, n, stale) * tr_hold)
+	return Manobras.pontos(t, n, stale) + h
+
+
+## 0x522f08
+func _fechar_aereo(k: int, p: int) -> void:
+	combo += p
+	n_truques += 1
+	if int(usados.get(100 + k, 0)) == 0:
+		mult += 1
+		usados[100 + k] = 1
+	vivo = []
+	evento = {"nome": String(aereos[k].nome), "pontos": combo, "mult": mult, "tipo": TRUQUE}
+	tr_hold = 0.0
+	_fase(1)
 
 
 ## 0x5220d8
@@ -217,7 +512,7 @@ func _chao(dt: float, est: int, vp: float, bateu: bool) -> void:
 	var ant := estado
 	var novo := est
 	var sem := est == 8 or est == 9
-	if not sem:                         # 0x5230a0: com truque, o combo não fecha
+	if not sem or tr_ativo:             # 0x5230a0: com truque (ou manobra no ar), o combo não fecha
 		t_chao = 0.0
 		t_fim = 0.0
 	if ant != 8 and ant != 9 and sem:   # truque acabou: folga
@@ -228,9 +523,13 @@ func _chao(dt: float, est: int, vp: float, bateu: bool) -> void:
 	if est == 8:
 		caso = 0 if (ant == 8 or ant == 9) else 5
 	elif est == 9:
-		caso = 3                        # no ar curto: segue como estava
+		# no ar: segue como estava; com manobra do piloto ou giro completo
+		# fecha o truque de chão que vinha (empinando e pulando)
+		caso = 5 if (tr_ativo or giro_completo()) else 3
 		novo = ant
-	elif est >= 0 and est <= 6:
+	elif est < 0 or est > 6:
+		caso = 0                        # 7 e 10 (moto): só guarda o estado
+	else:
 		if ant == 8:
 			if not bateu and (vp >= V_MIN or est == 3):
 				caso = 1
@@ -280,12 +579,17 @@ func _e(est: int) -> Array:
 	return tabela.get(est, [0, 0, 0.0])
 
 
-## 0x5234f8: o truque andando aparece com o combo + ele
+## 0x5234f8: o truque andando aparece com o combo + ele (menos no 1 s
+## depois de um giro, +0x270)
 func _mostrar(est: int, p: int) -> void:
+	_mostrar_nome(String(NOMES.get(est, "")), p, int(usados.get(est, 0)) == 0)
+
+
+func _mostrar_nome(nome: String, p: int, novo: bool) -> void:
 	combo_ativo = true
-	var novo := int(usados.get(est, 0)) == 0
 	vivo = [p, novo]
-	evento = {"nome": NOMES.get(est, ""), "pontos": combo + p, "mult": mult + (1 if novo else 0), "tipo": AO_VIVO}
+	if t_giro_msg <= 0.0:
+		evento = {"nome": nome, "pontos": combo + p, "mult": mult + (1 if novo else 0), "tipo": AO_VIVO}
 
 
 ## 0x5230b0
@@ -309,7 +613,7 @@ func _fase(f: int) -> void:
 	t_fase1 = 0.0
 
 
-## 0x523e18 (sem truque do piloto: índice -1)
+## 0x523e18 (manobra do piloto andando: espera ela fechar)
 func _fim_combo(dt: float, rodas: int) -> void:
 	if fase == 1:
 		t_fase1 += dt
@@ -322,7 +626,7 @@ func _fim_combo(dt: float, rodas: int) -> void:
 	if parado:
 		t_fim += dt
 		t_chao += dt
-	if estado != 8 and estado != 9 and t_truque > MOSTRA:
+	if tr_cur >= 0 or (estado != 8 and estado != 9 and t_truque > MOSTRA):
 		_fase(0)                        # outro truque andando: espera ele fechar
 		return
 	if not parado:
@@ -334,14 +638,22 @@ func _fim_combo(dt: float, rodas: int) -> void:
 		bancar()
 
 
-## 0x523718: total += combo x multiplicador
+## 0x523718: total += combo x multiplicador; as manobras do piloto do combo
+## passam pro desgaste da corrida (+0x298, as 30 primeiras)
 func bancar() -> void:
 	var p := combo * mult
 	ultimo = p
 	evento = {"nome": "", "pontos": combo, "mult": mult, "tipo": BANCOU}
 	total += p
+	for k in usados:
+		if int(k) >= 100 and int(k) < 130:
+			usos_corrida[int(k) - 100] = int(usos_corrida.get(int(k) - 100, 0)) + int(usados[k])
 	_zerar_combo()
+	giro_trava = true                   # 0x521930
+	tr_tempo = 0.0
+	tr_hold = 0.0
 	estado = 8
+	t_truque = 0.0
 	_fase(0)
 
 
@@ -349,16 +661,29 @@ func bancar() -> void:
 ## estava aparecendo) e para de contar
 func parar() -> void:
 	if ligado and combo_ativo:
-		var p := combo
-		var m := mult
-		if not vivo.is_empty():
-			p += int(vivo[0])
-			m += 1 if vivo[1] else 0
-		evento = {"nome": "", "pontos": p, "mult": m, "tipo": PERDEU}
-		_zerar_combo()
+		_perder()
 		estado = 8
-		_fase(0)
 	ligado = false
+
+
+## 0x523570: perde o combo (com o truque que estava aparecendo; mensagem
+## vermelha), zera a manobra do piloto e o giro e para 5 s (+0x290)
+func _perder() -> void:
+	var p := combo
+	var m := mult
+	if not vivo.is_empty():
+		p += int(vivo[0])
+		m += 1 if vivo[1] else 0
+	evento = {"nome": "", "pontos": p, "mult": m, "tipo": PERDEU}
+	_zerar_combo()
+	tr_ativo = false
+	tr_ant = -1
+	tr_cur = -1
+	tr_tempo = 0.0
+	tr_hold = 0.0
+	giro_trava = true                   # 0x521930
+	_fase(0)
+	t_parado = PARADO
 
 
 ## 0x524038: o HUD pega o evento e apaga

@@ -459,6 +459,13 @@ var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)
 var giro_local := Vector3.ZERO # giro no frame do corpo logo depois da resistência (o da RAM, rad/s)
 # Bicycling (0x214af8): andar em 2 rodas com o botão virando forte
 var bici := false             # 0x730
+# manobras do piloto (só ATV; carro/manobras.gd = piloto+0x2dc e o leitor de
+# botões 0x396f00) e o piloto em cima (piloto+0x2b8 / veículo+0xa78)
+const Manobras := preload("res://carro/manobras.gd")
+signal caiu(motivo: int)      # 0x159978: o piloto caiu (3 = pousou no meio da manobra)
+var manobras = null
+var piloto_no_carro := true
+var manobra_pedido := -1      # testes: o último pedido do leitor de botões
 var bici_t := 0.0             # 0x734
 var bici_lado := 0.0          # 0x738 (+1 = lado esquerdo pra cima, no nosso frame)
 var bici_rampa := 0.0         # 0x73c

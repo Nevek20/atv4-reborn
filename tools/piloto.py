@@ -180,14 +180,21 @@ def ler_bac(d):
     o_t, o_ti = struct.unpack_from("<2I", d, D + 4)
     o_r, o_ri = struct.unpack_from("<2I", d, D + 0x10)
     nk, o_tempos = struct.unpack_from("<2I", d, D + 0x24)
-    assert d[D + 0x2c] == 8 and d[D + 0x2d] == 8, "índices de 16/32 bits não suportados"
+    # largura dos índices (bits) da translação e da rotação: os clipes de
+    # pilotagem usam 8 e 8; os de manobra (Stunts) têm mais de 256 rotações
+    # diferentes e usam 16 na rotação
+    larg = {8: "B", 16: "H", 32: "I"}
+    lt, lr = larg[d[D + 0x2c]], larg[d[D + 0x2d]]
+    bt, br = d[D + 0x2c] // 8, d[D + 0x2d] // 8
     tempos = list(struct.unpack_from("<%df" % nk, d, D + o_tempos))
     quadros = []
     for k in range(nk):
         q = []
         for b in range(n):
-            t = struct.unpack_from("<3f", d, D + o_t + 16 * d[D + o_ti + k * n + b])
-            r = struct.unpack_from("<4f", d, D + o_r + 16 * d[D + o_ri + k * n + b])
+            it = struct.unpack_from("<" + lt, d, D + o_ti + (k * n + b) * bt)[0]
+            ir = struct.unpack_from("<" + lr, d, D + o_ri + (k * n + b) * br)[0]
+            t = struct.unpack_from("<3f", d, D + o_t + 16 * it)
+            r = struct.unpack_from("<4f", d, D + o_r + 16 * ir)
             q.append([round(x, 6) for x in t + r])
         quadros.append(q)
     return {"dur": dur, "tempos": tempos, "quadros": quadros}
@@ -306,12 +313,58 @@ def modelo_json(nomes, pais, espelho, m, anim, fonte, rabo=None, osso_cabeca=-1)
     }
 
 
+def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
+    """Clipes das manobras do ATV (AnimGroup ATV_Stunts do data/tricks.xml,
+    pasta HighDetail/AtV/Stunts). Nome do arquivo = #crc32("clipe.bac"
+    minúsculo, sem o xor final) sem o bit 0 (o mesmo do ATV_Riding).
+    data/manobras_atv.json (no git): só a duração de cada clipe, que o
+    0x1a2d70 usa no tempo de volta (+0x58) quando o ReverseOut não é 1.
+    assets/piloto/manobras_atv.json: os quadros (carro/piloto.gd)."""
+    import re
+    import zlib
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    x = open(os.path.join(raiz, "data", "tricks.xml"), encoding="latin-1").read()
+    g = x[x.find('<Group Name="ATV">'):x.find("</Group>", x.find('<Group Name="ATV">'))]
+    nomes = []
+    for m in re.finditer(r'MainClip="(\w+)" ExitClip="(\w+)"', g):
+        for nm in m.groups():
+            if nm not in nomes:
+                nomes.append(nm)
+    tsv = {}
+    for ln in open(os.path.join(raiz, "data", "arquivos.tsv"), encoding="latin-1"):
+        if "HighDetail/AtV/Stunts/#" in ln:
+            p = ln.rstrip("\n").split("\t")
+            tsv[p[0].split("#")[1]] = p[4]
+    dur, quadros = {}, {}
+    for nm in nomes:
+        h = "%08x" % ((zlib.crc32((nm + ".bac").lower().encode()) ^ 0xFFFFFFFF) & 0xFFFFFFFE)
+        if h not in tsv:
+            print("[!] manobra: clipe %s (#%s) não achado" % (nm, h))
+            continue
+        b = ler_bac(ler(tsv[h]))
+        dur[nm] = {"arquivo": tsv[h], "dur": round(b["dur"], 6), "quadros": len(b["tempos"])}
+        quadros[nm] = b
+    json.dump({"fonte": "tools/piloto.py manobras_atv: HighDetail/AtV/Stunts (ATV_Stunts do tricks.xml)",
+               "clipes": dur}, open(os.path.join(raiz, out_dados), "w"), indent=1, sort_keys=True)
+    if out_assets:
+        os.makedirs(out_assets, exist_ok=True)
+        json.dump({"fonte": "tools/piloto.py manobras_atv", "clipes": quadros},
+                  open(os.path.join(out_assets, "manobras_atv.json"), "w"), separators=(",", ":"))
+    print("[+] manobras do ATV: %d clipes (%s)" % (len(dur), out_dados))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
     ap.add_argument("--out", default="assets/piloto")
+    ap.add_argument("--so-manobras", action="store_true",
+                    help="só os clipes das manobras do ATV (data/ e assets/piloto/)")
     a = ap.parse_args()
     ler = lambda p: open(os.path.join(a.unpacked, p), "rb").read()
+    if a.so_manobras:
+        manobras_atv(ler, a.out)
+        return
+    manobras_atv(ler, a.out)
     nomes, pais, espelho = ler_skl(ler(SKL))
     m = ler_srd(ler(SRD))
     anim = ler_bac(ler(BAC))

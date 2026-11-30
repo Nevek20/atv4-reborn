@@ -562,6 +562,13 @@ Frota
   fica parado) sai do eixo na montagem e gira com a roda, como a coroa.
   NOSSO corrente_anima: a corrente (dentro do Rear_Arm, face de um lado só)
   sai com 2 faces e a textura anda -k x giro (k = u por radiano na coroa).
+  Manobras (carro/manobras.gd + pista/truques.gd, teste_manobras): leitor
+  de botões 0x396f00, controlador do piloto 0x1ab580, pontos 0x522738 com
+  desgaste 0.8^n, giro 0x521470 (Backflip 198°, Frontflip -324°), chão
+  0x524318. Botões = Triangle / Circle / os dois (config. 0); controle Y /
+  B; teclado J / K / L ou Z / X. Pousou fora do SafeFrame = queda (motivo
+  3; reposição PROVISÓRIA até a queda do piloto). Não "afrouxar" janela,
+  SafeFrame ou desgaste no chute.
   Final de fábrica 1.12: o 1.02 da RAM do atv_cl01 é do perfil do Matheus
   (os rivais lá têm o 0.5 de fábrica). No ATV a final é peça (curta, média,
   longa: FinalDriveRatio do upgrades.xml), sem o ajuste fino do buggy/truck.

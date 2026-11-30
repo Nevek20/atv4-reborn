@@ -1,0 +1,170 @@
+{
+ "clipes": {
+  "BarHop_Starfish_Into": {
+   "arquivo": "other/00148_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "Carothers_Varial": {
+   "arquivo": "other/00150_bloco.bin",
+   "dur": 2.0,
+   "quadros": 61
+  },
+  "Cliffhanger_Into": {
+   "arquivo": "other/00151_bloco.bin",
+   "dur": 1.166667,
+   "quadros": 36
+  },
+  "DeadBody_Into": {
+   "arquivo": "other/00155_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "Front_Varial": {
+   "arquivo": "other/00157_bloco.bin",
+   "dur": 1.333333,
+   "quadros": 41
+  },
+  "HartAttack_Into": {
+   "arquivo": "other/00158_bloco.bin",
+   "dur": 1.166667,
+   "quadros": 36
+  },
+  "HartAttack_Out": {
+   "arquivo": "other/00159_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "HeelClicker": {
+   "arquivo": "other/00160_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "HolyMan_Into": {
+   "arquivo": "other/00161_bloco.bin",
+   "dur": 1.333333,
+   "quadros": 41
+  },
+  "HolyMan_Out": {
+   "arquivo": "other/00162_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "Indian_Air_Into": {
+   "arquivo": "other/00163_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "Indian_Air_Out": {
+   "arquivo": "other/00164_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "LazyBoy_Into": {
+   "arquivo": "other/00165_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "NacNac_Into": {
+   "arquivo": "other/00167_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "NacNac_Out": {
+   "arquivo": "other/00168_bloco.bin",
+   "dur": 0.666667,
+   "quadros": 21
+  },
+  "NoFooted_Nac_Into": {
+   "arquivo": "other/00169_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "NoFooted_Nac_Out": {
+   "arquivo": "other/00170_bloco.bin",
+   "dur": 0.666667,
+   "quadros": 21
+  },
+  "No_Hander_Into": {
+   "arquivo": "other/00173_bloco.bin",
+   "dur": 1.166667,
+   "quadros": 36
+  },
+  "Nothing_Into": {
+   "arquivo": "other/00171_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "OneHander_CatNac_Into": {
+   "arquivo": "other/00175_bloco.bin",
+   "dur": 1.166667,
+   "quadros": 36
+  },
+  "OneHander_CatNac_Out": {
+   "arquivo": "other/00176_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "Pendulum": {
+   "arquivo": "other/00177_bloco.bin",
+   "dur": 1.333333,
+   "quadros": 41
+  },
+  "PointBack_Into": {
+   "arquivo": "other/00178_bloco.bin",
+   "dur": 0.666667,
+   "quadros": 21
+  },
+  "RockSolid_Into": {
+   "arquivo": "other/00180_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "Rodeo_Into": {
+   "arquivo": "other/00182_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "Rodeo_Out": {
+   "arquivo": "other/00183_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "RunningMan": {
+   "arquivo": "other/00186_bloco.bin",
+   "dur": 1.833333,
+   "quadros": 56
+  },
+  "Saran_Wrap": {
+   "arquivo": "other/00187_bloco.bin",
+   "dur": 1.333333,
+   "quadros": 41
+  },
+  "Stripper_Into": {
+   "arquivo": "other/00188_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "Superman_Into": {
+   "arquivo": "other/00190_bloco.bin",
+   "dur": 0.833333,
+   "quadros": 26
+  },
+  "Superman_Out": {
+   "arquivo": "other/00191_bloco.bin",
+   "dur": 0.5,
+   "quadros": 16
+  },
+  "Tsunami_Into": {
+   "arquivo": "other/00192_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  },
+  "Tsunami_Out": {
+   "arquivo": "other/00193_bloco.bin",
+   "dur": 1.0,
+   "quadros": 31
+  }
+ },
+ "fonte": "tools/piloto.py manobras_atv: HighDetail/AtV/Stunts (ATV_Stunts do tricks.xml)"
+}
