@@ -251,7 +251,10 @@ Física
   pneus do GDScript E do C++. Bicycling = L1 (LB no controle; RAM
   do atv_2rodas: bit 0 do 0x394). Teclado (o Matheus escolheu): Espaço
   embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling; manobras
-  na mão direita quando vierem.
+  (o Matheus aprovou, nov/2026): controle = o original (direção + quadrado
+  / triângulo / bolinha); teclado = a direção de dirigir + J / K / L (com
+  WASD) ou Z / X / C (com as setas): os 2 da tela dividida manobram.
+  Ordem: portão da CL01 primeiro, manobras depois (tem modo só de pontos).
 
 Câmeras
 - A câmera mira a ORIGEM DO MODELO (veículo+0xaa0), não o CoM. Zoom -> FOV:

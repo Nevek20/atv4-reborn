@@ -2800,6 +2800,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   m depois do grid. O gerente de truques do ATV agora usa o grupo "ATV" do
   tricks.xml (antes caía no Buggy). teste_corrida_cl01: o holeshot sai e
   soma os 1000.
+- O Matheus contou como é a largada com portão (nov/2026): antes do Go! a
+  direção fica travada mas o acelerador funciona; o ATV anda pra frente,
+  bate no portão e volta (ele recuava assim pra sair embalado no Go!).
+  Então o portão é sólido até cair, e na CL01 o jogador NÃO fica preso
+  (largada_presa) como no RX01. Teclas das manobras aprovadas: controle =
+  o original (direção + quadrado / triângulo / bolinha), teclado = a
+  direção de dirigir + J / K / L (WASD) ou Z / X / C (setas), pros 2 da
+  tela dividida. Ordem: portão, depois manobras (tem um modo só de pontos
+  de manobra).
 - Portão (StartTrap), mapeado e não feito: classe cObjectStartTrap (vtable
   0x5efa70, construtor 0x4f4400; 0x4f4438 procura 2 objetos pelo nome com
   'A' e 'B'), componente com o parâmetro "PIVOT" (0x543018); o
