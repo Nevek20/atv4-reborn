@@ -2327,21 +2327,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   no buggy), onde cai o anel de fora da textura (uv 0.33 a 0.46: os
   parafusos do beadlock nos aros do ATV, o anel polido nos HEAVYCLASS). Na
   parede eles viravam "cometas" vistos de lado ou de frente.
-- carro_montagem._aro_redondo refaz o ALLOY ao carregar (por arquivo, em
-  cache): cada face do aro (pedaço ligado da malha; a roda de trás do ATV
+- 1ª versão (reprovada, "ficou esquisito, a roda agora tá reta"): disco no
+  fundo + parede reta no raio do disco + anel CHATO na borda, textura plana.
+  Os parafusos ficavam redondos, mas o formato do aro mudava.
+- Versão atual, carro_montagem._aro_redondo (ao carregar, em cache por
+  arquivo): cada face do aro (pedaço ligado da malha; a roda de trás do ATV
   tem os 2 discos do mesmo lado do centro, então o sinal no eixo não
-  separava) vira disco no fundo + parede no raio do disco + anel CHATO na
-  borda (onde ficam os parafusos, como num beadlock de verdade), redondo com
-  AROS_LADOS = 48. Textura em projeção plana na escala da borda do jogo (uv
-  da borda / raio da borda; o disco passa a mostrar até uv 0.37 em vez de
-  0.33), orientação (giro ou espelho) ajustada nos vértices do jogo, cor do
-  vértice do jogo (a sombra assada) pelo raio na textura. A aba depois da
-  borda (atrás do pneu, além da borda no uv) fica a do jogo. O eixo é o que
-  deixa os outros 2 lados da caixa iguais (a roda de trás do ATV é mais
-  larga que alta: "o lado mais curto" errava). A parede leva a cor de um
-  raio só da textura (riscos de metal escovado).
-- teste_pneu: o aro refeito (1455 vértices, o do jogo 44) e uv / raio nas
-  faces chatas novas variando 0.5%. DESLIGAR=aro_redondo volta ao do jogo.
+  separava) mantém o PERFIL do jogo (os anéis dele na ordem do uv: disco no
+  fundo, parede inclinada até a borda), só que redondo (AROS_LADOS = 48) e
+  com a parede dividida (DIV_ARO = 6). O eixo é o que deixa os outros 2
+  lados da caixa iguais (a roda de trás do ATV é mais larga que alta). A
+  borda e a beira do disco ficam no uv do jogo, o disco em projeção plana
+  (o miolo do tamanho do jogo). Na parede, d ln u = c ds / r (c = 1 não
+  estica). Testado: c igual na parede toda com a beira do disco do jogo =
+  o mesmo esticado do jogo (cometas: o problema é a descida, não os 12
+  lados); c = 1 na parede toda = parafuso redondo, mas o miolo cresce 19% e
+  entra na parede (as janelas do Renegade cresciam). Solução: o anel dos
+  parafusos fica de 0.39 a 0.45 do raio na textura em todos os aros (ATV,
+  buggy e truck), então de ARO_PARAFUSOS = 0.385 até a borda c = 1 e a
+  faixa lisa entre o miolo e os parafusos leva o esticado (c ~0.5). Cor do
+  vértice do jogo por anel; a aba depois da borda (atrás do pneu, além da
+  borda no uv) fica a do jogo. 3759 vértices por roda (o do jogo 44), malha
+  em cache dividida entre as 4 rodas e os rivais.
+- teste_pneu: o aro refeito e o disco em projeção plana (uv / raio variando
+  0.6%). DESLIGAR=aro_redondo volta ao do jogo; ARO_PARAFUSOS=x testa outra
+  faixa.
 
 ## Borrão de movimento nas rodas (nov/2026, NOSSO)
 

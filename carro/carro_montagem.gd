@@ -354,15 +354,24 @@ func _load_motor_anima() -> void:
 ## Aro redondo (NOSSO, o Matheus pediu: "os parafusos ficam puxados até no
 ## jogo"; "aro_redondo" em desligadas volta ao do jogo). O aro do modelo do
 ## jogo (material ALLOY, igual em buggy, truck e ATV) é um polígono de 12
-## lados: disco fundo até 1/3 do raio da textura e uma parede quase reta de
+## lados: disco fundo até 1/3 do raio da textura e uma parede inclinada de
 ## 6 a 11 cm até a borda, onde cai o anel de fora da textura (os parafusos do
-## beadlock): viravam cometas. Aqui, de cada lado: disco no fundo, parede no
-## raio do disco e anel CHATO na borda (onde ficam os parafusos), redondo
-## (AROS_LADOS), com a textura em projeção plana na escala da borda do jogo
-## (uv da borda / raio da borda), na mesma orientação (ajuste do giro / espelho
-## da textura nos vértices do jogo) e com a cor do vértice do jogo pelo raio na
-## textura. O que passa da borda (a aba atrás do pneu) fica como no jogo.
+## beadlock). Na parede a imagem andava 1.6x mais na descida que em volta e,
+## com triângulos de 30°, entortava dentro deles: viravam cometas. Aqui cada
+## face mantém o PERFIL do jogo (os mesmos anéis: disco no fundo, parede até
+## a borda; "reto" o Matheus reprovou), só que redondo (AROS_LADOS) e
+## dividido (DIV_ARO), com o raio no uv sem esticar (conforme: na parede a
+## imagem anda igual na descida e em volta; a borda no uv da borda do jogo,
+## o disco em projeção plana), na mesma orientação (giro / espelho da
+## textura nos vértices do jogo) e com a cor do vértice do jogo por anel. A
+## aba depois da borda (atrás do pneu) fica como no jogo.
 const AROS_LADOS := 48
+const DIV_ARO := 6                       # divisões de cada trecho da parede
+## raio no uv onde começa a faixa dos parafusos (medido nas texturas: o anel
+## deles fica de 0.39 a 0.45 em todos os aros, ATV, buggy e truck): dali até a
+## borda a parede não estica; o esticado vai pra faixa lisa entre o miolo
+## (o disco, igual ao jogo) e os parafusos. ARO_PARAFUSOS=x testa
+static var ARO_PARAFUSOS := float(OS.get_environment("ARO_PARAFUSOS")) if OS.has_environment("ARO_PARAFUSOS") else 0.385
 static var _aro_cache := {}
 
 
@@ -560,69 +569,113 @@ static func _aro_arrays(arr: Array) -> Variant:
 		else:
 			var th := atan2(mc + mb, ma - md)
 			Q = [cos(th), sin(th), sin(th), -cos(th)]
-		# cor do vértice do jogo pelo raio na textura
-		var tab: Array = []
+		# perfil do jogo: os anéis da face do disco até a borda, na ordem do uv
+		# (o mesmo formato do aro do jogo, só redondo e mais dividido)
+		var soma: Array = []             # [soma r, soma a, soma u, soma cor, n]
 		for i in idx:
-			tab.append([ur[i], C[i] if tem_cor else Color.WHITE])
-		tab.sort_custom(func(x, y): return x[0] < y[0])
-		var cor := func(u: float) -> Color:
-			if u <= tab[0][0]:
-				return tab[0][1]
-			for j in range(1, tab.size()):
-				if tab[j][0] >= u:
-					var f: float = (u - tab[j - 1][0]) / maxf(tab[j][0] - tab[j - 1][0], 1e-6)
-					return (tab[j - 1][1] as Color).lerp(tab[j][1], f)
-			return tab[-1][1]
-		var kuv := uvl / R
-		var nax: Vector3 = eax * lado
+			if ur[i] > uvl + 0.003:
+				continue                     # a aba atrás do pneu
+			var ach := -1
+			for k in soma.size():
+				var sk: Array = soma[k]
+				if absf(sk[0] / sk[4] - rr[i]) < 0.006 and absf(sk[1] / sk[4] - aa[i]) < 0.006:
+					ach = k
+					break
+			var ci: Color = C[i] if tem_cor else Color.WHITE
+			if ach < 0:
+				soma.append([rr[i], aa[i], ur[i], ci, 1])
+			else:
+				var sk: Array = soma[ach]
+				sk[0] += rr[i]
+				sk[1] += aa[i]
+				sk[2] += ur[i]
+				sk[3] = (sk[3] as Color) + ci
+				sk[4] += 1
+		var aneis: Array = []            # [r, a, u do jogo, cor]
+		for sk in soma:
+			aneis.append([sk[0] / sk[4], sk[1] / sk[4], sk[2] / sk[4], (sk[3] as Color) / float(sk[4])])
+		aneis.sort_custom(func(x, y): return x[2] < y[2])
+		if aneis.size() < 2:
+			continue
+		# pontos do perfil: centro, anéis, cada trecho dividido (DIV_ARO)
+		var pts: Array = [[0.0, aneis[0][1], aneis[0][3]]]       # [r, a, cor]
+		for k in aneis.size():
+			var de: Array = pts[-1]
+			var ate: Array = aneis[k]
+			var nd := 1 if k == 0 else DIV_ARO      # o disco é chato: plano, sem dividir
+			for m in range(1, nd + 1):
+				var f := float(m) / nd
+				pts.append([lerpf(de[0], ate[0], f), lerpf(de[1], ate[1], f), (de[2] as Color).lerp(ate[3], f)])
+		# raio no uv de cada ponto: borda e beira do disco no uv do jogo, o disco
+		# (chato) em projeção plana; na parede, d ln u = c ds / r (c = 1 não
+		# estica): c = 1 na faixa dos parafusos e o resto na faixa lisa
+		var us := PackedFloat32Array()
+		us.resize(pts.size())
+		var k_disco := 1                      # índice da beira do disco nos pts
+		var integ := PackedFloat32Array()    # ∫ ds / r acumulado da beira do disco
+		integ.resize(pts.size())
+		for k in range(k_disco + 1, pts.size()):
+			var r1: float = pts[k - 1][0]
+			var r2: float = pts[k][0]
+			var ds: float = Vector2(r2 - r1, pts[k][1] - pts[k - 1][1]).length()
+			integ[k] = integ[k - 1] + (ds / r1 if absf(r2 - r1) < 1e-5 else ds / (r2 - r1) * log(r2 / r1))
+		var u_lip: float = aneis[-1][2]
+		var tot: float = integ[pts.size() - 1]
+		var u0: float = aneis[0][2]                       # beira do disco = a do jogo
+		var i_par := log(u_lip / ARO_PARAFUSOS)           # a faixa dos parafusos sem esticar
+		var tem_par := ARO_PARAFUSOS > u0 + 0.005 and ARO_PARAFUSOS < u_lip and i_par < tot * 0.9
+		for k in range(k_disco, pts.size()):
+			if tot < 1e-4:
+				us[k] = u0
+			elif not tem_par:                             # parede curta: esticado por igual
+				us[k] = u0 * exp(log(u_lip / u0) / tot * integ[k])
+			elif integ[k] >= tot - i_par:
+				us[k] = u_lip * exp(integ[k] - tot)
+			else:                                         # a faixa lisa leva o esticado
+				us[k] = u0 * exp(log(ARO_PARAFUSOS / u0) / (tot - i_par) * integ[k])
+		for k in k_disco + 1:
+			us[k] = u0 * pts[k][0] / maxf(pts[k_disco][0], 1e-6)
 		var ponto := func(a: float, r: float, th: float) -> Vector3:
 			return cen + eax * a + e0 * (r * cos(th)) + e1 * (r * sin(th))
-		var uvp := func(r: float, th: float) -> Vector2:
+		var uvp := func(u: float, th: float) -> Vector2:
 			var px := cos(th)
 			var py := sin(th)
-			return cuv + kuv * r * Vector2(Q[0] * px + Q[1] * py, Q[2] * px + Q[3] * py)
-		var tri := func(ps: Array, ns: Array, us: Array, cs: Array) -> void:
+			return cuv + u * Vector2(Q[0] * px + Q[1] * py, Q[2] * px + Q[3] * py)
+		var tri := func(ps: Array, ns: Array, uvs: Array, cs: Array) -> void:
 			var cr: Vector3 = (ps[1] - ps[0]).cross(ps[2] - ps[0])
+			if cr.length_squared() < 1e-14:
+				return
 			var ord := [0, 1, 2]
 			if signf(cr.dot(ns[0] + ns[1] + ns[2])) != giro:
 				ord = [0, 2, 1]
 			for j in ord:
 				nV.append(ps[j])
 				nN.append(ns[j])
-				nU.append(us[j])
+				nU.append(uvs[j])
 				nC.append(cs[j])
-		var c_cen: Color = cor.call(0.0)
-		var c_b: Color = cor.call(kuv * rb)
-		var c_l: Color = cor.call(uvl)
-		for j in AROS_LADOS:
-			var t0 := TAU * j / AROS_LADOS
-			var t1 := TAU * (j + 1) / AROS_LADOS
-			# disco no fundo
-			tri.call([ponto.call(ab, 0.0, 0.0), ponto.call(ab, rb, t0), ponto.call(ab, rb, t1)],
-				[nax, nax, nax], [cuv, uvp.call(rb, t0), uvp.call(rb, t1)], [c_cen, c_b, c_b])
-			# parede (normal pro eixo), na cor da beira do disco
-			if absf(alip - ab) > 0.002:
-				var w0: Vector3 = -(e0 * cos(t0) + e1 * sin(t0))
-				var w1: Vector3 = -(e0 * cos(t1) + e1 * sin(t1))
-				var q0: Vector3 = ponto.call(ab, rb, t0)
-				var q1: Vector3 = ponto.call(ab, rb, t1)
-				var q2: Vector3 = ponto.call(alip, rb, t1)
-				var q3: Vector3 = ponto.call(alip, rb, t0)
-				var u0: Vector2 = uvp.call(rb, t0)
-				var u1: Vector2 = uvp.call(rb, t1)
-				tri.call([q0, q1, q2], [w0, w1, w1], [u0, u1, u1], [c_b, c_b, c_b])
-				tri.call([q0, q2, q3], [w0, w1, w0], [u0, u1, u0], [c_b, c_b, c_b])
-			# anel chato na borda (os parafusos)
-			var l0: Vector3 = ponto.call(alip, rb, t0)
-			var l1: Vector3 = ponto.call(alip, rb, t1)
-			var l2: Vector3 = ponto.call(alip, R, t1)
-			var l3: Vector3 = ponto.call(alip, R, t0)
-			var v0: Vector2 = uvp.call(rb, t0)
-			var v1: Vector2 = uvp.call(rb, t1)
-			var v2: Vector2 = uvp.call(R, t1)
-			var v3: Vector2 = uvp.call(R, t0)
-			tri.call([l0, l1, l2], [nax, nax, nax], [v0, v1, v2], [c_b, c_b, c_l])
-			tri.call([l0, l2, l3], [nax, nax, nax], [v0, v2, v3], [c_b, c_l, c_l])
+		for k in pts.size() - 1:
+			var p0: Array = pts[k]
+			var p1: Array = pts[k + 1]
+			# normal do trecho no plano (raio, eixo), pra fora da face
+			var dr: float = p1[0] - p0[0]
+			var da: float = p1[1] - p0[1]
+			var n2 := Vector2(-da, dr).normalized() * lado
+			for j in AROS_LADOS:
+				var t0 := TAU * j / AROS_LADOS
+				var t1 := TAU * (j + 1) / AROS_LADOS
+				var nn0: Vector3 = ((e0 * cos(t0) + e1 * sin(t0)) * n2.x + eax * n2.y).normalized()
+				var nn1: Vector3 = ((e0 * cos(t1) + e1 * sin(t1)) * n2.x + eax * n2.y).normalized()
+				var q0: Vector3 = ponto.call(p0[1], p0[0], t0)
+				var q1: Vector3 = ponto.call(p0[1], p0[0], t1)
+				var q2: Vector3 = ponto.call(p1[1], p1[0], t1)
+				var q3: Vector3 = ponto.call(p1[1], p1[0], t0)
+				var w0: Vector2 = uvp.call(us[k], t0)
+				var w1: Vector2 = uvp.call(us[k], t1)
+				var w2: Vector2 = uvp.call(us[k + 1], t1)
+				var w3: Vector2 = uvp.call(us[k + 1], t0)
+				if p0[0] > 1e-5:
+					tri.call([q0, q1, q2], [nn0, nn1, nn1], [w0, w1, w2], [p0[2], p0[2], p1[2]])
+				tri.call([q0, q2, q3], [nn0, nn1, nn0], [w0, w2, w3], [p0[2], p1[2], p1[2]])
 	if feitos == 0:
 		return null
 	var novo: Array = []

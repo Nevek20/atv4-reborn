@@ -509,11 +509,12 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   positivo elas pintavam a roda por cima da poeira (prioridade ganha da
   distância no Godot).
 - Aro redondo (carro_montagem._aro_redondo, "aro_redondo"): o ALLOY do jogo
-  (12 lados, parafusos esticados na parede funda) refeito ao carregar com 48
-  lados, disco no fundo + parede + anel CHATO na borda, textura plana na
-  escala da borda do jogo e a cor do vértice dele; a aba atrás do pneu fica
-  a do jogo. Faces = pedaços ligados da malha, eixo = o redondo da caixa
-  (a roda de trás do ATV quebrava os 2 atalhos).
+  (12 lados, parafusos esticados na descida da parede) refeito ao carregar
+  com o MESMO perfil (disco fundo + parede inclinada; "reto" foi reprovado),
+  48 lados, disco e borda no uv do jogo, parede sem esticar na faixa dos
+  parafusos (uv >= ARO_PARAFUSOS 0.385) e o esticado na faixa lisa. Faces =
+  pedaços ligados da malha, eixo = o redondo da caixa (a roda de trás do
+  ATV quebrava os 2 atalhos).
 - Mola visual integrada no quadro: passos pequenos (a do motor_treme dava
   NaN abaixo de ~37 FPS, o velho "!v.is_finite()").
 - Motor treme e anima, painel, cabine fechada: tabelas por carro em
