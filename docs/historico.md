@@ -2318,6 +2318,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   de verdade e a quadriculada (falta < 100 m) aparecia junto, por cima da
   branca, e não no fim.
 
+## Aro redondo (nov/2026, NOSSO)
+
+- Pedido do Matheus: "os parafusos ficam puxados até no jogo original". A
+  malha do aro (material ALLOY, a mesma em buggy, truck e ATV, escalada) tem
+  41 triângulos: um polígono de 12 lados com o disco no fundo (até 1/3 do
+  raio da textura) e uma parede quase reta até a borda (6 cm no ATV, 11 cm
+  no buggy), onde cai o anel de fora da textura (uv 0.33 a 0.46: os
+  parafusos do beadlock nos aros do ATV, o anel polido nos HEAVYCLASS). Na
+  parede eles viravam "cometas" vistos de lado ou de frente.
+- carro_montagem._aro_redondo refaz o ALLOY ao carregar (por arquivo, em
+  cache): cada face do aro (pedaço ligado da malha; a roda de trás do ATV
+  tem os 2 discos do mesmo lado do centro, então o sinal no eixo não
+  separava) vira disco no fundo + parede no raio do disco + anel CHATO na
+  borda (onde ficam os parafusos, como num beadlock de verdade), redondo com
+  AROS_LADOS = 48. Textura em projeção plana na escala da borda do jogo (uv
+  da borda / raio da borda; o disco passa a mostrar até uv 0.37 em vez de
+  0.33), orientação (giro ou espelho) ajustada nos vértices do jogo, cor do
+  vértice do jogo (a sombra assada) pelo raio na textura. A aba depois da
+  borda (atrás do pneu, além da borda no uv) fica a do jogo. O eixo é o que
+  deixa os outros 2 lados da caixa iguais (a roda de trás do ATV é mais
+  larga que alta: "o lado mais curto" errava). A parede leva a cor de um
+  raio só da textura (riscos de metal escovado).
+- teste_pneu: o aro refeito (1455 vértices, o do jogo 44) e uv / raio nas
+  faces chatas novas variando 0.5%. DESLIGAR=aro_redondo volta ao do jogo.
+
 ## Borrão de movimento nas rodas (nov/2026, NOSSO)
 
 - Pedido do Matheus ("as rodas estão esquisitas ao olho"): a 50-60 quadros

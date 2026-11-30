@@ -56,6 +56,8 @@ func _make_wheel_mesh(w: Dictionary) -> void:
 	var path: String = wheel_front_file if w.front else wheel_rear_file
 	if path != "" and ResourceLoader.exists(path):
 		var mesh: Mesh = load(path) as Mesh
+		if mesh is ArrayMesh and _tem("aro_redondo"):
+			mesh = _aro_redondo(mesh)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
 		# aro (oficina, Upgrade): a textura do material ALLOY vira a IG_ do aro
@@ -347,6 +349,290 @@ func _load_motor_anima() -> void:
 	else:
 		motor_anima.free()
 		motor_anima = null
+
+
+## Aro redondo (NOSSO, o Matheus pediu: "os parafusos ficam puxados até no
+## jogo"; "aro_redondo" em desligadas volta ao do jogo). O aro do modelo do
+## jogo (material ALLOY, igual em buggy, truck e ATV) é um polígono de 12
+## lados: disco fundo até 1/3 do raio da textura e uma parede quase reta de
+## 6 a 11 cm até a borda, onde cai o anel de fora da textura (os parafusos do
+## beadlock): viravam cometas. Aqui, de cada lado: disco no fundo, parede no
+## raio do disco e anel CHATO na borda (onde ficam os parafusos), redondo
+## (AROS_LADOS), com a textura em projeção plana na escala da borda do jogo
+## (uv da borda / raio da borda), na mesma orientação (ajuste do giro / espelho
+## da textura nos vértices do jogo) e com a cor do vértice do jogo pelo raio na
+## textura. O que passa da borda (a aba atrás do pneu) fica como no jogo.
+const AROS_LADOS := 48
+static var _aro_cache := {}
+
+
+static func _aro_redondo(mesh: ArrayMesh) -> ArrayMesh:
+	var chave := mesh.resource_path
+	if chave != "" and _aro_cache.has(chave):
+		return _aro_cache[chave]
+	var out := ArrayMesh.new()
+	var mexeu := false
+	for s in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(s)
+		var mat := mesh.surface_get_material(s)
+		var tex: Texture2D = (mat as StandardMaterial3D).albedo_texture if mat is StandardMaterial3D else null
+		if tex and tex.resource_path.get_file().contains("ALLOY"):
+			var novo = _aro_arrays(arr)
+			if novo != null:
+				arr = novo
+				mexeu = true
+		out.add_surface_from_arrays(mesh.surface_get_primitive_type(s), arr)
+		out.surface_set_material(s, mat)
+		out.surface_set_name(s, mesh.surface_get_name(s))
+	var r: ArrayMesh = out if mexeu else mesh
+	if chave != "":
+		_aro_cache[chave] = r
+	return r
+
+
+static func _aro_arrays(arr: Array) -> Variant:
+	var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var N: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+	var U: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+	var C: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+	var I: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	var tem_cor := C.size() == V.size()
+	if V.size() < 6 or U.size() != V.size():
+		return null
+	if I.is_empty():
+		I.resize(V.size())
+		for i in V.size():
+			I[i] = i
+	var caixa := AABB(V[0], Vector3.ZERO)
+	for p in V:
+		caixa = caixa.expand(p)
+	# eixo da roda = o que tem os outros 2 lados da caixa iguais (o aro é
+	# redondo em volta dele; a roda de trás do ATV é mais larga que alta)
+	var ax := 0
+	var melhor := INF
+	for k in 3:
+		var dif := absf(caixa.size[(k + 1) % 3] - caixa.size[(k + 2) % 3]) / maxf(caixa.size[(k + 1) % 3], 1e-6)
+		if dif < melhor:
+			melhor = dif
+			ax = k
+	var o0 := (ax + 1) % 3
+	var o1 := (ax + 2) % 3
+	var cen := caixa.get_center()
+	var umin := U[0]
+	var umax := U[0]
+	for t in U:
+		umin = umin.min(t)
+		umax = umax.max(t)
+	var cuv := (umin + umax) * 0.5
+	var rr := PackedFloat32Array()
+	var aa := PackedFloat32Array()
+	var ur := PackedFloat32Array()
+	rr.resize(V.size())
+	aa.resize(V.size())
+	ur.resize(V.size())
+	for i in V.size():
+		var d := V[i] - cen
+		rr[i] = Vector2(d[o0], d[o1]).length()
+		aa[i] = d[ax]
+		ur[i] = (U[i] - cuv).length()
+	# convenção de giro do modelo: sinal de (cruz . normal) da maioria
+	var conv := 0.0
+	if N.size() == V.size():
+		for t in range(0, I.size() - 2, 3):
+			var cr := (V[I[t + 1]] - V[I[t]]).cross(V[I[t + 2]] - V[I[t]])
+			conv += signf(cr.dot(N[I[t]] + N[I[t + 1]] + N[I[t + 2]]))
+	var giro := -1.0 if conv < 0.0 else 1.0
+	var eax := Vector3.ZERO
+	eax[ax] = 1.0
+	var e0 := Vector3.ZERO
+	e0[o0] = 1.0
+	var e1 := Vector3.ZERO
+	e1[o1] = 1.0
+	var nV := PackedVector3Array()
+	var nN := PackedVector3Array()
+	var nU := PackedVector2Array()
+	var nC := PackedColorArray()
+	var feitos := 0
+	# cada face do aro é um pedaço ligado da malha (vértices pela posição): a
+	# roda de trás do ATV tem os 2 discos do mesmo lado do centro, então o
+	# sinal no eixo não separa as faces
+	var pai := PackedInt32Array()
+	pai.resize(V.size())
+	var por_pos := {}
+	for i in V.size():
+		var kp := V[i].snapped(Vector3.ONE * 1e-4)
+		pai[i] = por_pos.get(kp, i)
+		if not por_pos.has(kp):
+			por_pos[kp] = i
+	var raiz := func(i: int) -> int:
+		while pai[i] != i:
+			pai[i] = pai[pai[i]]
+			i = pai[i]
+		return i
+	for t in range(0, I.size() - 2, 3):
+		var r0: int = raiz.call(I[t])
+		for k in [1, 2]:
+			var rk: int = raiz.call(I[t + k])
+			if rk != r0:
+				pai[rk] = r0
+	var grupos := {}
+	for i in V.size():
+		var g: int = raiz.call(i)
+		if not grupos.has(g):
+			grupos[g] = []
+		grupos[g].append(i)
+	for g in grupos:
+		var idx: Array = grupos[g]
+		var ok := idx.size() >= 6
+		var lado := 1.0
+		var alip := 0.0
+		var R := 0.0
+		var uvl := 0.0
+		var rb := 0.0
+		var ab := 0.0
+		if ok:
+			var amax := 0.0
+			for i in idx:                    # borda = o anel mais pra fora no eixo
+				if absf(aa[i]) > amax:
+					amax = absf(aa[i])
+					alip = aa[i]
+			var n := 0
+			for i in idx:
+				if absf(aa[i] - alip) < 0.005:
+					R += rr[i]
+					uvl += ur[i]
+					n += 1
+			R /= n
+			uvl /= n
+			var rmin := INF
+			for i in idx:
+				rmin = minf(rmin, rr[i])
+			n = 0
+			for i in idx:                    # disco = o anel de menor raio
+				if rr[i] <= rmin + 0.005:
+					rb += rr[i]
+					ab += aa[i]
+					n += 1
+			rb /= n
+			ab /= n
+			lado = signf(alip - ab) if absf(alip - ab) > 1e-4 else signf(alip)
+			ok = R > rb + 0.005 and uvl > 0.01
+		# triângulos da face que ficam como no jogo: tudo se ela não deu, ou só
+		# a aba depois da borda
+		for t in range(0, I.size() - 2, 3):
+			var a := I[t]
+			var b := I[t + 1]
+			var c := I[t + 2]
+			if raiz.call(a) != g:
+				continue
+			if ok and minf(ur[a], minf(ur[b], ur[c])) < uvl - 0.003:
+				continue                     # a aba fica além da borda na textura
+			for v in [a, b, c]:
+				nV.append(V[v])
+				nN.append(N[v] if N.size() == V.size() else eax * lado)
+				nU.append(U[v])
+				nC.append(C[v] if tem_cor else Color.WHITE)
+		if not ok:
+			continue
+		feitos += 1
+		# orientação da textura: o giro (ou espelho) que leva a direção no
+		# plano da roda à direção no uv, nos vértices do jogo (Procrustes 2x2)
+		var ma := 0.0
+		var mb := 0.0
+		var mc := 0.0
+		var md := 0.0
+		for i in idx:
+			var d := V[i] - cen
+			var p := Vector2(d[o0], d[o1])
+			var q := U[i] - cuv
+			if p.length() < 0.01 or q.length() < 0.01:
+				continue
+			p = p.normalized()
+			q = q.normalized()
+			ma += q.x * p.x
+			mb += q.x * p.y
+			mc += q.y * p.x
+			md += q.y * p.y
+		var Q: Array
+		if ma * md - mb * mc >= 0.0:
+			var th := atan2(mc - mb, ma + md)
+			Q = [cos(th), -sin(th), sin(th), cos(th)]
+		else:
+			var th := atan2(mc + mb, ma - md)
+			Q = [cos(th), sin(th), sin(th), -cos(th)]
+		# cor do vértice do jogo pelo raio na textura
+		var tab: Array = []
+		for i in idx:
+			tab.append([ur[i], C[i] if tem_cor else Color.WHITE])
+		tab.sort_custom(func(x, y): return x[0] < y[0])
+		var cor := func(u: float) -> Color:
+			if u <= tab[0][0]:
+				return tab[0][1]
+			for j in range(1, tab.size()):
+				if tab[j][0] >= u:
+					var f: float = (u - tab[j - 1][0]) / maxf(tab[j][0] - tab[j - 1][0], 1e-6)
+					return (tab[j - 1][1] as Color).lerp(tab[j][1], f)
+			return tab[-1][1]
+		var kuv := uvl / R
+		var nax: Vector3 = eax * lado
+		var ponto := func(a: float, r: float, th: float) -> Vector3:
+			return cen + eax * a + e0 * (r * cos(th)) + e1 * (r * sin(th))
+		var uvp := func(r: float, th: float) -> Vector2:
+			var px := cos(th)
+			var py := sin(th)
+			return cuv + kuv * r * Vector2(Q[0] * px + Q[1] * py, Q[2] * px + Q[3] * py)
+		var tri := func(ps: Array, ns: Array, us: Array, cs: Array) -> void:
+			var cr: Vector3 = (ps[1] - ps[0]).cross(ps[2] - ps[0])
+			var ord := [0, 1, 2]
+			if signf(cr.dot(ns[0] + ns[1] + ns[2])) != giro:
+				ord = [0, 2, 1]
+			for j in ord:
+				nV.append(ps[j])
+				nN.append(ns[j])
+				nU.append(us[j])
+				nC.append(cs[j])
+		var c_cen: Color = cor.call(0.0)
+		var c_b: Color = cor.call(kuv * rb)
+		var c_l: Color = cor.call(uvl)
+		for j in AROS_LADOS:
+			var t0 := TAU * j / AROS_LADOS
+			var t1 := TAU * (j + 1) / AROS_LADOS
+			# disco no fundo
+			tri.call([ponto.call(ab, 0.0, 0.0), ponto.call(ab, rb, t0), ponto.call(ab, rb, t1)],
+				[nax, nax, nax], [cuv, uvp.call(rb, t0), uvp.call(rb, t1)], [c_cen, c_b, c_b])
+			# parede (normal pro eixo), na cor da beira do disco
+			if absf(alip - ab) > 0.002:
+				var w0: Vector3 = -(e0 * cos(t0) + e1 * sin(t0))
+				var w1: Vector3 = -(e0 * cos(t1) + e1 * sin(t1))
+				var q0: Vector3 = ponto.call(ab, rb, t0)
+				var q1: Vector3 = ponto.call(ab, rb, t1)
+				var q2: Vector3 = ponto.call(alip, rb, t1)
+				var q3: Vector3 = ponto.call(alip, rb, t0)
+				var u0: Vector2 = uvp.call(rb, t0)
+				var u1: Vector2 = uvp.call(rb, t1)
+				tri.call([q0, q1, q2], [w0, w1, w1], [u0, u1, u1], [c_b, c_b, c_b])
+				tri.call([q0, q2, q3], [w0, w1, w0], [u0, u1, u0], [c_b, c_b, c_b])
+			# anel chato na borda (os parafusos)
+			var l0: Vector3 = ponto.call(alip, rb, t0)
+			var l1: Vector3 = ponto.call(alip, rb, t1)
+			var l2: Vector3 = ponto.call(alip, R, t1)
+			var l3: Vector3 = ponto.call(alip, R, t0)
+			var v0: Vector2 = uvp.call(rb, t0)
+			var v1: Vector2 = uvp.call(rb, t1)
+			var v2: Vector2 = uvp.call(R, t1)
+			var v3: Vector2 = uvp.call(R, t0)
+			tri.call([l0, l1, l2], [nax, nax, nax], [v0, v1, v2], [c_b, c_b, c_l])
+			tri.call([l0, l2, l3], [nax, nax, nax], [v0, v2, v3], [c_b, c_l, c_l])
+	if feitos == 0:
+		return null
+	var novo: Array = []
+	novo.resize(Mesh.ARRAY_MAX)
+	novo[Mesh.ARRAY_VERTEX] = nV
+	novo[Mesh.ARRAY_NORMAL] = nN
+	novo[Mesh.ARRAY_TEX_UV] = nU
+	if tem_cor:
+		novo[Mesh.ARRAY_COLOR] = nC
+	return novo
 
 
 ## Triângulo com o giro trocado no modelo do jogo (nov/2026, ELF atrás da

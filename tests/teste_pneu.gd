@@ -12,6 +12,8 @@ extends SceneTree
 ## ATV (nov/2026): o de fábrica (Wheel_Generic) também troca pela
 ## TYRE_DIRT_BUDGET_ATV com cravos quando o pecas.json tem ela. A roda é
 ## desenhada dos 2 lados (os cravos são caixas abertas; o PS2 desenha os 2).
+## Aro redondo (NOSSO, carro_montagem._aro_redondo): o ALLOY refeito com
+## AROS_LADOS lados e a textura plana (uv / raio igual em cada face chata).
 ## Uso: godot --headless --path . -s res://tests/teste_pneu.gd
 
 const PECAS := preload("res://carro/pecas.gd")
@@ -69,6 +71,7 @@ func _process(_d: float) -> bool:
 				elif m is BaseMaterial3D:
 					lados = lados and (m as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_DISABLED
 		print("  roda dos 2 lados: %s" % str(lados))
+		_conferir_aro(main.car, "de fábrica")
 		if not lados:
 			_falha("a roda tem que ser desenhada dos 2 lados (os cravos são caixas abertas)")
 		# ATV de fábrica: a TYRE_DIRT_BUDGET_ATV com cravos
@@ -86,6 +89,7 @@ func _process(_d: float) -> bool:
 				print("  (pecas.json do ATV sem os 8 aros: rode o gerar_buggies --classe atv)")
 			elif not _aro(atv).contains("Douglas_Alloy_04"):
 				_falha("ATV de fábrica devia ter o aro IG_WHEEL_Douglas_Alloy_04 (DefaultConfig, RAM)")
+			_conferir_aro(atv, "ATV_10")
 			if cr == "":
 				print("  (pecas.json do ATV sem pneus: rode o gerar_buggies --classe atv)")
 			elif not String(atv.wheel_front_file).ends_with(cr.get_file()):
@@ -155,3 +159,47 @@ func _aro(c) -> String:
 				if f.contains("ALLOY") or f.contains("IG_WHEEL"):
 					aro = f
 	return aro
+
+
+## aro redondo (NOSSO): a malha ALLOY da roda foi refeita (mais vértices que a
+## do jogo, de 12 lados) e nas faces chatas o raio no uv / raio na roda é o
+## mesmo em todo vértice (projeção plana: o parafuso não estica)
+func _conferir_aro(c, nome: String) -> void:
+	var mi: MeshInstance3D = c.wheels[0].get("malha_roda")
+	if mi == null or not c._tem("aro_redondo"):
+		return
+	var orig: Mesh = load(c.wheel_front_file if c.wheels[0].front else c.wheel_rear_file)
+	var mesh: Mesh = mi.mesh
+	for s in mesh.get_surface_count():
+		var m = mesh.surface_get_material(s)
+		if not (m is StandardMaterial3D and m.albedo_texture and m.albedo_texture.resource_path.get_file().contains("ALLOY")):
+			continue
+		var arr := mesh.surface_get_arrays(s)
+		var V: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var Nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var U: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var V0: PackedVector3Array = orig.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		var n0: int = V0.size()
+		var do_jogo := {}
+		for p in V0:
+			do_jogo[p.snapped(Vector3.ONE * 1e-4)] = true
+		var faixa := {}
+		for i in V.size():
+			if absf(Nn[i].x) < 0.99 or do_jogo.has(V[i].snapped(Vector3.ONE * 1e-4)):
+				continue                 # só as faces chatas novas (a aba atrás do pneu fica a do jogo)
+			var r := Vector2(V[i].y, V[i].z).length()
+			if r < 0.05:
+				continue
+			var k := (U[i] - Vector2(0.5, 0.5)).length() / r
+			var lado := signf(Nn[i].x)
+			if not faixa.has(lado):
+				faixa[lado] = [k, k]
+			faixa[lado] = [minf(faixa[lado][0], k), maxf(faixa[lado][1], k)]
+		var pior := 0.0
+		for l in faixa:
+			pior = maxf(pior, faixa[l][1] / faixa[l][0] - 1.0)
+		print("  aro redondo (%s): %d vértices (o do jogo %d), uv/raio nas faces chatas varia %.1f%%" % [nome, V.size(), n0, pior * 100.0])
+		if V.size() <= n0 * 4 or faixa.size() < 2:
+			_falha("%s: o aro não foi refeito (redondo, as 2 faces)" % nome)
+		if pior > 0.03:
+			_falha("%s: textura do aro não ficou plana (o parafuso estica)" % nome)
