@@ -28,7 +28,7 @@ extends RefCounted
 ## HUD (0x47bb58): tipo 1 WRONG_WAY, 2 Off_Track_Go_Back, 3 MISSED_CHECKPOINT
 ## (textos do text/15205_en.txt), nas fases 2 e 3.
 ##
-## Checkpoint (nov/2026; o RX01 tem 1, a linha de chegada: AILink 50, fração
+## Checkpoints (nov/2026; o RX01 tem 1, a linha de chegada: AILink 50, fração
 ## 0.0954 = a face de entrada da caixa, 1.44 m antes do centro). O registro
 ## aceito (+0x40) guarda o checkpoint pendente (+0x4c): o aceito entrar no link
 ## dele liga (0x4d50a8 / 0x4d3168). Cada passo, com pendente:
@@ -68,15 +68,40 @@ var aceito := 0.0               # último progresso aceito (m de corrida)
 var pulo := true                # o 1º passo depois de repor não confere trapaça
 var fora := 0.0                 # m além da borda (diagnóstico e testes)
 var repostos := 0
-var pendente := false           # checkpoint pendente no registro aceito (+0x4c)
+var pend := -1                  # checkpoint pendente no registro aceito (+0x4c), índice em _cps; -1 = nenhum
+var pendente: bool:
+	get: return pend >= 0
 var estado := 0                 # +0x30: 1 = checkpoint perdido
-var voltas := 0                 # passagens contadas pela caixa (+0x50)
-var _volta_ini := 0.0           # progresso do começo da volta atual (0x4d2800)
+var voltas := 0                 # passagens contadas pela caixa (+0x50, 0x4d50d0)
+# voltas da corrida (o corredor da corrida, 0x4d1598 / 0x4d1148): tipo 2
+# (RX01) a 1ª passagem só marca a largada (+0x64) e as seguintes gravam; tipo
+# 3 e 4 (CL01) toda passagem grava, a 1ª (a da largada, mFirstLapLength) sem
+# valer como melhor volta. A chegada é quando as gravadas chegam ao Laps
+var voltas_corrida := 0
+var largou := true
+var volta_vale_melhor := true
+# começo de cada volta (0x4d2800), em m desde a largada: D(1) = +0x138
+# (mFirstLapLength), D(2) = D(1) + +0x13c (mSecondLapLength), depois
+# + mCircuitLength cada; o progresso do exe é o da corrida (na linha da
+# volta = D(1) pra todo o grid; contar de onde cada um largou recusava a 1ª
+# passagem dos da frente: 8 m < 25% de 54.8 m)
+var _d1 := 0.0
+var _d2 := 0.0
+var _dc := 0.0
 
-# o checkpoint na linha da IA (do data/rx01_corrida.json "checkpoint")
-var _cp_seg := -1               # trecho da linha = o AILink do checkpoint
-var _cp_ent := 0.0              # s (m na volta) da face de entrada (a fração do link)
-var _cp_centro := 0.0           # s do centro da caixa (= s_linha)
+# os checkpoints na linha da IA (data/<pista>_corrida.json "checkpoints"; o
+# RX01 tem 1, a CL01 2: o 0 tipo 4 = o da volta, o 1 tipo 1). Cada um:
+# trecho (o AILink), s da face de entrada (a fração do link), s do centro
+# da caixa, tipo, caixa (posição, eixo de lado, frente = o sentido da
+# corrida no trecho, meias medidas: o tamanho do XML, RAM)
+var _cps: Array = []
+var _cp_de_seg := {}            # trecho -> índice do checkpoint (0x4d3168)
+var _i_volta := 0               # o da volta (mLapCheckpoint)
+# os do checkpoint da volta (testes e o resto do código)
+var _cp_seg: int:
+	get: return int(_cps[_i_volta].seg) if _i_volta < _cps.size() else -1
+var _cp_ent: float:
+	get: return float(_cps[_i_volta].ent) if _i_volta < _cps.size() else 0.0
 
 
 # CPU: os limites do <Logic> lidos uma vez (antes: 4 buscas por carro e passo)
@@ -93,16 +118,32 @@ func _init(ia_, prog: float) -> void:
 	_backward = logic.get("mBackwardLimit", 100.0)
 	_cheat_prog = logic.get("mCheatingProgress", 30.0)
 	_warn_stray = logic.get("mWarningStray", 4.0)
-	var cp: Dictionary = ia.corrida.dados.get("checkpoint", {})
+	var dados: Dictionary = ia.corrida.dados
+	var lista: Array = dados.get("checkpoints", [])
+	if lista.is_empty() and dados.has("checkpoint"):
+		lista = [(dados.checkpoint as Dictionary).merged({"tipo": 2})]
+	_i_volta = int(dados.get("checkpoint_volta", 0))
 	var n: int = ia.linha.size()
-	if cp.has("link") and n > 1:
+	for cp in lista:
+		if not cp.has("link") or n < 2:
+			continue
 		var k := int(cp.link)
-		_cp_seg = n - 1 - k if ia.corrida.sentido < 0 else k
-		var l: float = ia._plano(ia.linha[(_cp_seg + 1) % n] - ia.linha[_cp_seg]).length()
-		_cp_ent = float(ia.acc[_cp_seg]) + float(cp.get("fracao", 0.0)) * l
-		_cp_centro = fposmod(float(ia.s_linha), float(ia.comp))
-	# a 1ª volta vai da largada até a linha (0x4d2800 com 0 voltas)
-	_volta_ini = prog
+		var seg: int = n - 1 - k if ia.corrida.sentido < 0 else k
+		var ab: Vector3 = ia._plano(ia.linha[(seg + 1) % n] - ia.linha[seg])
+		var pos: Vector3 = ia.corrida.mundo(cp.pos)
+		var lado: Vector3 = ia.corrida.dir_mundo(cp.row0).normalized()
+		var frente: Vector3 = lado.cross(Vector3.UP).normalized()
+		if frente.dot(ab) < 0.0:
+			frente = -frente
+		_cp_de_seg[seg] = _cps.size()
+		_cps.append({"seg": seg, "ent": float(ia.acc[seg]) + float(cp.get("fracao", 0.0)) * ab.length(),
+			"centro": float(ia._projetar(pos)[0]), "tipo": int(cp.get("tipo", 2)), "pos": pos,
+			"lado": lado, "frente": frente, "meia": Vector3(cp.tamanho[0], cp.tamanho[1], cp.tamanho[2])})
+	# 0x4d2800 / 0x4d1598
+	_dc = float(dados.get("comprimento", ia.comp))
+	_d1 = float(dados.get("primeira_volta", _dc))
+	_d2 = float(dados.get("segunda_volta", _dc))
+	largou = _cps.is_empty() or int(_cps[_i_volta].tipo) != 2
 	recomecar(prog)
 
 
@@ -119,10 +160,11 @@ func recomecar(prog: float) -> void:
 ## onde repor: o último progresso aceito; com checkpoint pendente e o ponto
 ## além do centro da caixa, o começo do link dele (0x4d3fe0)
 func ponto_repor() -> float:
-	if pendente and _cp_seg >= 0:
+	if pend >= 0:
+		var cp: Dictionary = _cps[pend]
 		var s: float = fposmod(aceito + ia.s_linha, ia.comp)
-		if ia._seg(s) == _cp_seg and s >= _cp_centro:
-			return aceito - (s - float(ia.acc[_cp_seg]))
+		if ia._seg(s) == cp.seg and s >= float(cp.centro):
+			return aceito - (s - float(ia.acc[cp.seg]))
 	return aceito
 
 
@@ -147,7 +189,7 @@ func passo(r: Dictionary, car: RigidBody3D, dt: float) -> bool:
 		fora = g[0]
 		d = g[1]
 	# caixa do checkpoint pendente (antes do aceite, 0x4d3658)
-	if pendente and _na_caixa(car, d):
+	if pend >= 0 and _na_caixa(car, d):
 		_passou_caixa()
 	# trapaça e progresso aceito
 	var trapaca: bool = fora > _cheat_stray
@@ -201,51 +243,77 @@ func _fora_gd(prog: float, p: Vector3) -> Array:
 ## 0x4d5188: checkpoint pendente e o rastreio já fora do link dele ou mais de
 ## 5 m depois da face de entrada -> 1 (perdido)
 func _estado_cp(prog: float) -> int:
-	if not pendente or _cp_seg < 0:
+	if pend < 0:
 		return 0
 	if _seg_g(prog) != _seg_g(aceito):
 		return 1
 	var s: float = fposmod(prog + ia.s_linha, ia.comp)
-	return 1 if s - _cp_ent > CP_PASSOU else 0
+	return 1 if s - float(_cps[pend].ent) > CP_PASSOU else 0
 
 
 ## 0x4d31f0 / 0x4d32c8 e o aceite (0x4d50a8): o caminho do link aceito até o
-## do rastreio não pode pular o do checkpoint (o aceito só se ele estiver
-## pendente; o do rastreio não conta). Entrar no link liga o pendente
+## do rastreio não pode pular o link de um checkpoint (o aceito só se ele
+## estiver pendente; o do rastreio não conta). Entrar num link liga o
+## pendente = o checkpoint daquele link (0x4d3168), ou nenhum
 func _aceitar(prog: float) -> void:
 	var a := _seg_g(aceito)
 	var t := _seg_g(prog)
-	if t != a and _cp_seg >= 0:
+	if t != a and not _cps.is_empty():
 		var n: int = ia.linha.size()
-		var i0 := a if pendente else a + 1
+		var i0 := a if pend >= 0 else a + 1
 		for g in range(i0, t):
-			if posmod(g, n) == _cp_seg:
+			if _cp_de_seg.has(posmod(g, n)):
 				estado = 1
 				return
-		pendente = posmod(t, n) == _cp_seg
+		pend = int(_cp_de_seg.get(posmod(t, n), -1))
 	aceito = prog
 
 
 ## dentro da caixa do checkpoint (eixos e meias medidas da RAM; a posição do
 ## corpo) e de frente pro sentido do link aceito (a frente do carro)
 func _na_caixa(car: RigidBody3D, d: Vector3) -> bool:
-	var c = ia.corrida
-	var r: Vector3 = car.global_position - c._cp_pos
-	var m: Vector3 = c._cp_meia
-	if absf(r.dot(c._cp_lado)) > m.x or absf(r.y) > m.y or absf(r.dot(c._cp_frente)) > m.z:
+	var cp: Dictionary = _cps[pend]
+	var r: Vector3 = car.global_position - cp.pos
+	var m: Vector3 = cp.meia
+	if absf(r.dot(cp.lado)) > m.x or absf(r.y) > m.y or absf(r.dot(cp.frente)) > m.z:
 		return false
 	return car.global_transform.basis.z.dot(d) > 0.0
 
 
-## 0x4d43f0 + 0x4d50d0: apaga o pendente e o estado; a volta conta se andou
+## 0x4d43f0 + 0x4d50d0: apaga o pendente e o estado; a volta conta se o
+## checkpoint é de tipo 2..4 (o 1 é intermediário: CL01 no portão) e andou
 ## mais de 1/4 dela desde a última (0x4d2b30)
 func _passou_caixa() -> void:
-	pendente = false
+	var tipo_cp := int(_cps[pend].tipo)
+	pend = -1
 	estado = 0
-	var fim: float = float(voltas) * ia.comp       # 0x4d2800: a volta n acaba em n x comp
-	if (aceito - _volta_ini) / maxf(fim - _volta_ini, 1e-3) > VOLTA_MIN:
-		_volta_ini = fim
-		voltas += 1
+	if tipo_cp < 2 or tipo_cp > 4:
+		return
+	var p: float = aceito + _d1        # o progresso do exe: na linha vale D(1) pra todos
+	var a0 := d_volta(voltas)
+	if (p - a0) / maxf(d_volta(voltas + 1) - a0, 1e-3) <= VOLTA_MIN:
+		return
+	voltas += 1
+	# 0x4d1598: o corredor da corrida grava (ou não) a volta pelo tipo
+	if tipo_cp == 2 and not largou:
+		largou = true
+		return
+	volta_vale_melhor = tipo_cp != 4 or voltas_corrida > 0
+	voltas_corrida += 1
+
+
+## 0x4d2800: onde a volta n começa (m desde a largada)
+func d_volta(n: int) -> float:
+	if n < 1:
+		return 0.0
+	if n == 1:
+		return _d1
+	return _d1 + _d2 + float(n - 2) * _dc
+
+
+## voltas fechadas pro resto do código (-1 antes de largar, no tipo 2)
+func passagens() -> int:
+	return voltas_corrida if largou else -1
 
 
 func _pedir(k: int) -> void:

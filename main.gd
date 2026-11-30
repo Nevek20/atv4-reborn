@@ -161,7 +161,8 @@ const SPAWN_YAW := -154.9                 # graus, frente = +Z do carro
 # até ter o menu). Largada da CL_01 = centro das 4 rodas do atv_cl01_largada.p2s
 # (jogo (832.3, z 2400.7), chão plano a 4.0 m, a altura do stream bate com a
 # RAM a 0.1 mm). Ambiente = o Env do evento: Supercross na CL_01 (o dos saves).
-# Objetos e céu em todas (CL01 etapa 2); corrida e IA ainda só no RX01 (etapa 3)
+# Objetos e céu em todas (CL01 etapa 2); corrida em toda pista com o
+# data/<pista>_corrida.json (CL01 etapa 3a)
 const PISTAS := {
 	"rx01": {"nome": "RX_01", "spawn": SPAWN_XZ, "yaw": SPAWN_YAW,
 		"ambiente": "res://data/environment_rx01.xml"},
@@ -242,13 +243,13 @@ func _ready() -> void:
 		ceu = null
 
 	spawn_vehicle(0, spawn_point(), deg_to_rad(spawn_yaw()))
-	if rx01:
-		corrida = preload("res://pista/corrida.gd").new()
-		corrida.name = "Corrida"
-		add_child(corrida)
-		if not corrida.montar(self):
-			corrida.queue_free()
-			corrida = null
+	# corrida em toda pista com data/<pista>_corrida.json (corrida.montar)
+	corrida = preload("res://pista/corrida.gd").new()
+	corrida.name = "Corrida"
+	add_child(corrida)
+	if not corrida.montar(self):
+		corrida.queue_free()
+		corrida = null
 
 	cam = Camera3D.new()
 	cam.far = 4000.0

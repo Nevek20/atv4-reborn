@@ -30,8 +30,20 @@ Fontes (Levels/RX_01/Event/Rallycross, data/arquivos.tsv):
     câmera de introdução (caminho Intro1, 7 nós, alvo Introlookat1, 5 nós,
     as duas a 35 m/s).
   14840 (eventos): Rallycross Amateur buggy/truck Laps="5" NumRankings="8".
+CL01 (nov/2026, --pista cl01): o evento Supercross (o dos saves, Env
+Supercross), Levels/CL_01/Event/Supercross: AIT #da5dcf5e (69 links), XML
+dos checkpoints #8f5006ce (2 CPs: o 0 tipo 4 no link 30 = o da volta,
+mLapCheckpoint; o 1 tipo 1 no link 38 = o 1º depois da largada,
+mFirstCheckpoint; cada um com a lista NextCP), circuito #561ddc8e
+(mFirstLink 37, mCircuitLength 1076.5, mStartingOffset 24.7,
+mFirstLapLength 1070.3, mSecondLapLength, mLapLinkToCPLength 18.5),
+SUPERCROSS.bin (8 cStartPosition atrás do portão, 17 cInstantRespotBox e o
+cHoleshotBox), TrackSetup/SUPERCROSS.xml, IntroCameras.XML +
+CameraSpline.XML. 14840: AMATEUR_SX_ATV_NORMAL Laps="5" NumRankings="8".
+Os arquivos vêm pelo caminho do archive (data/arquivos.tsv, achar() do
+rx01_objetos: nome ou #crc), não por número de bloco.
 Uso:
-    python tools/rx01_corrida.py <unpacked>
+    python tools/rx01_corrida.py <unpacked> [--pista rx01|cl01]
 """
 import json
 import os
@@ -42,9 +54,86 @@ import sys
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+# arquivos do evento de cada pista (caminho no archive; o nome que só existe
+# como #crc vale o nome do hash, como o jogo acha)
+PISTAS = {
+    "rx01": {"evento": "Levels/RX_01/Event/Rallycross", "ait": "#b953876a",
+             "cps": "#7c14cf48", "circuito": "#c0675b52",
+             "entidades": "RALLYCROSS.bin", "setup": "TrackSetup/RALLYCROSS.xml",
+             "corrida_xml": ("Rallycross", "Amateur"), "tipo": "RALLYCROSS"},
+    "cl01": {"evento": "Levels/CL_01/Event/Supercross", "ait": "#da5dcf5e",
+             "cps": "#8f5006ce", "circuito": "#561ddc8e",
+             "entidades": "SUPERCROSS.bin", "setup": "TrackSetup/SUPERCROSS.xml",
+             "corrida_xml": ("AMATEUR_SX_ATV_NORMAL", None), "tipo": "SUPERCROSS"},
+}
+
+
+def voltas_do_evento(u, nome, nivel):
+    """Laps / NumRankings do evento no 14840 (eventos): pelo nome do elemento
+    (CL01: AMATEUR_SX_ATV_NORMAL) ou, no RX01, o Rallycross Amateur"""
+    x = open(os.path.join(u, "xml", "14840_root.xml"), encoding="latin1").read()
+    for m in re.finditer(r'<(\w+)([^>]*Laps="(\d+)"[^>]*NumRankings="(\d+)"[^>]*)>', x):
+        if m.group(1) == nome or (nivel and nome.lower() in m.group(2).lower() and nivel in m.group(2)):
+            return int(m.group(3)), int(m.group(4))
+    return 5, 8
+
+
+def rota(links, lig, primeiro, comp_jogo):
+    """a rota da corrida pelo grafo do AIT: do mFirstLink, a cada link o
+    seguinte é a ligação que fica à frente (direção +0x0c do link); numa
+    bifurcação vale a que fecha o anel com o comprimento mais perto do
+    mCircuitLength. RX01: um anel na ordem contrária dos índices; CL01: a reta
+    da largada (37, 38) entra no anel no link 1 e no 31 o anel segue pro 32
+    (o 33..36 volta pro portão). Devolve [anel a partir da entrada, links
+    antes da entrada, comprimento do anel nos pontos]"""
+    import math
+
+    def frente(k):
+        p, d = links[k]["p"], links[k]["dir"]
+        return [j for j in lig[k] if (links[j]["p"][0] - p[0]) * d[0] + (links[j]["p"][2] - p[2]) * d[2] > 0.0]
+
+    def comp(anel):
+        return sum(math.dist((links[anel[i]]["p"][0], links[anel[i]]["p"][2]),
+                             (links[anel[(i + 1) % len(anel)]]["p"][0], links[anel[(i + 1) % len(anel)]]["p"][2]))
+                   for i in range(len(anel)))
+
+    def andar(caminho):
+        """todos os caminhos até repetir um link: [caminho, onde fechou]"""
+        k = caminho[-1]
+        saidas = []
+        for j in frente(k):
+            if j in caminho:
+                saidas.append((caminho, caminho.index(j)))
+            else:
+                saidas += andar(caminho + [j])
+        return saidas
+
+    melhor = None
+    for caminho, i in andar([primeiro]):
+        anel = caminho[i:]
+        if melhor is None or abs(comp(anel) - comp_jogo) < abs(comp(melhor[0]) - comp_jogo):
+            melhor = (anel, caminho[:i])
+    return melhor[0], melhor[1], round(comp(melhor[0]), 3)
+
+
 def main():
-    u = sys.argv[1]
-    d = open(os.path.join(u, "other", "12288_bloco.bin"), "rb").read()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("unpacked")
+    ap.add_argument("--pista", default="rx01", choices=sorted(PISTAS))
+    a = ap.parse_args()
+    u = a.unpacked
+    cfg = PISTAS[a.pista]
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import rx01_objetos
+    ind = rx01_objetos.ler_indice()
+
+    def arq(nome):
+        cam = rx01_objetos.achar(ind, cfg["evento"] + "/" + nome)
+        assert cam, "sem %s/%s no data/arquivos.tsv" % (cfg["evento"], nome)
+        return rx01_objetos.bloco(u, ind, cam)
+
+    d = arq(cfg["ait"])
     assert d[:7] == b"AIT 1.1"
     n = struct.unpack_from("<i", d, 0x14)[0]
     links = []
@@ -60,41 +149,66 @@ def main():
             "n": [round(x, 4) for x in struct.unpack_from("<3f", d, o + 0x18)],
             "bloco": struct.unpack_from("<i", d, o + 0x48)[0] != 0,
         })
-    b = open(os.path.join(u, "raw", "12289r_bloco.bin"), "rb").read()
-    cp = b[366:366 + 555].decode()
-    circ = b[1230:1230 + 633].decode()
+    # ligações de cada link: +0x28 e +0x38, 4 de cada (-1 = nenhuma)
+    lig = []
+    for k in range(n):
+        o = 0x3c + k * 0x70
+        lig.append([x for x in struct.unpack_from("<4i", d, o + 0x28) + struct.unpack_from("<4i", d, o + 0x38) if x >= 0])
+    cpx = arq(cfg["cps"]).decode("latin1")
+    circ = arq(cfg["circuito"]).decode("latin1")
     pega = lambda s, k: float(re.search(k + r'="([-\d.]+)"', s).group(1))
+    talvez = lambda s, k, pad: float(re.search(k + r'="([-\d.]+)"', s).group(1)) if re.search(k + r'="([-\d.]+)"', s) else pad
+    # checkpoints (cada <CP>: tipo, caixa, AILink {link, fração} e os NextCP).
+    # Tipo 2..4 conta volta (0x4d50d0), o 1 é intermediário
+    cps = []
+    for atr, corpo in re.findall(r"<CP ([^>]*)>(.*?)</CP>", cpx, re.S):
+        cps.append({
+            "tipo": int(re.search(r'Type="(\d+)"', atr).group(1)),
+            "pos": [pega(corpo, "X"), pega(corpo, "Y"), pega(corpo, "Z")],
+            "row0": [float(x) for x in re.search(r'<Row0 X="([-\d.]+)" Y="([-\d.]+)" Z="([-\d.]+)"', corpo).groups()],
+            "tamanho": [float(x) for x in re.search(r'<Size X="([-\d.]+)" Y="([-\d.]+)" Z="([-\d.]+)"', corpo).groups()],
+            "link": int(pega(corpo, "mLinkIndex")), "fracao": pega(corpo, "mHitFraction"),
+            "prox": [[int(c), int(l)] for c, l in re.findall(r'<NextCP mpCheckpoint="(-?\d+)" mLinkIndex="(-?\d+)"', corpo)],
+        })
+    i_volta = int(talvez(circ, "mLapCheckpoint", 0))
+    voltas, corredores = voltas_do_evento(u, *cfg["corrida_xml"])
     out = {
-        "fonte": "Levels/RX_01/Event/Rallycross (tools/rx01_corrida.py)",
-        "voltas": 5, "corredores": 8,
+        "fonte": "%s (tools/rx01_corrida.py)" % cfg["evento"],
+        "voltas": voltas, "corredores": corredores,
+        "evento": cfg["tipo"],          # tipo do evento (catchup da IA: CatchupDatabase)
         "links": links,
-        "checkpoint": {
-            "pos": [pega(cp, "X"), pega(cp, "Y"), pega(cp, "Z")],
-            "row0": [float(x) for x in re.search(r'<Row0 X="([-\d.]+)" Y="([-\d.]+)" Z="([-\d.]+)"', cp).groups()],
-            "tamanho": [float(x) for x in re.search(r'<Size X="([-\d.]+)" Y="([-\d.]+)" Z="([-\d.]+)"', cp).groups()],
-            "link": int(pega(cp, "mLinkIndex")), "fracao": pega(cp, "mHitFraction"),
-        },
+        # o da volta (mLapCheckpoint): o que o resto do código usava sozinho
+        "checkpoint": {k: v for k, v in cps[i_volta].items() if k in ("pos", "row0", "tamanho", "link", "fracao")},
+        "checkpoints": cps,
+        "checkpoint_volta": i_volta,
+        "primeiro_checkpoint": int(talvez(circ, "mFirstCheckpoint", i_volta)),
         "primeiro_link": int(pega(circ, "mFirstLink")),
         "comprimento": pega(circ, "mCircuitLength"),
         "largada_offset": pega(circ, "mStartingOffset"),
         "primeira_volta": pega(circ, "mFirstLapLength"),
     }
-    # grid: os 8 cStartPosition do RALLYCROSS.bin, pela posição (campo 43b8a9bf)
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import rx01_objetos
-    ents = rx01_objetos.entidades(open(os.path.join(u, "other", "12289_bloco.bin"), "rb").read())
+    out["rota"], out["largada_links"], out["rota_comp"] = rota(links, lig, out["primeiro_link"], out["comprimento"])
+    if re.search(r"mSecondLapLength=", circ):
+        out["segunda_volta"] = pega(circ, "mSecondLapLength")
+        out["link_volta_ate_cp"] = pega(circ, "mLapLinkToCPLength")
+    # grid: os cStartPosition do .bin do evento, pela posição (campo 43b8a9bf)
+    ents = rx01_objetos.entidades(arq(cfg["entidades"]))
     grid = [e for e in ents if e["classe"] == "cStartPosition"]
     grid.sort(key=lambda e: e["campos"]["43b8a9bf"])
     out["grid"] = [{"pos": [round(x, 3) for x in e["pos"]], "dir": [round(x, 4) for x in e["dir"]]} for e in grid]
-    # reposição: as 14 cInstantRespotBox do RALLYCROSS.bin (caixa centrada em
-    # pos, Z = dir na horizontal, tamanho inteiro: em cima das arquibancadas e
-    # das cabanas) e as seções Respotting/Logic do TrackSetup/RALLYCROSS.xml
+    # reposição: as cInstantRespotBox (caixa centrada em pos, Z = dir na
+    # horizontal, tamanho inteiro: em cima das arquibancadas e das cabanas) e
+    # as seções Respotting/Logic do TrackSetup
     out["reposicao"] = {
         "caixas": [{"pos": [round(x, 3) for x in e["pos"]], "dir": [round(x, 4) for x in e["dir"]],
                     "tamanho": [round(x, 3) for x in e["tamanho"]]}
                    for e in ents if e["classe"] == "cInstantRespotBox"],
     }
-    ts = open(os.path.join(u, "raw", "12290r_root.xml"), "rb").read()
+    hs = [e for e in ents if e["classe"] == "cHoleshotBox"]
+    if hs:              # Holeshot (só ATV e moto; o RX01 não tem): etapa 3c
+        out["holeshot"] = {"pos": [round(x, 3) for x in hs[0]["pos"]], "dir": [round(x, 4) for x in hs[0]["dir"]],
+                           "tamanho": [round(x, 3) for x in hs[0]["tamanho"]]}
+    ts = arq(cfg["setup"])
     ts = ts[:ts.find(b"</Root>")].decode("latin1")
     for sec in ("Respotting", "Logic", "Boundary", "RollingStart"):
         m = re.search(r"<%s ([^/>]*)/>" % sec, ts)
@@ -102,10 +216,10 @@ def main():
             out["reposicao" if sec == "Respotting" else sec.lower()] = dict(
                 out.get("reposicao", {}) if sec == "Respotting" else {},
                 **{k: float(v) for k, v in re.findall(r'(\w+)="([-\d.]+)"', m.group(1))})
-    # câmera de introdução: IntroCameras.XML (raw/12287) diz os 2 caminhos e as
-    # velocidades; CameraSpline.XML (xml/12287_Intro1.xml) tem os nós
-    ic = open(os.path.join(u, "raw", "12287r_root.xml"), encoding="utf-8", errors="replace").read()
-    sp = open(os.path.join(u, "xml", "12287_Intro1.xml"), encoding="utf-8").read()
+    # câmera de introdução: IntroCameras.XML diz os 2 caminhos e as
+    # velocidades; CameraSpline.XML tem os nós
+    ic = arq("IntroCameras.XML").decode("utf-8", errors="replace")
+    sp = arq("CameraSpline.XML").decode("utf-8", errors="replace")
     grupos = {}
     for nome, corpo in re.findall(r'<cGroupEntity Name="(\w+)">(.*?)</cGroupEntity>', sp, re.S):
         grupos[nome] = [[float(x) for x in m] for m in re.findall(r'X="([-\d.]+)" Y="([-\d.]+)" Z="([-\d.]+)"', corpo)]
@@ -114,9 +228,9 @@ def main():
         "alvo": grupos[re.search(r'LookAtSplineName="(\w+)"', ic).group(1)],
         "vel": pega(ic, "SpeedOnSpline"), "vel_alvo": pega(ic, "SpeedOnLookAtSpline"),
     }
-    sai = os.path.join(PROJ, "data", "rx01_corrida.json")
+    sai = os.path.join(PROJ, "data", "%s_corrida.json" % a.pista)
     json.dump(out, open(sai, "w"), indent=1)
-    print(n, "links,", out["comprimento"], "m ->", sai)
+    print(n, "links,", len(cps), "checkpoints,", out["comprimento"], "m,", voltas, "voltas ->", sai)
 
 
 if __name__ == "__main__":

@@ -2722,6 +2722,44 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   não é usada (eles recebem o sol do Godot, como no RX01 aprovado).
 
 
+- Etapa 3a, parte 1 (nov/2026): dados da corrida e regras de volta do exe.
+  tools/rx01_corrida.py ficou genérico (--pista cl01; arquivos pelo caminho
+  do archive, não por número de bloco; o RX01 sai igual, só com chaves
+  novas). Evento da CL01 = Supercross (o dos saves): AIT #da5dcf5e (69
+  links), 2 checkpoints (#8f5006ce): o 0 tipo 4 no link 30 (o da volta,
+  mLapCheckpoint) e o 1 tipo 1 no link 38 (no portão, mFirstCheckpoint);
+  circuito #561ddc8e (1076.5 m, mFirstLapLength 1070.3, mSecondLapLength,
+  mLapLinkToCPLength 18.5); 8 cStartPosition atrás do portão, 17 caixas de
+  reposição, o cHoleshotBox; 14840: AMATEUR_SX_ATV_NORMAL, 5 voltas, 8
+  corredores. RAM do atv_cl01_largada.p2s (0xebcf40 / 0xebd040): posição,
+  eixos e meias medidas iguais ao XML; +0x60 = tipo (4 / 1), +0x74 / +0x80
+  os próximos {cp, link}, +0xd4 / +0xe0 a lista de links {link, fração}.
+  - O traçado da CL01 é um GRAFO, não um anel na ordem dos índices como o
+    do RX01: do mFirstLink 37, 37 -> 38 é a reta da largada, que entra no
+    anel no link 1; no 31 o anel bifurca: 32 -> 0 -> 1 fecha a volta
+    (1074 m nos pontos, x 1076.5 do jogo) e 33..36 volta pro lado do portão
+    (1165 m: não é a volta). O JSON leva "rota" (o anel a partir da
+    entrada), "largada_links" e "rota_comp".
+  - Checkpoints em lista na reposicao.gd: o pendente é o do link em que o
+    aceito entrou (0x4d3168), pular o link de qualquer um dá "perdido".
+  - Volta (0x4d2800 / 0x4d50d0): D(1) = mFirstLapLength, D(2) = D(1) +
+    mSecondLapLength, depois + mCircuitLength; passa se andou > 25% desde
+    D(voltas). O progresso é o da CORRIDA (na linha = D(1) pra todo o grid):
+    contando de onde cada um largou, os da frente cruzavam a linha com 8 m
+    de 54.8 (< 25%) e perdiam a 1ª passagem (teste_ia pegou: rival sem
+    melhor volta). Voltas da corrida (0x4d1598 /
+    0x4d1148): tipo 2 (RX01) a 1ª passagem só marca a largada; tipo 3 e 4
+    gravam sempre, no 4 a 1ª (a volta da largada, 1070 m) não vale como
+    melhor; tipo 1 nada; a chegada é quando as gravadas chegam ao Laps. O
+    RX01 dá o mesmo de antes (6 passagens, 5 voltas): testes iguais.
+  - Achado no caminho: o aro redondo apagava a face do aro de um rival
+    (Inferno) que não tinha 2 anéis e deixava a superfície vazia (erro
+    "array_len == 0"); agora a face só some se a nova sair.
+  - A corrida na CL01 fica desligada até a IA e a reposição andarem na rota
+    em grafo com a reta da largada (etapa 3a, parte 2). Catchup: no RX01 o
+    do tipo do evento (CatchupDatabase: SUPERCROSS = STDL_04 no Normal); o
+    14840 diz STDL_01 pra CL01 no campeonato: conferir na RAM (3b).
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando

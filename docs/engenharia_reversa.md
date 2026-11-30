@@ -1630,6 +1630,21 @@ vazios). Tudo vem do evento:
   (0x329620 / 0x329680 -> 0x32a6c8 / 0x32a708: nó+0x44 = o registro do AIT,
   +0x20 / +0x24; sem ele, -+ nó+0x40 / 2). O link vai do nó do AIT i pro i-1
   (o sentido da corrida, = a direção +0x0c do AIT).
+- Checkpoints e voltas (CL01, nov/2026). Registro do checkpoint (RAM do
+  atv_cl01_largada.p2s, 0xebcf40 / 0xebd040): +0x0 índice, +0x10 posição,
+  +0x20/+0x30/+0x40 eixos, +0x50/+0x54/+0x58 meias medidas (= o Size do
+  XML), +0x60 TIPO (Type do XML), +0x74 n e +0x80 pares {cp, link} (os
+  NextCP), +0xa4 n e +0xb0 pares {cp, -1}, +0xd4 n e +0xe0 pares {link,
+  fração} (o AILink; 0x4d3168 acha o cp do link por aqui), +0xf0 um ponto.
+  0x4d2800 D(n) = começo da volta n desde a largada: 0, +0x138
+  (mFirstLapLength), +0x138 + +0x13c (mSecondLapLength), depois + n x
+  +0x140 (mCircuitLength). 0x4d50d0: só tipos 2..4 contam e só com
+  0x4d2b30 > 0.25; cp+0x64 != 0 pede ainda o 0x4d2c28. 0x4d1598 (corredor
+  da corrida, ao passar um cp) pelo tipo: 0 liga +0x60; 2 a 1ª vez liga
+  +0x64 (largada), depois grava a volta; 3 grava; 4 grava, a 1ª (+0x38 = 0)
+  sem valer como melhor; 1 nada. 0x4d1148 grava a volta (+0x34 tempos, +0x38
+  quantas) e com +0x38 = +0x30 (o Laps) chama 0x4d10b0 (chegou: +0x54 = 2/3,
+  0x1596d8).
 - Checkpoint (tipo 3, nov/2026). Registro aceito +0x40: link, progresso
   (+0x44), +0x48, CHECKPOINT PENDENTE (+0x4c), voltas (+0x50); +0x54..+0x64
   = cópia salva (com o ponto de reposição). 0x4d50a8 grava o aceito e, se o

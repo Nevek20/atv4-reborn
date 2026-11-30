@@ -391,8 +391,8 @@ static func _aro_redondo(mesh: ArrayMesh) -> ArrayMesh:
 				arr = novo
 				mexeu = true
 		out.add_surface_from_arrays(mesh.surface_get_primitive_type(s), arr)
-		out.surface_set_material(s, mat)
-		out.surface_set_name(s, mesh.surface_get_name(s))
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+		out.surface_set_name(out.get_surface_count() - 1, mesh.surface_get_name(s))
 	var r: ArrayMesh = out if mexeu else mesh
 	if chave != "":
 		_aro_cache[chave] = r
@@ -526,6 +526,36 @@ static func _aro_arrays(arr: Array) -> Variant:
 			ab /= n
 			lado = signf(alip - ab) if absf(alip - ab) > 1e-4 else signf(alip)
 			ok = R > rb + 0.005 and uvl > 0.01
+		# perfil do jogo: os anéis da face (só com a face válida); sem 2 anéis
+		# a face fica como no jogo (antes sumia: superfície vazia num rival)
+		var aneis: Array = []            # [r, a, u do jogo, cor]
+		if ok:
+			# perfil do jogo: os anéis da face do disco até a borda, na ordem do uv
+			# (o mesmo formato do aro do jogo, só redondo e mais dividido)
+			var soma: Array = []             # [soma r, soma a, soma u, soma cor, n]
+			for i in idx:
+				if ur[i] > uvl + 0.003:
+					continue                     # a aba atrás do pneu
+				var ach := -1
+				for k in soma.size():
+					var sk: Array = soma[k]
+					if absf(sk[0] / sk[4] - rr[i]) < 0.006 and absf(sk[1] / sk[4] - aa[i]) < 0.006:
+						ach = k
+						break
+				var ci: Color = C[i] if tem_cor else Color.WHITE
+				if ach < 0:
+					soma.append([rr[i], aa[i], ur[i], ci, 1])
+				else:
+					var sk: Array = soma[ach]
+					sk[0] += rr[i]
+					sk[1] += aa[i]
+					sk[2] += ur[i]
+					sk[3] = (sk[3] as Color) + ci
+					sk[4] += 1
+			for sk in soma:
+				aneis.append([sk[0] / sk[4], sk[1] / sk[4], sk[2] / sk[4], (sk[3] as Color) / float(sk[4])])
+			aneis.sort_custom(func(x, y): return x[2] < y[2])
+			ok = aneis.size() >= 2
 		# triângulos da face que ficam como no jogo: tudo se ela não deu, ou só
 		# a aba depois da borda
 		for t in range(0, I.size() - 2, 3):
@@ -569,34 +599,6 @@ static func _aro_arrays(arr: Array) -> Variant:
 		else:
 			var th := atan2(mc + mb, ma - md)
 			Q = [cos(th), sin(th), sin(th), -cos(th)]
-		# perfil do jogo: os anéis da face do disco até a borda, na ordem do uv
-		# (o mesmo formato do aro do jogo, só redondo e mais dividido)
-		var soma: Array = []             # [soma r, soma a, soma u, soma cor, n]
-		for i in idx:
-			if ur[i] > uvl + 0.003:
-				continue                     # a aba atrás do pneu
-			var ach := -1
-			for k in soma.size():
-				var sk: Array = soma[k]
-				if absf(sk[0] / sk[4] - rr[i]) < 0.006 and absf(sk[1] / sk[4] - aa[i]) < 0.006:
-					ach = k
-					break
-			var ci: Color = C[i] if tem_cor else Color.WHITE
-			if ach < 0:
-				soma.append([rr[i], aa[i], ur[i], ci, 1])
-			else:
-				var sk: Array = soma[ach]
-				sk[0] += rr[i]
-				sk[1] += aa[i]
-				sk[2] += ur[i]
-				sk[3] = (sk[3] as Color) + ci
-				sk[4] += 1
-		var aneis: Array = []            # [r, a, u do jogo, cor]
-		for sk in soma:
-			aneis.append([sk[0] / sk[4], sk[1] / sk[4], sk[2] / sk[4], (sk[3] as Color) / float(sk[4])])
-		aneis.sort_custom(func(x, y): return x[2] < y[2])
-		if aneis.size() < 2:
-			continue
 		# pontos do perfil: centro, anéis, cada trecho dividido (DIV_ARO)
 		var pts: Array = [[0.0, aneis[0][1], aneis[0][3]]]       # [r, a, cor]
 		for k in aneis.size():
@@ -676,7 +678,7 @@ static func _aro_arrays(arr: Array) -> Variant:
 				if p0[0] > 1e-5:
 					tri.call([q0, q1, q2], [nn0, nn1, nn1], [w0, w1, w2], [p0[2], p0[2], p1[2]])
 				tri.call([q0, q2, q3], [nn0, nn1, nn0], [w0, w2, w3], [p0[2], p1[2], p1[2]])
-	if feitos == 0:
+	if feitos == 0 or nV.is_empty():
 		return null
 	var novo: Array = []
 	novo.resize(Mesh.ARRAY_MAX)

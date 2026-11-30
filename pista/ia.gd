@@ -168,7 +168,7 @@ func montar(c) -> bool:
 	batidas.name = "BatidaCarros"
 	batidas.carros = func(): return [main.car] + rivais.map(func(y): return y.car)
 	add_child(batidas)
-	var ev: Dictionary = dados.eventos.get("RALLYCROSS", {})
+	var ev: Dictionary = dados.eventos.get(String(corrida.dados.get("evento", "RALLYCROSS")), {})
 	catchup = dados.catchup.get(ev.get("NORMAL", "STDH_04"), {})
 	return true
 
@@ -431,9 +431,10 @@ func criar() -> void:
 	# SEMENTE_IA=n fixa (diagnóstico); senão um número do global na largada
 	semente = int(OS.get_environment("SEMENTE_IA")) if OS.has_environment("SEMENTE_IA") else randi()
 	rng.seed = semente
-	var truck: bool = main.car.vehicle_id.begins_with("TRUCK")
-	var classe := "Truck" if truck else "Buggy"
-	var frota: Array = (main.TRUCKS if truck else main.VEHICLES).filter(
+	# rivais da classe do jogador (AIPlayers.xml classes): buggy, truck ou ATV
+	var vid: String = main.car.vehicle_id
+	var classe := "Truck" if vid.begins_with("TRUCK") else ("ATV" if vid.begins_with("ATV") else "Buggy")
+	var frota: Array = ({"Truck": main.TRUCKS, "ATV": main.ATVS}.get(classe, main.VEHICLES) as Array).filter(
 		func(v): return v.id != main.car.vehicle_id and not v.get("so_jogador", false))
 	var pilotos: Array = dados.pilotos.filter(
 		func(p): return p.rivalry == "POTENTIAL" and classe in p.classes)
@@ -637,8 +638,8 @@ func _physics_process(dt: float) -> void:
 		rastrear(x.r, x.car.global_position)
 		if est == corrida.CORRENDO or est == corrida.CHEGOU:
 			# como o jogador: a volta conta passando pela caixa do checkpoint
-			# (reposicao.gd voltas; a 1ª passagem começa a volta 1)
-			var kv: int = int(x.vigia.voltas) - 1
+			# (reposicao.gd passagens; no RX01 a 1ª passagem começa a volta 1)
+			var kv: int = x.vigia.passagens()
 			if kv > int(x.k_volta) and int(x.k_volta) < corrida.voltas:
 				if int(x.k_volta) >= 0:
 					var lap: float = corrida.t - float(x.t_volta)
@@ -664,7 +665,7 @@ func _physics_process(dt: float) -> void:
 				and corrida.t_conta <= ESPERA_T else 0.0
 			car.test_input = {"thr": thr, "brk": 0.0, "steer": 0.0}
 			continue
-		if x.r.fim < 0.0 and int(x.vigia.voltas) > corrida.voltas:
+		if x.r.fim < 0.0 and int(x.vigia.voltas_corrida) >= corrida.voltas:     # 0x4d1148
 			x.r.fim = corrida.t
 			x.truques.parar()          # 0x1596d8: na chegada o combo aberto se perde
 		if x.r.fim < 0.0:

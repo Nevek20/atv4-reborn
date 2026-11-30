@@ -1,6 +1,7 @@
 extends Node
-## Modo corrida do RX01 (Enter no jogo; o treino livre continua sendo o
-## padrão). Dados do jogo em data/rx01_corrida.json (tools/rx01_corrida.py):
+## Modo corrida (Enter no jogo; o treino livre continua sendo o padrão). RX01
+## e CL01 (nov/2026, etapa 3a). Dados do jogo em data/<pista>_corrida.json
+## (tools/rx01_corrida.py --pista); abaixo, os números do RX01:
 ## grid (8 cStartPosition), linha de chegada (o checkpoint do evento, caixa
 ## 15.8 x 5.9 x 1.4 m), traçado da IA (75 links) e 5 voltas (eventos
 ## Rallycross Amateur, xml 14840).
@@ -29,7 +30,8 @@ extends Node
 ## Checkpoint" (reposição tipo 3). Sem a IA (reserva): a caixa e o atalho
 ## pelos links (AVANCO_MIN links desde a última passagem).
 
-const ARQ := "res://data/rx01_corrida.json"
+# dados da pista (tools/rx01_corrida.py --pista <pista>): data/<pista>_corrida.json
+var arq := "res://data/rx01_corrida.json"
 # largada do vídeo do speedrun (Amateur National, Hunter Valley; a intro
 # pulada): a câmera de corrida entra com "Get Ready" por 2.25 s, 2.75 s sem
 # nada, "Go!" com o sinal verde e o cronômetro começa
@@ -103,9 +105,16 @@ static func dir_mundo(d: Array) -> Vector3:
 
 func montar(m) -> bool:
 	main = m
-	if not FileAccess.file_exists(ARQ):
+	arq = "res://data/%s_corrida.json" % m.pista()
+	if not FileAccess.file_exists(arq):
 		return false
-	dados = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
+	dados = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	# a rota com reta de largada antes do anel (CL01: 37, 38 entram no anel no
+	# link 1) ainda não anda na IA / reposição (linha = anel na ordem dos
+	# índices): sem corrida até lá (etapa 3a-3)
+	if not (dados.get("largada_links", []) as Array).is_empty():
+		push_warning("Corrida: %s tem reta de largada (rota em grafo), ainda não suportada" % m.pista())
+		return false
 	voltas = int(dados.voltas)
 	for l in dados.links:
 		links.append(mundo(l.centro))
@@ -406,8 +415,9 @@ func _physics_process(dt: float) -> void:
 	var p: Vector3 = car.global_position
 	if ia and not ia.rivais.is_empty() and ia.vigia_jogador:
 		# a volta conta na passagem pela caixa do checkpoint (0x4d43f0 /
-		# 0x4d50d0, pista/reposicao.gd voltas); a 1ª passagem começa a volta 1
-		var k: int = int(ia.vigia_jogador.voltas) - 1
+		# 0x4d50d0 / 0x4d1598, pista/reposicao.gd passagens); no RX01 (tipo 2)
+		# a 1ª passagem começa a volta 1
+		var k: int = ia.vigia_jogador.passagens()
 		while _k_volta < k and estado == CORRENDO:
 			_k_volta += 1
 			_passou_linha()
