@@ -63,6 +63,13 @@ var voltas := 5
 var links: Array = []           # centros no mundo (Godot), na ordem da corrida
 var sentido := 1                # o arquivo do RX01 tem os links ao contrário da corrida
 var volta_largada := false      # a 1ª volta sai da largada e conta (checkpoint da volta tipo 3/4, CL01)
+# cHoleshotBox (0x546d08; só onde o evento tem: CL01): posição +0x60, eixos
+# +0x70..+0x90 (Z = dir, X = cima x Z), MEIAS medidas +0xa0 = o tamanho do
+# XML (RAM do atv_cl01_largada, 0x108bd60), +0xb0 pego
+var _hs_pos := Vector3.ZERO
+var _hs_eixos: Array = []
+var _hs_meia := Vector3.ZERO
+var holeshot_de := ""           # quem pegou ("" = ninguém ainda; o +0xb0)
 var t := 0.0                    # cronômetro da corrida (desde o VAI)
 var t_conta := 0.0
 var volta := 0                  # 0 = ainda não cruzou a linha
@@ -150,6 +157,14 @@ func montar(m) -> bool:
 		var xx := Vector3.UP.cross(z)
 		var xf := Transform3D(Basis(xx, Vector3.UP, z), mundo(c.pos))
 		caixas.append([xf.affine_inverse(), Vector3(c.tamanho[0], c.tamanho[1], c.tamanho[2]) * 0.5])
+	if dados.has("holeshot"):
+		var hz: Array = dados.holeshot.dir
+		var gz := Vector3(hz[0], hz[1], hz[2]).normalized()
+		var gx := Vector3.UP.cross(gz).normalized()
+		_hs_pos = mundo(dados.holeshot.pos)
+		_hs_eixos = [dir_mundo([gx.x, gx.y, gx.z]), Vector3.UP, dir_mundo([gz.x, gz.y, gz.z])]
+		var t: Array = dados.holeshot.tamanho
+		_hs_meia = Vector3(t[0], t[1], t[2])
 	if dados.has("intro"):
 		for q in dados.intro.caminho:
 			_intro_cam.append(mundo(q))
@@ -341,6 +356,26 @@ func na_caixa(p: Vector3) -> bool:
 
 
 ## caiu numa caixa de reposição: volta pra linha (pista/ia.gd repor_em)
+## 0x546d08, a cada passo até alguém pegar: com mais de 1 corredor, o 1º
+## (na ordem da lista) com o veículo dentro da caixa (|local . eixo| <= meia
+## medida nos 3 eixos) pega; todo gerente de truques recebe (0x523338)
+func _holeshot() -> void:
+	if _hs_eixos.is_empty() or holeshot_de != "" or ia == null or ia.rivais.is_empty():
+		return
+	var todos: Array = [{"nome": "Você", "car": main.car, "tr": truques}]
+	for x in ia.rivais:
+		todos.append({"nome": x.nome, "car": x.car, "tr": x.get("truques")})
+	for c in todos:
+		var r: Vector3 = (c.car as Node3D).global_position - _hs_pos
+		if absf(r.dot(_hs_eixos[0])) <= _hs_meia.x and absf(r.dot(_hs_eixos[1])) <= _hs_meia.y \
+				and absf(r.dot(_hs_eixos[2])) <= _hs_meia.z:
+			holeshot_de = c.nome
+			for d in todos:
+				if d.tr:
+					d.tr.holeshot(d == c, c.nome)
+			return
+
+
 func _caixas() -> void:
 	if ia == null or caixas.is_empty():
 		return
@@ -417,6 +452,7 @@ func _physics_process(dt: float) -> void:
 		return
 	t += dt
 	_caixas()
+	_holeshot()
 	if truques:
 		truques.passo(dt, car)
 	var p: Vector3 = car.global_position

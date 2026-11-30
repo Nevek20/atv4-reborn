@@ -283,7 +283,10 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   intermediário, 2..4 contam); trecho do checkpoint = onde a fração cai na
   caixa (o "link k" do jogo ora sai, ora chega no nó k). Voltas pelo
   0x4d2800 / 0x4d1598: tipo 2 a 1ª passagem é a largada, tipo 4 a 1ª já é
-  volta (sem melhor volta). teste_corrida_cl01.
+  volta (sem melhor volta). teste_corrida_cl01. Holeshot (0x546d08 /
+  0x523338): o 1º dentro da cHoleshotBox (tamanho do XML = meia medida,
+  RAM) soma o Prestige Holeshot da classe (1000 no ATV) no combo; aviso
+  2 s no UNLATCHED_TRICK_MESSAGE. Portão (cObjectStartTrap, PIVOT): falta.
 - Cor de luz da instância JÁ tem a luz Bantam do Environment (assada):
   não multiplicar de novo. Interativos (fardos, blocos, cercas) usam ela
   também (até nov/2026 saíam com 1.0). Cúpula com Fog="1" (serra da CL01)

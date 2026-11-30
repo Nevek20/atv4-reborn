@@ -46,8 +46,9 @@ const FIM_BANCA := 5.0            # s com menos rodas (+0x27c)
 const AR_ZERA := 0.75             # s no ar que zeram os relógios (+0x284)
 const NOMES := {4: "Slide", 5: "Slide", 6: "AirTime"}   # enum 0x7f64a8 (RAM)
 
-# tipos do evento pro HUD (+0x3d8): 0 mostrando, 2 fechou, 3 perdeu, 4 bancou
-enum { AO_VIVO = 0, FECHOU = 2, PERDEU = 3, BANCOU = 4 }
+# tipos do evento pro HUD (+0x3d8): 0 mostrando, 2 fechou, 3 perdeu, 4 bancou,
+# 5 holeshot
+enum { AO_VIVO = 0, FECHOU = 2, PERDEU = 3, BANCOU = 4, HOLESHOT = 5 }
 
 var tabela := {}                  # estado -> [Score, Max, Accel]
 var ligado := false               # +0x294 (a corrida começou) e não chegou (+8)
@@ -72,10 +73,47 @@ var ar := 0.0                     # corpo+0x3d0 (zera com batida)
 var evento := {}                  # +0x338..+0x3d8 (o HUD lê e apaga)
 var vivo := []                    # +0x210/+0x20c/+0x214: truque mostrado e ainda não fechado [pontos, novo]
 var ultimo := 0                   # testes: pontos do último banco
+var holeshot_pts := 0             # <Prestige><Holeshot Score> do grupo (ATV / moto; o buggy e o truck também têm no XML)
+# aviso pro HUD (+0x33c texto, +0x384 novo; 0x47bb58 mostra 2 s no
+# UNLATCHED_TRICK_MESSAGE): {"chave": texto do jogo, "nome": quem}
+var aviso := {}
 
 
 func _init(grupo := "Buggy") -> void:
 	tabela = ler_tabela(grupo)
+	holeshot_pts = ler_holeshot(grupo)
+
+
+## <Prestige><Holeshot Score="..."/> do grupo (0x1a43a8 acha pelo nome)
+static func ler_holeshot(grupo: String) -> int:
+	var f := FileAccess.open(ARQ, FileAccess.READ)
+	if f == null:
+		return 0
+	var x := f.get_as_text()
+	var i := x.find('<Group Name="%s">' % grupo)
+	if i < 0:
+		return 0
+	var j := x.find("</Group>", i)
+	var m := RegEx.create_from_string('<Holeshot Score="(\\d+)"').search(x.substr(i, j - i))
+	return int(m.get_string(1)) if m else 0
+
+
+## 0x523338 (o 1º a entrar na cHoleshotBox, 0x546d08), pra todo corredor:
+## quem pegou soma o Score do Holeshot da classe no combo (abre o combo, +1
+## truque e +1 diferente, 0x523e00 fase 1) e o HUD mostra "Holeshot" com o
+## combo e o aviso "You Got The Holeshot" (texto 0x38e); os outros só o
+## aviso "%s Got Holeshot" (0x38d) com o nome de quem pegou
+func holeshot(meu: bool, nome: String) -> void:
+	if not meu:
+		aviso = {"chave": "HOLESHOT_FAR", "nome": nome}
+		return
+	aviso = {"chave": "HOLESHOT_GOT", "nome": nome}
+	combo += holeshot_pts
+	combo_ativo = true
+	n_truques += 1
+	mult += 1
+	evento = {"nome": "Holeshot", "pontos": combo, "mult": mult, "tipo": HOLESHOT}
+	_fase(1)
 
 
 ## GroundTricks do grupo (Buggy / Truck) na ordem do enum: Slide vale pros
@@ -100,7 +138,8 @@ static func ler_tabela(grupo: String) -> Dictionary:
 
 
 static func grupo_do(car) -> String:
-	return "Truck" if String(car.vehicle_id).begins_with("TRUCK") else "Buggy"
+	var vid := String(car.vehicle_id)
+	return "Truck" if vid.begins_with("TRUCK") else ("ATV" if vid.begins_with("ATV") else "Buggy")
 
 
 func zerar() -> void:

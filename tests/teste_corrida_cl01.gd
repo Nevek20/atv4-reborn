@@ -10,7 +10,8 @@ extends SceneTree
 ##  - no máximo 1 reposição nos primeiros 15 s (a reta não é "fora da pista";
 ##    o da ponta do grid abre no modo 0 e sai uma vez: pendente);
 ##  - todos fecham a 1ª volta (passam o checkpoint tipo 4: voltas_corrida 1,
-##    0x4d1598) e a volta da largada não vira melhor volta.
+##    0x4d1598) e a volta da largada não vira melhor volta;
+##  - alguém pega o Holeshot (a caixa da 1ª curva) e ganha os 1000.
 ## Sem o terreno da CL01 gerado: ok sem rodar.
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_corrida_cl01.gd
 
@@ -110,6 +111,18 @@ func _physics_process(dt: float) -> bool:
 					if int(x.vigia.voltas_corrida) == 1 and float(x.melhor) >= 0.0:
 						_falha("%s: a volta da largada virou melhor volta" % x.nome)
 				print("repostos nos primeiros 15 s: %d; jogador volta %d" % [repostos_cedo, int(ia.vigia_jogador.voltas_corrida)])
+				# Holeshot (0x546d08 / 0x523338): o 1º na caixa da 1ª curva pega
+				# +1000 (Prestige do ATV) no combo; os outros só o aviso
+				var quem: String = c.holeshot_de
+				var tr_q = c.truques if quem == "Você" else null
+				for x in ia.rivais:
+					if x.nome == quem:
+						tr_q = x.truques
+				print("holeshot: %s (Score dele %s)" % [quem, "-" if tr_q == null else str(int(tr_q.total) + int(tr_q.combo))])
+				if quem == "":
+					_falha("ninguém pegou o holeshot")
+				elif tr_q == null or int(tr_q.total) + int(tr_q.combo) < 1000:
+					_falha("o holeshot não somou os 1000 do ATV")
 				# até 1: o da ponta do grid (Coles, a +7.8 m) abre no modo 0 do 0x359730
 				# (fração da faixa) olhando o anel, que alarga (link 1 +14, link 0
 				# +24 m), sai da borda da reta (+9.3) e é reposto uma vez. Pendente:

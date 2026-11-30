@@ -2785,6 +2785,29 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     nenhuma. Pendente: conferir os alvos da largada com a RAM do
     atv_cl01_largada (re/ia_alvo_ram.py). Portão (StartTrap) e Holeshot:
     3c; rivais com o jeito do ATV (inclinar, piloto): 3b. Catchup: no RX01 o
+- Etapa 3c, parte 1 (nov/2026): Holeshot. 0x546d08 (a cHoleshotBox, a
+  cada quadro até pegar, só com mais de 1 corredor): o 1º corredor com o
+  veículo dentro da caixa (|local . eixo| <= meia medida nos 3 eixos) pega
+  (+0xb0 = 1) e todo gerente de truques recebe o 0x523338: quem pegou soma
+  o Score do <Prestige><Holeshot> da classe (1000 no ATV) no combo (abre,
+  +1 truque, +1 diferente, fase 1) e o HUD mostra "Holeshot" (texto 0x38b)
+  com o combo; o aviso do gerente (+0x33c, +0x384) vai pro
+  UNLATCHED_TRICK_MESSAGE por 2 s (0x47bb58, 2.0f): "You Got The
+  Holeshot" (0x38e) pra quem pegou, "%s Got Holeshot" (0x38d) pros outros.
+  RAM do atv_cl01_largada (0x108bd60): posição +0x60, eixos +0x70..+0x90
+  (Z = a dir do XML, X = cima x Z), MEIAS medidas +0xa0 = o tamanho do XML
+  (7.76, 15.4, 15.4), +0xb0 = 0 na largada. A caixa fica na 1ª curva, 160
+  m depois do grid. O gerente de truques do ATV agora usa o grupo "ATV" do
+  tricks.xml (antes caía no Buggy). teste_corrida_cl01: o holeshot sai e
+  soma os 1000.
+- Portão (StartTrap), mapeado e não feito: classe cObjectStartTrap (vtable
+  0x5efa70, construtor 0x4f4400; 0x4f4438 procura 2 objetos pelo nome com
+  'A' e 'B'), componente com o parâmetro "PIVOT" (0x543018); o
+  GEN_STARTTRAP.pts tem 1 ponto "PIVOT" (formato diferente do Body.pts dos
+  carros, ainda não lido); perto do nome da classe há floats 0.2, 2.0, 1.2,
+  0.3, 4.0 (0x5ffaa0, sem prova de que são dele). A instância tem 2
+  registros (base e portão) e a nossa exportação só tem 1 malha. Falta:
+  separar o portão, ler o .pts e a animação no exe.
     do tipo do evento (CatchupDatabase: SUPERCROSS = STDL_04 no Normal); o
     14840 diz STDL_01 pra CL01 no campeonato: conferir na RAM (3b).
 

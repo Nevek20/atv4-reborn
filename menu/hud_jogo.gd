@@ -1207,6 +1207,12 @@ func passo_truques(dt: float, tr) -> void:
 			_tr = {"ant": "", "cadeia": "", "dc": 0.0, "perdeu": false, "cor": COR_TRUQUE}
 		return
 	valores.TOTAL_TRICK_SCORE = clampi(int(tr.total), 0, 9999999)
+	# aviso do gerente (0x47bb58: +0x384 novo -> o texto do +0x33c por 2 s no
+	# UNLATCHED_TRICK_MESSAGE): o Holeshot
+	if not (tr.aviso as Dictionary).is_empty():
+		var t: String = _txt(String(tr.aviso.chave))
+		mensagem("UNLATCHED_TRICK_MESSAGE", t % String(tr.aviso.nome) if t.contains("%s") else t, 2.0)
+		tr.aviso = {}
 	var ev: Dictionary = tr.ler_evento()
 	if not ev.is_empty():
 		var tipo := int(ev.tipo)
