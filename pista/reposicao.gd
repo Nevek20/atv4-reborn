@@ -68,6 +68,7 @@ var aceito := 0.0               # último progresso aceito (m de corrida)
 var pulo := true                # o 1º passo depois de repor não confere trapaça
 var fora := 0.0                 # m além da borda (diagnóstico e testes)
 var repostos := 0
+var ultimo_tipo := 0            # o tipo do pedido da última reposição (diagnóstico: 1 contramão, 2 fora, 3 checkpoint)
 var pend := -1                  # checkpoint pendente no registro aceito (+0x4c), índice em _cps; -1 = nenhum
 var pendente: bool:
 	get: return pend >= 0
@@ -123,14 +124,26 @@ func _init(ia_, prog: float) -> void:
 	if lista.is_empty() and dados.has("checkpoint"):
 		lista = [(dados.checkpoint as Dictionary).merged({"tipo": 2})]
 	_i_volta = int(dados.get("checkpoint_volta", 0))
-	var n: int = ia.linha.size()
 	for cp in lista:
-		if not cp.has("link") or n < 2:
+		if not cp.has("link") or ia.linha.size() < 2:
 			continue
-		var k := int(cp.link)
-		var seg: int = n - 1 - k if ia.corrida.sentido < 0 else k
-		var ab: Vector3 = ia._plano(ia.linha[(seg + 1) % n] - ia.linha[seg])
+		# o trecho do checkpoint: o "link k" do AILink ora é o trecho que sai
+		# do nó k (RX01 link 50; CL01 link 30: a caixa em 0.13 / 0.63 dele),
+		# ora o que chega nele (CL01 link 38, o portão: a caixa em 0.26 do
+		# 37 -> 38; no 38 -> 1 ela ficaria 19 m antes). Vale o trecho em que a
+		# fração cai em cima da caixa (NOSSO: a regra do exe não foi lida)
+		var k_no: int = ia.no_do_link(int(cp.link))
+		if k_no < 0:
+			continue
 		var pos: Vector3 = ia.corrida.mundo(cp.pos)
+		var seg := k_no
+		var melhor := INF
+		for c in [k_no] + ia.anteriores(k_no):
+			var q: Vector3 = ia.linha[c].lerp(ia.linha[ia.prox(c)], float(cp.get("fracao", 0.0)))
+			if ia._plano(q - pos).length() < melhor:
+				melhor = ia._plano(q - pos).length()
+				seg = c
+		var ab: Vector3 = ia._plano(ia.linha[ia.prox(seg)] - ia.linha[seg])
 		var lado: Vector3 = ia.corrida.dir_mundo(cp.row0).normalized()
 		var frente: Vector3 = lado.cross(Vector3.UP).normalized()
 		if frente.dot(ab) < 0.0:
@@ -141,6 +154,13 @@ func _init(ia_, prog: float) -> void:
 			"lado": lado, "frente": frente, "meia": Vector3(cp.tamanho[0], cp.tamanho[1], cp.tamanho[2])})
 	# 0x4d2800 / 0x4d1598
 	_dc = float(dados.get("comprimento", ia.comp))
+	# com reta da largada (CL01) o grid já está no trecho do 1º checkpoint (o
+	# do portão, mFirstCheckpoint): ele começa pendente, senão nunca seria
+	# conferido (NOSSO: como o exe inicia o +0x4c não foi lido)
+	if ia.n_anel < ia.linha.size():
+		var i_pri := int(dados.get("primeiro_checkpoint", -1))
+		if i_pri >= 0 and i_pri < _cps.size():
+			pend = i_pri
 	_d1 = float(dados.get("primeira_volta", _dc))
 	_d2 = float(dados.get("segunda_volta", _dc))
 	largou = _cps.is_empty() or int(_cps[_i_volta].tipo) != 2
@@ -162,17 +182,25 @@ func recomecar(prog: float) -> void:
 func ponto_repor() -> float:
 	if pend >= 0:
 		var cp: Dictionary = _cps[pend]
-		var s: float = fposmod(aceito + ia.s_linha, ia.comp)
+		var s: float = ia.s_loc(aceito + ia.s_linha)
 		if ia._seg(s) == cp.seg and s >= float(cp.centro):
 			return aceito - (s - float(ia.acc[cp.seg]))
 	return aceito
 
 
-## trecho da linha com a volta (pra comparar links de voltas diferentes)
+## trecho da linha com a volta (pra comparar links de voltas diferentes); na
+## reta da largada (s < 0 com ela): negativo, -1 no último trecho dela
 func _seg_g(prog: float) -> int:
 	var s: float = prog + ia.s_linha
+	if s < 0.0 and ia.n_anel < ia.linha.size():
+		return ia._seg(s) - ia.linha.size()
 	var v := floorf(s / ia.comp)
-	return int(v) * ia.linha.size() + ia._seg(s - v * ia.comp)
+	return int(v) * ia.n_anel + ia._seg(s - v * ia.comp)
+
+
+## o nó da linha de um trecho do _seg_g
+func _no(g: int) -> int:
+	return ia.linha.size() + g if g < 0 else posmod(g, ia.n_anel)
 
 
 ## um passo; devolve true quando é pra repor (em aceito)
@@ -223,11 +251,11 @@ func passo(r: Dictionary, car: RigidBody3D, dt: float) -> bool:
 ## quanto o ponto p passou da borda do AIT e a direção do trecho: [fora, d]
 ## (o fora do linha_ia.cpp é o mesmo)
 func _fora_gd(prog: float, p: Vector3) -> Array:
-	var s: float = fposmod(prog + ia.s_linha, ia.comp)
+	var s: float = ia.s_loc(prog + ia.s_linha)
 	var i: int = ia._seg(s)
-	var n: int = ia.linha.size()
+	var j: int = ia.prox(i)
 	var pa: Vector3 = ia.linha[i]
-	var pb: Vector3 = ia.linha[(i + 1) % n]
+	var pb: Vector3 = ia.linha[j]
 	var d := Vector3(pb.x - pa.x, 0.0, pb.z - pa.z)
 	var l := d.length()
 	d = d / maxf(l, 1e-6)
@@ -235,8 +263,8 @@ func _fora_gd(prog: float, p: Vector3) -> Array:
 	# lado do jogo (x, z) = (d.z, -d.x) do link; no mundo (z - 1024, y, x):
 	# lat = dz_mundo * d.x - dx_mundo * d.z
 	var lat: float = (p.z - pa.z) * d.x - (p.x - pa.x) * d.z
-	var esq: float = lerpf(ia.esq[i], ia.esq[(i + 1) % n], t)
-	var dir_: float = lerpf(ia.dir[i], ia.dir[(i + 1) % n], t)
+	var esq: float = lerpf(ia.esq[i], ia.esq[j], t)
+	var dir_: float = lerpf(ia.dir[i], ia.dir[j], t)
 	return [esq - lat if lat < esq else (lat - dir_ if lat > dir_ else 0.0), d]
 
 
@@ -247,7 +275,7 @@ func _estado_cp(prog: float) -> int:
 		return 0
 	if _seg_g(prog) != _seg_g(aceito):
 		return 1
-	var s: float = fposmod(prog + ia.s_linha, ia.comp)
+	var s: float = ia.s_loc(prog + ia.s_linha)
 	return 1 if s - float(_cps[pend].ent) > CP_PASSOU else 0
 
 
@@ -259,13 +287,12 @@ func _aceitar(prog: float) -> void:
 	var a := _seg_g(aceito)
 	var t := _seg_g(prog)
 	if t != a and not _cps.is_empty():
-		var n: int = ia.linha.size()
 		var i0 := a if pend >= 0 else a + 1
 		for g in range(i0, t):
-			if _cp_de_seg.has(posmod(g, n)):
+			if _cp_de_seg.has(_no(g)):
 				estado = 1
 				return
-		pend = int(_cp_de_seg.get(posmod(t, n), -1))
+		pend = int(_cp_de_seg.get(_no(t), -1))
 	aceito = prog
 
 
@@ -347,6 +374,7 @@ func _contar(dt: float) -> bool:
 		if tipo == 1:
 			tipo = 2
 	elif fase == 3 and tempo >= c:
+		ultimo_tipo = tipo
 		tipo = 0
 		fase = 0
 		tempo = 0.0

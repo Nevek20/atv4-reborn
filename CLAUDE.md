@@ -277,10 +277,13 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   Corrida, IA, Holeshot e o portão (StartTrap, 2 partes) = etapa 3.
   Corrida: data/<pista>_corrida.json (tools/rx01_corrida.py --pista). A
   rota da CL01 é GRAFO (reta da largada 37, 38 entra no anel no link 1; no
-  31 a volta segue pro 32), não anel na ordem dos índices: corrida
-  desligada lá até a IA andar na "rota" (3a parte 2). Checkpoints em lista
-  (tipo 1 intermediário, 2..4 contam); voltas pelo 0x4d2800 / 0x4d1598:
-  tipo 2 a 1ª passagem é a largada, tipo 4 a 1ª já é volta.
+  31 a volta segue pro 32): ia.gd guarda a reta DEPOIS do anel com s < 0
+  (prox, s_loc, anteriores; nunca (i + 1) % n). Com reta, linha em
+  GDScript (o linha_ia.cpp ainda não tem). Checkpoints em lista (tipo 1
+  intermediário, 2..4 contam); trecho do checkpoint = onde a fração cai na
+  caixa (o "link k" do jogo ora sai, ora chega no nó k). Voltas pelo
+  0x4d2800 / 0x4d1598: tipo 2 a 1ª passagem é a largada, tipo 4 a 1ª já é
+  volta (sem melhor volta). teste_corrida_cl01.
 - Cor de luz da instância JÁ tem a luz Bantam do Environment (assada):
   não multiplicar de novo. Interativos (fardos, blocos, cercas) usam ela
   também (até nov/2026 saíam com 1.0). Cúpula com Fog="1" (serra da CL01)

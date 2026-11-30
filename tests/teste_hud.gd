@@ -386,6 +386,10 @@ class Corrida:
 	var t_rapido := 0.0
 	var ia := IaFalsa.new()
 
+	# como o corrida.gd (RX01: a chegada a voltas x comp da linha)
+	func prog_chegada(comp: float) -> float:
+		return float(voltas) * comp
+
 
 ## carro de mentira com o que o HUD lê
 class Carro:

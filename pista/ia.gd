@@ -129,6 +129,11 @@ var dir: Array = []              # direita (+) (+0x68 / +0x6c), na ordem da corr
 var vigia_jogador                # pista/reposicao.gd do jogador
 var comp := 0.0
 var s_linha := 0.0               # onde a linha de chegada cai na linha da IA
+# reta da largada (CL01: links 37, 38 antes do anel, data "largada_links"):
+# os nós dela vêm DEPOIS dos do anel em linha/acc, com s negativo até o nó 0
+# do anel (onde ela entra). Sem reta (RX01) n_anel = linha.size()
+var n_anel := 0
+var _no_link := {}               # link do AIT -> nó da linha (checkpoints)
 var rivais: Array = []           # {car, nome, skill, numero, r (rastreio), ...}
 var jogador := {}                # rastreio do jogador
 var catchup := {}
@@ -141,15 +146,40 @@ func montar(c) -> bool:
 	if not FileAccess.file_exists(ARQ):
 		return false
 	dados = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
-	var ls: Array = c.dados.links.duplicate()
-	if c.sentido < 0:
-		ls.reverse()
+	# sem reta da largada (RX01): o anel na ordem dos índices (ao contrário,
+	# c.sentido); com reta (CL01, rota em grafo): o anel da "rota" e a reta
+	# depois dele (tools/rx01_corrida.py rota)
+	var reta: Array = c.dados.get("largada_links", [])
+	var idx: Array = []
+	if reta.is_empty():
+		idx = range(c.dados.links.size())
+		if c.sentido < 0:
+			idx.reverse()
+	else:
+		idx = c.dados.rota.duplicate()
+	var ls: Array = idx.map(func(k): return c.dados.links[k])
 	for l in ls:
 		linha.append(c.mundo(l.p))
+	n_anel = linha.size()
 	comp = 0.0
-	for i in linha.size():
+	for i in n_anel:
 		acc.append(comp)
-		comp += _plano(linha[(i + 1) % linha.size()] - linha[i]).length()
+		comp += _plano(linha[(i + 1) % n_anel] - linha[i]).length()
+	if not reta.is_empty():
+		var pts: Array = reta.map(func(k): return c.mundo(c.dados.links[k].p))
+		var ss: Array = []
+		var tot := 0.0
+		for j in range(pts.size() - 1, -1, -1):
+			var prox_p: Vector3 = linha[0] if j == pts.size() - 1 else pts[j + 1]
+			tot += _plano(prox_p - pts[j]).length()
+			ss.push_front(-tot)
+		for j in pts.size():
+			linha.append(pts[j])
+			acc.append(ss[j])
+			ls.append(c.dados.links[reta[j]])
+		idx += reta
+	for i in idx.size():
+		_no_link[int(idx[i])] = i
 	liga_cpp()
 	s_linha = _projetar(c._cp_pos)[0]
 	for i in ls.size():
@@ -180,7 +210,9 @@ var _cpp: RefCounted = null
 
 func liga_cpp() -> void:
 	_cpp = null
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("LinhaIA") and not linha.is_empty():
+	# a reta da largada ainda não está no linha_ia.cpp: com ela, GDScript
+	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("LinhaIA") and not linha.is_empty() \
+			and n_anel == linha.size():
 		_cpp = ClassDB.instantiate("LinhaIA")
 		if not _cpp.configurar(linha, acc, comp):
 			_cpp = null
@@ -196,10 +228,9 @@ static func _plano(v: Vector3) -> Vector3:
 func _projetar(p: Vector3) -> Array:
 	var best := INF
 	var best_s := 0.0
-	var n := linha.size()
-	for i in n:
+	for i in linha.size():
 		var a: Vector3 = linha[i]
-		var ab := _plano(linha[(i + 1) % n] - a)
+		var ab := _plano(linha[prox(i)] - a)
 		var t := clampf(_plano(p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
 		var d := _plano(p - (a + ab * t)).length()
 		if d < best:
@@ -212,12 +243,42 @@ func _projetar(p: Vector3) -> Array:
 func ponto(s: float) -> Vector3:
 	if _cpp:
 		return _cpp.ponto(s)
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
 	var a: Vector3 = linha[i]
-	var b: Vector3 = linha[(i + 1) % linha.size()]
+	var b: Vector3 = linha[prox(i)]
 	var l := _plano(b - a).length()
 	return a.lerp(b, (s - acc[i]) / maxf(l, 1e-6))
+
+
+## o nó depois do i: no anel dá a volta; o último da reta vai pro nó 0
+func prox(i: int) -> int:
+	if i < n_anel:
+		return (i + 1) % n_anel
+	return i + 1 if i + 1 < linha.size() else 0
+
+
+## s da conta: na reta da largada (s < 0 e ela existe) fica como está, preso
+## no começo dela; no anel, na volta
+func s_loc(s: float) -> float:
+	if s < 0.0 and n_anel < linha.size():
+		return maxf(s, float(acc[n_anel]))
+	return fposmod(s, comp)
+
+
+## nó da linha de um link do AIT (-1 = fora da rota)
+func no_do_link(k: int) -> int:
+	return int(_no_link.get(k, -1))
+
+
+## os nós que vêm antes do i (o 0 do anel tem 2 com a reta da largada: o
+## fim do anel e o fim da reta; o 1º da reta não tem)
+func anteriores(i: int) -> Array:
+	if i == 0:
+		return [n_anel - 1] + ([linha.size() - 1] if n_anel < linha.size() else [])
+	if i < n_anel:
+		return [i - 1]
+	return [] if i == n_anel else [i - 1]
 
 
 ## bordas do link (coordenadas do jogo): o 0x3525f8 liga DAT_0055155c = 1
@@ -251,9 +312,9 @@ static func _zero_jogo(l: Dictionary) -> Vector3:
 
 ## zero da IA em s: m pro lado da linha (o sinal do _lateral), entre os links
 func lat_zero(s: float) -> float:
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
-	var j := (i + 1) % linha.size()
+	var j := prox(i)
 	var l := _plano(linha[j] - linha[i]).length()
 	return lerpf(lat0[i], lat0[j], (s - acc[i]) / maxf(l, 1e-6))
 
@@ -267,9 +328,9 @@ func ponto_zero(s: float) -> Vector3:
 
 ## bordas da pista em s (m pro lado da linha), entre os links
 func bordas(s: float) -> Vector2:
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
-	var j := (i + 1) % linha.size()
+	var j := prox(i)
 	var t: float = (s - acc[i]) / maxf(_plano(linha[j] - linha[i]).length(), 1e-6)
 	return Vector2(lerpf(b_lo[i], b_lo[j], t), lerpf(b_hi[i], b_hi[j], t))
 
@@ -277,9 +338,9 @@ func bordas(s: float) -> Vector2:
 ## zero da IA e bordas em s numa conta só (CPU: o cérebro pede os dois toda
 ## hora): x = lat_zero, y / z = as bordas (as nossas, da linha)
 func zero_bordas(s: float) -> Vector3:
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
-	var j := (i + 1) % linha.size()
+	var j := prox(i)
 	var t: float = (s - acc[i]) / maxf(_plano(linha[j] - linha[i]).length(), 1e-6)
 	return Vector3(lerpf(lat0[i], lat0[j], t), lerpf(b_lo[i], b_lo[j], t), lerpf(b_hi[i], b_hi[j], t))
 
@@ -307,8 +368,13 @@ func ponto_lat(s: float, lat: float) -> Vector3:
 func _seg(s: float) -> int:
 	if _cpp:
 		return _cpp.seg(s)
+	if s < 0.0 and n_anel < linha.size():
+		var j := n_anel                  # na reta da largada
+		while j + 1 < linha.size() and acc[j + 1] <= s:
+			j += 1
+		return j
 	var lo := 0
-	var hi := acc.size() - 1
+	var hi := n_anel - 1
 	while lo < hi:
 		var m := (lo + hi + 1) / 2
 		if acc[m] <= s:
@@ -323,7 +389,9 @@ func _seg(s: float) -> int:
 func novo_rastreio(p: Vector3) -> Dictionary:
 	var s: float = _projetar(p)[0]
 	var prog := s - s_linha
-	prog -= comp * roundf(prog / comp)          # perto da linha: -comp/2..comp/2
+	if s >= 0.0:
+		prog -= comp * roundf(prog / comp)      # perto da linha: -comp/2..comp/2
+	# na reta da largada (s < 0): antes do anel, a 1ª volta inteira pela frente
 	return {"prog": prog, "dist": 0.0, "fim": -1.0}
 
 
@@ -339,12 +407,28 @@ func rastrear(r: Dictionary, p: Vector3) -> void:
 	var s0: float = r.prog + s_linha
 	var lo := s0 - RASTREIO
 	var hi := s0 + RASTREIO
-	var n := linha.size()
+	var n := n_anel
+	var best := INF
+	var best_s := s0
+	if lo < 0.0 and n_anel < linha.size():
+		# a janela pega a reta da largada (s < 0): os trechos dela e o anel
+		# a partir do nó 0 (onde ela entra)
+		for j in range(n_anel, linha.size()):
+			var a: Vector3 = linha[j]
+			var ab := _plano(linha[prox(j)] - a)
+			var l := ab.length()
+			var si: float = acc[j]
+			if si + l < lo or si > hi:
+				continue
+			var sj := clampf(si + _plano(p - a).dot(ab) / maxf(l, 1e-6), maxf(si, lo), minf(si + l, hi))
+			var e := _plano(p - (a + ab * ((sj - si) / maxf(l, 1e-6)))).length()
+			if e < best:
+				best = e
+				best_s = sj
+		lo = 0.0
 	var lo_m := fposmod(lo, comp)
 	var volta := lo - lo_m              # início da volta em que lo cai
 	var i := _seg(lo_m)
-	var best := INF
-	var best_s := s0
 	var s_ini: float = volta + acc[i]
 	while s_ini <= hi:
 		var a: Vector3 = linha[i]
@@ -641,7 +725,8 @@ func _physics_process(dt: float) -> void:
 			# (reposicao.gd passagens; no RX01 a 1ª passagem começa a volta 1)
 			var kv: int = x.vigia.passagens()
 			if kv > int(x.k_volta) and int(x.k_volta) < corrida.voltas:
-				if int(x.k_volta) >= 0:
+				# a volta da largada (checkpoint tipo 4, CL01) não vale como melhor (0x4d1598)
+				if int(x.k_volta) >= 0 and not (corrida.volta_largada and int(x.k_volta) == 0):
 					var lap: float = corrida.t - float(x.t_volta)
 					x.melhor = lap if float(x.melhor) < 0.0 else minf(float(x.melhor), lap)
 				x.k_volta = kv
@@ -675,7 +760,7 @@ func _physics_process(dt: float) -> void:
 			continue
 		if x.vigia.passo(x.r, car, dt):
 			if OS.has_environment("IA_LOG"):
-				print("IA pede reposição de %s em %.0f m (regra do jogo, t %.1f)" % [x.nome, x.vigia.aceito, corrida.t])
+				print("IA pede reposição de %s em %.0f m (regra do jogo, tipo %d, fora %.1f m, t %.1f)" % [x.nome, x.vigia.aceito, x.vigia.ultimo_tipo, x.vigia.fora, corrida.t])
 			x.repor.pedir(false, true)      # 0x4d3538: 0.3 s andando e repõe (repor_carro.gd)
 		_dirigir(x, car, dt)
 	if piloto_jogador != null and est == corrida.CHEGOU:

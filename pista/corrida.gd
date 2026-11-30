@@ -62,6 +62,7 @@ var dados := {}
 var voltas := 5
 var links: Array = []           # centros no mundo (Godot), na ordem da corrida
 var sentido := 1                # o arquivo do RX01 tem os links ao contrário da corrida
+var volta_largada := false      # a 1ª volta sai da largada e conta (checkpoint da volta tipo 3/4, CL01)
 var t := 0.0                    # cronômetro da corrida (desde o VAI)
 var t_conta := 0.0
 var volta := 0                  # 0 = ainda não cruzou a linha
@@ -109,21 +110,27 @@ func montar(m) -> bool:
 	if not FileAccess.file_exists(arq):
 		return false
 	dados = JSON.parse_string(FileAccess.get_file_as_string(arq))
-	# a rota com reta de largada antes do anel (CL01: 37, 38 entram no anel no
-	# link 1) ainda não anda na IA / reposição (linha = anel na ordem dos
-	# índices): sem corrida até lá (etapa 3a-3)
-	if not (dados.get("largada_links", []) as Array).is_empty():
-		push_warning("Corrida: %s tem reta de largada (rota em grafo), ainda não suportada" % m.pista())
-		return false
 	voltas = int(dados.voltas)
-	for l in dados.links:
-		links.append(mundo(l.centro))
-	# a direção de cada link aponta no sentido da corrida; no RX01 ela vai
-	# pro link anterior (o índice cresce ao contrário): inverte a lista
-	var l0: Dictionary = dados.links[0]
-	if dir_mundo(l0.dir).dot(links[1] - links[0]) < 0.0:
-		sentido = -1
-		links.reverse()
+	# checkpoint da volta tipo 3/4 (CL01): a 1ª volta sai da largada e já
+	# conta (0x4d1598), sem valer como melhor; tipo 2 (RX01): a 1ª passagem
+	# pela linha é a largada
+	var cps: Array = dados.get("checkpoints", [])
+	var i_cp := int(dados.get("checkpoint_volta", 0))
+	volta_largada = i_cp < cps.size() and int(cps[i_cp].get("tipo", 2)) in [3, 4]
+	if not (dados.get("largada_links", []) as Array).is_empty():
+		# rota em grafo (CL01): o anel da "rota" na ordem da corrida (a reta
+		# da largada fica na linha da IA, ia.gd)
+		for k in dados.rota:
+			links.append(mundo(dados.links[k].centro))
+	else:
+		for l in dados.links:
+			links.append(mundo(l.centro))
+		# a direção de cada link aponta no sentido da corrida; no RX01 ela vai
+		# pro link anterior (o índice cresce ao contrário): inverte a lista
+		var l0: Dictionary = dados.links[0]
+		if dir_mundo(l0.dir).dot(links[1] - links[0]) < 0.0:
+			sentido = -1
+			links.reverse()
 	var cp: Dictionary = dados.checkpoint
 	_cp_pos = mundo(cp.pos)
 	_cp_lado = dir_mundo(cp.row0).normalized()
@@ -472,7 +479,8 @@ func _passou_linha() -> void:
 		return
 	ultima = t - t_volta
 	tempos.append(ultima)
-	melhor = minf(melhor, ultima)
+	if not (volta_largada and volta == 1):
+		melhor = minf(melhor, ultima)      # 0x4d1598: a volta da largada não vale
 	avanco = 0
 	t_volta = t
 	if volta >= voltas:
@@ -489,6 +497,18 @@ func _passou_linha() -> void:
 			main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0}
 		return
 	volta += 1
+
+
+## progresso da chegada (m desde a linha da volta): RX01 a 1ª passagem é a
+## largada, a chegada é na 6ª (5 x comp); CL01 a volta da largada já conta,
+## a chegada é na 5ª passagem (4 x comp)
+func prog_chegada(comp: float) -> float:
+	return float(voltas - (1 if volta_largada else 0)) * comp
+
+
+## volta em que alguém com esse progresso está (1..voltas)
+func volta_do_prog(prog: float, comp: float) -> int:
+	return clampi(floori(prog / comp) + 1 + (1 if volta_largada else 0), 1, voltas)
 
 
 static func relogio(s: float) -> String:
@@ -566,6 +586,6 @@ func _process(dt: float) -> void:
 				var cl: Array = ia.classificacao()
 				for i in cl.size():
 					var e: Dictionary = cl[i]
-					var tt: String = relogio(e.fim) if e.fim >= 0.0 else "volta %d" % clampi(int(e.prog / ia.comp) + 1, 1, voltas)
+					var tt: String = relogio(e.fim) if e.fim >= 0.0 else "volta %d" % volta_do_prog(e.prog, ia.comp)
 					txt += "\n%d. %s   %s" % [i + 1, e.nome, tt]
 			hud.text = txt + "\nEnter: correr de novo   Backspace: treino livre"

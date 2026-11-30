@@ -1346,7 +1346,7 @@ func _eventos(dt: float, car, corrida) -> void:
 	var ia = corrida.ia
 	if est == corrida.CORRENDO and v == corrida.voltas and not _ev.get("quadriculada", false) \
 			and ia != null and ia.jogador != null and float(ia.comp) > 0.0:
-		if corrida.voltas * float(ia.comp) - float(ia.jogador.prog) < QUADRICULADA_M:
+		if corrida.prog_chegada(float(ia.comp)) - float(ia.jogador.prog) < QUADRICULADA_M:
 			_ev.quadriculada = true
 			mostrar_bandeira("CHECK_FLAG")
 	for nome in ["WHITE_FLAG", "CHECK_FLAG"]:

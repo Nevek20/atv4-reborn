@@ -2755,8 +2755,36 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Achado no caminho: o aro redondo apagava a face do aro de um rival
     (Inferno) que não tinha 2 anéis e deixava a superfície vazia (erro
     "array_len == 0"); agora a face só some se a nova sair.
-  - A corrida na CL01 fica desligada até a IA e a reposição andarem na rota
-    em grafo com a reta da largada (etapa 3a, parte 2). Catchup: no RX01 o
+- Etapa 3a, parte 2 (nov/2026): a corrida liga na CL01 (Enter), 7 rivais
+  de ATV (classe do jogador: AIPlayers "ATV", main.ATVS).
+  - Linha da IA (ia.gd): o anel na ordem da "rota" e a reta da largada
+    guardada DEPOIS do anel em linha/acc, com s negativo até o nó 0 do anel
+    (onde ela entra; -51.2 a 0 m). prox(i) no lugar do (i + 1) % n, s_loc(s)
+    (na reta não dá a volta), _seg / _projetar / rastrear / novo_rastreio
+    entendem s < 0; no_do_link(k) e anteriores(i) pros checkpoints. Pista
+    sem reta (RX01) segue o caminho de antes, igual. O linha_ia.cpp ainda
+    não tem a reta: com ela a IA usa o GDScript (pendente portar).
+  - O "link k" do AILink do jogo não é coerente: no RX01 (link 50) e no CP0
+    da CL01 (link 30) é o trecho que SAI do nó k (a caixa em 0.13 / 0.63
+    dele), no CP1 da CL01 (link 38, o portão) é o que CHEGA nele (0.26 do
+    37 -> 38; no 38 -> 1 a caixa ficaria 19 m antes). Sem isso todos eram
+    "Missed Checkpoint" logo depois do portão e repostos em loop (22 vezes).
+    Agora vale o trecho em que a fração cai em cima da caixa (NOSSO). O grid
+    já larga dentro do trecho do CP1: com reta da largada o 1º checkpoint
+    (mFirstCheckpoint) começa pendente (NOSSO: como o exe inicia o +0x4c
+    não foi lido).
+  - corrida.gd: volta_largada (checkpoint da volta tipo 3/4): a volta da
+    largada não entra na melhor volta (jogador e rivais), prog_chegada()
+    (RX01 5 x comp desde a linha, CL01 4 x comp: a bandeira quadriculada) e
+    volta_do_prog() (o "volta N" da classificação).
+  - teste_corrida_cl01 (ATV_10 pilotado pela IA, 7 rivais): todos fecham a
+    1ª volta em 43 a 46 s, sem melhor volta da largada. Semente 7: 1
+    reposição na largada (Coles, na ponta do grid a +7.8 m: o modo 0 do
+    0x359730, a fração da faixa, olhando o anel que alarga, link 1 +14 e
+    link 0 +24 m, abre pra +15 e sai da borda da reta, +9.3); semente 3:
+    nenhuma. Pendente: conferir os alvos da largada com a RAM do
+    atv_cl01_largada (re/ia_alvo_ram.py). Portão (StartTrap) e Holeshot:
+    3c; rivais com o jeito do ATV (inclinar, piloto): 3b. Catchup: no RX01 o
     do tipo do evento (CatchupDatabase: SUPERCROSS = STDL_04 no Normal); o
     14840 diz STDL_01 pra CL01 no campeonato: conferir na RAM (3b).
 
