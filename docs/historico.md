@@ -2863,6 +2863,11 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   m depois do grid. O gerente de truques do ATV agora usa o grupo "ATV" do
   tricks.xml (antes caía no Buggy). teste_corrida_cl01: o holeshot sai e
   soma os 1000.
+  Bug do Matheus (dez/2026): aparecia "HOLESHOT_FAR" cru quando um rival
+  pegava. As chaves HOLESHOT_GOT / HOLESHOT_FAR (e Holeshot) não estavam na
+  lista do tools/hud_jogo.py nem na reserva do hud_jogo.gd, e o _txt devolve
+  a chave quando não acha. O HOLESHOT_CLOSE ("Unlucky, %s...", 0x38c) o exe
+  não usa no 0x523338. teste_hud confere a tradução.
 - O Matheus contou como é a largada com portão (nov/2026): antes do Go! a
   direção fica travada mas o acelerador funciona; o ATV anda pra frente,
   bate no portão e volta (ele recuava assim pra sair embalado no Go!).

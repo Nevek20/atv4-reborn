@@ -98,6 +98,8 @@ const COR_FRENTE := Color8(44, 248, 44)
 const TEXTOS_CORRIDA := {"Get_Ready": "Get Ready", "Go_": "Go!", "GET_ON_THE_GAS": "GET ON THE GAS!",
 	"Lap_Complete": "Lap Complete", "Final_Lap": "Final Lap", "Race_Complete": "Race Complete",
 	"Too_Fast_For_Respot": "Too Fast For Respot", "Slide": "Slide", "AirTime": "Air Time",
+	# Holeshot (0x523338: nome 0x38b; aviso 0x38e pra quem pegou, 0x38d pros outros)
+	"Holeshot": "Holeshot", "HOLESHOT_GOT": "You Got The Holeshot", "HOLESHOT_FAR": "%s Got Holeshot",
 	# ATV (pista/truques.gd): chão, giros e as manobras do piloto (Name do tricks.xml)
 	"Wheelie": "Wheelie", "Bicycle_Left": "Bicycle Left", "Bicycle_Right": "Bicycle Right",
 	"Endo": "Endo", "Backward_Flip": "Backflip", "Forward_Flip": "Frontflip",

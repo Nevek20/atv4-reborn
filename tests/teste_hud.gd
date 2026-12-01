@@ -238,6 +238,12 @@ func _initialize() -> void:
 	print("  POSITION: %.0f px sem kerning, %.0f com (fonte de 22 px)" % [bruto, junto])
 	if not (junto < bruto - 8.0):
 		_falha("kerning não encurtou o texto")
+	# 5) avisos do gerente de truques traduzidos (não a chave crua)
+	var far: String = h._txt("HOLESHOT_FAR")
+	var got: String = h._txt("HOLESHOT_GOT")
+	print("  Holeshot: \"%s\" / \"%s\"" % [far % "Rival", got])
+	if not far.contains("%s") or got == "HOLESHOT_GOT":
+		_falha("aviso do Holeshot sem tradução (aparecia HOLESHOT_FAR)")
 	print("teste_hud: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
 	h.free()
 	quit()
