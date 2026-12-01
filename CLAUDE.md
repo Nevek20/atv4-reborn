@@ -267,7 +267,9 @@ Câmeras
 - ATV e moto (CameraSet Type="Light", xml 14837): sem On_Hood; a câmera 2 é
   o guidão (MountOnHandlebars, piloto sem a cabeça; no jogo quase não mostra
   o ATV). A nossa primeira pessoa do ATV sai do meio das manoplas (FP_UP /
-  FP_BACK, FP_PITCH_ATV), como a câmera de capacete da foto do Matheus.
+  FP_BACK, FP_PITCH_ATV), como a câmera de capacete da foto do Matheus, anda
+  35% com a cabeça do piloto (OLHO_SEGUE_CABECA; 100% atravessava o guidão)
+  e mostra só antebraços e mãos (piloto.malha_bracos; o corpo tampava).
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m por lado: Z0 = N x 128 (RX01 1024, CL01

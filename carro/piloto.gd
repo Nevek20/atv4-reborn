@@ -17,6 +17,18 @@ var root_pos := Vector3.ZERO      # osso ROOT na animação: vai em cima do ARSE
 # câmera do piloto (nossa, não existe no buggy do jogo): o capacete some (osso
 # head encolhido) e ficam o corpo, os braços e as mãos no volante
 var sem_cabeca := false
+var malha_bracos: MeshInstance3D   # só os braços (primeira pessoa do ATV)
+
+
+## primeira pessoa do ATV: só os braços aparecem (o corpo e o rabo somem)
+func so_bracos(v: bool) -> void:
+	if malha_bracos == null:
+		return
+	malha_bracos.visible = v
+	if malha:
+		malha.visible = not v
+	if rabo:
+		rabo.visible = not v
 var rabo = null                    # carro/rabo.gd (piloto feminino: o rabo de cavalo balançando)
 var _cabeca := -1
 var _esp := PackedInt32Array()
@@ -189,6 +201,44 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 	malha.skin = skin
 	skel.add_child(malha)
 	malha.skeleton = NodePath("..")
+	# primeira pessoa do ATV (NOSSO, dez/2026): só os antebraços e as mãos
+	# (triângulos com os 3 vértices puxados por um osso do antebraço pra baixo), pro corpo não
+	# tampar a câmera quando o piloto se inclina
+	var bracos := {}
+	for b in skel.get_bone_count():
+		for lado in ["right_lower_arm", "left_lower_arm"]:   # antebraço pra baixo (o braço de cima ficava grande na tela inclinando)
+			var r := skel.find_bone(lado)
+			if b == r or _desce_de(b, r):
+				bracos[b] = true
+	var ovb := PackedInt32Array(d.ossos_v)
+	var idx_b := PackedInt32Array()
+	for i in idx.size() / 3:
+		var ok := true
+		for k in 3:
+			var v := idx[3 * i + k]
+			var m := 0
+			for j in 4:
+				if pes[4 * v + j] > pes[4 * v + m]:
+					m = j
+			if not bracos.has(ovb[4 * v + m]):
+				ok = false
+				break
+		if ok:
+			idx_b.append_array([idx[3 * i], idx[3 * i + 1], idx[3 * i + 2]])
+	if idx_b.size() > 0:
+		var arr_b := arr.duplicate()
+		arr_b[Mesh.ARRAY_INDEX] = idx_b
+		var amb := ArrayMesh.new()
+		amb.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr_b, [], {},
+			(Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+			| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
+		amb.surface_set_material(0, mat)
+		malha_bracos = MeshInstance3D.new()
+		malha_bracos.mesh = amb
+		malha_bracos.skin = skin
+		malha_bracos.visible = false
+		skel.add_child(malha_bracos)
+		malha_bracos.skeleton = NodePath("..")
 
 	# animação
 	var a: Dictionary = d.steer_left

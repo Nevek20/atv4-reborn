@@ -1025,6 +1025,10 @@ func _load_piloto() -> void:
 	piloto.name = "Piloto"
 	piloto.position = model_offset + banco() - piloto.root_pos
 	model_root.add_child(piloto)
+	if eh_atv:
+		_osso_cabeca = piloto.skel.find_bone("head")
+		if _osso_cabeca >= 0:
+			_cabeca_repouso = _cabeca_modelo()
 	if not piloto_escolhas.is_empty():
 		pintar_piloto(piloto_escolhas)
 	if eh_atv:
@@ -1526,7 +1530,22 @@ func trocar_volante(nome := "") -> String:
 
 
 func driver_eye() -> Vector3:
-	return model_root.get_global_transform_interpolated() * (model_offset + DRIVER_EYE)
+	var mr := model_root.get_global_transform_interpolated()
+	if _osso_cabeca >= 0 and piloto and piloto.atv:
+		# ATV (NOSSO): o olho anda com a cabeça do piloto (inclinou pra frente,
+		# a câmera vai junto), só uma parte: inclinado todo a cabeça anda
+		# 0.53 m pra frente e passa do guidão; parado fica no lugar calibrado
+		return mr * (model_offset + DRIVER_EYE + (_cabeca_modelo() - _cabeca_repouso) * OLHO_SEGUE_CABECA)
+	return mr * (model_offset + DRIVER_EYE)
+
+
+var _osso_cabeca := -1
+var _cabeca_repouso := Vector3.ZERO   # cabeça do piloto do ATV parado (frame do model_root)
+
+
+func _cabeca_modelo() -> Vector3:
+	var sk: Skeleton3D = piloto.skel
+	return piloto.transform * (sk.transform * sk.get_bone_global_pose(_osso_cabeca).origin)
 
 
 ## posição do olho no frame do modelo (chame de novo se mudar FP_*)

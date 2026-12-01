@@ -670,6 +670,9 @@ var FP_VOLANTE := true        # olho pelo volante (false = pelo banco)
 # (HAND_RIGHT / HAND_LEFT do .pts), olhando ~11° pra baixo: o guidão e as
 # mãos ficam embaixo da tela, o horizonte a ~1/3 de cima
 const FP_PITCH_ATV := 0.19
+# quanto o olho do ATV acompanha a cabeça do piloto (NOSSO): pra frente
+# inclinado 0.53 m x 0.35 = 18 cm (o guidão continua na tela)
+const OLHO_SEGUE_CABECA := 0.35
 
 
 func forward() -> Vector3:

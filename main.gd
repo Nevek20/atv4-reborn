@@ -913,6 +913,7 @@ func _update_camera(delta: float) -> void:
 		if car.piloto:
 			car.piloto.visible = true
 			car.piloto.sem_cabeca = false
+			car.piloto.so_bracos(false)
 		return
 	var s := cam_state(_algum_passo(delta))
 	# as câmeras de órbita rodam sempre (como no jogo, trocar não dá tranco)
@@ -937,7 +938,10 @@ func _update_camera(delta: float) -> void:
 	var guidao := cam_leve and cam_mode == 2
 	if car.piloto:
 		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or guidao
-		car.piloto.sem_cabeca = cam_mode == 4 or guidao
+		# primeira pessoa do ATV (NOSSO): só os braços (o corpo tampava a tela)
+		var bracos: bool = cam_leve and cam_mode == 4 and car.piloto.malha_bracos != null
+		car.piloto.so_bracos(bracos)
+		car.piloto.sem_cabeca = (cam_mode == 4 or guidao) and not bracos
 
 	# borrão da câmera do piloto: apaga em qualquer outra câmera (antes ficava
 	# congelado na tela ao trocar de câmera em alta, Matheus nov/2026)

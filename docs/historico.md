@@ -321,6 +321,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     tela). Na volta do V do ATV: perto, longe, guidão, para-choque, piloto.
   - A inclinação pros lados que o Matheus gostou na câmera do guidão é a
     rolagem do próprio ATV (a câmera é presa no corpo), não o MaxSteerAngle.
+  - Bugs do Matheus na primeira pessoa (print com as costas "38" tampando a
+    tela): o corpo não seguia a câmera e se inclinando entrava na frente;
+    dirigindo também; não dava pra olhar pra baixo. Agora (NOSSO):
+    - só os antebraços e as mãos aparecem (piloto.gd malha_bracos: os
+      triângulos com os 3 vértices puxados por um osso do antebraço pra
+      baixo; com o braço de cima as mangas ficavam enormes inclinando);
+    - o olho anda com a cabeça do piloto, 35% (OLHO_SEGUE_CABECA): inclinado
+      todo a cabeça anda 0.53 m pra frente (passa do guidão; com 100% o
+      guidão sumia), pra trás 0.10, de lado 0.20, no ar 0.26 pra frente;
+    - olhar livre pra baixo até 70° (LIVRE_BAIXO; pra cima segue 35°).
 
 ## Pista RX01
 
