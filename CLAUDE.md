@@ -265,8 +265,9 @@ Câmeras
 - Para-choque (On_Front, mRenderVehicle 0): nada do carro aparece, nem as
   rodas. Capô (On_Hood): o carro aparece, o piloto não.
 - ATV e moto (CameraSet Type="Light", xml 14837): sem On_Hood; a câmera 2 é
-  o guidão (MountOnHandlebars, piloto sem a cabeça) e a nossa de primeira
-  pessoa sai da volta do V.
+  o guidão (MountOnHandlebars, piloto sem a cabeça; no jogo quase não mostra
+  o ATV). A nossa primeira pessoa do ATV sai do meio das manoplas (FP_UP /
+  FP_BACK, FP_PITCH_ATV), como a câmera de capacete da foto do Matheus.
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m por lado: Z0 = N x 128 (RX01 1024, CL01

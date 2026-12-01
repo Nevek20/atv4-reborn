@@ -309,6 +309,18 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (tests/medir_cam_guidao.gd). Falta: o MaxSteerAngle 0.05 (+0x28 da
     câmera presa; o uso no exe não foi achado) e conferir com o jogo se o
     guidão aparece embaixo.
+  - O Matheus (dez/2026): no jogo o guidão também quase não aparecia (fica
+    a do jogo), mas a nossa primeira pessoa pode partir dela. Mandou a foto
+    de uma câmera de capacete num quadriciclo de verdade (guidão e luvas
+    embaixo, horizonte a ~1/3). O olho do piloto do ATV fica quase em cima
+    do guidão (cabeça a y 1.40, z 0.02; manoplas a y 1.16, z 0.21: 72° pra
+    baixo), então a primeira pessoa (NOSSO) volta pro ATV pelo meio das
+    manoplas: FP_UP 0.35 acima, FP_BACK 0.5 atrás (os padrões do volante dos
+    buggies), FP_PITCH_ATV 0.19 (~11° pra baixo). Antes saía do ponto do
+    banco com o EYE_FROM_ARSE do Renegade (atrás da cabeça: o capacete na
+    tela). Na volta do V do ATV: perto, longe, guidão, para-choque, piloto.
+  - A inclinação pros lados que o Matheus gostou na câmera do guidão é a
+    rolagem do próprio ATV (a câmera é presa no corpo), não o MaxSteerAngle.
 
 ## Pista RX01
 
