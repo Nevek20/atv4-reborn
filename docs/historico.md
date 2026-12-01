@@ -292,6 +292,23 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   enquadramento bate. Diferença que sobrou: o capô ocupa ~23% da altura da
   tela no jogo e ~16% aqui (câmera um pouco mais alta ou FOV diferente; não
   calibrado).
+- Câmeras do ATV "bugadas" no V (o Matheus, dez/2026): o ATVCamSet_Generic
+  não tem MountOnHood (tem MountOnHandlebars); o main pedia o MountOnHood,
+  não achava e a câmera 2 caía nos padrões (perseguição longe). O xml
+  14837 tem 2 listas: "Light" (ATV e moto) libera On_Front, Handlebars,
+  Follow_Orbit_Near/Far, Bouncy_Near e as livres; o On_Hood não. "Heavy"
+  (buggy, truck) libera o On_Hood e não o Handlebars. Agora o CameraSet
+  Type="Light" põe o guidão na câmera 2 (PosOffset 0, 1.6, -0.38,
+  Orientation 7.5, FOV 0.5, NearClip 0.28) com o piloto sem a cabeça
+  (mRenderRider 1, mRenderPOV 1; a leitura do POV é nossa). A nossa de
+  primeira pessoa sai da volta do V no ATV (o guidão é a do piloto no
+  jogo; dava o capacete na tela).
+  - Do jeito que está (Orientation positiva = olha pra cima, o mesmo sinal
+    do capô dos buggies, -2 = olha pra baixo, que é o que chega mais perto
+    da print do jogo), as mãos ficam 2.7° abaixo da borda da tela
+    (tests/medir_cam_guidao.gd). Falta: o MaxSteerAngle 0.05 (+0x28 da
+    câmera presa; o uso no exe não foi achado) e conferir com o jogo se o
+    guidão aparece embaixo.
 
 ## Pista RX01
 

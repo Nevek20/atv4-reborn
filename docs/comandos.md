@@ -178,6 +178,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --path . --resolution 640x480 -s res://tests/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
 %GODOT% --headless --path . -s res://tests/teste_truques.gd         :: Score: estados, 1º quadro da RAM, fórmulas do exe, combo x multiplicador, HUD e o carro pulando/derrapando
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd  :: manobras do ATV: tabela, desgaste, leitor de botões, controlador, pontos, giro, chão, queda e o ATV_10 caindo de 12 m
+%GODOT% --headless --path . -s res://tests/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)
 %GODOT% --headless --path . -s res://tests/teste_manobra_anima.gd  :: animação da manobra: fases e tempos, máscara do IK pelos eventos, mãos fora do guidão no No Hander, C++ = GDScript
 set MANOBRA=No_Hander & %GODOT% --path . --fixed-fps 50 -s res://tests/print_tela.gd -- p.png lado ATV_10   :: print do piloto segurando a manobra
 python re/hud_ram.py arquivo.p2s           :: HUD na RAM do save state: matrizes, ponteiro, números, barras x rpm/marcha/velocidade do carro

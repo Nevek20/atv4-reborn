@@ -595,7 +595,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _troca_camera() -> void:
-	cam_mode = (cam_mode + 1) % 5
+	cam_mode = (cam_mode + 1) % (4 if cam_leve else 5)
 	orbita.reiniciar()
 
 
@@ -717,7 +717,7 @@ func _process(delta: float) -> void:
 		if car.painel:
 			fp += "\npainel: lado %+.2f (-/=)  altura %+.2f (9/0)" % [car.painel.ajuste.x, car.painel.ajuste.y]
 	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s (%s)\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nP: pneus portados/antigos   F7: lateral jogo/remendo   M: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nV ou Select: câmera (%s)%s   Tab: menu de carros   J/K/L ou Z/X/C: manobras   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   F4: pista (%s)   Esc: sair" % [
-		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, ("pneus portados do jogo" if car.use_ported else "pneus antigos") + (", lateral do jogo" if car.lateral_game else ", lateral remendo"), CAM_NAMES[cam_mode],
+		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, ("pneus portados do jogo" if car.use_ported else "pneus antigos") + (", lateral do jogo" if car.lateral_game else ", lateral remendo"), ("guidão" if cam_leve and cam_mode == 2 else CAM_NAMES[cam_mode]),
 		" (analógico direito ou botão direito do mouse: girar em volta do carro)" if ORBITA and cam_mode <= 1 else "", car.volante_estilo if car.sw_malha else "do jogo", ("mudo" if AudioServer.is_bus_mute(0) else (car.som.pasta.get_file() if car.som else "sem loops")),
 		("ligado" if Farol.ligado else "desligado") if car.farol else "(sem farol no modelo)", PISTAS[pista()].nome]
 	hud.text += fp
@@ -746,6 +746,11 @@ func _chao() -> String:
 const GameCamera := preload("res://camera/game_camera.gd")
 const CAM_XML := "res://data/cameras.xml"
 const CAM_NAMES := ["perto", "longe", "capô", "para-choque", "piloto"]
+# CameraSet Type="Light" (ATV, moto): no xml 14837 o On_Hood não é do
+# jogador e o Handlebars é (MountOnHandlebars, mRenderPOV 1). A câmera 2 vira
+# a do guidão e a nossa de primeira pessoa sai da volta (o guidão já é a do
+# piloto no jogo)
+var cam_leve := false
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
@@ -756,12 +761,15 @@ var jit_acc := 0.0                        # passos de 1/60 das câmeras presas
 
 func _make_cameras() -> void:
 	var cs: String = frota_jogo()[veh_idx].cams
+	cam_leve = GameCamera.tipo_do_set(CAM_XML, cs) == "Light"
 	gcams = [
 		GameCamera.load_set(CAM_XML, cs, "FollowOrbitNear"),
 		GameCamera.load_set(CAM_XML, cs, "FollowOrbitFar"),
-		GameCamera.load_set(CAM_XML, cs, "MountOnHood"),
+		GameCamera.load_set(CAM_XML, cs, "MountOnHandlebars" if cam_leve else "MountOnHood"),
 		GameCamera.load_set(CAM_XML, cs, "MountOnFront"),
 	]
+	if cam_leve and cam_mode == 4:
+		cam_mode = 0
 
 
 ## normal = false: sem a normal do chão (4 alturas do terreno), que só entra
@@ -924,10 +932,14 @@ func _update_camera(delta: float) -> void:
 		if w.has("pivot"):
 			w.pivot.visible = cam_mode != 3
 	# mRenderRider (xml 14837): 0 em On_Hood e On_Front. Na nossa câmera do
-	# piloto ele aparece sem o capacete (braços e mãos no volante)
+	# piloto ele aparece sem o capacete (braços e mãos no volante). Guidão do
+	# ATV (Handlebars): mRenderRider 1 e mRenderPOV 1 = o piloto sem a cabeça
+	# (a câmera fica na altura dela; o uso do mRenderPOV no 0x217148 não foi
+	# lido, a leitura é nossa)
+	var guidao := cam_leve and cam_mode == 2
 	if car.piloto:
-		car.piloto.visible = cam_mode <= 1 or cam_mode == 4
-		car.piloto.sem_cabeca = cam_mode == 4
+		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or guidao
+		car.piloto.sem_cabeca = cam_mode == 4 or guidao
 
 	# borrão da câmera do piloto: apaga em qualquer outra câmera (antes ficava
 	# congelado na tela ao trocar de câmera em alta, Matheus nov/2026)
@@ -968,9 +980,13 @@ func _update_camera(delta: float) -> void:
 	# teto da cabine (chapa a 3 cm) e tampava a tela; o que está a menos de
 	# 20 cm da câmera é sempre chapa dentro dela
 	cam.near = 0.2 if cam_mode == 2 else 0.1
-	# MountOnHood / MountOnFront: presa no carro, PosOffset no frame do modelo,
-	# Orientation.X = inclinação em graus, FOV = zoom fixo
+	# MountOnHood / MountOnFront / MountOnHandlebars: presa no carro, PosOffset
+	# no frame do modelo, Orientation.X = inclinação em graus, FOV = zoom fixo
+	# (o guidão tem NearClip 0.28 no XML; o MaxSteerAngle 0.05 dele ainda não
+	# foi lido no exe)
 	var g = gcams[cam_mode]
+	if g.p.has("NearClip"):
+		cam.near = float(g.p.NearClip)
 	_passo_tremida(delta, g.jit, s)
 	var xf: Transform3D = car.get_global_transform_interpolated()
 	var bb := xf.basis.orthonormalized()

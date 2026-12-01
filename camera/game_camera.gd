@@ -69,6 +69,20 @@ var _pd := Vector3.FORWARD
 var _pz := 0.5
 
 
+## Type do CameraSet ("Light" = ATV e moto, "Heavy" = buggy e truck): o
+## xml 14837 libera câmeras diferentes pra cada um (Light: Handlebars no
+## lugar do On_Hood)
+static func tipo_do_set(path: String, set_name: String) -> String:
+	var x := XMLParser.new()
+	if x.open(path) != OK:
+		return ""
+	while x.read() == OK:
+		if x.get_node_type() == XMLParser.NODE_ELEMENT and x.get_node_name() == "CameraSet" \
+				and x.get_named_attribute_value_safe("Name") == set_name:
+			return x.get_named_attribute_value_safe("Type")
+	return ""
+
+
 static func load_set(path: String, set_name: String, cam_name: String):
 	var c = new()
 	c._parse(path, set_name, cam_name)
