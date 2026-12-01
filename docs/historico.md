@@ -2692,6 +2692,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Fica pra queda do piloto: as esferas do piloto andando com a manobra
     (0x205070) e o FallOffAngle (0x201f30; o ATV não tem).
   - Prints: tests/print_tela.gd com MANOBRA=No_Hander (só a animação).
+  - O Matheus testou no jogo (dez/2026): manobras, animações, mãos saindo
+    do guidão e o aviso do Holeshot "deu tudo certinho". FECHADO.
 
 
 ## Pista CL01 (nov/2026)
