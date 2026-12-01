@@ -8,6 +8,7 @@ extends Node3D
 # Os 3 primeiros ficam fixos (os testes usam --veh 0/1/2).
 # "fp" = câmera do piloto [altura, distância, inclinação] em relação ao volante
 # (car.gd FP_UP/FP_BACK/FP_PITCH), ajustada pelo Matheus carro a carro no jogo.
+# ATVs: em relação ao meio das manoplas (medidas dele, dez/2026; inclinação 0.19).
 # Trucks: números dele (out/2026); o do Chimera foi medido com o volante pela
 # metade (tools/volante.py antigo, centro 1.4 cm mais baixo e 1.2 cm mais pra
 # frente) e foi refeito pro mesmo olho com o centro novo (0.32, 0.47 -> 0.31, 0.46).
@@ -114,34 +115,34 @@ const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos",
 const ATVS := [
 	{"name": "Nomad 250", "id": "ATV_01", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_01",
 		"data": "res://data/vehicles/atv_01.xml", "points": "res://data/vehicles/atv_01_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.46, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Misfit 250", "id": "ATV_02", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_02",
 		"data": "res://data/vehicles/atv_02.xml", "points": "res://data/vehicles/atv_02_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Warthog 350", "id": "ATV_03", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_03",
 		"data": "res://data/vehicles/atv_03.xml", "points": "res://data/vehicles/atv_03_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Hawk 350", "id": "ATV_04", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_04",
 		"data": "res://data/vehicles/atv_04.xml", "points": "res://data/vehicles/atv_04_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.48, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Ikon 450", "id": "ATV_05", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_05",
 		"data": "res://data/vehicles/atv_05.xml", "points": "res://data/vehicles/atv_05_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.48, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Baron 450", "id": "ATV_06", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_06",
 		"data": "res://data/vehicles/atv_06.xml", "points": "res://data/vehicles/atv_06_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Wickeedo 500", "id": "ATV_07", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_07",
 		"data": "res://data/vehicles/atv_07.xml", "points": "res://data/vehicles/atv_07_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.48, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Wildcat 650", "id": "ATV_08", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_08",
 		"data": "res://data/vehicles/atv_08.xml", "points": "res://data/vehicles/atv_08_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Scorpion 650", "id": "ATV_09", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_09",
 		"data": "res://data/vehicles/atv_09.xml", "points": "res://data/vehicles/atv_09_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Samurai 650", "id": "ATV_10", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_10",
 		"data": "res://data/vehicles/atv_10.xml", "points": "res://data/vehicles/atv_10_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 ]
 const EXTRAS := [
 	{"name": "Escort RS1600", "id": "ESCORT", "tune_id": "BUGGY_12", "cams": "LanciaCam",
@@ -751,6 +752,7 @@ const CAM_NAMES := ["perto", "longe", "capô", "para-choque", "piloto"]
 # a do guidão (a do jogo, quase não mostra o ATV) e a nossa de primeira pessoa
 # fica, pelo meio das manoplas (car.update_eye, o Matheus pediu, dez/2026)
 var cam_leve := false
+var _fp_compensa := 0.0                 # primeira pessoa do ATV: ângulo extra (rad, + = olha pra baixo)
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
@@ -965,7 +967,15 @@ func _update_camera(delta: float) -> void:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
 		var bx: Basis = car.get_global_transform_interpolated().basis.orthonormalized()
 		cam_piloto.passo_quadro(delta, bx.transposed() * car.linear_velocity, car.angular_velocity.dot(bx.y))
-		var fp: Transform3D = cam_piloto.transformada(bx, car.driver_eye(), car.FP_PITCH)
+		var incl: float = car.FP_PITCH
+		if cam_leve:
+			# ATV (NOSSO): empinou, olha mais pra baixo; bico pra baixo, mais
+			# pra cima (fração do ângulo do bico com o chão, suavizado)
+			var n: Vector3 = car.n_chao
+			var a := asin(clampf(bx.z.dot(n), -1.0, 1.0))
+			_fp_compensa += (a * car.FP_COMPENSA_ATV - _fp_compensa) * (1.0 - exp(-delta / car.FP_COMPENSA_SUAVE))
+			incl = tan(atan(incl) + _fp_compensa)
+		var fp: Transform3D = cam_piloto.transformada(bx, car.driver_eye(), incl)
 		if TREMIDA_PILOTO:
 			if jit_piloto == null:
 				jit_piloto = GameCamera.CameraJitter.carregar(CAM_XML, "MountOnHood")

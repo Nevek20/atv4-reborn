@@ -1560,7 +1560,6 @@ func update_eye() -> void:
 		# guidão, inclinado pra frente; de lá o guidão nem aparece)
 		var c: Vector3 = (points.HAND_RIGHT + points.HAND_LEFT) * 0.5
 		DRIVER_EYE = c + Vector3(0.0, FP_UP, -FP_BACK)
-		FP_PITCH = FP_PITCH_ATV
 	elif points.has("ARSE"):
 		DRIVER_EYE = points["ARSE"] + EYE_FROM_ARSE
 

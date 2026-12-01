@@ -104,10 +104,11 @@ var _cpp_vol := false          # o C++ foi configurado já com o volante (a tabe
 
 ## oficina (aba Piloto): troca a textura do piloto (carro/piloto_pintura.gd)
 func pintar(tex: Texture2D) -> void:
-	if malha and malha.mesh:
-		var m := malha.mesh.surface_get_material(0) as StandardMaterial3D
-		if m:
-			m.albedo_texture = tex
+	for mi in [malha, malha_bracos]:
+		if mi and mi.mesh:
+			var m := (mi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
+			if m:
+				m.albedo_texture = tex
 
 func _liga_cpp() -> void:
 	_cpp = null
@@ -232,7 +233,11 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 		amb.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr_b, [], {},
 			(Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 			| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
-		amb.surface_set_material(0, mat)
+		# as 2 faces (NOSSO): a câmera chega perto e às vezes entra no
+		# antebraço; com uma face só o braço ficava invisível por dentro
+		var mat_b: StandardMaterial3D = mat.duplicate()
+		mat_b.cull_mode = BaseMaterial3D.CULL_DISABLED
+		amb.surface_set_material(0, mat_b)
 		malha_bracos = MeshInstance3D.new()
 		malha_bracos.mesh = amb
 		malha_bracos.skin = skin

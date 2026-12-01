@@ -331,6 +331,27 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       todo a cabeça anda 0.53 m pra frente (passa do guidão; com 100% o
       guidão sumia), pra trás 0.10, de lado 0.20, no ar 0.26 pra frente;
     - olhar livre pra baixo até 70° (LIVRE_BAIXO; pra cima segue 35°).
+  - Segunda rodada do Matheus (dez/2026): os braços entravam na câmera e
+    sumiam, o Ctrl "bugava um pouco o braço", as teclas 5/6 (inclinação)
+    não faziam nada e ele mediu altura e distância de cada ATV no jogo
+    (campo de visão 65 como os buggies). Agora (NOSSO):
+    - main.ATVS "fp" = as medidas dele [altura, distância, 0.19]: Nomad
+      .49/.46; Misfit, Warthog, Wildcat .49/.50; Hawk, Ikon, Wickeedo
+      .49/.48; Baron, Scorpion, Samurai .51/.50. O update_eye forçava o
+      FP_PITCH_ATV por cima de tudo (por isso 5/6 não mexiam): saiu, a
+      inclinação vem do "fp" como nos buggies;
+    - braços com as 2 faces (piloto.gd, material próprio CULL_DISABLED, a
+      pintura e a sujeira do piloto vão nele também): com uma face o
+      antebraço ficava invisível por dentro;
+    - com as medidas novas o olho fica a 0.49 m ou mais do eixo do
+      antebraço virando e inclinando todo (tests/medir_fp_atv.gd; o mais
+      perto é inclinado pra trás); com o Ctrl o olho vai pra frente com a
+      cabeça e as luvas crescem nos cantos da tela, sem entrar na câmera;
+    - empinou, a câmera olha mais pra baixo; bico pra baixo, mais pra cima:
+      0.4 do ângulo do bico com o chão (car.n_chao; no ar o de cima),
+      suavizado em 0.15 s (FP_COMPENSA_ATV / FP_COMPENSA_SUAVE, main
+      _fp_compensa). O Matheus pediu "nada exagerado, só pra se achar no
+      caminho": empinando 30° a câmera fica 12° mais baixa.
 
 ## Pista RX01
 

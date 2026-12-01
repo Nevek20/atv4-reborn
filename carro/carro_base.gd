@@ -667,9 +667,13 @@ var FP_BACK := 0.50           # olho atrás do centro do volante (m)
 var FP_VOLANTE := true        # olho pelo volante (false = pelo banco)
 # ATV (NOSSO, dez/2026, o Matheus mandou a foto de uma câmera de capacete
 # num quadriciclo): olho FP_UP acima e FP_BACK atrás do meio das manoplas
-# (HAND_RIGHT / HAND_LEFT do .pts), olhando ~11° pra baixo: o guidão e as
-# mãos ficam embaixo da tela, o horizonte a ~1/3 de cima
-const FP_PITCH_ATV := 0.19
+# (HAND_RIGHT / HAND_LEFT do .pts), inclinação 0.19 (~11° pra baixo); as
+# medidas de cada ATV são dele (main.ATVS "fp")
+# empinou (bico pra cima em relação ao chão) a câmera olha mais pra baixo,
+# bico pra baixo olha mais pra cima: essa fração do ângulo (NOSSO, o Matheus
+# pediu "nada exagerado, só pra se achar no caminho")
+const FP_COMPENSA_ATV := 0.4
+const FP_COMPENSA_SUAVE := 0.15   # s
 # quanto o olho do ATV acompanha a cabeça do piloto (NOSSO): pra frente
 # inclinado 0.53 m x 0.35 = 18 cm (o guidão continua na tela)
 const OLHO_SEGUE_CABECA := 0.35
