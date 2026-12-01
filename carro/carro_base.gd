@@ -665,6 +665,11 @@ var FP_NEAR := 0.05
 var FP_UP := 0.35             # olho acima do centro do volante (m)
 var FP_BACK := 0.50           # olho atrás do centro do volante (m)
 var FP_VOLANTE := true        # olho pelo volante (false = pelo banco)
+# ATV (NOSSO, dez/2026, o Matheus mandou a foto de uma câmera de capacete
+# num quadriciclo): olho FP_UP acima e FP_BACK atrás do meio das manoplas
+# (HAND_RIGHT / HAND_LEFT do .pts), olhando ~11° pra baixo: o guidão e as
+# mãos ficam embaixo da tela, o horizonte a ~1/3 de cima
+const FP_PITCH_ATV := 0.19
 
 
 func forward() -> Vector3:

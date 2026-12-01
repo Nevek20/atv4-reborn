@@ -595,7 +595,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _troca_camera() -> void:
-	cam_mode = (cam_mode + 1) % (4 if cam_leve else 5)
+	cam_mode = (cam_mode + 1) % 5
 	orbita.reiniciar()
 
 
@@ -748,8 +748,8 @@ const CAM_XML := "res://data/cameras.xml"
 const CAM_NAMES := ["perto", "longe", "capô", "para-choque", "piloto"]
 # CameraSet Type="Light" (ATV, moto): no xml 14837 o On_Hood não é do
 # jogador e o Handlebars é (MountOnHandlebars, mRenderPOV 1). A câmera 2 vira
-# a do guidão e a nossa de primeira pessoa sai da volta (o guidão já é a do
-# piloto no jogo)
+# a do guidão (a do jogo, quase não mostra o ATV) e a nossa de primeira pessoa
+# fica, pelo meio das manoplas (car.update_eye, o Matheus pediu, dez/2026)
 var cam_leve := false
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
@@ -768,8 +768,6 @@ func _make_cameras() -> void:
 		GameCamera.load_set(CAM_XML, cs, "MountOnHandlebars" if cam_leve else "MountOnHood"),
 		GameCamera.load_set(CAM_XML, cs, "MountOnFront"),
 	]
-	if cam_leve and cam_mode == 4:
-		cam_mode = 0
 
 
 ## normal = false: sem a normal do chão (4 alturas do terreno), que só entra

@@ -1536,6 +1536,12 @@ func update_eye() -> void:
 		var c := Vector3(vol.centro[0], vol.centro[1], vol.centro[2])
 		var e := Vector3(vol.eixo[0], vol.eixo[1], vol.eixo[2]).normalized() if vol.has("eixo") else Vector3.ZERO
 		DRIVER_EYE = c + e * avanco_volante() + Vector3(0.0, FP_UP, -FP_BACK)
+	elif vehicle_id.begins_with("ATV") and points.has("HAND_RIGHT") and points.has("HAND_LEFT"):
+		# ATV: pelo meio das manoplas (o olho do piloto fica quase em cima do
+		# guidão, inclinado pra frente; de lá o guidão nem aparece)
+		var c: Vector3 = (points.HAND_RIGHT + points.HAND_LEFT) * 0.5
+		DRIVER_EYE = c + Vector3(0.0, FP_UP, -FP_BACK)
+		FP_PITCH = FP_PITCH_ATV
 	elif points.has("ARSE"):
 		DRIVER_EYE = points["ARSE"] + EYE_FROM_ARSE
 
