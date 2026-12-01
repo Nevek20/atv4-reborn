@@ -771,17 +771,15 @@ func cair(motivo: int) -> void:
 ## botões e direção das manobras do jogador. Controle: Triangle = Y (em
 ## cima), Circle = B (na direita), direção = analógico esquerdo ou
 ## direcional (0x397610, config. 0). Teclado (o Matheus aprovou, nov/2026):
-## a direção de dirigir + J / K / L (com WASD) ou Z / X (com as setas); L =
-## os dois juntos (TriangleCircle; nas setas, Z + X). NOSSO: o C fica na
-## câmera até decidir a tecla dela
+## a direção de dirigir + J / K / L (com WASD) ou Z / X / C (com as setas);
+## L e C = os dois juntos (TriangleCircle). A câmera foi pro V (o Matheus)
 var _mb_b := 0
 func _botoes_manobra(d: PackedFloat32Array) -> PackedFloat32Array:
 	_mb_b = 0
-	if Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_Z) \
-			or Input.is_physical_key_pressed(KEY_L):
+	var os_dois := Input.is_physical_key_pressed(KEY_L) or Input.is_physical_key_pressed(KEY_C)
+	if Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_Z) or os_dois:
 		_mb_b |= Manobras.TRI
-	if Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_X) \
-			or Input.is_physical_key_pressed(KEY_L):
+	if Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_X) or os_dois:
 		_mb_b |= Manobras.CIR
 	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
 		d[0] = 1.0

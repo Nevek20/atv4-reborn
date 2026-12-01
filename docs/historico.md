@@ -2694,6 +2694,10 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Prints: tests/print_tela.gd com MANOBRA=No_Hander (só a animação).
   - O Matheus testou no jogo (dez/2026): manobras, animações, mãos saindo
     do guidão e o aviso do Holeshot "deu tudo certinho". FECHADO.
+  - Teclas (o Matheus, dez/2026): no jogo ele não usava o Quadrado (as
+    configs 3 e 4 trocam a Bolinha por ele): fica Triângulo / Bolinha (Y /
+    B). A câmera saiu do C pro V (o "próximo carro" do V sumiu, fica o menu
+    do Tab) e o C virou os dois botões nas setas (como o L no WASD).
 
 
 ## Pista CL01 (nov/2026)

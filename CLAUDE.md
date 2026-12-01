@@ -38,7 +38,7 @@ desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
 ## Estrutura
 
 ```
-main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), menu de carros (Tab, V);
+main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), câmera (V ou Select), menu de carros (Tab);
                      VEHICLES = buggies, TRUCKS, EXTRAS (nossos), frota() = os três, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)
 carro/               o carro
@@ -251,9 +251,10 @@ Física
   pneus do GDScript E do C++. Bicycling = L1 (LB no controle; RAM
   do atv_2rodas: bit 0 do 0x394). Teclado (o Matheus escolheu): Espaço
   embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling; manobras
-  (o Matheus aprovou, nov/2026): controle = o original (direção + quadrado
-  / triângulo / bolinha); teclado = a direção de dirigir + J / K / L (com
-  WASD) ou Z / X / C (com as setas): os 2 da tela dividida manobram.
+  (o Matheus aprovou, nov/2026): controle = o original (direção +
+  Triângulo / Bolinha / os dois; Y / B; o Quadrado das configs 3 e 4 ele
+  não usava); teclado = a direção de dirigir + J / K / L (com WASD) ou
+  Z / X / C (com as setas): os 2 da tela dividida manobram. Câmera no V.
   Ordem: portão da CL01 primeiro, manobras depois (tem modo só de pontos).
 
 Câmeras
@@ -566,7 +567,7 @@ Frota
   de botões 0x396f00, controlador do piloto 0x1ab580, pontos 0x522738 com
   desgaste 0.8^n, giro 0x521470 (Backflip 198°, Frontflip -324°), chão
   0x524318. Botões = Triangle / Circle / os dois (config. 0); controle Y /
-  B; teclado J / K / L ou Z / X. Pousou fora do SafeFrame = queda (motivo
+  B; teclado J / K / L ou Z / X / C. Pousou fora do SafeFrame = queda (motivo
   3; reposição PROVISÓRIA até a queda do piloto). Não "afrouxar" janela,
   SafeFrame ou desgaste no chute. Animação = nó 0x191de8
   (carro/manobra_anima.gd, fases 1..6) e IK das mãos pela máscara dos
