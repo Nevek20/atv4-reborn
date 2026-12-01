@@ -2669,6 +2669,29 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - tests/teste_manobras.gd: tabela, desgaste, leitor, controlador, pontos,
     giro, estados de chão, queda e o ATV_10 caindo de 12 m (Nac-Nac solto
     soma 500 e pousa; segurando até o chão o piloto cai e o combo se perde).
+- Manobras, parte 2: o piloto anima (dez/2026). Mapa no engenharia_reversa
+  ("Manobras do ATV", animação).
+  - carro/manobra_anima.gd = o nó de manobra do jogo (fases 1..6: entra,
+    vai e volta segurando com velocidade sorteada, cruza pra saída, sai,
+    mescla de volta pra pilotagem). Os clipes ATV_Stunts (33) saem do
+    tools/piloto.py --so-manobras (os de manobra têm índice de rotação de
+    16 bits; ler_bac estendido) com os quadros em assets/piloto/
+    manobras_atv.json e duração + eventos em data/manobras_atv.json.
+  - IK das mãos por máscara: os eventos IK_Control dentro dos clipes
+    soltam e pegam cada mão (No Hander solta as duas em 0.08 s do clipe;
+    Point Back só a esquerda; voltando de trás pra frente o evento
+    inverte); cada mão leva 0.05 s. Bits conferidos pelos clipes (a palma
+    que sai).
+  - Pose: piloto.gd pose_atv e PilotoCpp.pose_atv recebem a descrição do
+    nó (mistura entre pilotagem, principal e saída + peso do IK de cada
+    mão); C++ = GDScript (teste_manobra_anima, diferença 0).
+  - Achado do motor: a jogada nova vai no outro buffer da trilha, mas o
+    vai e volta que continua tocando ainda avisa; soltando perto do fim de
+    um vai e volta a mescla de 0.1 s é cortada (o jogo é assim, portado
+    igual).
+  - Fica pra queda do piloto: as esferas do piloto andando com a manobra
+    (0x205070) e o FallOffAngle (0x201f30; o ATV não tem).
+  - Prints: tests/print_tela.gd com MANOBRA=No_Hander (só a animação).
 
 
 ## Pista CL01 (nov/2026)

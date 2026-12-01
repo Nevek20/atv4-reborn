@@ -464,6 +464,7 @@ var bici := false             # 0x730
 const Manobras := preload("res://carro/manobras.gd")
 signal caiu(motivo: int)      # 0x159978: o piloto caiu (3 = pousou no meio da manobra)
 var manobras = null
+var manobra_anim = null       # carro/manobra_anima.gd: o piloto animando a manobra (nó 0x191de8)
 var piloto_no_carro := true
 var manobra_pedido := -1      # testes: o último pedido do leitor de botões
 var bici_t := 0.0             # 0x734

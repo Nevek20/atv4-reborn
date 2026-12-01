@@ -25,6 +25,7 @@ extends SceneTree
 ##   VOLANTE=kart               troca o estilo do volante gerado (volantes.gd)
 ##   DESLIGAR=volante_nosso     desliga melhorias (nomes do car._tem) só neste print
 ##   PILOTO=0                   esconde o piloto (pra ver o volante)
+##   MANOBRA=No_Hander          ATV: o piloto segurando a manobra (Name do tricks.xml)
 ##   VOL_DIST=0.5               vista "volante" mais perto (fração da distância)
 ##   CAM_OFF=0,1.6,-4 CAM_ALVO=0,1,-2  câmera livre (frame do jogo)
 ##   CAM_MODELO=1               CAM_OFF/CAM_ALVO no frame do modelo (pontos do jogo, PICK), CAM_FOV=30
@@ -163,6 +164,13 @@ func _process(_dt: float) -> bool:
 	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
 		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
 			"lean": float(OS.get_environment("INCLINA"))}
+	# MANOBRA=No_Hander: o piloto do ATV na manobra (só a animação: o nó
+	# toca e fica segurando; sem o controlador, não cai no chão)
+	if frames == 3 and OS.has_environment("MANOBRA") and main.car.manobra_anim:
+		for t in main.car.manobras.tabela:
+			if t.nome == OS.get_environment("MANOBRA"):
+				main.car.manobra_anim.comecar(t)
+		main.car.manobras = null
 	if frames == 90 and view != "jogo":
 		_camera(view)
 	if frames == 94:

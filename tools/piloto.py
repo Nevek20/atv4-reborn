@@ -313,6 +313,24 @@ def modelo_json(nomes, pais, espelho, m, anim, fonte, rabo=None, osso_cabeca=-1)
     }
 
 
+def eventos_bac(d):
+    """Eventos do .bac (dez/2026): 0x4c nº de eventos, 0x50 tabela (12
+    bytes: tempo float, canal int, deslocamento do valor), 0x54/0x58 os
+    valores (float), 0x5c/0x60 os nomes dos canais (deslocamentos a partir
+    do 0x60, strings com zero). Canais: IK_Control (máscara do IK, 0x192430
+    -> 0x1a13e8), Loop/Trick/Return_Frame_Control. Tempo em s (o jogo
+    escreve quadro x 0.04)."""
+    na, oa, nb, ob, nc, oc = struct.unpack_from("<6I", d, 0x4c)
+    nomes = []
+    for o in struct.unpack_from("<%dI" % nc, d, oc):
+        nomes.append(d[oc + o:d.index(b"\0", oc + o)].decode("latin-1"))
+    out = []
+    for k in range(na):
+        t, c, o = struct.unpack_from("<fII", d, oa + 12 * k)
+        out.append([round(t, 6), nomes[c] if c < len(nomes) else str(c), struct.unpack_from("<f", d, ob + o)[0]])
+    return out
+
+
 def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
     """Clipes das manobras do ATV (AnimGroup ATV_Stunts do data/tricks.xml,
     pasta HighDetail/AtV/Stunts). Nome do arquivo = #crc32("clipe.bac"
@@ -341,8 +359,10 @@ def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
         if h not in tsv:
             print("[!] manobra: clipe %s (#%s) não achado" % (nm, h))
             continue
-        b = ler_bac(ler(tsv[h]))
-        dur[nm] = {"arquivo": tsv[h], "dur": round(b["dur"], 6), "quadros": len(b["tempos"])}
+        bruto = ler(tsv[h])
+        b = ler_bac(bruto)
+        dur[nm] = {"arquivo": tsv[h], "dur": round(b["dur"], 6), "quadros": len(b["tempos"]),
+                   "eventos": eventos_bac(bruto)}
         quadros[nm] = b
     json.dump({"fonte": "tools/piloto.py manobras_atv: HighDetail/AtV/Stunts (ATV_Stunts do tricks.xml)",
                "clipes": dur}, open(os.path.join(raiz, out_dados), "w"), indent=1, sort_keys=True)

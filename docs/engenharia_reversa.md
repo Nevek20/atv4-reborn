@@ -2204,6 +2204,52 @@ JSON "interativos"). tests/teste_quebra.gd.
   (zera); depois soma. Tipo 0 (giro em Y, 270°) não é usado.
 - Bancar 0x523718 e perder 0x523570 travam o giro (0x521930); perder zera
   +0x178/+0x17c, +0x180, +0x184/+0x188 e marca +0x290.
+- Animação (nó de manobra do piloto, 0x191de8; tocador 0x190ef0 com a
+  AnimData em +0x10, 0x191018). Atualizado no 0x18b9a8 (ATV) / 0x18c5a0
+  (moto) pelo 0x192050: controlador sem manobra -> se o nó não está
+  "tocando" (+0x20 != 1) zera +0x18, senão solta (0x192238); com manobra:
+  nó parado (+0x20 == 0) e manobra diferente de +0x18 -> começa (0x1921c0);
+  controlador voltando (0x1ab8a8) -> solta. Fases +0x1c (0x1922a0, avisada
+  pelo fim do clipe ou da mistura, ponteiro de membro 0x569b10):
+  1 entra: principal 0 -> TrickFrame x 0.04 na TSF (0x191020) e pilotagem
+    -> principal em 0.1 s (0x191100; no fim 0x1923f0 deixa só a principal);
+  fim da 1: soltou -> 4, senão 3 (só principal, 0x1911c0; TrickFrame -> fim
+    do clipe a TSF x (0.2 + 0.5 u), 0x191230);
+  3 -> 2: fim -> LoopFrame de trás pra frente a TSF x (0.1 + 0.5 u)
+    (0x1913e8); 2 -> 3: LoopFrame -> fim (0x191590). u = sorteio cosmético
+    (0x61d818); 0.1 e 0.6 = RAM 0xd0d900 +0x78 / +0x7c, 0.1 da mistura =
+    +0x4c (iguais nos save states);
+  soltar (0x192238): +0x20 = 2; em 2 ou 3 -> 4 (0x191738: saída parada no
+    ReturnFrame, principal -> saída em 0.1 s);
+  4 -> 5 (só a saída, 0x191868; 0x1918d8: ReverseOut 1 = ReturnFrame ->
+    BlendFrame de trás pra frente; senão ReturnFrame -> fim - BlendFrame,
+    na RSF);
+  5 -> 6 (0x191a48: os últimos BlendFrame quadros, ou parada no 0 / no fim
+    com BlendFrame 0; 0x191c30: saída -> pilotagem em BlendFrame x 0.04 +
+    0.1 s); 6 -> 0 (0x192118, só a pilotagem).
+  Motor: 0x22f3e8 toca (início, fim, velocidade, modo 0xc pra frente / 0xd
+  de trás pra frente, aviso +0x80, eventos +0x84), 0x22f200 parada (modo
+  8), 0x230780 mistura (duração, de, pra). Cada trilha tem buffer duplo:
+  a jogada nova vai no outro buffer e a antiga deixa de avisar; mas a que
+  continua tocando avisa (soltando no vai e volta, o fim do principal
+  durante a mistura de 0.1 s já passa pra fase 5).
+- IK das mãos na manobra: máscara 0x1a13a8 ([0] = 0xf, [1] = da manobra,
+  refeita no 0x1a13d8 ao começar); o 0x18b9a8 manda pro IK (0x19f5c0) a
+  [1] com manobra no nó, senão a [0] (0x1920f8). Bits: 1 mão esquerda, 2
+  mão direita, 4 / 8 os pés (Point Back solta o 1 e é a palma esquerda que
+  sai; One Hander solta o 2 e sai a direita). Eventos IK_Control dos clipes
+  (0x192430, canal 0) -> 0x1a13e8: par liga, ímpar desliga (0/1 = 2, 2/3
+  = 1, 4/5 = 1|2, 6/7 = 8, 8/9 = 4, 10/11 = 4|8, 12/13 = tudo; espelhado
+  troca 1 <-> 2 e 4 <-> 8); tocando de trás pra frente o código inverte.
+  Mudou a máscara: o solver (0x19f5e0) mistura em 0.05 s (0x194bb0).
+- .bac, eventos: 0x4c nº, 0x50 tabela de 12 bytes (tempo, canal,
+  deslocamento do valor), 0x54/0x58 valores (float), 0x5c/0x60 nomes dos
+  canais (IK_Control, Loop/Trick/Return_Frame_Control). Tempos dos
+  eventos = quadro x 0.04; os quadros do clipe são de 1/30 s (alguns
+  eventos ficam depois do fim e não disparam).
+- 0x205070 (veículo): as esferas do piloto vão pra +0x60 / +0x70 da
+  manobra (pose no TrickFrame, 0x1a2d70) pela fração 0x1ab7c0; 0x201f30
+  derruba pelo FallOffAngle (o ATV não tem): entram com a queda do piloto.
 
 ## Telas do menu (.fex) e resultados
 

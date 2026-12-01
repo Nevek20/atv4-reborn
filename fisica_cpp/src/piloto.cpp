@@ -29,7 +29,7 @@ void PilotoCpp::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pose", "s", "extra"), &PilotoCpp::pose);
 	ClassDB::bind_method(D_METHOD("giro_volante", "s"), &PilotoCpp::giro_volante);
 	ClassDB::bind_method(D_METHOD("configurar_atv", "piloto"), &PilotoCpp::configurar_atv);
-	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos"), &PilotoCpp::pose_atv);
+	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos", "mb"), &PilotoCpp::pose_atv);
 }
 
 bool PilotoCpp::configurar(Object *pil) {
@@ -320,8 +320,80 @@ bool PilotoCpp::configurar_atv(Object *pil) {
 	lp.assign(n, Vector3());
 	lr.assign(n, Quaternion());
 	g.assign(n, Transform3D());
+	// manobras (piloto.gd _carregar_manobras): pode faltar (sem o arquivo)
+	mp.clear();
+	mr.clear();
+	mt.clear();
+	Array mps = pil->get("_mp");
+	Array mrs = pil->get("_mr");
+	Array mts = pil->get("_mt");
+	mid = pil->get("_mid");
+	for (int64_t k = 0; k < mps.size() && k < mrs.size() && k < mts.size(); k++) {
+		Array qp = mps[k];
+		Array qr = mrs[k];
+		PackedFloat32Array tt = mts[k];
+		std::vector<std::vector<Vector3>> vq;
+		std::vector<std::vector<Quaternion>> rq;
+		for (int64_t q = 0; q < qp.size(); q++) {
+			Array bp = qp[q];
+			Array br = qr[q];
+			std::vector<Vector3> vp(n);
+			std::vector<Quaternion> vr(n);
+			for (int b = 0; b < n; b++) {
+				vp[b] = bp[b];
+				vr[b] = br[b];
+			}
+			vq.push_back(vp);
+			rq.push_back(vr);
+		}
+		mp.push_back(vq);
+		mr.push_back(rq);
+		const float *pt = tt.ptr();
+		mt.push_back(std::vector<float>(pt, pt + tt.size()));
+	}
 	atv = true;
 	return true;
+}
+
+// _clipe_manobra: o clipe no tempo t, entre os 2 quadros vizinhos
+void PilotoCpp::clipe_manobra(int c, double t, Pose &o) const {
+	const std::vector<float> &tt = mt[c];
+	int nq = (int)tt.size();
+	int k = 0;
+	while (k < nq - 2 && tt[k + 1] <= t) {
+		k++;
+	}
+	double f = 0.0;
+	if (nq > 1 && tt[k + 1] > tt[k]) {
+		f = (t - tt[k]) / (tt[k + 1] - tt[k]);
+		f = f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f);
+	}
+	int k1 = k + 1 < nq ? k + 1 : nq - 1;
+	o.p.resize(n);
+	o.r.resize(n);
+	for (int b = 0; b < n; b++) {
+		o.p[b] = mp[c][k][b].lerp(mp[c][k1][b], (real_t)f);
+		o.r[b] = mr[c][k][b].slerp(mr[c][k1][b], (real_t)f);
+	}
+}
+
+// _entrada_manobra (0 pilotagem, 1 principal, 2 saída)
+void PilotoCpp::entrada_manobra(int k, const Pose &pil, const Array &mb, Pose &o) const {
+	if (k == 0) {
+		o = pil;
+		return;
+	}
+	String nome = mb[k == 1 ? 3 : 5];
+	if (!mid.has(nome)) {
+		o = pil;
+		return;
+	}
+	int c = (int)(int64_t)mid[nome];
+	if (c < 0 || c >= (int)mp.size()) {
+		o = pil;
+		return;
+	}
+	clipe_manobra(c, (double)mb[k == 1 ? 4 : 6], o);
 }
 
 // _clipe_atv
@@ -363,8 +435,12 @@ void PilotoCpp::mistura_atv(const Pose &a, const Pose &b, double w, Pose &o) {
 }
 
 // _ik_mao
-void PilotoCpp::ik_mao(const int *ossos, const Vector3 &alvo) {
+void PilotoCpp::ik_mao(const int *ossos, const Vector3 &alvo, double peso) {
+	if (peso <= 0.0) {
+		return;
+	}
 	int sup = ossos[0], inf = ossos[1], palma = ossos[2];
+	Quaternion antes_sup = lr[sup], antes_inf = lr[inf];
 	for (int b = 0; b < n; b++) {
 		Transform3D t(Basis(lr[b]), lp[b]);
 		g[b] = pais[b] < 0 ? t : g[pais[b]] * t;
@@ -394,10 +470,14 @@ void PilotoCpp::ik_mao(const int *ossos, const Vector3 &alvo) {
 	Quaternion q2((p1 - e2).normalized(), (alvo - e2).normalized());
 	Quaternion r_inf = q2 * q1 * g[inf].basis.get_rotation_quaternion();
 	lr[inf] = (r_sup.inverse() * r_inf).normalized();
+	if (peso < 1.0) {               // entrando / saindo (0.05 s, 0x194bb0)
+		lr[sup] = antes_sup.slerp(lr[sup], (real_t)peso);
+		lr[inf] = antes_inf.slerp(lr[inf], (real_t)peso);
+	}
 }
 
 // pose_atv: false = não configurado (o GDScript faz)
-bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos) {
+bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb) {
 	if (!atv) {
 		return false;
 	}
@@ -465,10 +545,27 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 		mistura_atv(n9, n11, r2, n12);
 		mistura_atv(n13, n12, r2 / (r2 + ia), out);
 	}
+	// manobra (nó 0x191de8): mistura pilotagem / principal / saída, depois
+	// o IK de cada mão com o peso da máscara (piloto.gd pose_atv)
+	double w_ik[2] = { 1.0, 1.0 };
+	if (mb.size() >= 9) {
+		Pose pa, pb, mixo;
+		int ka = (int)(int64_t)mb[0], kb = (int)(int64_t)mb[1];
+		entrada_manobra(ka, out, mb, pa);
+		if (kb == ka) {
+			pb = pa;
+		} else {
+			entrada_manobra(kb, out, mb, pb);
+		}
+		mistura_atv(pa, pb, (double)mb[2], mixo);
+		out = mixo;
+		w_ik[0] = (double)mb[7];
+		w_ik[1] = (double)mb[8];
+	}
 	lp = out.p;
 	lr = out.r;
 	for (int64_t k = 0; k < alvos.size() && k < 2; k++) {
-		ik_mao(braco[k], alvos[k]);
+		ik_mao(braco[k], alvos[k], w_ik[k]);
 	}
 	for (int b = 0; b < n; b++) {
 		sk->set_bone_pose_position(b, lp[b]);

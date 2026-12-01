@@ -5,6 +5,7 @@
 #include <godot_cpp/core/object_id.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/basis.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -57,7 +58,14 @@ class PilotoCpp : public RefCounted {
 	int braco[2][3] = { { 0, 0, 0 }, { 0, 0, 0 } };         // [mão][braço, antebraço, palma]
 	void clipe_atv(int c, double f, bool espelha, Pose &o) const;
 	static void mistura_atv(const Pose &a, const Pose &b, double w, Pose &o);
-	void ik_mao(const int *ossos, const Vector3 &alvo);
+	void ik_mao(const int *ossos, const Vector3 &alvo, double peso = 1.0);
+	// manobras (ATV_Stunts; carro/manobra_anima.gd diz clipe, tempo e mistura)
+	std::vector<std::vector<std::vector<Vector3>>> mp;      // [clipe][quadro][osso]
+	std::vector<std::vector<std::vector<Quaternion>>> mr;
+	std::vector<std::vector<float>> mt;                     // [clipe] tempos
+	Dictionary mid;                                          // nome -> clipe
+	void clipe_manobra(int c, double t, Pose &o) const;
+	void entrada_manobra(int k, const Pose &pil, const Array &mb, Pose &o) const;
 
 protected:
 	static void _bind_methods();
@@ -67,7 +75,7 @@ public:
 	bool pose(double s, double extra);
 	double giro_volante(double s) const;
 	bool configurar_atv(Object *piloto);
-	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos);
+	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb);
 };
 
 } // namespace godot

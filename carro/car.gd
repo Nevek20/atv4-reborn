@@ -751,6 +751,8 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	piloto_no_carro = true          # reposto: o piloto em cima de novo
 	if manobras:
 		manobras.zerar()            # 0x1ab530
+	if manobra_anim:
+		manobra_anim.abortar()      # 0x192160
 	reset_drivetrain()
 
 

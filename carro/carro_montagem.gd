@@ -1020,6 +1020,8 @@ func _load_piloto() -> void:
 		piloto.free()
 		piloto = null
 		return
+	if eh_atv:
+		manobra_anim = preload("res://carro/manobra_anima.gd").new()
 	piloto.name = "Piloto"
 	piloto.position = model_offset + banco() - piloto.root_pos
 	model_root.add_child(piloto)
@@ -1753,9 +1755,12 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 	var _t := Time.get_ticks_usec() if perf_on else 0
 	if piloto and piloto.atv:
 		_estado_piloto_atv(dt)
+		if manobra_anim:
+			manobra_anim.passo(dt, manobras)
 		if not longe_vis:
 			var e := piloto_atv
-			piloto.pose_atv(e.d, e.r, e.i, e.ar, e.vel, _alvos_maos_atv())
+			piloto.pose_atv(e.d, e.r, e.i, e.ar, e.vel, _alvos_maos_atv(),
+				manobra_anim.pose() if manobra_anim else [])
 			piloto.rabo_passo(dt, linear_velocity.length())
 	elif piloto and not longe_vis:
 		piloto.pose(rider_s, treme if VOLANTE_GIRA else 0.0)

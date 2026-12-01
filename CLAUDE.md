@@ -568,7 +568,11 @@ Frota
   0x524318. Botões = Triangle / Circle / os dois (config. 0); controle Y /
   B; teclado J / K / L ou Z / X. Pousou fora do SafeFrame = queda (motivo
   3; reposição PROVISÓRIA até a queda do piloto). Não "afrouxar" janela,
-  SafeFrame ou desgaste no chute.
+  SafeFrame ou desgaste no chute. Animação = nó 0x191de8
+  (carro/manobra_anima.gd, fases 1..6) e IK das mãos pela máscara dos
+  eventos IK_Control dos clipes (1 mão esquerda, 2 direita); pose em
+  piloto.gd E piloto.cpp (teste_manobra_anima). Dados: tools/piloto.py
+  --so-manobras (data/manobras_atv.json + assets/piloto/manobras_atv.json).
   Final de fábrica 1.12: o 1.02 da RAM do atv_cl01 é do perfil do Matheus
   (os rivais lá têm o 0.5 de fábrica). No ATV a final é peça (curta, média,
   longa: FinalDriveRatio do upgrades.xml), sem o ajuste fino do buggy/truck.

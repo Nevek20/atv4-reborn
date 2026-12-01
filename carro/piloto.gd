@@ -759,8 +759,15 @@ var _cp: Array = []               # [clipe][quadro][osso] Vector3
 var _cr: Array = []               # [clipe][quadro][osso] Quaternion
 var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, antebraço, palma]
 var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
+# manobras (ATV_Stunts, assets/piloto/manobras_atv.json): quadros de cada
+# clipe; carro/manobra_anima.gd diz qual clipe, o tempo e a mistura
+var _mp: Array = []               # [clipe][quadro][osso] Vector3
+var _mr: Array = []               # [clipe][quadro][osso] Quaternion
+var _mt: Array = []               # [clipe] PackedFloat32Array dos tempos
+var _mid := {}                    # nome -> clipe
 
 const ATV_ARQUIVO := "piloto_atv.json"
+const MANOBRAS_ARQUIVO := "manobras_atv.json"
 
 
 func carregar_atv(dir: String) -> bool:
@@ -795,9 +802,79 @@ func carregar_atv(dir: String) -> bool:
 			skel.find_bone(lado + "_palm")])
 	_vol = false
 	atv = true
+	_carregar_manobras(dir)
 	_cpp_atv = _cpp != null and _cpp.configurar_atv(self)
 	pose_atv(0.0, 0.0, 0.0, 0.0, 0.0)
 	return true
+
+
+## clipes das manobras (tools/piloto.py --so-manobras); sem o arquivo o
+## piloto fica na pilotagem durante a manobra
+func _carregar_manobras(dir: String) -> void:
+	_mp.clear()
+	_mr.clear()
+	_mt.clear()
+	_mid.clear()
+	var arq := dir.path_join(MANOBRAS_ARQUIVO)
+	if not FileAccess.file_exists(arq):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	if not d is Dictionary:
+		return
+	var nomes: Array = d.clipes.keys()
+	nomes.sort()
+	for nm in nomes:
+		var c: Dictionary = d.clipes[nm]
+		var ps: Array = []
+		var rs: Array = []
+		for qd in c.quadros:
+			var p: Array = []
+			var r: Array = []
+			for o in qd:
+				p.append(Vector3(o[0], o[1], o[2]))
+				r.append(Quaternion(o[3], o[4], o[5], o[6]).normalized())
+			ps.append(p)
+			rs.append(r)
+		_mid[nm] = _mp.size()
+		_mp.append(ps)
+		_mr.append(rs)
+		_mt.append(PackedFloat32Array(c.tempos))
+
+
+## um clipe de manobra no tempo t (s), entre os 2 quadros vizinhos
+func _clipe_manobra(c: int, t: float) -> Array:
+	var tt: PackedFloat32Array = _mt[c]
+	var nq := tt.size()
+	var k := 0
+	while k < nq - 2 and tt[k + 1] <= t:
+		k += 1
+	var f := 0.0
+	if nq > 1 and tt[k + 1] > tt[k]:
+		f = clampf((t - tt[k]) / (tt[k + 1] - tt[k]), 0.0, 1.0)
+	var k1 := mini(k + 1, nq - 1)
+	var n := _pais.size()
+	var op: Array = []
+	var orr: Array = []
+	op.resize(n)
+	orr.resize(n)
+	var p0: Array = _mp[c][k]
+	var p1: Array = _mp[c][k1]
+	var r0: Array = _mr[c][k]
+	var r1: Array = _mr[c][k1]
+	for b in n:
+		op[b] = (p0[b] as Vector3).lerp(p1[b], f)
+		orr[b] = (r0[b] as Quaternion).slerp(r1[b], f)
+	return [op, orr]
+
+
+## pose da entrada k da mistura da manobra (0 pilotagem, 1 principal, 2 saída)
+func _entrada_manobra(k: int, pil: Array, mb: Array) -> Array:
+	if k == 0:
+		return pil
+	var nome := String(mb[3] if k == 1 else mb[5])
+	if not _mid.has(nome):
+		return pil
+	return _clipe_manobra(int(_mid[nome]), float(mb[4] if k == 1 else mb[6]))
 
 
 ## um clipe do ATV no tempo |d| x duração (2 quadros: o 0 é a direção no
@@ -844,11 +921,13 @@ static func _mistura_atv(a: Array, b: Array, w: float) -> Array:
 ## pose do ATV (0x18d5d0). Tudo nos sinais do jogo: d = direção do piloto
 ## (+ = direita), r = rolagem (y do eixo da direita), i = inclinação (+ =
 ## pra frente), ar e vel em 0..1. alvos = [mão direita, mão esquerda] no
-## frame do esqueleto (vazio = sem IK)
-func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array = []) -> void:
+## frame do esqueleto (vazio = sem IK). mb = a manobra (manobra_anima.pose:
+## [a, b, w, clipe principal, t, clipe da saída, t, IK direita, IK
+## esquerda]; vazio = só a pilotagem)
+func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array = [], mb: Array = []) -> void:
 	if skel == null or not atv:
 		return
-	if _cpp_atv and _cpp.pose_atv(d, r, i, ar, vel, alvos):
+	if _cpp_atv and _cpp.pose_atv(d, r, i, ar, vel, alvos, mb):
 		return
 	var esp := d < 0.0
 	var f := absf(d)
@@ -892,10 +971,18 @@ func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array 
 			n11 = _mistura_atv(_clipe_atv(lento, f, esp_r), _clipe_atv(lento + 1, f, esp_r), vel)
 		var n12 := _mistura_atv(n9, n11, r2)
 		out = _mistura_atv(n13, n12, r2 / (r2 + ia))
+	# manobra (nó 0x191de8): a mistura do jogo entre pilotagem, clipe
+	# principal e saída; depois o IK de cada mão com o peso da máscara
+	var w_ik := [1.0, 1.0]
+	if mb.size() >= 9:
+		var pa := _entrada_manobra(int(mb[0]), out, mb)
+		var pb := pa if int(mb[1]) == int(mb[0]) else _entrada_manobra(int(mb[1]), out, mb)
+		out = _mistura_atv(pa, pb, float(mb[2]))
+		w_ik = [float(mb[7]), float(mb[8])]
 	_lp = (out[0] as Array).duplicate()
 	_lr = (out[1] as Array).duplicate()
 	for k in alvos.size():
-		_ik_mao(_braco_atv[k], alvos[k])
+		_ik_mao(_braco_atv[k], alvos[k], w_ik[k])
 	for b in skel.get_bone_count():
 		skel.set_bone_pose_position(b, _lp[b])
 		skel.set_bone_pose_rotation(b, _lr[b])
@@ -917,10 +1004,13 @@ func _globais_lp() -> Array:
 ## a mão presa no antebraço (o jeito dela fica o da animação) e o cotovelo
 ## no mesmo plano da pose. (O solver do jogo, 0x19fd20, não foi lido: é o
 ## IK de 2 ossos comum, conferir com a RAM quando tiver save state virando)
-func _ik_mao(ossos: Array, alvo: Vector3) -> void:
+func _ik_mao(ossos: Array, alvo: Vector3, peso := 1.0) -> void:
+	if peso <= 0.0:
+		return
 	var sup: int = ossos[0]
 	var inf: int = ossos[1]
 	var palma: int = ossos[2]
+	var antes := [_lr[sup], _lr[inf]]
 	var g := _globais_lp()
 	var s: Vector3 = g[sup].origin
 	var e: Vector3 = g[inf].origin
@@ -949,3 +1039,6 @@ func _ik_mao(ossos: Array, alvo: Vector3) -> void:
 	var q2 := Quaternion((p1 - e2).normalized(), (alvo - e2).normalized())
 	var r_inf: Quaternion = q2 * q1 * g[inf].basis.get_rotation_quaternion()
 	_lr[inf] = (r_sup.inverse() * r_inf).normalized()
+	if peso < 1.0:                  # entrando / saindo (0.05 s, 0x194bb0)
+		_lr[sup] = (antes[0] as Quaternion).slerp(_lr[sup], peso)
+		_lr[inf] = (antes[1] as Quaternion).slerp(_lr[inf], peso)
