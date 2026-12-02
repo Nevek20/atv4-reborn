@@ -128,8 +128,8 @@ func montar(car) -> bool:
 		piloto.set_shader_parameter("tex", load(TEX_PILOTO))
 		piloto.set_shader_parameter("escala", ESCALA_PILOTO)
 		car.piloto.malha.material_overlay = piloto
-		if car.piloto.malha_bracos:
-			car.piloto.malha_bracos.material_overlay = piloto
+		if car.piloto.malha_fp:
+			car.piloto.malha_fp.material_overlay = piloto
 		if car.piloto.rabo:
 			car.piloto.rabo.malha.material_overlay = piloto
 	if aviso != "":

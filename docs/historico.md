@@ -352,6 +352,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       suavizado em 0.15 s (FP_COMPENSA_ATV / FP_COMPENSA_SUAVE, main
       _fp_compensa). O Matheus pediu "nada exagerado, só pra se achar no
       caminho": empinando 30° a câmera fica 12° mais baixa.
+  - Terceira rodada (dez/2026, prints do Matheus olhando pra baixo e
+    virando): "cadê minhas pernas?", virando o braço "varava" e ele achou
+    que a primeira pessoa ia ser feita em cima da câmera do guidão. Agora:
+    - a do guidão saiu da volta do V do ATV (fica 0 perto, 1 longe, 3
+      para-choque, 4 piloto; vindo do capô de um buggy cai na do piloto);
+    - medido andando e virando (V 25 m/s, direção toda): o olho fica a 0.56
+      m ou mais do eixo do antebraço, então não atravessa. O que aparecia
+      era o corte aberto no cotovelo: o olho fica em cima e atrás da cabeça
+      (manoplas + 0.49 / 0.50), o cotovelo fica do lado da câmera (0.4 m de
+      lado, 0.4 abaixo) e, olhando pra baixo ou pro lado, o antebraço entra
+      na tela pela ponta cortada;
+    - testado com prints (olhando pra frente, pra baixo 60°, virando e
+      olhando 40° pro lado, inclinado): (A) antebraços + pernas; (B) braço
+      inteiro (do ombro) + pernas: a manga atravessa a tela olhando pro
+      lado; (E) corpo todo sem a cabeça sumindo em pontilhado perto da
+      câmera (distance fade 0.3 -> 0.55 m): o tronco vira um fantasma
+      pontilhado. Ficou o A: piloto.ossos_fp = antebraços e coxas (com os
+      filhos), malha_fp;
+    - cortes tampados (piloto._tampar): cada laço da borda aberta (cotovelo,
+      quadril) ganha um leque do centro, uma cor só (UV de um ponto da
+      borda), pesos = média da borda. Antes, com as 2 faces, a manga
+      aparecia oca por dentro ("blocos pretos" da print).
 
 ## Pista RX01
 

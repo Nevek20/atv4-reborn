@@ -17,14 +17,21 @@ var root_pos := Vector3.ZERO      # osso ROOT na animação: vai em cima do ARSE
 # câmera do piloto (nossa, não existe no buggy do jogo): o capacete some (osso
 # head encolhido) e ficam o corpo, os braços e as mãos no volante
 var sem_cabeca := false
-var malha_bracos: MeshInstance3D   # só os braços (primeira pessoa do ATV)
+var malha_fp: MeshInstance3D       # o que aparece na primeira pessoa do ATV
+# primeira pessoa do ATV (NOSSO): estes ossos e os filhos entram na malha_fp
+# (o tronco e a cabeça ficam de fora: o olho fica em cima e atrás da cabeça e
+# eles tampavam a tela)
+# ("-osso" tira o osso e os filhos)
+static var ossos_fp := PackedStringArray(["right_lower_arm", "left_lower_arm", "left_thigh", "right_thigh"])
+# o que chega perto da câmera some aos poucos (pontilhado): (some, aparece) em m; 0 = desligado
+static var fade_fp := Vector2.ZERO
 
 
-## primeira pessoa do ATV: só os braços aparecem (o corpo e o rabo somem)
-func so_bracos(v: bool) -> void:
-	if malha_bracos == null:
+## primeira pessoa do ATV: só a malha_fp aparece (o resto do corpo e o rabo somem)
+func so_fp(v: bool) -> void:
+	if malha_fp == null:
 		return
-	malha_bracos.visible = v
+	malha_fp.visible = v
 	if malha:
 		malha.visible = not v
 	if rabo:
@@ -104,7 +111,7 @@ var _cpp_vol := false          # o C++ foi configurado já com o volante (a tabe
 
 ## oficina (aba Piloto): troca a textura do piloto (carro/piloto_pintura.gd)
 func pintar(tex: Texture2D) -> void:
-	for mi in [malha, malha_bracos]:
+	for mi in [malha, malha_fp]:
 		if mi and mi.mesh:
 			var m := (mi as MeshInstance3D).mesh.surface_get_material(0) as StandardMaterial3D
 			if m:
@@ -202,15 +209,18 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 	malha.skin = skin
 	skel.add_child(malha)
 	malha.skeleton = NodePath("..")
-	# primeira pessoa do ATV (NOSSO, dez/2026): só os antebraços e as mãos
-	# (triângulos com os 3 vértices puxados por um osso do antebraço pra baixo), pro corpo não
-	# tampar a câmera quando o piloto se inclina
+	# primeira pessoa do ATV (NOSSO, dez/2026): só os pedaços do ossos_fp
+	# (triângulos com os 3 vértices puxados por um desses ossos ou filho
+	# deles), pro corpo não tampar a câmera quando o piloto se inclina
 	var bracos := {}
 	for b in skel.get_bone_count():
-		for lado in ["right_lower_arm", "left_lower_arm"]:   # antebraço pra baixo (o braço de cima ficava grande na tela inclinando)
-			var r := skel.find_bone(lado)
-			if b == r or _desce_de(b, r):
-				bracos[b] = true
+		for nome_o in ossos_fp:
+			var r := skel.find_bone(nome_o.trim_prefix("-"))
+			if r >= 0 and (b == r or _desce_de(b, r)):
+				if nome_o.begins_with("-"):
+					bracos.erase(b)
+				else:
+					bracos[b] = true
 	var ovb := PackedInt32Array(d.ossos_v)
 	var idx_b := PackedInt32Array()
 	for i in idx.size() / 3:
@@ -229,21 +239,27 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 	if idx_b.size() > 0:
 		var arr_b := arr.duplicate()
 		arr_b[Mesh.ARRAY_INDEX] = idx_b
+		_tampar(arr_b)
 		var amb := ArrayMesh.new()
 		amb.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr_b, [], {},
 			(Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 			| (Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))
 		# as 2 faces (NOSSO): a câmera chega perto e às vezes entra no
-		# antebraço; com uma face só o braço ficava invisível por dentro
+		# antebraço; com uma face só o braço ficava invisível por dentro (e
+		# o corte no cotovelo, na cintura, mostrava o vazio)
 		var mat_b: StandardMaterial3D = mat.duplicate()
 		mat_b.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if fade_fp.y > 0.0:
+			mat_b.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			mat_b.distance_fade_min_distance = fade_fp.x
+			mat_b.distance_fade_max_distance = fade_fp.y
 		amb.surface_set_material(0, mat_b)
-		malha_bracos = MeshInstance3D.new()
-		malha_bracos.mesh = amb
-		malha_bracos.skin = skin
-		malha_bracos.visible = false
-		skel.add_child(malha_bracos)
-		malha_bracos.skeleton = NodePath("..")
+		malha_fp = MeshInstance3D.new()
+		malha_fp.mesh = amb
+		malha_fp.skin = skin
+		malha_fp.visible = false
+		skel.add_child(malha_fp)
+		malha_fp.skeleton = NodePath("..")
 
 	# animação
 	var a: Dictionary = d.steer_left
@@ -302,6 +318,108 @@ func rabo_passo(dt: float, v: float) -> void:
 	if rabo:
 		rabo.visible = not sem_cabeca
 		rabo.avancar(dt, v)
+
+
+## fecha os buracos da malha_fp (cotovelo, quadril: onde o resto do corpo
+## saiu) com um leque do centro de cada laço da borda (NOSSO): com as 2 faces o
+## vazio do tubo aparecia por dentro (a manga "oca" na print do Matheus).
+## Vértices na mesma posição (costura de UV) contam como um só. A tampa é de
+## uma cor só (o UV de um ponto da borda) e segue os ossos da borda.
+func _tampar(arr: Array) -> void:
+	# cópias: Packed* dentro do Array é o mesmo da malha inteira (referência)
+	var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX].duplicate()
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL].duplicate()
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV].duplicate()
+	var bon: PackedInt32Array = arr[Mesh.ARRAY_BONES].duplicate()
+	var wei: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS].duplicate()
+	var c0: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM0].duplicate()
+	var c1: PackedFloat32Array = arr[Mesh.ARRAY_CUSTOM1].duplicate()
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX].duplicate()
+	var unico := {}
+	var can := PackedInt32Array()
+	can.resize(pos.size())
+	for i in pos.size():
+		var k := Vector3i((pos[i] * 10000.0).round())
+		if not unico.has(k):
+			unico[k] = i
+		can[i] = unico[k]
+	var conta := {}
+	for t in idx.size() / 3:
+		for e in 3:
+			var a := can[idx[3 * t + e]]
+			var b := can[idx[3 * t + (e + 1) % 3]]
+			var k := Vector2i(mini(a, b), maxi(a, b))
+			conta[k] = conta.get(k, 0) + 1
+	var prox := {}                       # borda do buraco: contrário do triângulo
+	for t in idx.size() / 3:
+		for e in 3:
+			var a := can[idx[3 * t + e]]
+			var b := can[idx[3 * t + (e + 1) % 3]]
+			if conta[Vector2i(mini(a, b), maxi(a, b))] == 1:
+				prox[b] = a
+	var feitos := {}
+	for ini in prox.keys():
+		if feitos.has(ini):
+			continue
+		var laco: Array[int] = []
+		var v: int = ini
+		while not feitos.has(v) and prox.has(v) and laco.size() < 256:
+			feitos[v] = true
+			laco.append(v)
+			v = prox[v]
+		if v != ini or laco.size() < 3:
+			continue
+		var cen := Vector3.ZERO
+		for i in laco:
+			cen += pos[i]
+		cen /= laco.size()
+		var n := Vector3.ZERO                # Newell
+		for j in laco.size():
+			n += (pos[laco[j]] - cen).cross(pos[laco[(j + 1) % laco.size()]] - cen)
+		n = n.normalized()
+		var soma := {}                       # pesos: média da borda, os 4 maiores
+		for i in laco:
+			for j in 4:
+				soma[bon[4 * i + j]] = soma.get(bon[4 * i + j], 0.0) + wei[4 * i + j]
+		var os_: Array = soma.keys()
+		os_.sort_custom(func(x, y): return soma[x] > soma[y])
+		var b4 := PackedInt32Array([0, 0, 0, 0])
+		var w4 := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+		var tot := 0.0
+		for j in mini(4, os_.size()):
+			b4[j] = os_[j]
+			w4[j] = soma[os_[j]]
+			tot += w4[j]
+		for j in 4:
+			w4[j] /= maxf(tot, 1e-6)
+		var u: Vector2 = uv[laco[0]]
+		var c := pos.size()
+		pos.append(cen)
+		nrm.append(n)
+		uv.append(u)
+		bon.append_array(b4)
+		wei.append_array(w4)
+		c0.append_array([cen.x, cen.y, cen.z])
+		c1.append_array([n.x, n.y, n.z])
+		for i in laco:                       # cópias da borda com o UV da tampa
+			pos.append(pos[i])
+			nrm.append(n)
+			uv.append(u)
+			for j in 4:
+				bon.append(bon[4 * i + j])
+				wei.append(wei[4 * i + j])
+			c0.append_array([pos[i].x, pos[i].y, pos[i].z])
+			c1.append_array([n.x, n.y, n.z])
+		for j in laco.size():
+			idx.append_array([c, c + 1 + j, c + 1 + (j + 1) % laco.size()])
+	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_NORMAL] = nrm
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_BONES] = bon
+	arr[Mesh.ARRAY_WEIGHTS] = wei
+	arr[Mesh.ARRAY_CUSTOM0] = c0
+	arr[Mesh.ARRAY_CUSTOM1] = c1
+	arr[Mesh.ARRAY_INDEX] = idx
 
 
 func _desce_de(b: int, ancestral: int) -> bool:

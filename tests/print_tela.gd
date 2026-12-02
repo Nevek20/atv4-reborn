@@ -110,6 +110,12 @@ func _initialize() -> void:
 		for c in cursos:
 			for v in vistas:
 				shots.append([c, v])
+	# FP_OSSOS=right_shoulder,left_thigh...: ossos da primeira pessoa do ATV (piloto.ossos_fp)
+	if OS.has_environment("FP_OSSOS"):
+		load("res://carro/piloto.gd").ossos_fp = PackedStringArray(OS.get_environment("FP_OSSOS").split(",", false))
+	if OS.has_environment("FP_FADE"):          # FP_FADE=some,aparece (m)
+		var fd := OS.get_environment("FP_FADE").split(",")
+		load("res://carro/piloto.gd").fade_fp = Vector2(float(fd[0]), float(fd[1]))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 
@@ -161,6 +167,11 @@ func _process(_dt: float) -> bool:
 		return _process_multi()
 	if frames == 3 and OS.has_environment("CAM_MODO"):     # vista "jogo": 0 perto, 1 longe, 2 capô, 3 para-choque, 4 piloto
 		main.cam_mode = int(OS.get_environment("CAM_MODO"))
+	# LIVRE=lado,cima (graus): olhar livre da câmera do piloto (como o mouse; -60 = pra baixo)
+	if frames >= 3 and OS.has_environment("LIVRE"):
+		var lv := OS.get_environment("LIVRE").split(",")
+		main.cam_piloto._mouse = true
+		main.cam_piloto._livre_alvo = Vector2(deg_to_rad(float(lv[0])), deg_to_rad(float(lv[1])))
 	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
 		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
 			"lean": float(OS.get_environment("INCLINA"))}

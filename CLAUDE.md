@@ -264,14 +264,17 @@ Câmeras
 - Do save state, só a câmera ativa atualiza (a de suavização ~40/s).
 - Para-choque (On_Front, mRenderVehicle 0): nada do carro aparece, nem as
   rodas. Capô (On_Hood): o carro aparece, o piloto não.
-- ATV e moto (CameraSet Type="Light", xml 14837): sem On_Hood; a câmera 2 é
-  o guidão (MountOnHandlebars, piloto sem a cabeça; no jogo quase não mostra
-  o ATV). A nossa primeira pessoa do ATV sai do meio das manoplas (FP_UP /
-  FP_BACK / FP_PITCH = "fp" do main.ATVS, medidos pelo Matheus), como a
-  câmera de capacete da foto dele, anda 35% com a cabeça do piloto
-  (OLHO_SEGUE_CABECA; 100% atravessava o guidão), mostra só antebraços e
-  mãos com as 2 faces (piloto.malha_bracos; o corpo tampava) e compensa
-  0.4 do empinar / endo (FP_COMPENSA_ATV: empinou, olha mais pra baixo).
+- ATV e moto (CameraSet Type="Light", xml 14837): sem On_Hood; a do jogo é
+  o guidão (MountOnHandlebars), mas ela saiu da volta do V (o Matheus,
+  dez/2026: V = perto, longe, para-choque, piloto). A nossa primeira pessoa
+  do ATV sai do meio das manoplas (FP_UP / FP_BACK / FP_PITCH = "fp" do
+  main.ATVS, medidos pelo Matheus), como a câmera de capacete da foto dele,
+  anda 35% com a cabeça do piloto (OLHO_SEGUE_CABECA; 100% atravessava o
+  guidão), mostra só antebraços, mãos e pernas (piloto.malha_fp, ossos_fp;
+  2 faces e os cortes tampados) e compensa 0.4 do empinar / endo
+  (FP_COMPENSA_ATV: empinou, olha mais pra baixo). O olho fica em cima e
+  atrás da cabeça: braço de cima e tronco tampavam (testado: sumir perto da
+  câmera em pontilhado ficou fantasma; braço inteiro, manga gigante).
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m por lado: Z0 = N x 128 (RX01 1024, CL01
