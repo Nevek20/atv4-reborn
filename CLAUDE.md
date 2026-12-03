@@ -102,7 +102,8 @@ python tests/rodar_testes.py                  :: física: aceleração dos 3 car
 python tools/ler_savestate.py arquivo.p2s     :: save state do PCSX2 -> valores reais do jogo
 python re/exe_util.py SCES_546.88 str NOME | jal 0xEND | words 0xEND 32   :: caçar no exe
 ```
-Gerar assets no PC (fora do git; detalhes em docs/comandos.md):
+Gerar assets (fora do git; detalhes em docs/comandos.md): tudo de uma vez com
+`python tools/montar_assets.py [<dados>]` (na nuvem é o primeiro passo), ou um por um:
 `tools/gerar_buggies.py` (carros, `--classe truck`), `tools/gerar_pintura.py`,
 `tools/fx_jogo.py` (texturas de efeito), `tools/sfx_jogo.py` (sons),
 `tools/rx01_objetos.py` (pista), `tools/extrair_material.py` (terreno da

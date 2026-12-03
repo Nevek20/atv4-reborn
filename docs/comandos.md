@@ -148,6 +148,9 @@ python tools/fx_jogo.py <unpacked>
 python tools/piloto.py <unpacked>
 python tools/piloto.py <unpacked> --so-manobras   :: só os clipes das manobras do ATV: data/manobras_atv.json (durações, no git) e assets/piloto/manobras_atv.json (quadros)
 
+:: assets/ inteira a partir do atv4-dados (texturas, carros, sons, efeitos, piloto, HUD, menus, pistas + import)
+python tools/montar_assets.py [<dados>]  :: padrão ../atv4-dados; --so carros pista só essas etapas; logs em tests/.saida/assets_*.log
+
 :: assets/ das pastas antigas (renegade, sphinx, fx, sfx, rx01, terrain...) pras novas (carros/, pista/, efeitos/, sons/)
 python tools/migrar_assets.py            :: --ver só mostra; depois %GODOT% --headless --path . --import
 
