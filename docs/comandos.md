@@ -134,6 +134,10 @@ python tools/ia_dados.py <unpacked>             :: pilotos (AIPlayers) e catchup
 python tools/rx01_corrida.py <unpacked>          :: traçado da IA, checkpoint e voltas do RX01 -> data/rx01_corrida.json
 python tools/rx01_corrida.py <unpacked> --pista cl01   :: o mesmo da CL01 (evento Supercross) -> data/cl01_corrida.json: 2 checkpoints, rota em grafo (anel + reta da largada), holeshot
 
+:: modo fiel: só o que o jogo faz (melhorias.gd, a LISTA com o porquê de cada uma)
+set MODO_FIEL=1& %GODOT% --path .
+set MELHORIAS_OFF=volante_gira,fumaca& %GODOT% --path .   :: desliga só essas (comparar uma por vez)
+
 :: checar um script sem abrir o editor
 %GODOT% --headless --path . --check-only --script res://carro/car.gd
 

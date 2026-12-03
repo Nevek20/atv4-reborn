@@ -71,6 +71,7 @@ extends Control
 ##
 ## NOSSO / ainda não portado: a conta do LEAD (diferença pro líder); seta
 ## sem luz (só a cor do vértice, como a print do PAL no seta.p2s).
+const Melhorias := preload("res://melhorias.gd")
 
 const LAYOUT := "res://data/hud_circuit.xml"
 const DIR := "res://assets/hud/"
@@ -85,9 +86,9 @@ const SO_CORRIDA := ["LEFT_BORDER", "RIGHT_BORDER", "LeadPosFrm", "LapTimeFrm", 
 const COR_JOGADOR := Color(1.0, 1.0, 0.2)   # nome e ponto do jogador (print do PAL: 248,248,44)
 const NOME_JOGADOR := "PLAYER"            # o nome do perfil do jogo (NOSSO: ainda sem perfil)
 # melhorias NOSSAS (pedido do Matheus; no PAL o número sai torto/vaza da caixa):
-const SCORE_CENTRADO := true              # o SCORE embaixo do meio do rótulo
+var SCORE_CENTRADO := Melhorias.ligada("score_centrado")             # o SCORE embaixo do meio do rótulo
 const VELOCIDADE_CABE := 0.8              # 3 dígitos: largura x 0.8 (cabem na caixa)
-const BEST_LAP_ALINHADO := true           # "BEST LAP" termina onde o "Total" termina (no PAL fica longe do tempo)
+var BEST_LAP_ALINHADO := Melhorias.ligada("best_lap_alinhado")          # "BEST LAP" termina onde o "Total" termina (no PAL fica longe do tempo)
 # LEAD: atrás do líder vermelho com "-" (print do PAL: 248,44,44); na frente
 # verde (vídeo NTSC ~30,208,24; o par do vermelho). NOSSO: a conta (o tempo
 # que o outro passou no mesmo ponto da pista; o exe não foi lido)

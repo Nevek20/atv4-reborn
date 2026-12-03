@@ -17,6 +17,7 @@ extends Node3D
 ## ficam mais perto que o céu (39 x 43 m), como na ordem do jogo.
 
 const Terrain := preload("res://pista/terrain.gd")
+const Melhorias := preload("res://melhorias.gd")
 ## por pista (Terrain.pista): o Environment.xml dela e as cúpulas em
 ## assets/pista/<pista>/ceu (CL01: SKY_Sunrise_LowCloud, sem Inner)
 static var ARQ: String:
@@ -28,7 +29,7 @@ const COR_K_SRGB := 255.0 / 128.0       # cor do vértice do pingu2obj (0x80 = 1
 ## melhoria nossa: texturas do céu ampliadas (Upscayl x4 do Matheus, montanhas
 ## com o contorno do alfa refeito) em assets/pista/rx01/ceu/hd/ com o MESMO nome da
 ## original; sem o arquivo (ou false) usa a do jogo (512 x 256)
-const CEU_HD := true
+var CEU_HD := Melhorias.ligada("ceu_hd")
 
 var cupulas: Array = []                  # [{no, y, rot, vel}]
 var t := 0.0

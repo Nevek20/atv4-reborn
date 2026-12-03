@@ -5,7 +5,9 @@ objetivo de ficar **100% fiel ao jogo**. Os dados (física, câmera, peças,
 pintura) vêm dos XMLs do próprio jogo e o comportamento vem do executável
 desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
 (XML, função do exe, save state ou vídeo). O que é invenção nossa é marcado
-"melhoria nossa" / NOSSO no código e nos docs.
+"melhoria nossa" / NOSSO no código e nos docs, e se for liga/desliga entra
+na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
+`car._tem("nome")`). `MODO_FIEL=1` desliga todas: fica só o jogo.
 
 ## Como trabalhar comigo (Matheus)
 
@@ -40,6 +42,8 @@ desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
 ## Estrutura
 
 ```
+melhorias.gd         as melhorias NOSSAS num lugar só (LISTA + porquê); MODO_FIEL=1 desliga todas,
+                     MELHORIAS_OFF=a,b só essas (teste_modo_fiel)
 main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), câmera (V ou Select), menu de carros (Tab);
                      VEHICLES = buggies, TRUCKS, EXTRAS (nossos), frota() = os três, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)

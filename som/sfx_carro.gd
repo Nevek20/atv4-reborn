@@ -37,10 +37,11 @@ extends Node
 ## cada quadro.
 
 const SomJogo := preload("res://som/som_jogo.gd")
+const Melhorias := preload("res://melhorias.gd")
 const XML := "res://data/sound_database.xml"
 const GANHO := 1.0                # suspensão e pouso
 const GANHO_PNEU := 0.6           # loops das rodas (estavam altos)
-const SO_DERRAPANDO := true
+var SO_DERRAPANDO := Melhorias.ligada("so_derrapando")   # o C++ lê (som.cpp)
 const ROLAGEM := 0.0              # quanto do pneu rolando reto fica (0 = nada)
 const DERRAPA_SIDE := 4.0         # side 0.25 (~15 mph de lado) = derrapagem cheia
 const DERRAPA_SOBE := 0.05        # s

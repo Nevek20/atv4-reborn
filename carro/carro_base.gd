@@ -5,6 +5,7 @@ extends RigidBody3D
 
 
 const VehicleData := preload("res://carro/vehicle_data.gd")
+const Melhorias := preload("res://melhorias.gd")
 const CarroGlb := preload("res://carro/carro_glb.gd")
 const MPH := 0.44704
 const G := 9.81
@@ -44,7 +45,7 @@ var tuning_id := ""
 var motor_escondido := false
 var _cena_glb: Node = null     # cena do .glb enquanto monta carroceria, rodas e volante
 # borrão de movimento nas rodas (NOSSO, carro/roda_borrao.gd; BORRAO_RODAS=0 desliga)
-var BORRAO_RODAS := OS.get_environment("BORRAO_RODAS") != "0"
+var BORRAO_RODAS := OS.get_environment("BORRAO_RODAS") != "0" and Melhorias.ligada("borrao_rodas")
 const RodaBorrao := preload("res://carro/roda_borrao.gd")
 var rodas_fantasma := true    # cópias pro borrão da forma das rodas (só o jogador; ia.gd desliga)
 var pecas_escolhidas := {}   # peças compradas {slot: peça} (oficina, aba Upgrade; carro/pecas.gd)
@@ -77,7 +78,7 @@ var pneu := "DIRT_BUDGET"      # classe do pneu (vehicles.xml DefaultConfig Tire
 # NOSSO (pedido do Matheus, nov/2026): o pneu de fábrica DIRT_BUDGET aparece
 # com a roda TYRE_DIRT_BUDGET do jogo (cravos, a da tela de seleção); na
 # corrida o jogo põe a TYRE_GENERIC sem cravos (RAM). Só visual
-const DIRT_BUDGET_CRAVOS := true
+var DIRT_BUDGET_CRAVOS := Melhorias.ligada("pneu_cravos")
 var mu_medio := 0.8            # 0x780: atrito médio das rodas no chão
 var amort_medio := 0.0         # 0x788: Damping médio das rodas no chão
 var TUNE_FRONT_BIAS := 0.5    # DefaultConfig/CustomTunings FrontBrakeBias
@@ -608,9 +609,9 @@ func contato_carro(vn: float, r: Vector3) -> void:
 # largada da corrida (pista/corrida.gd): o jogador acelera com o carro preso
 # (embreagem aberta, freio ignorado: segurar o freio parado engataria a ré)
 var largada_presa := false
-# false desliga as melhorias nossas (volante girando e gerado, mãos na IK,
-# som do Engine Simulator, fumaça, painel, motor tremendo e animado, luzes,
-# farol, volante tremendo): fica só o que o jogo faz
+# false desliga TUDO que passa pelo _tem neste carro (melhorias e também
+# poeira, pedras, lascas, sujeira: os testes usam pra um carro "leve"). O
+# modo fiel (só as melhorias NOSSAS, o resto fica) é o melhorias.gd
 var melhorias := true
 # melhorias desligadas só neste carro (nomes de _tem). Nos trucks main.gd e
 # print_tela põem PENDENTES_TRUCK: cada uma sai daqui quando for ligada e
@@ -630,9 +631,9 @@ func _marca(etapa: String) -> void:
 	_t_carga = t
 
 
-## melhoria nossa ligada neste carro
+## parte ligada neste carro (melhoria NOSSA: também pelo melhorias.gd)
 func _tem(nome: String) -> bool:
-	return melhorias and not (nome in desligadas)
+	return melhorias and not (nome in desligadas) and Melhorias.ligada(nome)
 
 
 ## chave do carro nas tabelas por carro: o vehicle_id, menos no bônus (o

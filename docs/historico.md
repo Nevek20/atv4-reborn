@@ -1658,6 +1658,19 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   do git ainda tem os .wav antigos (não reescrevemos). O Escort (extra
   nosso, .glb do Assetto Corsa) não vem do jogo: sem a pasta, os testes
   pulam ele.
+- **Modo fiel num lugar só** (dez/2026, arrumação): as melhorias NOSSAS
+  estavam em `const` soltas em 8 arquivos (CEU_HD, CHAO_HD, ORBITA,
+  SCORE_CENTRADO, CONGELA_BLOCOS, SO_DERRAPANDO, DIRT_BUDGET_CRAVOS...) e no
+  `_tem` do carro, que só os testes desligavam (e junto ia a poeira, que é
+  porta do jogo). Agora `melhorias.gd` tem a LISTA (30, com o porquê de
+  cada uma) e `MODO_FIEL=1` desliga todas; porta do jogo (poeira, pedras,
+  lascas, sujeira, piloto) fica fora da lista e não muda. `_tem` pergunta
+  também ao melhorias.gd, e o C++ (suspensao.cpp, som.cpp) já lia o `_tem`
+  e o SO_DERRAPANDO do GDScript, então segue junto. Sem MODO_FIEL nada
+  muda (61 testes ok). Fora ainda: os números (GANHO_PNEU 0.6, POCA_ALFA
+  0.5, tamanho da fumaça, poeira x 0.6), a câmera do piloto e a órbita no
+  V, o Lazarus e o Escort, e as decisões da tela de resultados (os 8
+  juntos, Score dos rivais).
 
 ## Corrida (nov/2026)
 

@@ -49,7 +49,7 @@ RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn", "test
 # variáveis que o teste precisa (o padrão de cada um já serve; aqui só os que
 # o CLAUDE.md roda com um valor)
 AMBIENTE = {"teste_batida.gd": {"VEL": "20"}, "teste_lascas.gd": {"VEL": "20"},
-            "teste_entrada.tscn": {"VEL": "110"}}
+            "teste_entrada.tscn": {"VEL": "110"}, "teste_modo_fiel.gd": {"MODO_FIEL": "1"}}
 # os que rodam com passo fixo (o CLAUDE.md passa --fixed-fps 50)
 FIXO_50 = {"teste_treme.gd", "teste_ladeira.gd", "teste_ia.gd", "teste_corrida_cl01.gd", "teste_manobras.gd"}
 ARGS = {"teste_treme.gd": ["--", "0"], "teste_ladeira.gd": ["--", "0"]}

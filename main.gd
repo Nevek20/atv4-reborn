@@ -192,6 +192,7 @@ func spawn_yaw() -> float:
 
 const Car := preload("res://carro/car.gd")
 const Terrain := preload("res://pista/terrain.gd")
+const Melhorias := preload("res://melhorias.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
 const CameraPiloto := preload("res://camera/camera_piloto.gd")
 const CameraOrbita := preload("res://camera/camera_orbita.gd")
@@ -218,7 +219,7 @@ var ceu                                  # ceu.gd (null sem assets/pista/rx01/ce
 var cam_piloto                           # camera_piloto.gd: efeitos de velocidade e olhar livre
 # órbita da câmera de corrida pelo analógico direito / mouse (melhoria nossa,
 # o Forza; camera_orbita.gd). false = só a câmera do jogo
-const ORBITA := true
+var ORBITA := Melhorias.ligada("orbita")
 var orbita = CameraOrbita.new()
 
 
@@ -760,7 +761,7 @@ var _fp_compensa := 0.0                 # primeira pessoa do ATV: ângulo extra 
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
-const TREMIDA_PILOTO := true
+var TREMIDA_PILOTO := Melhorias.ligada("tremida_piloto")
 var jit_piloto
 var jit_acc := 0.0                        # passos de 1/60 das câmeras presas
 

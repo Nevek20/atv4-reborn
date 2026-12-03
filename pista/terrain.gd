@@ -18,6 +18,7 @@ extends Node3D
 ## continua pela diagonal (i+1, j)-(i, j+1), igual ao jogo e ao
 ## HeightMapShape3D do Godot (Godot Physics e Jolt, testado). Inverter só o x
 ## trocaria a diagonal.
+const Melhorias := preload("res://melhorias.gd")
 
 static var pista := "rx01"
 var height_path := ""
@@ -27,7 +28,7 @@ var texture_path := ""
 ## melhoria nossa: textura do chão ampliada (Upscayl do Matheus) em
 ## assets/pista/terreno/hd/ com o nome da original, .png ou .jpg (fora do git); sem
 ## ela (ou false) usa a do jogo (2048 x 2048, ~1 m por pixel)
-const CHAO_HD := true
+var CHAO_HD := Melhorias.ligada("chao_hd")
 @export var size := 1025          # pontos por lado
 @export var mesh_step := 2        # malha visual usa 1 ponto a cada N (colisão usa todos)
 

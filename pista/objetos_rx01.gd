@@ -25,6 +25,7 @@ extends Node3D
 ## pontos "particle Hay"): ficam sem colisão até portar isso.
 
 const Terrain := preload("res://pista/terrain.gd")
+const Melhorias := preload("res://melhorias.gd")
 ## por pista (Terrain.pista): data/<pista>_objetos.json e assets/pista/<pista>/
 ## (tools/rx01_objetos.py --pista <pista>)
 static var ARQ: String:
@@ -869,7 +870,7 @@ var _fardos_assentar := 0
 ## Rede: se mesmo assim o carro bateu num congelado (a previsão errou),
 ## solta e devolve a velocidade de antes do passo (senão era uma parede).
 ## NOSSO: o jeito de prever (o jogo olha os contatos de verdade, 0x153390)
-const CONGELA_BLOCOS := true
+var CONGELA_BLOCOS := Melhorias.ligada("congela_blocos")
 var _congelados := 0                     # blocos congelados agora
 var rede_blocos := 0                     # vezes que a rede pegou (a previsão errou; teste_quebra)
 var _bloco_do_corpo := {}                # id do RigidBody3D -> índice em blocos
