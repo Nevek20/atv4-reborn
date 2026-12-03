@@ -23,6 +23,11 @@ func _process(_dt: float) -> bool:
 	i += 1
 	while i < Main.frota().size() and vistos.has(Main.frota()[i].dir):
 		i += 1
+	# extra NOSSO sem a pasta (o Escort vem de um .glb, não do jogo): pula avisando
+	while i < Main.frota().size() and Main.frota()[i].get("extra", false) \
+			and not DirAccess.dir_exists_absolute(Main.frota()[i].dir):
+		print("%s: sem %s (extra nosso, tools/carro_glb.py), pulado" % [Main.frota()[i].name, Main.frota()[i].dir])
+		i += 1
 	if i >= Main.frota().size():
 		print("teste_luzes: %s" % ("ok" if falhas == 0 else "FALHA"))
 		return true
