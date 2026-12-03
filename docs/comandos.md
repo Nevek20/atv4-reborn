@@ -199,6 +199,8 @@ python tools/gerar_motores.py
 bash tools/engine_sim_dyno/preparar.sh
 tools/engine_sim_dyno/build/dyno som/engine_sim/08_mckenzies_gm_ls6.mr
 python tools/gravar_loops.py [08 11]          :: loops de 2 s on/off a cada 500 rpm -> som/loops
+::   os .wav não vão pro git do projeto: copie a pasta do motor pro atv4-dados/loops/<motor>/ e suba lá
+::   (o info.csv fica no projeto); o montar_assets.py --so loops traz de volta
 
 :: caçar coisas no exe
 python re/exe_util.py SCES_546.88 str NOME | jal 0xENDERECO | words 0xEND 32

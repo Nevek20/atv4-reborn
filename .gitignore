@@ -35,6 +35,9 @@ tools/engine_sim_dyno/build/
 *.gd.uid
 *.translation
 som/loops/**/*.import
+# os .wav dos motores ficam no atv4-dados/loops (tools/montar_assets.py copia);
+# o info.csv de cada motor fica aqui
+som/loops/**/*.wav
 assets/escort/
 assets/rx01/
 assets/terrain/

@@ -3,6 +3,10 @@
     python tools/gravar_loops.py                  -> som/loops/<motor>/*.wav (os 12)
     python tools/gravar_loops.py 08 11 --passo 500
 
+Os .wav não vão pro git do projeto: suba a pasta do motor em
+atv4-dados/loops/<motor>/ (o info.csv fica no projeto). O
+tools/montar_assets.py --so loops copia de volta pro som/loops.
+
 Precisa do tools/engine_sim_dyno compilado (bash tools/engine_sim_dyno/preparar.sh,
 Linux). Pra cada motor: lenta.wav e, a cada 500 rpm de 1000 até o corte,
 on_RRRR.wav (acelerando, borboleta toda aberta) e off_RRRR.wav (soltando,

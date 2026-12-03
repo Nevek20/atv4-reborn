@@ -6,12 +6,14 @@
 
 Roda os tools na ordem certa: texturas (se a pasta <dados>/texturas não
 existir, ~4 min), carros (buggy, truck, ATV), sons, efeitos, piloto, HUD,
-menus, objetos das pistas e o terreno da CL01. No fim o Godot importa tudo
+menus, objetos das pistas, o terreno da CL01 e os loops dos motores
+(<dados>/loops/*.wav -> som/loops; o info.csv de cada motor fica no git). No fim o Godot importa tudo
 (precisa do GODOT, pula sem ele). Nenhum arquivo do git muda (os data/*.json
 que os tools também gravam saem iguais); se mudar, o git status mostra.
 Na nuvem: ~5 min com as texturas prontas. Os logs ficam em tests/.saida/assets_*.log.
 """
 import argparse
+import glob
 import os
 import shutil
 import subprocess
@@ -48,10 +50,23 @@ def etapas(dados: str) -> list:
     ]
 
 
+def copiar_loops(dados: str) -> int:
+    """<dados>/loops/<motor>/*.wav -> som/loops/<motor>/ (só os que mudaram)"""
+    n = 0
+    for w in sorted(glob.glob(os.path.join(dados, "loops", "*", "*.wav"))):
+        dst = os.path.join(RAIZ, "som", "loops", os.path.basename(os.path.dirname(w)), os.path.basename(w))
+        if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(w):
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(w, dst)
+        n += 1
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dados", nargs="?", default=os.path.join(os.path.dirname(RAIZ), "atv4-dados"))
-    ap.add_argument("--so", nargs="*", help="só estas etapas: texturas carros sons efeitos piloto hud pista")
+    ap.add_argument("--so", nargs="*", help="só estas etapas: texturas carros sons efeitos piloto hud pista loops")
     a = ap.parse_args()
     if not os.path.isdir(os.path.join(a.dados, "unpacked")):
         sys.exit("[!] não achei %s/unpacked (clone o atv4-dados ou passe o caminho)" % a.dados)
@@ -71,6 +86,12 @@ def main():
         print("  %-6s  %-9s %5.0f s  %s" % (estado, nome, time.time() - t0, " ".join([os.path.basename(cmd[0])] + [c for c in cmd[1:] if c.startswith("--")])), flush=True)
         if p.returncode != 0:
             ruins.append(log)
+    if not a.so or "loops" in a.so:
+        if glob.glob(os.path.join(a.dados, "loops", "*", "*.wav")):
+            print("  ok      loops     %5d copiados (som/loops)" % copiar_loops(a.dados), flush=True)
+        else:
+            print("  ERRO    loops     sem %s/loops (os .wav dos motores)" % a.dados)
+            ruins.append("loops")
     g = os.environ.get("GODOT", "godot")
     if shutil.which(g) or os.path.isfile(g):
         # 2 vezes: na 1ª o Godot às vezes cai importando os textos (info.csv)

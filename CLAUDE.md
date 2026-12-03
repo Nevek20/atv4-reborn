@@ -75,7 +75,8 @@ efeitos/             poeira.gd, pedras.gd, lascas.gd, palha.gd (portas do jogo),
 pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas), ia.gd (rivais),
                      reposicao.gd (reposição automática do jogo, R na corrida), truques.gd (Score: Slide e AirTime)
 som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão, pouso, batida do jogo),
-                     som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados)
+                     som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados: o info.csv
+                     no git, os .wav no atv4-dados/loops, o montar_assets copia)
 data/                XMLs e JSONs do jogo (física buggy_NN.xml, pontos, câmeras, peças, pista)
 assets/              gerados pelos tools (fora do git, menos o terreno do RX01): carros/ (buggy_NN, truck_NN,
                      truck_bonus, escort, rodas, parachoques, luzes), piloto/, pista/ (rx01, terreno), efeitos/, sons/, hud/

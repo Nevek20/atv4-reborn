@@ -1648,6 +1648,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   O rodar_tudo também para o teste 3 s depois do 1º erro de script (antes
   o erro cortava o _process antes do quit() e ficava 900 s preso) e marca
   SEM ASSETS quando o log avisa asset faltando (ex. na nuvem).
+- **Assets na nuvem e loops fora do git** (dez/2026, arrumação): a pasta
+  assets/ sai inteira do atv4-dados com `tools/montar_assets.py` (texturas,
+  carros, sons, efeitos, piloto, HUD, menus, pistas, terreno da CL01 pelo
+  CL01.001); com ela a nuvem roda os 60 testes (antes 34). Os tools geraram
+  tudo sem mudar nenhum arquivo do git. Os 605 .wav dos motores (107 MB)
+  foram pro atv4-dados/loops: o projeto guarda só o info.csv de cada motor
+  (o motor_som lê o ganho dele) e o montar_assets copia os .wav. O histórico
+  do git ainda tem os .wav antigos (não reescrevemos). O Escort (extra
+  nosso, .glb do Assetto Corsa) não vem do jogo: sem a pasta, os testes
+  pulam ele.
 
 ## Corrida (nov/2026)
 
