@@ -21,8 +21,10 @@ desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
      **sem linha de co-autoria do Claude**,
   3. como rodar (abrir no Godot e F5, ou o comando).
 - Antes de entregar: `python tests/rodar_tudo.py` (todos os testes sem tela,
-  ok / FALHA). Antes de mudar física: `python tests/rodar_testes.py` e
-  comparar com as referências. Se um número piorar, explicar por quê.
+  ok / FALHA / SEM ASSETS; já inclui largada, Buccaneer e speedrun com
+  limite). Antes de mudar física: `python tests/rodar_testes.py` e
+  comparar com as referências. Se um número piorar, explicar por quê; se
+  mudou de propósito, atualizar o limite do teste junto.
 - Antes de mexer num assunto, ler a seção dele no `docs/historico.md`: lá
   está o que já foi tentado, medido e reprovado. Ao terminar, a história
   nova vai pro histórico e aqui só a regra curta.

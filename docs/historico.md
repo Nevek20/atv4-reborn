@@ -1595,7 +1595,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   a quadro, tabela em tests/rodar_testes.py). Carro pela ficha da tela de
   opções: DIRT PREMIUM, 269.9 HP (motor 1.0), 2204 lbs (BodyMass L2),
   embreagem L2 (troca 2->3 para 0.28 s); motor 1.0 = câmbio Prototype, que
-  libera a final custom 0.61. A 60 Hz o remake fica a 1.2 mph.
+  libera a final custom 0.61. A 60 Hz o remake fica a 2.6 mph no pior
+  ponto (dez/2026: o "1.2" que estava aqui era antigo; 2.6 já em 3 commits
+  de out/2026, não é piora).
 - **Renegade PAL** (gravação do Matheus no RX01, sozinho na pista, de
   fábrica = 440.6 HP; tabela em tests/teste_largada.gd) + save state
   patinando a 48.7 km/h em 1ª: 6893 rpm, roda de trás 34.09 rad/s (0x600
@@ -1633,6 +1635,19 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   escorregam, rodam (148° em 2 s no remake; "Wrong Way" no jogo) e caem pra
   ~20 km/h, mas o HUD do jogo começa a cair ~0.3 s antes. Falta save state
   na curva pra separar física, HUD e o instante em que virou.
+- **Travas das referências no rodar_tudo** (dez/2026, arrumação): até aqui
+  largada, Buccaneer e speedrun só imprimiam números (relatório) e ninguém
+  via quando pioravam. Agora terminam com ok/FALHA e entram no
+  `rodar_tudo` normal. Limite = o número de hoje + folga pequena (trava
+  contra piorar, não "bate com o jogo"): teste_largada pior 5.0 km/h (hoje
+  4.3), 1ª de 30 a 60 em 1.25 ± 0.10 s, 2ª e 3ª ± 0.20 s do vídeo;
+  teste_truck_video |v| x vídeo na 1ª e 2ª <= 3.0 km/h (hoje 1.8; da 3ª em
+  diante não compara, caminho diferente); speedrun do Sphinx
+  (`rodar_testes.py --conferir`) <= 3.0 mph (hoje 2.6). Mudou a física de
+  propósito e o número mudou: atualizar o limite junto, com o porquê aqui.
+  O rodar_tudo também para o teste 3 s depois do 1º erro de script (antes
+  o erro cortava o _process antes do quit() e ficava 900 s preso) e marca
+  SEM ASSETS quando o log avisa asset faltando (ex. na nuvem).
 
 ## Corrida (nov/2026)
 

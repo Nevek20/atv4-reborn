@@ -7,18 +7,24 @@ mudança grande e compare.
 
   - Testes de conferência: tests/teste_*.gd que terminam imprimindo
     "teste_x: ok" ou "teste_x: FALHA" (achados sozinhos pelo texto do arquivo).
-  - Relatórios (--relatorios): os que só imprimem números pra comparar com o
-    jogo (capota, de lado, entrada, extra, largada, truck do vídeo) e o
-    tests/rodar_testes.py (física). Aqui só conta se rodaram sem erro.
+  - Speedrun do Sphinx (rodar_testes.py --conferir): sempre, com ok/FALHA.
+  - Relatórios (--relatorios): os que só imprimem números (capota, de lado,
+    entrada, extra) e o tests/rodar_testes.py inteiro (os 3 carros). Aqui só
+    conta se rodaram sem erro.
   - ERRO = erro de script do Godot (Parse Error, SCRIPT ERROR com "Invalid"),
-    saída sem a linha final ou estourou o tempo.
+    saída sem a linha final ou estourou o tempo. No 1º erro de script o
+    teste é parado em ESPERA_ERRO s (já é ERRO; antes ficava 900 s preso
+    quando o erro cortava o _process antes do quit()).
+  - SEM ASSETS = ERRO ou FALHA com aviso de asset faltando no log (pasta
+    assets/ incompleta, ex. na nuvem). Conta como problema: no PC, com os
+    assets, um caminho errado no código também cai aqui.
 
 Precisa do Godot de console no PATH ou na variável GODOT, ex. (cmd):
     set GODOT=C:\\Godot\\Godot_v4.7-stable_win64_console.exe
 Uso (na pasta do projeto):
     python tests/rodar_tudo.py                  :: os de conferência, em paralelo
     python tests/rodar_tudo.py --relatorios     :: + os relatórios e o rodar_testes
-    python tests/rodar_tudo.py volante pedras   :: só os que têm esses nomes
+    python tests/rodar_tudo.py volante pedras   :: só os que têm esses nomes (speedrun = o do Sphinx)
     python tests/rodar_tudo.py -j 2             :: 2 de cada vez (padrão: núcleos / 2)
 Os logs ficam em tests/.saida/<teste>.log (fora do git).
 """
@@ -28,6 +34,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -35,10 +42,10 @@ PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(PROJ, "tests")
 SAIDA = os.path.join(TESTS, ".saida")
 TEMPO = 900                       # s por teste
+ESPERA_ERRO = 3                   # s depois do 1º erro de script até parar o teste
 
 # relatórios: imprimem números pra comparar, sem ok/FALHA
-RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn", "teste_extra.gd",
-              "teste_largada.gd", "teste_truck_video.gd"]
+RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn", "teste_extra.gd"]
 # variáveis que o teste precisa (o padrão de cada um já serve; aqui só os que
 # o CLAUDE.md roda com um valor)
 AMBIENTE = {"teste_batida.gd": {"VEL": "20"}, "teste_lascas.gd": {"VEL": "20"},
@@ -49,6 +56,10 @@ ARGS = {"teste_treme.gd": ["--", "0"], "teste_ladeira.gd": ["--", "0"]}
 
 RUIDO_RE = re.compile(r"^\s*at: |^ERROR: \d+ resources|^WARNING: \d+ ObjectDB|ObjectDB instances|^Godot Engine")
 ERRO_RE = re.compile(r"Parse Error|Compile Error|Failed to load script|SCRIPT ERROR: (Invalid|Attempt|Out of bounds|Nonexistent)")
+# avisos de asset faltando (push_warning do projeto e o loader do Godot)
+SEM_ASSETS_RE = re.compile(r"[Rr]ode o? ?(tools/)?\w+\.py|docs/assets\.md|"
+                           r"(Failed loading resource|Cannot open file|No loader found for resource|"
+                           r"Resource file not found|File not found)[^\n]*res://assets/")
 
 
 def godot() -> str:
@@ -82,14 +93,7 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
     amb = dict(os.environ)
     amb.update(AMBIENTE.get(arq, {}))
     t0 = time.time()
-    try:
-        p = subprocess.run(cmd, cwd=PROJ, env=amb, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=TEMPO)
-        saida = p.stdout + p.stderr
-        estourou = False
-    except subprocess.TimeoutExpired as e:
-        saida = (e.stdout or "") + (e.stderr or "") if isinstance(e.stdout, str) else ""
-        estourou = True
+    saida, estourou = executar(cmd, amb)
     dt = time.time() - t0
     with open(os.path.join(SAIDA, nome + ".log"), "w", encoding="utf-8") as f:
         f.write(saida)
@@ -99,6 +103,7 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
         if re.match(r"\s*%s:? " % re.escape(nome), l) or l.startswith(nome + ":"):
             final = l.strip()
             break
+    falta = SEM_ASSETS_RE.search(saida)
     if estourou:
         estado = "ERRO"
         resumo = "estourou %d s" % TEMPO
@@ -119,20 +124,63 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
         # "FALHA", "1 falhas" ou qualquer coisa que não seja "ok"
         estado = "FALHA"
         resumo = final
+    if falta and estado in ("ERRO", "FALHA"):
+        linha = saida[saida.rfind("\n", 0, falta.start()) + 1:].split("\n", 1)[0].strip()
+        estado = "SEM ASSETS"
+        if not SEM_ASSETS_RE.search(resumo):      # o resumo já diz o que falta? fica só ele
+            resumo = "%s | %s" % (linha[:70], resumo)
     return {"nome": nome, "estado": estado, "tempo": dt, "resumo": resumo}
 
 
-def rodar_testes_py() -> dict:
+def executar(cmd: list, amb: dict) -> tuple:
+    """roda o Godot lendo a saída aos poucos: devolve (saída, estourou). Para
+    o processo ESPERA_ERRO s depois do 1º erro de script ou no TEMPO."""
+    p = subprocess.Popen(cmd, cwd=PROJ, env=amb, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                         text=True, encoding="utf-8", errors="replace")
+    linhas = []
+    marca = {"erro": None}
+
+    def ler():
+        for l in p.stdout:
+            linhas.append(l)
+            if marca["erro"] is None and ERRO_RE.search(l):
+                marca["erro"] = time.time()
+
+    th = threading.Thread(target=ler, daemon=True)
+    th.start()
     t0 = time.time()
-    p = subprocess.run([sys.executable, os.path.join(TESTS, "rodar_testes.py")], cwd=PROJ,
+    estourou = False
+    while p.poll() is None:
+        if marca["erro"] is not None and time.time() - marca["erro"] > ESPERA_ERRO:
+            p.kill()
+            break
+        if time.time() - t0 > TEMPO:
+            p.kill()
+            estourou = True
+            break
+        time.sleep(0.2)
+    p.wait()
+    th.join(5)
+    return "".join(linhas), estourou
+
+
+def rodar_testes_py(conferir: bool = False) -> dict:
+    """o rodar_testes.py: com conferir, só o speedrun do Sphinx com ok/FALHA
+    (sempre roda); sem, os 3 carros só como relatório (--relatorios)"""
+    t0 = time.time()
+    p = subprocess.run([sys.executable, os.path.join(TESTS, "rodar_testes.py")] + (["--conferir"] if conferir else []), cwd=PROJ,
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=TEMPO)
     saida = p.stdout + p.stderr
     with open(os.path.join(SAIDA, "rodar_testes.log"), "w", encoding="utf-8") as f:
         f.write(saida)
-    ok = p.returncode == 0 and not ERRO_RE.search(saida)
     linhas = [l for l in saida.splitlines() if l.strip()]
+    resumo = linhas[-1].strip() if linhas else ""
+    if conferir:
+        estado = "ok" if p.returncode == 0 else ("FALHA" if resumo.startswith("rodar_testes: FALHA") else "ERRO")
+        return {"nome": "speedrun (rodar_testes)", "estado": estado, "tempo": time.time() - t0, "resumo": resumo}
+    ok = p.returncode == 0 and not ERRO_RE.search(saida)
     return {"nome": "rodar_testes.py", "estado": "rodou" if ok else "ERRO",
-            "tempo": time.time() - t0, "resumo": linhas[-1].strip() if linhas else ""}
+            "tempo": time.time() - t0, "resumo": resumo}
 
 
 def main():
@@ -154,16 +202,22 @@ def main():
     with ThreadPoolExecutor(a.j) as ex:
         for r in ex.map(lambda x: rodar(g, x[0], x[1]), lista):
             res.append(r)
-            print("  %-6s %-24s %5.0f s  %s" % (r["estado"], r["nome"], r["tempo"], r["resumo"][:110]), flush=True)
+            print("  %-10s %-24s %5.0f s  %s" % (r["estado"], r["nome"], r["tempo"], r["resumo"][:110]), flush=True)
+    if not a.filtro or any(k in "speedrun rodar_testes" for k in a.filtro):
+        r = rodar_testes_py(conferir=True)
+        res.append(r)
+        print("  %-10s %-24s %5.0f s  %s" % (r["estado"], r["nome"], r["tempo"], r["resumo"][:110]), flush=True)
     if a.relatorios and not a.filtro:
         r = rodar_testes_py()
         res.append(r)
-        print("  %-6s %-24s %5.0f s  %s" % (r["estado"], r["nome"], r["tempo"], r["resumo"][:110]), flush=True)
-    ruins = [r for r in res if r["estado"] in ("FALHA", "ERRO")]
+        print("  %-10s %-24s %5.0f s  %s" % (r["estado"], r["nome"], r["tempo"], r["resumo"][:110]), flush=True)
+    ruins = [r for r in res if r["estado"] in ("FALHA", "ERRO", "SEM ASSETS")]
     print("\n[%s] %d ok/rodou, %d com problema, %.0f s no total" % (
         "OK" if not ruins else "PROBLEMA", len(res) - len(ruins), len(ruins), time.time() - t0))
     for r in ruins:
         print("  %s %s: %s" % (r["estado"], r["nome"], r["resumo"]))
+    if any(r["estado"] == "SEM ASSETS" for r in ruins):
+        print("  (SEM ASSETS: falta coisa na pasta assets/; gere no PC, docs/comandos.md)")
     sys.exit(1 if ruins else 0)
 
 

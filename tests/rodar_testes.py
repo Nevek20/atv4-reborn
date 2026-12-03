@@ -39,6 +39,10 @@ LINHA = re.compile(r"t=\s*([\d.]+) v=\s*(-?[\d.]+)km/h g=(\S+) rpm=\s*(\d+) cl=(
 REF_SPHINX = [(0.52, 8), (1.0, 14), (1.48, 19), (1.98, 28), (2.48, 36), (2.97, 39), (3.45, 48),
               (3.95, 56), (4.45, 58), (4.93, 65), (5.43, 70), (5.92, 75)]
 HZ_SPHINX = "60"                         # o vídeo é da versão NTSC
+# trava de regressão (dez/2026, --conferir, entra no rodar_tudo): a pior
+# diferença de hoje + uma folga pequena. Não quer dizer "bate com o jogo": o
+# docs/historico.md falava em 1.2 mph, mas o remake dá 2.6 desde out/2026
+LIM_SPHINX_MPH = 3.0
 
 
 def rodar(sc, veh, extra):
@@ -96,7 +100,7 @@ def contra_video(rows, ref):
             anda = a["t"] + (b["t"] - a["t"]) * (1.0 - va) / (vb - va)
             break
     if anda is None:
-        return ["(não andou)"]
+        return ["(não andou)"], None
     pares, pior = [], 0.0
     for t, mph in ref:
         tt = t + anda - 0.12              # no vídeo o 1º mph aparece em 0.12 s
@@ -109,7 +113,7 @@ def contra_video(rows, ref):
             continue
         pior = max(pior, abs(v - mph))
         pares.append(f"{t:.2f}s {mph}/{v:.1f}")
-    return ["vídeo/remake (mph): " + "  ".join(pares), f"maior diferença {pior:.1f} mph"]
+    return ["vídeo/remake (mph): " + "  ".join(pares), f"maior diferença {pior:.1f} mph"], pior
 
 
 def resumo_coast(rows):
@@ -125,6 +129,24 @@ def resumo_coast(rows):
     return out
 
 
+def conferir() -> int:
+    """speedrun do Sphinx x vídeo com limite: imprime "rodar_testes: ok/FALHA"
+    e devolve o código de saída (0 ok, 1 FALHA)"""
+    log = rodar("accel", 2, {"hz": HZ_SPHINX})
+    if "SCRIPT ERROR" in log or "Parse Error" in log:
+        print("rodar_testes: FALHA (erro de script no flattest)")
+        return 1
+    linhas, pior = contra_video(analisar(log), REF_SPHINX)
+    if pior is None:
+        print("rodar_testes: FALHA (o Sphinx não andou)")
+        return 1
+    print("  " + linhas[0])
+    ok = pior <= LIM_SPHINX_MPH
+    print("rodar_testes: %s (speedrun do Sphinx: pior %.1f mph, limite %.1f)" % (
+        "ok" if ok else "FALHA", pior, LIM_SPHINX_MPH))
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sc", nargs="?", default="")
@@ -135,7 +157,11 @@ def main():
     ap.add_argument("--amort", help="Damping do chão (fora da pista do RX01: 0.2, com --mu 0.69)")
     ap.add_argument("--hz", help="passos de física por segundo (projeto: 50 = PAL; 60 = NTSC)")
     ap.add_argument("--bruto", action="store_true")
+    ap.add_argument("--conferir", action="store_true",
+                    help="só o speedrun do Sphinx, com ok/FALHA pelo LIM_SPHINX_MPH (rodar_tudo)")
     a = ap.parse_args()
+    if a.conferir:
+        sys.exit(conferir())
     extra = {"tune": a.tune, "mu": a.mu, "st": a.st, "amort": a.amort, "hz": a.hz}
     casos = [(a.sc, a.veh if a.veh is not None else 0)] if a.sc else [("accel", 0), ("accel", 1), ("accel", 2)]
     for sc, veh in casos:
@@ -158,7 +184,7 @@ def main():
             for l in resumo_accel(rows):
                 print("  " + l)
             if veh == 2:
-                for l in contra_video(rows, REF_SPHINX):
+                for l in contra_video(rows, REF_SPHINX)[0]:
                     print("  " + l)
         elif sc == "coast" and rows:
             for l in resumo_coast(rows):

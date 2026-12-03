@@ -11,6 +11,7 @@ python tests/rodar_testes.py hs --veh 0       :: curva em alta no Renegade
 python tests/rodar_testes.py accel --veh 1 --tune "{\"engine\":0.81}"
 python tests/rodar_testes.py accel --veh 0 --mu 0.69 --amort 0.2   :: fora da pista
 python tests/rodar_testes.py accel --veh 0 --hz 60                 :: passo NTSC (padrão 50 = PAL)
+python tests/rodar_testes.py --conferir       :: só o speedrun do Sphinx com ok/FALHA (o rodar_tudo roda sempre)
 
 :: save state do PCSX2 -> valores reais do jogo
 python tools/ler_savestate.py arquivo.p2s
