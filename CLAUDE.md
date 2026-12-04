@@ -275,7 +275,9 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   NÃO solta ninguém; solta na queda (espera [0, 2) s) e o relógio de cada
   corredor começa ali (corrida.tempo()). 1 s depois de começar a contagem a
   espera vira a 0x205230 (car.largada_trava): o ATV anda, bate e volta a
-  6.7 m/s; a direção não trava (exe). Queda em float32 = 16 passos.
+  6.7 m/s. Direção travada (0x5b4 no 0x20ede8: curvatura, rodas e piloto
+  = 0), o peso do piloto pro lado fica (inclina); a derrapagem usa a direção
+  crua (gira um pouco voltando a 15 mph). Queda em float32 = 16 passos.
   Treino livre: deitado. Partes do modelo = 0xBC lotes do .pingu.
 - Cor de luz da instância JÁ tem a luz do Environment: não multiplicar de
   novo (interativos também). Cúpula com Fog="1" sai na cor da névoa;

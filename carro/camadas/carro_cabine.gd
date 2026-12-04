@@ -138,7 +138,7 @@ func _estado_piloto_atv(dt: float) -> void:
 	var e := piloto_atv
 	var b := global_transform.basis
 	var re := gear == -1 and linear_velocity.dot(b.z) <= MPH_G
-	e.d = clampf(e.d + minf(10.0, 1.0 / dt) * (-steer - e.d) * dt, -1.0, 1.0)
+	e.d = clampf(e.d + minf(10.0, 1.0 / dt) * (-direcao_vis() - e.d) * dt, -1.0, 1.0)
 	e.r = clampf(e.r + (-b.x.y - e.r) * 30.0 * minf(dt, 0.02), -1.0, 1.0)
 	e.i = clampf(e.i + ((0.0 if re else lean) - e.i) * dt * 14.0, -1.0, 1.0)
 	var alvo_ar := minf(1.0, air_time * 3.3333333)     # tempo sem roda (0x4e4) x 3.33

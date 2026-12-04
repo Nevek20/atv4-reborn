@@ -94,6 +94,8 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 	var kappa: float = delta / ((P.axle_f - P.axle_r) + v_p * v_p * P.understeer_raw * mult_sub * 0.001) * esc_dir
 	if absf(v_f) < 0.223472:
 		kappa *= absf(v_f) / 0.223472
+	if largada_trava:
+		kappa = 0.0         # 0x20ede8: com a 0x5b4 (espera do portão) não vira
 
 	# rodas no chão por eixo
 	var nf := 0

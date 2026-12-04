@@ -607,9 +607,12 @@ var largada_presa := false
 # 0x5ac = 0): o carro anda (bate no portão e volta), mas a 0xb38 não deixa
 # engatar a ré (0x202df0 conta como andando), trocar marcha nem usar o botão
 # da embreagem (0x241128 com false), e o 0x5b4 desliga empinar / endo
-# (0x213c00 volta antes, sem as escalas do 0x213fc8). O 0x5b4 também pula o
-# limite da ré (0x20c278, 0x20e8d8): sem efeito aqui (sem ré e o batente
-# volta a 15 mph, abaixo dos 25 / 30 mph do ReverseSpeedLimit): não portado
+# (0x213c00 volta antes, sem as escalas do 0x213fc8) e a direção (0x20ede8
+# zera a curvatura 0x6c8, as rodas 0x3c0 e a direção do piloto 0x3c4; o peso
+# do piloto pro lado, 0x20e160 com a 0x370, continua: ele só inclina). O
+# 0x5b4 também pula o limite da ré (0x20c278, 0x20e8d8): sem efeito aqui
+# (sem ré e o batente volta a 15 mph, abaixo dos 25 / 30 mph do
+# ReverseSpeedLimit): não portado
 var largada_trava := false
 # false desliga TUDO que passa pelo _tem neste carro (melhorias e também
 # poeira, pedras, lascas, sujeira: os testes usam pra um carro "leve"). O
@@ -636,6 +639,12 @@ func _marca(etapa: String) -> void:
 ## parte ligada neste carro (melhoria NOSSA: também pelo melhorias.gd)
 func _tem(nome: String) -> bool:
 	return melhorias and not (nome in desligadas) and Melhorias.ligada(nome)
+
+
+## direção que as rodas e o piloto mostram (0x20ede8: corpo+0x3c0 / 0x3c4
+## seguem a 0x370, e ficam 0 na espera do portão, a 0x5b4)
+func direcao_vis() -> float:
+	return 0.0 if largada_trava else steer
 
 
 ## chave do carro nas tabelas por carro: o vehicle_id, menos no bônus (o

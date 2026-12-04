@@ -3111,8 +3111,17 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     0x205230 pra todos (car.largada_trava): o 0x5ac sai (o carro anda), a
     0xb38 fica (sem engatar ré, sem trocar marcha, sem o botão da
     embreagem) e o 0x5b4 liga (sem empinar / endo; o limite da ré que ele
-    pula não faz diferença a 15 mph). A direção NÃO trava no exe (o
-    0x202df0 passa a direção mesmo com a 0xb38).
+    pula não faz diferença a 15 mph). A direção: o 0x202df0 passa ela
+    mesmo com a 0xb38, mas o 0x20ede8 com o 0x5b4 zera a curvatura (0x6c8),
+    o ângulo das rodas (0x3b8, 0x3c0) e a direção do piloto (0x3c4). Na 1ª
+    entrega isso faltou e o Matheus lembrou (dez/2026): "não consegue virar,
+    mas o personagem dava uma inclinadinha". A inclinadinha é o peso do
+    piloto pro lado (0x20e160, com a direção crua 0x370 e sem o 0x5ac): o
+    corpo rola e o piloto acompanha a rolagem. O alvo da derrapagem
+    (0x20efa0) também usa a 0x370: acima do Speed_for_zero_sideslip (5 mph
+    no ATV) ainda gira um pouco, igual ao jogo. No teste_portao, virando
+    tudo a contagem toda: 84° antes, agora 0.2° devagar e 10° nas voltas do
+    portão (15 mph).
   - Batente (0x5433c8, portão ainda não deitado): frente do pneu da frente
     (roda + frente x raio W+0x30) na caixa da instância (meia medida 12 x 2
     x 0.75) -> velocidade = -frente x 6.70417, giro 0, som "Gate", uma vez

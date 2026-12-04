@@ -7,8 +7,10 @@ extends SceneTree
 ##  - na contagem os rivais NÃO roncam (o "esperar" com +0x150 > 0); passado
 ##    1 s da contagem a espera vira a 0x205230 (0x17b760: car.largada_trava)
 ##    e o jogador acelerando anda, bate no portão e volta (o que o Matheus
-##    contou), sem passar dele; o Go! não solta ninguém (0x17b8f0 com
-##    portão) e os rivais ficam parados;
+##    contou), sem passar dele; virando tudo ele não vira e a direção do
+##    piloto fica no centro (0x20ede8 com a 0x5b4), mas o peso dele pro lado
+##    (0x20e160) continua e ele inclina; o Go! não solta ninguém (0x17b8f0
+##    com portão) e os rivais ficam parados;
 ##  - a soltura (0x15fa08) vem a espera depois do Go! (+ 1 passo, o 0 -> 1),
 ##    o relógio do jogador começa ali (0x4d1058) e o portão deita em 0.32 s
 ##    (a += 4 dt até 1.2, giro = a² x 0.8333: em float32 o 15º passo dá
@@ -48,6 +50,13 @@ var presa_cedo := 0                      # passos com o 0x205230 antes de 1 s
 var solta_tarde := 0                     # passos sem ele depois de 1 s
 var avanco_max := 0.0                    # quanto o jogador andou pra frente na contagem
 var batidas_go := 0
+var rumo_ant = null                      # frente do jogador no passo anterior (com a trava)
+var mph_ant := 0.0
+var t_trava := 0.0                       # tempo com a trava
+var giro_lento := 0.0                    # quanto ele virou (graus) com a trava, devagar
+var giro_rapido := 0.0                   # e acima do Speed_for_zero_sideslip
+var dir_pil := 0.0                       # maior |direção do piloto| depois de 1 s de trava
+var rol_pil := 0.0                       # maior |rolagem do piloto| com a trava
 
 
 func _initialize() -> void:
@@ -128,8 +137,31 @@ func _physics_process(dt: float) -> bool:
 			fase = 2
 			q = 0
 		2:
-			# contagem: ninguém ronca; o jogador acelera o tempo todo
-			main.car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 0.0}
+			# contagem: ninguém ronca; o jogador acelera e vira tudo o tempo todo
+			var contando: bool = c.estado == c.CONTANDO
+			main.car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 1.0 if contando else 0.0}
+			if main.car.largada_trava and contando:
+				# o quanto ele vira, separado pela velocidade: devagar só a
+				# curvatura (0x6c8) viraria; acima do Speed_for_zero_sideslip o
+				# alvo da derrapagem (0x20efa0) usa a direção crua 0x370, que a
+				# 0x5b4 não zera (volta do portão a 15 mph: gira um pouco)
+				var cr = main.car
+				var fh: Vector3 = cr.global_transform.basis.z
+				fh = Vector3(fh.x, 0.0, fh.z).normalized()
+				var vh: Vector3 = cr.linear_velocity
+				var mph: float = Vector2(vh.x, vh.z).length() / cr.MPH_G
+				if rumo_ant != null:
+					var dg: float = rad_to_deg((rumo_ant as Vector3).angle_to(fh))
+					if maxf(mph, mph_ant) <= cr.P.ss_zero:
+						giro_lento += dg
+					else:
+						giro_rapido += dg
+				rumo_ant = fh
+				mph_ant = mph
+				t_trava += dt
+				if t_trava > 1.0:
+					dir_pil = maxf(dir_pil, absf(cr.piloto_atv.d))
+				rol_pil = maxf(rol_pil, absf(cr.piloto_atv.r))
 			if c.estado == c.CONTANDO:
 				for x in c.ia.rivais:
 					if x.car.test_input and float(x.car.test_input.thr) > 0.0:
@@ -155,6 +187,14 @@ func _physics_process(dt: float) -> bool:
 					_falha("o jogador passou do portão (%.2f m)" % avanco_max)
 				if presa_cedo > 0 or solta_tarde > 0:
 					_falha("trava 0x205230 fora de 1 s da contagem (%d antes, %d depois sem)" % [presa_cedo, solta_tarde])
+				print("virando tudo na trava: virou %.2f° devagar (até %.0f mph) e %.2f° mais rápido; direção do piloto %.4f, rolagem dele %.4f" % [
+					giro_lento, main.car.P.ss_zero, giro_rapido, dir_pil, rol_pil])
+				if giro_lento > 0.3:
+					_falha("virou %.2f° devagar na espera do portão (0x20ede8: a 0x5b4 zera a curvatura)" % giro_lento)
+				if dir_pil > 1e-3:
+					_falha("direção do piloto %.3f na espera do portão (0x3c4 = 0)" % dir_pil)
+				if rol_pil < 1e-3:
+					_falha("o piloto não inclinou (peso pro lado, 0x20e160)")
 			if ronco > 0:
 				_falha("rival acelerando na contagem (%d passos): com portão não ronca" % ronco)
 			# Go!: o 0x543158 passa pro 1 nesse mesmo passo; solta depois da espera

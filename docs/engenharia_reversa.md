@@ -1883,7 +1883,10 @@ Só na CL01 (GEN_StartTrap, InstanceDatabase <StartTrap ModelName=
     0.1), sem troca no manual e o botão da embreagem (0x241128) = false. A
     direção (0x241038) passa igual.
   - 0x5b4: 0x20c278 e 0x20e8d8 pulam o limite da ré (ReverseSpeedLimit);
-    0x213c00 volta antes.
+    0x213c00 volta antes; 0x20ede8 zera a curvatura 0x6c8, o ângulo 0x3b8,
+    as rodas 0x3c0 e a direção do piloto 0x3c4 (o 0x3b4 / 0x3bc seguem). A
+    0x370 crua continua no peso do piloto (0x20e160) e no alvo da
+    derrapagem (0x20efa0).
 - RAM: atv_cl01_largada (estado 0, de pé, 0x205210 no jogador), atv_2rodas
   (registro 0 deitado, a = 1.2).
 

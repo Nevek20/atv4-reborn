@@ -24,6 +24,7 @@ struct Roda {
 struct EstadoPneu {
 	double stf_blend, sideslip, steer, steer_cx, ps_qtd, ps_esc, ps_emb_ant, drive_slip;
 	double throttle, brake_in, mu_medio, amort_medio, air_time, emb_in, mult_sub, esc_dir;
+	bool trava = false;  // largada_trava (0x5b4)
 	int64_t ps_estado, gear, grounded;
 	bool rtc_patinou;
 };
@@ -214,6 +215,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	e.rtc_patinou = c->get(N.rtc_patinou);
 	e.mult_sub = c->get(N.mult_sub);
 	e.esc_dir = c->get(N.esc_dir);
+	e.trava = c->get(N.largada_trava);
 
 	Array wd = c->get(N.wheels);
 	std::vector<Roda> ws((size_t)wd.size());
@@ -259,6 +261,9 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	double kappa = delta / ((p.axle_f - p.axle_r) + v_p * v_p * p.understeer_raw * e.mult_sub * 0.001) * e.esc_dir;
 	if (absd(v_f) < 0.223472) {
 		kappa *= absd(v_f) / 0.223472;
+	}
+	if (e.trava) {
+		kappa = 0.0;  // 0x20ede8: com a 0x5b4 (espera do portão) não vira
 	}
 
 	int nf = 0, nr = 0;

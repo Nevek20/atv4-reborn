@@ -365,7 +365,7 @@ func _vibracao(dt: float, v_l: float, v_f: float) -> void:
 func _update_visuals(dt: float, _v_f: float) -> void:
 	# o visual fica no frame do jogo (espelho): rotação em y troca de sinal
 	# (S Ry(a) S = Ry(-a)), em x não. a_jogo = ângulo das rodas no jogo
-	var a_jogo: float = -steer * P.vis_steer
+	var a_jogo: float = -direcao_vis() * P.vis_steer
 	var fc = get("cpp")                           # física em C++ (car.gd): as rodas lá
 	if fc:
 		fc.visual_rodas(a_jogo)
@@ -380,7 +380,7 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 	# direção suavizada do piloto (0x187060: s += min(1/dt, 30)·(direção - s)·dt):
 	# é o que move os braços dele no jogo, então o volante anda junto
 	if dt > 0.0:
-		rider_s = clampf(rider_s + minf(1.0 / dt, 30.0) * (steer - rider_s) * dt, -1.0, 1.0)
+		rider_s = clampf(rider_s + minf(1.0 / dt, 30.0) * (direcao_vis() - rider_s) * dt, -1.0, 1.0)
 	if dt > 0.0:
 		treme += (_treme_alvo - treme) * (1.0 - exp(-dt / TREME_SUAVE))
 	if sw_pivot and VOLANTE_GIRA and _tem("volante_gira"):
