@@ -100,7 +100,8 @@ desligadas neles.
 
 - Os .wav ficam no `atv4-dados/loops` (107 MB, fora do git do projeto desde
   dez/2026); `python tools/montar_assets.py --so loops` copia pra
-  `som/loops`. O `info.csv` de cada motor fica no projeto.
+  `som/loops`. O `info.csv` de cada motor fica no projeto, com o
+  `info.csv.import` ("keep": sem ele o Godot importa como tradução).
 - Pasta pelo id: BUGGY_07 -> `som/loops/07_*`. Um AudioStreamPlayer por loop
   (sem posição 3D), só os que têm peso tocam (no máximo 4).
 - rpm real = lenta gravada + (rpm do jogo - 1000) / 7000 x (último on - lenta).

@@ -1714,6 +1714,24 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   foi recompilada (Linux e Windows, mingw). O teste_mao falhou 1 vez no
   Storm (olho 6.7 cm) com a máquina compilando junto: o olho usa a posição
   interpolada do quadro; sozinho passou 3 de 3.
+- **info.csv dos motores fica "keep"** (dez/2026, faxina). O Godot importava
+  o som/loops/<motor>/info.csv como tradução (cada coluna vira um idioma,
+  gera .translation) e às vezes caía no import da 1ª vez (o montar_assets
+  rodava o import 2 vezes por causa disso). Agora cada pasta tem o
+  info.csv.import com importer="keep" (fica como está; no git, exceção no
+  .gitignore) e o gravar_loops.py escreve ele junto com o csv. O
+  montar_assets só repete o import se o 1º der erro. teste_som, teste_sfx
+  e teste_modo_fiel ok. No PC: apagar os .translation e os info.csv.import
+  velhos de som/loops antes do pull (o git não sobrescreve arquivo fora
+  dele).
+- **CLAUDE.md enxugado** (dez/2026, faxina; 627 -> ~400 linhas). As regras
+  ficaram todas, curtas; os números, endereços e o porquê já estavam aqui
+  (conferido por script: todo endereço, teste, nome em maiúsculas,
+  arquivo e número que saiu do CLAUDE.md aparece em algum docs/*.md).
+  Detalhes de código que só estavam lá: o rodas.cpp olha o _cerca_do_corpo
+  e o _separando do objetos_rx01 antes de chamar o GDScript; no ar os
+  pedais crus são brk_cx / thr_cx e o 0x790 é o esc_dir; a pausa abre pelo
+  main.abrir_pausa.
 
 ## Corrida (nov/2026)
 

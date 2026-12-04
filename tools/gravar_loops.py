@@ -140,6 +140,9 @@ def processar(mr, saida, passo):
         w = csv.DictWriter(fo, fieldnames=list(linhas[0]))
         w.writeheader()
         w.writerows(linhas)
+    # o Godot deixa o csv como está (sem isso importa como tradução e às vezes cai)
+    with open(os.path.join(pasta, "info.csv.import"), "w", newline="\n") as fo:
+        fo.write('[remap]\n\nimporter="keep"\n')
     bons = [l for l in linhas if l["ciclos"]]
     piores = min(l["emenda_corr"] for l in bons)
     msg = "%d loops, pior emenda corr %.3f" % (len(bons), piores)

@@ -153,458 +153,237 @@ analyzeHeadless <proj_dir> atv4 -process -noanalysis -readOnly ^
 - Velocímetro do jogo ~1.06 x a velocidade pra frente (buggies; o Buccaneer
   mostra direto). No HUD do PAL andando reto (RAM): 1.0x (int de |v|).
 
-## Regras que já custaram caro (o detalhe de cada uma no docs/historico.md)
+## Regras que já custaram caro (o porquê, os números e o que foi reprovado: docs/historico.md)
 
 Arquivos, modelos e pintura
 - Física = ordem da lista do jogo: 15145 é a base E o 1º buggy. Renegade =
-  15154 (BUGGY_10), Sphinx = 15148 (BUGGY_04); 15150 é o Phantom.
-- Peças de fábrica: vehicles.xml DefaultConfig + upgrades.xml; efeitos
-  SOMAM. Final: Level0/1 = 0.45/0.53, Level2+ = a custom 0.61.
-  Peças compradas (carro/dados/pecas.gd, oficina aba Upgrade) entram no lugar da
-  DefaultConfig nessa mesma conta; trocar = salvar e remontar o carro
-  (main.remontar_carro), não recarregar a física no lugar. Pneu = roda
-  inteira TYRE_<pneu>_<tamanho> (pecas.json "pneus") + atrito do Override do
-  material; de fábrica é a TYRE_GENERIC (RAM), não a TYRE_DIRT_BUDGET, mas
-  aparece a DIRT_BUDGET com cravos (NOSSO, DIRT_BUDGET_CRAVOS; no ATV a
-  TYRE_DIRT_BUDGET_ATV, pasta com nome, classe "ATV" no catálogo). Roda e
-  lama da roda dos 2 LADOS: os cravos são caixas abertas (o PS2 desenha os
-  2 lados; de um lado só "somem vistos de trás"). Aro =
-  só a textura ALLOY da roda, trocada SEMPRE pela IG_<aro>, de fábrica
-  também (DefaultConfig Alloy): buggy/truck IG_WHEEL_HEAVYCLASS_0N (a 01 =
-  a ALLOY; o 8 é extra NOSSO, só deles); ATV IG_WHEEL_Douglas_Alloy_04 (RAM:
-  a ALLOY de 5 furos do modelo nem carrega). Tune & Setup (aba Ajuste): câmbio,
-  amortecedor, marchas e final (GearRatioTuning 0..1, liberados pelo nível
-  do câmbio como o 0x3ec5d0: Level2 final, Level3+ marchas). Para-choque
-  = só visual (mIsPhysical false): FrontBumper no ponto BUMPER do .pts
-  (assets/carros/parachoques); RallyCompMap (Storm, Chimera) não tem. As
-  light_64 dele acendem no H (farol.gd procura na carroceria e nele; o 3
-  tem a lente no atlas chassis_comp03, LAMPADAS_ATLAS só nos acessórios).
-  Barra de luz (Lighting) = mesmo esquema no LIGHTRIG (teto), do tamanho do
-  carro (vehicles.xml LightRigCategory; assets/carros/luzes).
+  15154 (BUGGY_10), Sphinx = 15148 (BUGGY_04), 15150 = Phantom.
+- Peças de fábrica = vehicles.xml DefaultConfig + upgrades.xml, efeitos
+  SOMAM. Final: Level0/1 = 0.45/0.53, Level2+ = a custom 0.61. Compradas
+  (pecas.gd, aba Upgrade) entram no lugar da DefaultConfig; trocar = salvar
+  e main.remontar_carro (não recarregar a física no lugar).
+- Pneu = roda inteira TYRE_<pneu>_<tamanho> (pecas.json "pneus") + atrito do
+  Override. A física de fábrica é a TYRE_GENERIC (RAM); a vista é a
+  DIRT_BUDGET com cravos (NOSSO, DIRT_BUDGET_CRAVOS; ATV: TYRE_DIRT_BUDGET_ATV,
+  classe "ATV"). Roda e lama da roda com os 2 lados (cravos = caixas abertas).
+- Aro = só a textura ALLOY, trocada SEMPRE pela IG_<aro> (de fábrica também):
+  buggy/truck IG_WHEEL_HEAVYCLASS_0N (01 = a ALLOY, o 8 é NOSSO), ATV
+  IG_WHEEL_Douglas_Alloy_04.
+- Tune & Setup (aba Ajuste): câmbio, amortecedor, marchas, final
+  (GearRatioTuning 0..1), liberados pelo nível do câmbio (0x3ec5d0: Level2
+  final, Level3+ marchas). No ATV a final é peça (FinalDriveRatio), de
+  fábrica 1.12 (o 1.02 da RAM é do perfil do Matheus).
+- Para-choque só visual (mIsPhysical false) no ponto BUMPER do .pts
+  (assets/carros/parachoques; RallyCompMap não tem). Barra de luz (Lighting)
+  no LIGHTRIG, do tamanho do carro (assets/carros/luzes). As light_64 dos
+  dois acendem no H (farol.gd; LAMPADAS_ATLAS só nos acessórios).
 - Blocos: nunca pela posição no unpacked; data/arquivos.tsv dá caminho ->
-  bloco. Corrida usa Models_4K.
-- Pasta do carro = assets/carros/<id do jogo> (buggy_10 é o Renegade). Os
-  arquivos têm o número do bloco no nome (rastreável); pecas.json é o índice.
-  PC com as pastas antigas: `python tools/migrar_assets.py`.
-- .obj só reimporta quando ELE muda (o .mtl não conta). Pintura nova precisa
+  bloco. Corrida usa Models_4K. Pasta do carro = assets/carros/<id do jogo>
+  (buggy_10 = Renegade), número do bloco no nome do arquivo, pecas.json é o
+  índice (pastas antigas: tools/migrar_assets.py).
+- .obj só reimporta quando ELE muda (o .mtl não conta). Pintura nova =
   reimportar (`--headless --import`). Sem pintura.png o carro fica branco.
-- Triângulo com giro trocado no modelo do jogo (quadrado com 1 dos 2 virado):
-  carro_modelo.gd _acertar_giro conserta ao carregar (ELF do Hammerhead).
-- Cor do vértice do .pingu (0x80 = 1.0, até 2.0) multiplica a textura.
-  Alfa: só mesh_grey, Buggy_05_framework e driver têm furo nos buggies; nos
-  ATVs a GEN_Components tem alfa = brilho e 0 só no fundo da coroa, discos
-  e grades (borda 20). Recorte em ALFA_CORTE 0.1 (carroceria e peças da
-  suspensão): tira a borda escura e mantém o 48; com 0.5 o motor e os tubos
-  do ATV saíam "corroídos".
-- Texturas .gob com mipmap: o nível 0 começa no 0x15c.
-- Oficina: paleta = as 128 cores fixas do jogo (CLUT da Palette.bog, 16 x 8).
-  A pintura montada no Godot (carro/visual/pintura.gd, C++ compor_pintura) tem que
-  sair igual à pintura.png (teste_pintura_jogo): mudou a conta no
-  gerar_pintura.juntar, muda nos dois. Cores salvas só no carro do jogador.
-  Logos: o gerar_pintura desenha todos os logos em cada caixa (atlas,
-  camadas/logos.json) e o Godot só cola (alpha_composite do PIL, exato).
-  Rivais no RX01 offline = pintura de fábrica (AIPlayerColours é de outro modo).
-- Piloto: textura montada pelo COMPOSITOR.xml (um modelo por peça, 4 cores
-  pro piloto todo; tools/piloto_pintura.py = carro/piloto/piloto_pintura.gd = C++
-  compor_piloto, teste_piloto_pintura). O rosto da corrida é preto no jogo.
-  Feminino = FEMALE_HIGH (mesmo esqueleto) + rabo de cavalo (piloto_f.json,
-  chave "rabo"); trocar o sexo remonta o piloto.
-  Número do perfil (00..99) = costas do piloto E quadros do número do carro
-  (os 100 pré-desenhados por caixa, como os logos); rivais = Number do
-  AIPlayers.xml. Trocar repinta os dois (teste_numero). Lazarus: o 87
-  desenhado nas placas é apagado e as caixas são NOSSAS (PLACAS_NOSSAS).
-  Rabo de cavalo = modelo à parte com 7 ossos e a corrente de partículas do
-  jogo (carro/piloto/rabo.gd, teste_rabo) no espaço do corpo: no buggy ele fica
-  encostado nas costas e balança pelo pescoço, não pela velocidade (o eixo
-  Z do ROOT sentado aponta pra cima). Não "melhorar" no chute.
-  Piloto do ATV (Driver="ATV"): ATV_Riding = 11 poses de 2 quadros no
-  grafo do 0x18d5d0 (piloto.gd pose_atv = piloto.cpp), origem FIXA =
-  ARSE - ROOT do TURN_CENTRE_SLOW (RAM rider+0x300), lados pela ROLAGEM,
-  IK da palma no HAND_RIGHT girado com o guidão. assets/piloto/
-  piloto_atv.json (tools/piloto.py). teste_piloto_atv.
+- Triângulo com giro trocado no modelo do jogo: _acertar_giro conserta ao
+  carregar. Cor do vértice do .pingu (0x80 = 1.0, até 2.0) multiplica a
+  textura. Alfa recortado em ALFA_CORTE 0.1 (0.5 "corroía" o ATV). Textura
+  .gob com mipmap: nível 0 no 0x15c.
+- Oficina: paleta = as 128 cores do jogo (Palette.bog, 16 x 8). A pintura
+  montada (pintura.gd, C++ compor_pintura) = a pintura.png
+  (teste_pintura_jogo): mudou o gerar_pintura.juntar, muda nos dois. Logos e
+  números: o gerar_pintura desenha todos em cada caixa (atlas) e o Godot só
+  cola. Cores salvas só no carro do jogador; rivais no RX01 offline =
+  pintura de fábrica.
+- Piloto: textura pelo COMPOSITOR.xml, 4 cores pro piloto todo
+  (piloto_pintura.py = piloto_pintura.gd = C++ compor_piloto,
+  teste_piloto_pintura). Rosto da corrida é preto. Feminino = FEMALE_HIGH +
+  rabo; trocar o sexo remonta. Número do perfil (00..99) = costas E carro;
+  rivais = Number do AIPlayers.xml (teste_numero). Lazarus: caixas NOSSAS
+  (PLACAS_NOSSAS).
+- Rabo de cavalo (rabo.gd, teste_rabo): corrente de partículas do jogo no
+  espaço do corpo, balança pelo pescoço, não pela velocidade. Não
+  "melhorar" no chute.
+- Piloto do ATV (ATV_Riding): poses do grafo 0x18d5d0 (piloto.gd pose_atv =
+  piloto.cpp), origem FIXA = ARSE - ROOT do TURN_CENTRE_SLOW, lados pela
+  ROLAGEM, IK da palma com o guidão (teste_piloto_atv).
 
 Física
-- Física a 50 Hz (PAL); o jogo DEPENDE do passo. Vídeo NTSC = 60 Hz.
+- 50 Hz (PAL); o jogo DEPENDE do passo. Vídeo NTSC = 60 Hz.
 - MÃO: o jogo é mão esquerda. Carro = nó `espelho` (-1,1,1), física em
-  car.corpo(p), mundo = (z - 1024, y, x) do jogo. Nunca converter 2 vezes
-  (teste_chao, teste_mao).
-- Ordem da roda no passo: integra -> contato -> mola -> pneus.
-- Suspensão = cCompPlace_* do exe (teste_pecas com a RAM). Trucks: tan(x /
-  W.x), RearAxle pelo curso médio.
-- Casco = só as esferas do VehicleWorld.hsc + a roda como esfera fora do
-  cone da suspensão. Carro com carro = as esferas do VehicleVehicle.hsc
-  (batida_carros.gd; o resolvedor é NOSSO), lasquinha só do mais rápido.
-  As rodas não pisam no outro carro. FECHADO pelo Matheus (nov/2026).
-- Física em C++ (fisica_cpp/: motor, câmbio, pneus, rodas, molas, esferas)
-  tem que dar os MESMOS números do GDScript (o _drivetrain/_tires/_rodas_gd
-  ficam como reserva): mudou a conta num, muda no outro e confere com
-  ATV4_CPP=0 x 1 (bench_corrida). O C++ guarda o P no _ready: mexeu no P
-  depois, car.p_mudou(). Visual e som em C++ também (piloto.cpp,
-  suspensao.cpp, som.cpp, efeitos.cpp): mudou piloto.gd, suspension_visual,
-  sfx_carro, motor_som, as vozes do som_jogo, a tremida/vibração, a linha
-  da IA, os contatos carro-carro, a poeira ou a água, muda o .cpp
-  (teste_cpp e bench_corrida comparam). O rodas.cpp olha o _cerca_do_corpo
-  e o _separando do objetos_rx01 antes de chamar o GDScript. No C++,
-  Packed* vindo do GDScript se lê pelo ptr(): arr[i] pede escrita e copia o
-  array inteiro.
-- CCD dos carros (continuous_cd) custa ~20% da física, mas segura batida
-  forte e parede fina: não desligar sem o Matheus decidir.
-- apply_impulse do Godot só entra no passo seguinte (linear_velocity não
-  muda na hora): resolvedor próprio conta com velocidades locais e grava no
-  fim. Correção de posição nunca afunda corpo no chão (bomba de energia).
-- Material do chão: só atrito e Damping mexem na física. Hardness, Sink e
-  Bounciness o jogo não lê: não portar.
-- Pedais: cru e suavizado; parado o jogo põe freio 1.0 sozinho. NÃO tem
-  freio de mão: o botão é a embreagem (Clutch Turn ao soltar).
+  car.corpo(p), mundo = (z - Z0, y, x). Nunca converter 2 vezes (teste_chao,
+  teste_mao).
+- Roda no passo: integra -> contato -> mola -> pneus. Suspensão =
+  cCompPlace_* do exe (teste_pecas); trucks: tan(x / W.x), RearAxle pelo
+  curso médio.
+- Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
+  Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
+  lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.
+- C++ (fisica_cpp/) dá os MESMOS números do GDScript (reserva:
+  _drivetrain/_tires/_rodas_gd): mudou a conta num, muda no outro e confere
+  ATV4_CPP=0 x 1 (bench_corrida, teste_cpp). Vale pro visual e som em C++:
+  piloto, suspensão, sfx_carro, motor_som, vozes do som_jogo, tremida,
+  linha da IA, contatos carro-carro, poeira, água. Mexeu no P depois do
+  _ready: car.p_mudou(). Packed* do GDScript no C++: ler pelo ptr().
+- CCD dos carros (~20% da física): não desligar sem o Matheus decidir.
+- apply_impulse só entra no passo seguinte: resolvedor próprio com
+  velocidades locais, grava no fim. Correção de posição nunca afunda corpo
+  no chão.
+- Material do chão: só atrito e Damping. Hardness, Sink e Bounciness o jogo
+  não lê: não portar.
+- Pedais: cru e suavizado; parado o jogo põe freio 1.0. NÃO tem freio de
+  mão: o botão é a embreagem (Clutch Turn ao soltar).
 - Derrapagem não volta sozinha (RecoveryTorqueCutting). Não "afrouxar" no
-  chute (o Matheus comparou e ficou pior).
-- No ar (0x2129c0): freio e acelerador CRUS (brk_cx, thr_cx), inclinação
-  (lean, InputRates/Pitch) suavizada e crua. A resistência angular
-  (0x211f08) vem DEPOIS de integrar: car._resistencia_angular no começo do
-  passo, direto no giro (não como torque). ATV (6): puxando no ar 51.33°/s
-  (RAM atv_mortal), não o 125 do XML. Não "corrigir" (teste_atv_ar). No chão: peso do piloto, empinar /
-  endo e Bicycling do exe (teste_atv_chao); o 0x790 (esc_dir) entra nos
-  pneus do GDScript E do C++. Bicycling = L1 (LB no controle; RAM
-  do atv_2rodas: bit 0 do 0x394). Teclado (o Matheus escolheu): Espaço
-  embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling; manobras
-  (o Matheus aprovou, nov/2026): controle = o original (direção +
-  Triângulo / Bolinha / os dois; Y / B; o Quadrado das configs 3 e 4 ele
-  não usava); teclado = a direção de dirigir + J / K / L (com WASD) ou
-  Z / X / C (com as setas): os 2 da tela dividida manobram. Câmera no V.
-  Ordem: portão da CL01 primeiro, manobras depois (tem modo só de pontos).
+  chute.
+- No ar (0x2129c0): freio e acelerador CRUS, inclinação suavizada e crua.
+  Resistência angular (0x211f08) DEPOIS de integrar, direto no giro.
+  ATV puxando no ar 51.33°/s (RAM), não o 125 do XML: não "corrigir"
+  (teste_atv_ar). No
+  chão: peso do piloto, empinar/endo, Bicycling (teste_atv_chao); o 0x790
+  entra nos pneus do GDScript E do C++.
+- Controles (o Matheus escolheu): Bicycling = L1 / LB. Teclado: Espaço
+  embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling, V câmera.
+  Manobras: controle = o original (direção + Triângulo / Bolinha / os dois;
+  Y / B); teclado = direção + J / K / L (WASD) ou Z / X / C (setas).
 
 Câmeras
-- A câmera mira a ORIGEM DO MODELO (veículo+0xaa0), não o CoM. Zoom -> FOV:
-  meia-altura = 0.375/zoom (4:3). Passos de 1/60 interpolando no frame do
-  carro, cada passo com o carro no tempo dele.
-- Do save state, só a câmera ativa atualiza (a de suavização ~40/s).
-- Para-choque (On_Front, mRenderVehicle 0): nada do carro aparece, nem as
-  rodas. Capô (On_Hood): o carro aparece, o piloto não.
-- ATV e moto (CameraSet Type="Light", xml 14837): sem On_Hood; a do jogo é
-  o guidão (MountOnHandlebars), mas ela saiu da volta do V (o Matheus,
-  dez/2026: V = perto, longe, para-choque, piloto). A nossa primeira pessoa
-  do ATV sai do meio das manoplas (FP_UP / FP_BACK / FP_PITCH = "fp" do
-  main.ATVS, medidos pelo Matheus), como a câmera de capacete da foto dele,
-  anda 35% com a cabeça do piloto (OLHO_SEGUE_CABECA; 100% atravessava o
-  guidão), mostra só antebraços, mãos e pernas (piloto.malha_fp, ossos_fp;
-  2 faces e os cortes tampados) e compensa 0.4 do empinar / endo
-  (FP_COMPENSA_ATV: empinou, olha mais pra baixo). O olho fica em cima e
-  atrás da cabeça: braço de cima e tronco tampavam (testado: sumir perto da
-  câmera em pontilhado ficou fantasma; braço inteiro, manga gigante).
+- Mira a ORIGEM DO MODELO (veículo+0xaa0), não o CoM. Meia-altura do FOV =
+  0.375/zoom (4:3). Passos de 1/60 interpolando no frame do carro. No save
+  state só a câmera ativa atualiza.
+- Para-choque (On_Front): nada do carro aparece. Capô (On_Hood): o carro
+  aparece, o piloto não.
+- ATV e moto (CameraSet "Light"): sem On_Hood; a do guidão saiu do V (V =
+  perto, longe, para-choque, piloto). A 1ª pessoa do ATV é NOSSA: meio das
+  manoplas ("fp" do main.ATVS), olho segue 35% da cabeça, só antebraços,
+  mãos e pernas, compensa 0.4 do empinar/endo. Pontilhado e braço inteiro
+  foram reprovados.
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
-- Stream com N tiles de 128 m por lado: Z0 = N x 128 (RX01 1024, CL01
-  1536), remake = (z - Z0, y, x). Nada de 1024 fixo: Terrain.Z0
-  (Terrain.usar_pista antes do new()). Terreno de pista nova = fora do git
-  (gerado no PC pelo extrair_material).
-- CL01: Env Supercross (o dos saves), não o Default: terreno do
-  STREAMT/CL/CL01.001 (o .000 tem o mesmo relevo e material, só a luz
-  assada na textura muda). Largada e chão conferidos com a RAM
-  (teste_cl01). Andando, o contato W+0x130 da RAM fica ABAIXO do chão
-  (roda afundada): comparar o relevo com o plano W+0x110 / 0x11c, não com
-  o ponto. Objetos e céu (etapa 2): tools/rx01_objetos.py --pista cl01;
-  objetos_rx01.gd, ceu.gd e multidao.gd leem data/<pista>_* e
-  assets/pista/<pista>/. Arquivo do archive: achar() (maiúscula e hash).
-  Corrida, IA, Holeshot e o portão (StartTrap, 2 partes) = etapa 3.
-  Corrida: data/<pista>_corrida.json (tools/rx01_corrida.py --pista). A
-  rota da CL01 é GRAFO (reta da largada 37, 38 entra no anel no link 1; no
-  31 a volta segue pro 32): ia.gd guarda a reta DEPOIS do anel com s < 0
-  (prox, s_loc, anteriores; nunca (i + 1) % n). Com reta, linha em
-  GDScript (o linha_ia.cpp ainda não tem). Checkpoints em lista (tipo 1
-  intermediário, 2..4 contam); trecho do checkpoint = onde a fração cai na
-  caixa (o "link k" do jogo ora sai, ora chega no nó k). Voltas pelo
-  0x4d2800 / 0x4d1598: tipo 2 a 1ª passagem é a largada, tipo 4 a 1ª já é
-  volta (sem melhor volta). teste_corrida_cl01. Holeshot (0x546d08 /
-  0x523338): o 1º dentro da cHoleshotBox (tamanho do XML = meia medida,
-  RAM) soma o Prestige Holeshot da classe (1000 no ATV) no combo; aviso
-  2 s no UNLATCHED_TRICK_MESSAGE. Portão (cObjectStartTrap, PIVOT): falta.
-- Cor de luz da instância JÁ tem a luz Bantam do Environment (assada):
-  não multiplicar de novo. Interativos (fardos, blocos, cercas) usam ela
-  também (até nov/2026 saíam com 1.0). Cúpula com Fog="1" (serra da CL01)
-  sai na cor da névoa. Textura da cúpula REPETE na horizontal e fica PRESA
-  na vertical (shader do ceu.gd): repetindo na vertical a saia do céu
-  mostrava o azul de cima ("o céu acaba ali", CL01).
+- Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de
+  1024 fixo: Terrain.Z0 (Terrain.usar_pista antes do new()). Terreno de pista
+  nova fica fora do git (extrair_material no PC).
+- CL01 = Env Supercross, terreno do CL01.001 (teste_cl01). O contato da RAM
+  fica ABAIXO do chão: comparar o relevo com o plano W+0x110, não com o
+  ponto. Objetos e céu: rx01_objetos.py --pista cl01. Arquivo do archive:
+  achar() (maiúscula e hash).
+- Corrida: data/<pista>_corrida.json (rx01_corrida.py --pista). Rota da
+  CL01 é GRAFO: a reta depois do anel tem s < 0, nunca (i + 1) % n. Com
+  reta a linha é GDScript (linha_ia.cpp ainda não). Checkpoints tipo 1
+  intermediário, 2..4 contam; tipo 2 a 1ª passagem é a largada, tipo 4 já
+  é volta (teste_corrida_cl01).
+- Holeshot (0x546d08): o 1º na cHoleshotBox soma o Prestige da classe no
+  combo. Só ATV e moto. Portão (cObjectStartTrap): falta.
+- Cor de luz da instância JÁ tem a luz do Environment: não multiplicar de
+  novo (interativos também). Cúpula com Fog="1" sai na cor da névoa;
+  textura dela repete na horizontal e fica PRESA na vertical.
+- Tamanho de caixa do XML (checkpoint, holeshot) JÁ É a meia medida: não
+  dividir por 2.
 
 Pista RX01
-- Terreno e material do stream do jogo (conferidos com a RAM). Objetos vêm
-  do evento (#def5772a + RALLYCROSS.bin); instâncias são espelhadas.
-- Chão com luz assada: sem luz do Godot. PS2 sem tonemap; névoa linear.
-  O terreno recebe a sombra do carro mas não projeta (a dos morros está na
-  textura; projetando eram 2 milhões de triângulos por quadro à toa).
-- Luz da pista = só o Environment.xml. As 2 cLightDirectional e as cFence
-  são do editor (o exe não tem as classes): não portar.
-- Poça: transparência POCA_ALFA 0.5 é NOSSA (o modo do GS não foi achado).
-- Cercas quebram pelo impulso do jogo (ShatterImpulse 2); fardo = 100 kg.
-  Além da previsão antes do passo, a rede (_rede_cercas) olha os contatos de
-  verdade e quebra a cerca que segurou com impulso alto (senão vira parede e
-  joga o carro). Peças: não batem no carro; chute na quebra e o carro
-  empurra as que alcança (só um lado, reação <= 0.25 t·m/s; NOSSO).
-  Fardo e TrackBlox ficam CONGELADOS (estáticos) na pose do evento até
-  alguém ir encostar (o Matheus pediu: nos morros da CL01 escorregavam,
-  caíam e voltavam): previsão antes do passo pra cada carro registrado
-  (carro e rivais: cast_motion da forma + raios das rodas), rede que solta e
-  devolve a velocidade, e qualquer contato com congelado solta
-  (_rede_congelados, 0.03 ms). Voltam congelados no ActiveResetTimeout ou
-  dormindo sem sair do lugar. NOSSO o jeito; teste_quebra e teste_cl01.
-  Sorteio que mexe na física = RandomNumberGenerator com semente FIXA (o
-  .new() do Godot 4 nasce aleatório: o chute das peças de cerca deixava a
-  corrida diferente a cada rodada). A IA sorteia SÓ no ia.rng, semeado uma
-  vez no criar (SEMENTE_IA=n fixa): o randf global os efeitos gastam a cada
-  quadro e os rivais mudavam com o FPS (teste_ia confere pista/ia*.gd).
-  Consulta de física (raio) só no
-  _physics_process: com a física na thread separada, no _process dá erro.
-- IA: o zero da rota é o CENTRO +0x5c do link e a borda é a do bloco extra
-  (+0x68/+0x6c: o update dos pilotos 0x3525f8 liga DAT_0055155c = 1, o save
-  state mostra 0); o +0x24 é a LARGURA (link sem bloco), não velocidade.
-  Pedais = (v_alvo - v) x 0.2 (0x34ed10), v_alvo = arcos de bicicleta até o
-  zero (0x359eb8 / 0x214328); re/ia_alvo_ram.py confere com a RAM. Catchup
-  do jogo (0x34cea8) vai na física do rival: potência x (1 + s), subesterço
-  x (2 - 2s) (car.gd mult_pot / mult_sub, o C++ lê; 1 no jogador; s = 0 na
-  sua chegada). Comandos em sétimos, direto (cru = suavizado; piloto +0xa0
-  freio, +0xa4 acel, +0xa8 dir). Preso = o #2 do jogo: parado a < 2 m da
-  âncora querendo andar por > 3 s, repõe (sem ré, sem regra de capotado).
-  Corte de curva (0x359730, modos 1 e 2): a reta até o ponto passando por
-  fora da borda recuada (meia largura) traz o ponto pra alcance/4, na
-  borda (raro no RX01). NOSSO: a caixa da IA (metade do AABB do casco).
-- Cérebro da IA (pista/ia_ultrapassar.gd): o #7 (linha) não segura a vez; o
-  #5 ultrapassar (prioridade 1) entra com alvo (batida prevista < 20 s, ou o
-  da frente chegando por > 10 quadros) e segura até as fases acabarem.
-  Recomeçar o #7 sorteia o desvio da Skill de novo (0x360550). Nos 5 s
-  depois do Go! o #7 segue a faixa do grid (modo 0). Lateral do jogo =
-  -(a nossa): mundo espelhado; a conta 0x3614a0 bate com a RAM a 0.01 m.
-  #3, #4 e #6 não entram no RX01 offline (Skill slots 1 e 4 = 0 sem
-  rivalidade; o #6 só mira objetos de IA tipo 1/2, pools vazios na RAM):
-  não portados de propósito.
-- Largada da IA: no jogo (offline) o rival fica parado ("esperar", alvo 0)
-  até faltarem 2 s pro Go! (0x364b08, save idle_antes_do_Go) e aí pisa com o
-  carro travado: o ronco (o Matheus confirmou no jogo). Sai no Go! sem
-  demora. O contador por posição do 0x352c98 é da chegada, em outros tipos
-  de evento; o #1 de 7.5 mph é da largada em movimento.
-- Largada = vídeos: intro, câmera descendo 5 s, Get Ready 2.25 s, Go! 5 s
-  depois; você larga em 8º. Intro anda pelo comprimento da curva (35 m/s
-  constante, interpolada entre passos); pular a intro pula a descida; na
-  intro os carros ficam mudos.
-- Volta do jogador = passar pela caixa do checkpoint com ele pendente
-  (vigia.voltas, 0x4d43f0 / 0x4d50d0). O tamanho do XML JÁ É a meia medida
-  (RAM: ±15.83 m, cobre a pista de 24.8 m): não dividir por 2. teste_corrida
-  cruza 10 m fora do centro. Rivais iguais (x.vigia.voltas).
-- Checkpoint perdido (tipo 3): pendente e o rastreio 5 m depois da face de
-  entrada (ou fora do link 50) sem a caixa -> aceito para, "Missed
-  Checkpoint" 0.2 / 1 / 3 s, passa por cima de um 1/2 andando (fase 2).
-  Repõe no começo do link 50 se o aceito passou do centro (0x4d3fe0).
-- Reposição: 14 cInstantRespotBox (arquibancadas, cabanas) pedem na hora
-  (sem a contagem 3-2-1, mas com a espera de 0.3 s e a tela preta, 0x542208);
-  o ponto segue o Respotting do TrackSetup (chão >= 0.93, sem água, 8 m de
-  folga). Volta pro último ponto conhecido na linha, não pro mais perto.
-- Reposição automática (pista/reposicao.gd, todos os carros): fora da pista
-  = além da BORDA do AIT (largura esq/dir a partir do ponto da linha), não
-  distância do centro. Fora > 4 m: 3.2 s; contramão: 5.2 s; um passo dentro
-  zera. Manual = "Respot" do menu de pausa (logo depois do Resume, só
-  correndo e abaixo de 40 mph, 0x4613a0); o R continua (NOSSO, o Matheus
-  gosta). Repor o jogador: pedido (0x15bd28) com 0.3 s até repor e a tela
-  preta do fader da câmera (menu/fader.gd, 0.2 s pra ir e 0.2 s pra voltar,
-  RAM). Objeto de reposição por carro (pista/repor_carro.gd, 0x15c0e8):
-  rivais também esperam 0.3 s andando (o preso #2 da IA repõe na hora,
-  0x3646d0); reposto = fantasma (sem batida carro com carro, 0x151028)
-  0.3 s e até a caixa dele sair da de outro. O carro NÃO pisca: o +0x68 do
-  objeto não é lido por ninguém no exe (o Matheus confirmou no jogo). Jogador preso (0x2017a8): nem todas
-  as rodas no chão, |v| < 1, |giro| < 0.55, sem voar > 0.2 s, por 0.69 s ->
-  pede a reposição (capotado, de lado, encalhado).
+- Terreno e material do stream (RAM). Objetos do evento (#def5772a +
+  RALLYCROSS.bin), instâncias espelhadas.
+- Chão com luz assada: sem luz do Godot, sem tonemap, névoa linear. Terreno
+  recebe sombra e não projeta. Luz = só o Environment.xml (cLightDirectional
+  e cFence são do editor: não portar). Poça: POCA_ALFA 0.5 é NOSSA.
+- Cercas quebram pelo impulso do jogo (ShatterImpulse 2); fardo 100 kg. A
+  rede de contatos quebra a cerca que segurou (senão vira parede). Fardo e
+  TrackBlox ficam CONGELADOS até alguém encostar (NOSSO, o Matheus pediu;
+  teste_quebra, teste_cl01).
+- Sorteio que mexe na física = RandomNumberGenerator com semente FIXA. A IA
+  sorteia SÓ no ia.rng (SEMENTE_IA=n), nunca no randf global (teste_ia).
+- Consulta de física (raio) só no _physics_process.
+- IA: zero da rota = CENTRO +0x5c do link, borda do bloco extra; o +0x24 é a
+  LARGURA. Pedais = (v_alvo - v) x 0.2 (0x34ed10; re/ia_alvo_ram.py).
+  Catchup (0x34cea8) vai na física do rival (mult_pot, mult_sub; 1 no
+  jogador). Preso = o #2 do jogo (< 2 m da âncora por > 3 s, repõe).
+- Cérebro (ia_ultrapassar.gd): #7 linha, #5 ultrapassar (prioridade 1).
+  Lateral do jogo = -(a nossa). #3, #4 e #6 não entram no RX01 offline: não
+  portados de propósito.
+- Largada da IA: parado até faltarem 2 s pro Go! e aí pisa travado (o
+  ronco); sai no Go! sem demora. Largada = vídeos (intro 35 m/s, câmera
+  descendo 5 s, Get Ready 2.25 s, Go! 5 s depois, você em 8º; intro muda).
+- Volta = passar na caixa do checkpoint com ele pendente (teste_corrida).
+  Perdido (tipo 3): "Missed Checkpoint" e reposição no link 50.
+- Reposição: cInstantRespotBox pede na hora; ponto pelo Respotting do
+  TrackSetup, o último conhecido na linha. Automática (reposicao.gd): fora
+  da BORDA do AIT > 4 m: 3.2 s, contramão 5.2 s. Manual = Respot da pausa
+  (< 40 mph); o R é NOSSO. 0.3 s + tela preta (fader.gd). Reposto =
+  fantasma até sair da caixa de outro. O carro NÃO pisca. Preso do jogador
+  (0x2017a8): 0.69 s parado sem todas as rodas no chão.
 
-Efeitos e som (todos FECHADOS pelo Matheus: só reabrir com prova nova)
-- Poeira, pedrinhas e lasquinhas = porta do jogo, tamanho x 0.6 (VU1 não
-  lido, calibrado em prints). Fumaça é melhoria nossa (o jogo não solta):
-  gás com física num shader de partícula (jato do cano, arrasto pro ar
-  parado, esteira, empuxo; fumaca.gd), bem sutil: alfa 0.09, cinza claro,
-  0.15 -> 0.47 m, vida 0.7 s, até 50/s, 35% na lenta (FECHADO; maior ou
-  mais opaca virou "fumaceira"). Partícula com BILLBOARD_PARTICLES só
-  respeita a escala com billboard_keep_scale; boca e direção dos canos tortos
-  medidas no modelo (tests/medir_escapes.gd, car.gd ESCAPE_NOSSO), o
-  motor_treme separa pelos pontos do jogo (escape_jogo).
-  Poeira: o jogador usa o CamSubject do Dust.xml, os rivais o Other.
-- Efeito solto no mundo (MultiMesh top_level na origem: poeira, pedrinhas,
-  lascas, espirro) fica FORA do LOD dos rivais e grava custom_aabb das
-  partículas vivas: no Forward+ a caixa contava os espaços vazios (origem
-  do mundo) e a terra dos rivais sumia e piscava.
-- Efeito com buffer gravado todo quadro (MultiMesh da poeira, espirro,
-  pedras, lascas, palha): physics_interpolation_mode OFF. Interpolado, o
-  Godot misturava o buffer do passo anterior com o novo pelo índice e, com
-  nuvem morrendo, desenhava entre 2 nuvens: piscava acima de 50 FPS (nos
-  testes a 50 FPS não aparece).
-- Ordem das transparentes (efeitos/ordem_fx.gd, NOSSO): cada efeito de um
-  carro (poeira, espirro, pedras, lascas, fumaça) ordena pela distância do
-  CARRO + desempate por tipo (sorting_offset compensa o centro da caixa).
-  Pela caixa do rastro a ordem trocava ~5 vezes por segundo e piscava
-  (tests/medir_ordem_fx.gd). Efeito novo: entra nessa lista.
-- Rival longe do som (longe_som, 150 m) não solta efeito novo, mas as
-  pedrinhas/borrifos soltos continuam andando (pedras.passo emite=false) e a
-  poeira corta o grupo (poeira.cortar, também no reset_to): sem isso as
-  soltas ficavam paradas no mapa e, voltando, uma reta de poeira ligava o
-  ponto antigo ao novo (bug do Matheus, nov/2026).
-- Som de pneu, suspensão, pouso e batida = do jogo (989snd). Mistura nossa
-  por cima: SO_DERRAPANDO e GANHO_PNEU 0.6.
-- Som 3D de rival: player novo_player(dono, ancora, false) e o dono solta no
-  _exit_tree. Ligar função no tree_exiting por voz acumulava milhares numa
-  corrida (erro "Lambda capture ... was freed" na saída).
-- Tocador 3D: area_mask 0 (o projeto não tem Area3D de som). Rival além de
-  150 m (longe_som): calar_som() para motor e pneus na hora; o passo religa
-  quando ele volta. Inaudível de qualquer jeito, só CPU (NOSSO).
-- Som (som_jogo, motor_som) e texto do HUD da corrida andam no máximo ~75
-  vezes por segundo (PASSO_SOM, PASSO_HUD): até 75 FPS igual, acima o tempo
-  acumulado entra de uma vez. Não voltar pra "todo quadro".
+Efeitos e som (FECHADOS pelo Matheus: só reabrir com prova nova)
+- Poeira, pedrinhas e lasquinhas = porta do jogo, tamanho x 0.6. Poeira: o
+  jogador usa o CamSubject do Dust.xml, os rivais o Other. Fumaça é NOSSA
+  (fumaca.gd), bem sutil (alfa 0.09, até 50/s): maior virou "fumaceira".
+- Efeito solto no mundo: fora do LOD dos rivais e com custom_aabb das
+  partículas vivas (sem isso piscava).
+- Efeito com buffer gravado todo quadro: physics_interpolation_mode OFF
+  (interpolado piscava acima de 50 FPS).
+- Transparentes ordenam pela distância do CARRO + tipo (ordem_fx.gd):
+  efeito novo entra nessa lista.
+- Rival longe (longe_som, 150 m): sem efeito novo, os soltos continuam
+  andando, poeira.cortar (também no reset_to), calar_som().
+- Som de pneu, suspensão, pouso e batida = do jogo (989snd); a mistura
+  (SO_DERRAPANDO, GANHO_PNEU 0.6) é NOSSA.
+- Som 3D de rival: novo_player(dono, ancora, false) e o dono solta no
+  _exit_tree (nunca tree_exiting por voz). Tocador 3D com area_mask 0.
+- Som e texto do HUD andam no máximo ~75/s (PASSO_SOM, PASSO_HUD). Não
+  voltar pra "todo quadro".
+- som/loops/*/info.csv.import ("keep") fica no git: sem ele o Godot importa
+  o csv como tradução e às vezes cai no import.
 
 HUD (menu/hud_jogo.gd)
-- Layout = o XML do jogo (data/hud_circuit.xml) com a conta do quadro do
-  exe (0x46f7c0), conferida com a RAM (teste_hud: 50 quadros < 0.5 px):
-  não posicionar nada "no olho". Montado num 4:3 da altura da janela; em
-  janela larga cada bloco encosta no seu lado (NOSSO). Sprite em pixel =
-  int(caixa .bed) / 480 da altura (nunca pela largura). Texto na altura do
-  quadro + kerning. Fixos antes, números por cima. Ponteiro: rpm / Max_rpm,
-  10 rad/s, giro no canto da needle_base. Barras: int(pedal x 16), cores do
-  XML x 128. Velocidade do HUD = |v pra frente| (RAM), não o 1.06.
-  Conferir mudança com re/hud_ram.py nos save states e com o Screenshot.png
-  de dentro do .p2s (a tela real do PAL; o PCSX2 estica o 4:3). Rótulos
-  como na tabela (sem maiúsculas). Lista, minimapa: RAM. Ponto do minimapa
-  no ar cresce: tamanho x (1 + clamp(altura x 0.1, 0, 1)), altura = corpo
-  acima do chão (raio de 10 m) só sem roda no chão (0x48e198 / 0x203fd0). NOSSO: Score
-  centrado, 3 dígitos x 0.8, a conta do LEAD, BEST LAP terminando junto
-  com o Total.
-  Letras = a fonte como fica na RAM (largura arredondada, dígitos com a
-  largura do maior); tempo = células do modelo "--:--:--" com o dígito
-  espremido no traço; mAlignCentre anda 3/4 (sem a razão 4:3); lista:
-  só os nomes deslizam (1 s, freando, quem desce some no meio).
-  teste_hud confere cada letra com a RAM (re/hud_textos.py): não "acertar"
-  texto no olho. GS do PAL tem 512 de largura (x 1.25 pra 640).
-  Mensagens = fila do jogo (mQueueSize, duração, modo de alfa) disparada
-  pelos eventos do exe (hud_jogo _eventos: Get Ready 2.5 s, Go! + bandeira
-  verde 4 s, Lap Complete / Final Lap 1 s, Race Complete, avisos no
-  ERROR_MESSAGE); bandeira branca na última volta, quadriculada a 100 m,
-  3 s + 1 s sumindo. Com o HUD do jogo o label da corrida não repete isso.
-  Seta 3D = ARROW.pingu numa SubViewport com a câmera da RAM; aparece com
-  o aviso e aponta 10 m à frente do último progresso aceito, no plano da
-  câmera (0.2 da direção e 0.1 do alfa por quadro de 50 Hz). Modelo sem
-  textura: cor do vértice direto (byte / 255), não o x2 dos com textura.
-- Score (pista/truques.gd, HUD passo_truques): porta do gerente de truques
-  (corredor+0x15c). Buggy/truck só têm Slide (estados 4 e 5, esquerda e
-  direita contam separado) e AirTime (6), do data/tricks.xml. Pontos =
-  taxa crescendo (Accel) x tempo, truncados; banca combo x truques
-  diferentes 0.5 + 0.75 s depois de parar; chegada com combo aberto perde.
-  Troca direta de truque não zera os pontos (0x522550): o jogo é assim,
-  não "consertar". Batida do casco (car.contatos) segura o começo e zera o
-  tempo no ar. Rivais têm o deles igual (ia.gd x.truques, classificacao
-  "score"). Holeshot é só de ATV e moto (o Matheus
-  confirmou no jogo; o RX01 nem tem cHoleshotBox). FECHADO pelo Matheus.
+- Layout = data/hud_circuit.xml com a conta do 0x46f7c0, conferida com a
+  RAM (teste_hud < 0.5 px): nada "no olho". 4:3 da altura da janela; em
+  janela larga cada bloco no seu lado (NOSSO). Sprite = int(caixa .bed) /
+  480 da altura (nunca pela largura). Velocidade = |v pra frente| (RAM), não o 1.06.
+- Letras = a fonte como fica na RAM (re/hud_textos.py, teste_hud): não
+  acertar texto no olho. Conferir com re/hud_ram.py e o Screenshot.png do
+  .p2s. GS do PAL = 512 de largura (x 1.25).
+- Mensagens = fila do jogo disparada pelos eventos do exe (hud_jogo
+  _eventos). Com o HUD do jogo o label da corrida não repete.
+- Modelo sem textura (seta 3D): cor do vértice = byte / 255, não o x2.
+- Score (pista/truques.gd): buggy/truck só Slide e AirTime. Troca direta de
+  truque não zera os pontos: o jogo é assim. FECHADO.
 
-Tela de resultados (menu/resultados.gd)
-- Layout = os .fex do jogo (tools/fex_jogo.py -> data/fex_resultados.json:
-  PostRace LAYER_RESULTS + Common LAYER_FAKE_HISTORY e LAYER_IG_BUTTON_BAR +
-  NewPause LAYER_PAUSE_BACKGROUND). rect em NDC y pra cima, filho no NDC do
-  pai; texto centrado (mJustify 17), fonte/kerning do HUD, giro do texto em
-  rad e do sprite em graus. teste_resultados confere com a RAM do
-  placar_final.p2s (< 0.5 px): não posicionar no olho. Entra na sua
-  chegada (0x4c18e0), tabela vazia, refeita a cada 2 s (1ª aos 3 s); no jogo só com
-  quem já chegou; a IA pilota o seu carro. NOSSO (o Matheus quis): os 8
-  juntos e já na entrada da tela, quem não chegou com "--:--.--" (sem
-  projeção de tempo). Score dos rivais segue
-  contando até a chegada de cada um (no jogo para na sua; NOSSO, o Matheus
-  quis). Continue -> Race again (LAYER_FINISHED_RACE: Restart / Exit; Exit
-  = treino livre, NOSSO; Records e Race Finished ainda não).
-- Pausa (Esc / Start na corrida, main.abrir_pausa; get_tree().paused e a
-  tela com PROCESS_MODE_ALWAYS): LAYER_PAUSE_MENU, opções do 0x462190
-  (Resume, Respot, Restart, Quit, Game options, Photographer; as 2 últimas
-  ainda não fazem nada). Seletor (LAYER_SELECTOR) = RAM do pause.p2s e
-  finish_2.p2s: atual em 1.4 encostada à esquerda, as outras (só as de
-  DEPOIS, não dá a volta) em 0.8 a 16 px do avanço dela, com 3 espaços;
-  mJustify 0x10 = centra na altura, 0x01 na largura. Troca = a animação do
-  exe (0.2537 s, nova 0.8 -> 1.4, 2 fantasmas em 1.5; não anda no meio).
-  Sons do Menu_IG (sfx_jogo): trocar Scroll, ponta Back, abrir / voltar
-  ScrollVert, escolher sem som. Restart e Quit: "ARE YOU SURE?"
-  (LAYER_CONFIRM, começa no NO; a faixa dela fica no lugar da da pausa,
-  NOSSO: no jogo pula 2.7 px). teste_resultados confere as 3 telas com a
-  RAM, teste_pausa o fluxo e os sons. Fora da corrida o Esc fecha o jogo.
-- Ícones da barra (menu/botoes.gd, NOSSO): pelo último aparelho usado;
-  teclado = teclas (Enter / Esc), controle PlayStation = os do jogo, o resto
-  = Xbox (A / B / menu). Xbox e PC = os selos do próprio jogo (o do Cruz e o
-  do L1) montados em pixels na resolução do selo: o X sai inteiro (peça
-  solta dentro do anel, com o rastro claro), letra = a fonte do jogo em
-  maiúsculas, o mesmo traço nos dois (FONT_MEDIUM encolhida: controle x
-  0.85, ~14 px; tecla x 0.75, 12 px), só o branco dela (a sombra entortava), centrada pelo corpo
-  (no centro do X que saiu; no meio da tecla), sem encolher; a tecla alarga
-  pro ENTER. Voltar no controle = B (o Matheus) e o Y continua.
-  Mesmo lugar do ícone do PS2; print_resultados com BOTOES=ps/xbox/pc.
+Telas (menu/resultados.gd)
+- Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),
+  conferidos com a RAM (teste_resultados < 0.5 px; teste_pausa o fluxo e os
+  sons). NOSSO (o Matheus quis): os 8 já na entrada com "--:--.--", score
+  dos rivais contando até a chegada deles, Exit = treino livre.
+- Pausa: get_tree().paused + PROCESS_MODE_ALWAYS. Fora da corrida o Esc
+  fecha o jogo.
+- Ícones da barra (botoes.gd, NOSSO): pelo último aparelho; Xbox e PC
+  montados com os selos e a fonte do jogo. Voltar no controle = B (e Y).
+  print_resultados com BOTOES=ps/xbox/pc.
 
 Carro por dentro (melhorias nossas, cada uma aprovada com print)
-- Lanterna e farol: o nosso (lente acesa pelos pixels), não o halo do jogo
-  (o Matheus achou o do jogo mais feio). Não voltar.
-- Lente e brilho apagados ficam escondidos (aditivos x aceso 0 = nada; o
-  Godot soma a névoa em material aditivo, aí a lente apagada clareava longe).
-- Volante: no jogo não gira; o nosso gira, um estilo por carro. Alisar o
-  aro do jogo quebrou: não voltar.
-- Mãos no aro por IK com tabela por carro. Mão de fora parar escorregando
-  pelo aro foi reprovado: não voltar. Banco, eixo do volante e braço aberto
-  por carro: car.gd BANCO_NOSSO, VOLANTE_EIXO, BRACO_ABERTO.
-- Borrão nas rodas (roda_borrao.gd): o material da roda é um shader com a
-  MESMA cor do StandardMaterial (cor do vértice só vira linear se a saída não
-  é sRGB) que borra girando |omega| x dt, até 1.3 rad. O jogo não tem. A
-  forma (cravos, contorno) só borra com as 8 cópias transparentes da roda do
-  jogador (só a textura não resolvia: "parado e andando ao mesmo tempo").
-  Cópias com render_priority NEGATIVO (-8..-1; lama da roda -10): com
-  positivo elas pintavam a roda por cima da poeira (prioridade ganha da
-  distância no Godot).
-- Aro redondo (carro_rodas_visual._aro_redondo, "aro_redondo"): o ALLOY do jogo
-  (12 lados, parafusos esticados na descida da parede) refeito ao carregar
-  com o MESMO perfil (disco fundo + parede inclinada; "reto" foi reprovado),
-  48 lados, disco e borda no uv do jogo, parede sem esticar na faixa dos
-  parafusos (uv >= ARO_PARAFUSOS 0.385) e o esticado na faixa lisa. Faces =
-  pedaços ligados da malha, eixo = o redondo da caixa (a roda de trás do
-  ATV quebrava os 2 atalhos).
-- Mola visual integrada no quadro: passos pequenos (a do motor_treme dava
-  NaN abaixo de ~37 FPS, o velho "!v.is_finite()").
-- Motor treme e anima, painel, cabine fechada: tabelas por carro em
-  carro_base.gd e nos scripts deles (AJUSTES, NO_LUGAR...).
+- Lanterna e farol: o nosso, não o halo do jogo. Lente apagada escondida
+  (a névoa somava em material aditivo).
+- Volante gira (no jogo não), um estilo por carro. Alisar o aro do jogo
+  quebrou: não voltar. Mãos no aro por IK; mão escorregando foi reprovada.
+- Borrão nas rodas: shader com a MESMA cor do StandardMaterial + 8 cópias
+  transparentes na roda do jogador, com render_priority NEGATIVO.
+- Aro redondo: o ALLOY refeito com o MESMO perfil (reto foi reprovado).
+- Mola visual integrada em passos pequenos (dava NaN abaixo de ~37 FPS).
+- Peça que gira rápido longe da origem do nó (coroa, disco) vai num nó com
+  a origem no pivô (a interpolação cortava o arco).
 - car.gd em camadas por herança (carro/camadas/, ordem no cabeçalho do
-  car.gd): função nova vai na camada do assunto; a de baixo não pode chamar
-  a de cima (o Godot recusa ao compilar). Script novo do carro vai na
-  subpasta do assunto (dados, fisica, piloto, visual), nada solto em carro/.
-  As tabelas por carro (BANCO_NOSSO, VOLANTE_EIXO...) ficam no carro_base.gd.
+  car.gd): função nova vai na camada do assunto; a de baixo não chama a de
+  cima. Script novo do carro vai na subpasta do assunto (dados, fisica,
+  piloto, visual), nada solto em carro/. Tabelas por carro no
+  carro_base.gd, pela car.chave() (o Lazarus tem o id do Jericho).
 
 Frota
-- 12 buggies, 12 trucks e o bônus Lazarus (CHASSIS_Truck_04, física própria
-  NOSSA). Sphinx speedrun = Sphinx
-  com tudo no máximo, só do jogador ("so_jogador", rival não sorteia). Tabelas por carro usam
-  car.chave() (o Lazarus tem o id do Jericho).
-- ATVs (main.ATVS, os 10 na ordem do jogo; o Samurai 650 é o do save
-  state; teste_atv): mesma física do buggy, piloto do ATV_Riding (1c). Peças
-  "Body/<tipo>" do pecas.json (carenagem com a pintura, escape, nerfbar)
-  presas na carroceria; balanças e eixo = classes do truck; amortecedor,
-  guidão e coroa portados (suspension_visual + suspensao.cpp). "rally" do
-  pecas.json = roda da FRENTE sem balança (a de trás do ATV é de rally).
-  Para-lamas do Wildcat (ATVCompMap_A) = "FrontLeftBrake/Fairing", classe
-  do freio do truck, com a pintura (livery_atual). Eixo de trás: o jogo
-  (RAM, teste_pecas) deixa o eixo 5 cm atrás do cubo e andando com a
-  suspensão; NOSSO eixo_segue_roda (o Matheus pediu): eixo na altura dos
-  cubos, rodas presas nele, coroa girando no centro dela. Peça que gira
-  rápido em volta de um ponto longe da origem do nó (a coroa) vai num nó com
-  a origem no pivô: a interpolação de física leva a posição em reta e cortava
-  o arco acima de 50 FPS (a coroa "saía do lugar" acelerando). NOSSO
-  disco_gira: o disco de freio de trás (4 triângulos dentro do Axle; no jogo
-  fica parado) sai do eixo na montagem e gira com a roda, como a coroa.
-  NOSSO corrente_anima: a corrente (dentro do Rear_Arm, face de um lado só)
-  sai com 2 faces e a textura anda -k x giro (k = u por radiano na coroa).
-  Manobras (carro/fisica/manobras.gd + pista/truques.gd, teste_manobras): leitor
-  de botões 0x396f00, controlador do piloto 0x1ab580, pontos 0x522738 com
-  desgaste 0.8^n, giro 0x521470 (Backflip 198°, Frontflip -324°), chão
-  0x524318. Botões = Triangle / Circle / os dois (config. 0); controle Y /
-  B; teclado J / K / L ou Z / X / C. Pousou fora do SafeFrame = queda (motivo
-  3; reposição PROVISÓRIA até a queda do piloto). Não "afrouxar" janela,
-  SafeFrame ou desgaste no chute. Animação = nó 0x191de8
-  (carro/piloto/manobra_anima.gd, fases 1..6) e IK das mãos pela máscara dos
-  eventos IK_Control dos clipes (1 mão esquerda, 2 direita); pose em
-  piloto.gd E piloto.cpp (teste_manobra_anima). Dados: tools/piloto.py
-  --so-manobras (data/manobras_atv.json + assets/piloto/manobras_atv.json).
-  Final de fábrica 1.12: o 1.02 da RAM do atv_cl01 é do perfil do Matheus
-  (os rivais lá têm o 0.5 de fábrica). No ATV a final é peça (curta, média,
-  longa: FinalDriveRatio do upgrades.xml), sem o ajuste fino do buggy/truck.
+- 12 buggies, 12 trucks, o bônus Lazarus (física NOSSA) e o Sphinx
+  speedrun (tudo no máximo, só do jogador).
+- ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
+  peças "Body/<tipo>" na carroceria, balanças e eixo = classes do truck.
+  NOSSO: eixo na altura dos cubos (eixo_segue_roda), disco_gira,
+  corrente_anima.
+- Manobras (manobras.gd + truques.gd, teste_manobras, teste_manobra_anima):
+  porta do exe (botões, controlador, pontos com desgaste 0.8^n, giro,
+  SafeFrame). Não "afrouxar" janela, SafeFrame ou desgaste no chute. Pousou
+  fora = queda (reposição PROVISÓRIA até a queda do piloto). Pose em
+  piloto.gd E piloto.cpp.
 
 ## Pendente / ideias
 

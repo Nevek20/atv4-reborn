@@ -94,11 +94,14 @@ def main():
             ruins.append("loops")
     g = os.environ.get("GODOT", "godot")
     if shutil.which(g) or os.path.isfile(g):
-        # 2 vezes: na 1ª o Godot às vezes cai importando os textos (info.csv)
+        # se cair, mais uma vez (até dez/2026 caía importando os info.csv como
+        # tradução; agora eles têm o info.csv.import "keep" no git)
         for _ in range(2):
-            subprocess.run([g, "--headless", "--path", RAIZ, "--import"], cwd=RAIZ,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        print("  ok      import    (Godot)")
+            p = subprocess.run([g, "--headless", "--path", RAIZ, "--import"], cwd=RAIZ,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if p.returncode == 0:
+                break
+        print("  %-6s  import    (Godot)" % ("ok" if p.returncode == 0 else "ERRO"))
     else:
         print("  pulado  import    (sem GODOT: abra o editor ou rode --headless --import)")
     if ruins:

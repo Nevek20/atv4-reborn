@@ -35,6 +35,9 @@ tools/engine_sim_dyno/build/
 *.gd.uid
 *.translation
 som/loops/**/*.import
+# menos o do info.csv: "keep" (fica como está). Sem ele o Godot importa o csv
+# como tradução (cada coluna vira um idioma) e às vezes cai no import
+!som/loops/*/info.csv.import
 # os .wav dos motores ficam no atv4-dados/loops (tools/montar_assets.py copia);
 # o info.csv de cada motor fica aqui
 som/loops/**/*.wav
