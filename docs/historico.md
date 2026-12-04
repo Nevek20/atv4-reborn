@@ -1732,6 +1732,24 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   e o _separando do objetos_rx01 antes de chamar o GDScript; no ar os
   pedais crus são brk_cx / thr_cx e o 0x790 é o esc_dir; a pausa abre pelo
   main.abrir_pausa.
+- **Testes que falhavam às vezes** (dez/2026, o Matheus pediu pra analisar).
+  teste_mao (olho do piloto fora 9 a 16 cm, só com a suíte rodando): o
+  teste nascia os 7 carros no MESMO ponto (0, 0, 0), congelados, e a batida
+  carro com carro empurrava um pro outro num passo qualquer do começo (o
+  Storm andava 36 cm no 3º passo). O olho usa a posição INTERPOLADA do
+  modelo e fica até 2 passos atrás depois de um pulo; com a máquina
+  carregada o quadro 12 caía nessa janela. Agora cada carro nasce 20 m
+  longe do outro: medindo quadro a quadro, a diferença ficou 0.0000 m em
+  todos (antes até 0.34 m) e passou 12 de 12 com 4 rodando juntos. Não era
+  defeito do carro nem do jogo. teste_derrapagem: travou 1 vez na suíte
+  (parado sem CPU, 8 threads, no meio dos 58 passos do drr_3 -> drr_2) e
+  sozinho passa em 4 s; 40 rodadas com 8 juntos não travaram. O nosso
+  código não tem thread nem espera (grep), então é deadlock dentro do Godot
+  (física em thread separada?), sem prova ainda. O rodar_tudo agora para o
+  teste que fica 60 s sem gastar CPU ("travou", só no Linux: no Windows o
+  Godot de console é um lançador) e põe a pilha das threads (gdb) no fim
+  do log: na próxima vez dá pra ver onde parou, sem prender a suíte 15
+  min.
 
 ## Corrida (nov/2026)
 

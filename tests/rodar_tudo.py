@@ -12,9 +12,13 @@ mudança grande e compare.
     entrada, extra) e o tests/rodar_testes.py inteiro (os 3 carros). Aqui só
     conta se rodaram sem erro.
   - ERRO = erro de script do Godot (Parse Error, SCRIPT ERROR com "Invalid"),
-    saída sem a linha final ou estourou o tempo. No 1º erro de script o
-    teste é parado em ESPERA_ERRO s (já é ERRO; antes ficava 900 s preso
-    quando o erro cortava o _process antes do quit()).
+    saída sem a linha final, travou ou estourou o tempo. No 1º erro de
+    script o teste é parado em ESPERA_ERRO s (já é ERRO; antes ficava 900 s
+    preso quando o erro cortava o _process antes do quit()).
+  - Travou = o Godot ficou TRAVADO s sem gastar CPU (deadlock: o
+    teste_derrapagem parou assim 1 vez na suíte, dez/2026). Só no Linux (no
+    Windows o Godot de console é um lançador e quem trabalha é o filho). Com
+    o gdb instalado, a pilha de cada thread vai pro fim do log.
   - SEM ASSETS = ERRO ou FALHA com aviso de asset faltando no log (pasta
     assets/ incompleta, ex. na nuvem). Conta como problema: no PC, com os
     assets, um caminho errado no código também cai aqui.
@@ -43,6 +47,7 @@ TESTS = os.path.join(PROJ, "tests")
 SAIDA = os.path.join(TESTS, ".saida")
 TEMPO = 900                       # s por teste
 ESPERA_ERRO = 3                   # s depois do 1º erro de script até parar o teste
+TRAVADO = 60                      # s sem gastar CPU = travou (só no Linux)
 
 # relatórios: imprimem números pra comparar, sem ok/FALHA
 RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn"]
@@ -93,7 +98,7 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
     amb = dict(os.environ)
     amb.update(AMBIENTE.get(arq, {}))
     t0 = time.time()
-    saida, estourou = executar(cmd, amb)
+    saida, fim = executar(cmd, amb)
     dt = time.time() - t0
     with open(os.path.join(SAIDA, nome + ".log"), "w", encoding="utf-8") as f:
         f.write(saida)
@@ -104,7 +109,10 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
             final = l.strip()
             break
     falta = SEM_ASSETS_RE.search(saida)
-    if estourou:
+    if fim == "travou":
+        estado = "ERRO"
+        resumo = "travou (%d s sem gastar CPU; pilha no fim do log)" % TRAVADO
+    elif fim == "estourou":
         estado = "ERRO"
         resumo = "estourou %d s" % TEMPO
     elif ERRO_RE.search(saida):
@@ -132,9 +140,32 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
     return {"nome": nome, "estado": estado, "tempo": dt, "resumo": resumo}
 
 
+def cpu_s(pid: int):
+    """tempo de CPU do processo em s (todas as threads), None fora do Linux"""
+    try:
+        with open("/proc/%d/stat" % pid) as f:
+            c = f.read().rsplit(")", 1)[1].split()
+        return (int(c[11]) + int(c[12])) / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError, AttributeError):
+        return None
+
+
+def pilha(pid: int) -> str:
+    """a pilha de cada thread do processo travado (gdb), pro log"""
+    if not shutil.which("gdb"):
+        return "\n[rodar_tudo] travou; sem gdb pra pegar a pilha\n"
+    try:
+        r = subprocess.run(["gdb", "-p", str(pid), "-batch", "-ex", "thread apply all bt"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        return "\n[rodar_tudo] travou; pilha das threads (gdb):\n" + r.stdout + r.stderr
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return "\n[rodar_tudo] travou; o gdb falhou: %s\n" % e
+
+
 def executar(cmd: list, amb: dict) -> tuple:
-    """roda o Godot lendo a saída aos poucos: devolve (saída, estourou). Para
-    o processo ESPERA_ERRO s depois do 1º erro de script ou no TEMPO."""
+    """roda o Godot lendo a saída aos poucos: devolve (saída, fim), fim = None,
+    "travou" ou "estourou". Para o processo ESPERA_ERRO s depois do 1º erro
+    de script, TRAVADO s sem gastar CPU ou no TEMPO."""
     p = subprocess.Popen(cmd, cwd=PROJ, env=amb, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, encoding="utf-8", errors="replace")
     linhas = []
@@ -149,19 +180,31 @@ def executar(cmd: list, amb: dict) -> tuple:
     th = threading.Thread(target=ler, daemon=True)
     th.start()
     t0 = time.time()
-    estourou = False
+    fim = None
+    extra = ""
+    cpu_ant, t_cpu = cpu_s(p.pid), t0      # última vez que a CPU andou
     while p.poll() is None:
-        if marca["erro"] is not None and time.time() - marca["erro"] > ESPERA_ERRO:
+        agora = time.time()
+        if marca["erro"] is not None and agora - marca["erro"] > ESPERA_ERRO:
             p.kill()
             break
-        if time.time() - t0 > TEMPO:
+        if agora - t0 > TEMPO:
             p.kill()
-            estourou = True
+            fim = "estourou"
             break
+        cpu = cpu_s(p.pid)
+        if cpu is not None and cpu_ant is not None:
+            if cpu - cpu_ant > 0.05:
+                cpu_ant, t_cpu = cpu, agora
+            elif agora - t_cpu > TRAVADO:
+                extra = pilha(p.pid)
+                p.kill()
+                fim = "travou"
+                break
         time.sleep(0.2)
     p.wait()
     th.join(5)
-    return "".join(linhas), estourou
+    return "".join(linhas) + extra, fim
 
 
 def rodar_testes_py(conferir: bool = False) -> dict:
