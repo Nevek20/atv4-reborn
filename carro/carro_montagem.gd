@@ -1,8 +1,8 @@
 extends "res://carro/carro_base.gd"
-## Montagem do carro (carro/car.gd -> este -> carro_base.gd): modelo do jogo,
+## Montagem do carro (carro_base.gd -> este -> carro_motor.gd ... car.gd): modelo do jogo,
 ## rodas, cabine, piloto, volante, carga dos efeitos (fumaça, poeira, pedras,
 ## lascas, luzes, farol, painel, motor, som), sujeira, vibração e o visual
-## por quadro. Nada aqui mexe na física: ela fica no car.gd.
+## por quadro. Nada aqui mexe na física: ela fica nas camadas de cima.
 
 ## material de uma malha do jogo (carroceria, rodas, peças, volante do
 ## jogo): descarta a face de trás e multiplica pela cor do vértice
@@ -1577,6 +1577,13 @@ func flip_model() -> void:
 	model_root.rotation.y = PI - model_root.rotation.y
 
 
+## 0x223e68 (do update do veículo 0x203930, um por quadro = 50 Hz no PAL):
+## com roda no chão (corpo+0x8a8), piloto no carro e |v| no plano do chão
+## (0x440) >= 0.5, o nível sobe min(|v|, 15)·k·5e-5, k = maior WheelDirtRate
+## (até 1) dos materiais das rodas (veículo+0xa88; 0.2 até no asfalto, 0.3 na
+## terra úmida). Não tem dt: o passo é fixo. Vai até 1 e só zera quando o carro
+## reinicia (0x223db0); a água não limpa a carroceria no jogo, só a cor da
+## roda (0x224418, não portada). Confere com 2 save states: tests/teste_derrapagem.gd.
 func _sujeira_passo() -> void:
 	if not SUJEIRA or grounded == 0 or spd_ground < 0.5 or terrain == null:
 		return

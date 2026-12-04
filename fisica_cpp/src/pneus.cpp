@@ -1,8 +1,8 @@
-// Pneus em C++ (porta linha a linha do carro/car.gd: _tires, _powerslide,
+// Pneus em C++ (porta linha a linha do carro/carro_pneus.gd: _tires, _powerslide,
 // _corte_recuperacao, _side_to_fwd, _h_lat, _arrasto). Mesmos números do
 // GDScript: escalar em double, vetor em Vector3 (float), mesma ordem das
 // contas e das forças aplicadas. Os comentários com endereço do exe estão no
-// car.gd; aqui só o que ajuda a ler.
+// carro_pneus.gd; aqui só o que ajuda a ler.
 #include "fisica_carro.h"
 
 #include <godot_cpp/classes/rigid_body3d.hpp>
@@ -692,7 +692,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	return f_int;
 }
 
-// car.gd _agua_passo + objetos_rx01.agua_em: profundidade de cada roda na
+// carro_rodas.gd _agua_passo + objetos_rx01.agua_em: profundidade de cada roda na
 // água (fundo = centro - raio em y) e a água da última roda. Mesma ordem do
 // GDScript, inclusive a profundidade da última caixa quando não está em
 // nenhuma (os testes leem)

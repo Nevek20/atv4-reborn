@@ -1,5 +1,5 @@
 extends RigidBody3D
-## Base do carro (carro/car.gd -> carro_montagem.gd -> este): as constantes,
+## Base do carro (a 1ª camada; as de cima estão no cabeçalho do car.gd): as constantes,
 ## as variáveis de estado e os ajudantes pequenos que a física e a montagem
 ## usam. Só declarações: a lógica fica nas camadas de cima.
 
@@ -682,3 +682,8 @@ const OLHO_SEGUE_CABECA := 0.35
 
 func forward() -> Vector3:
 	return global_transform.basis.z
+
+
+## sinal do jogo: 0 conta como +
+static func _sinal(x: float) -> float:
+	return -1.0 if x < 0.0 else 1.0

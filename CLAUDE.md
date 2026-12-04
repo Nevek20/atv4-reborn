@@ -48,11 +48,16 @@ main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do 
                      VEHICLES = buggies, TRUCKS, EXTRAS (nossos), frota() = os três, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)
 carro/               o carro
-  car.gd               a FÍSICA portada do exe (suspensão, pneus, motor, câmbio, pedais, casco,
-                       batida) e o _ready; herda do carro_montagem.gd, que herda do carro_base.gd
+  car.gd               o _ready e o passo da física (_physics_process); as partes ficam nas
+                       camadas por herança, de baixo pra cima:
+  carro_base.gd        constantes, variáveis de estado e ajudantes pequenos (corpo, jogo, chave)
   carro_montagem.gd    montagem e visual: modelo, rodas, cabine, piloto, volante, carga dos
                        efeitos, sujeira, vibração, visual por quadro (não mexe na física)
-  carro_base.gd        constantes, variáveis de estado e ajudantes pequenos (corpo, jogo, chave)
+  carro_motor.gd       motor, câmbio, pedais e giro das rodas (portados do exe; C++ motor.cpp)
+  carro_pneus.gd       pneus, derrapagem (powerslide, corte da recuperação), arrasto (pneus.cpp)
+  carro_rodas.gd       molas, contato com o chão, casco, batida, água (rodas.cpp)
+  carro_atv.gd         empinar e endo, peso do piloto, Bicycling, botões das manobras, queda
+  carro_dados.gd       leitura do pecas.json, vehicles.xml e da física do XML; ponte com o C++
   vehicle_data.gd      leitor dos XMLs (base + veículo) e peças de fábrica
   suspension_visual.gd balanças, amortecedores e freios do jogo se mexendo
   carro_glb.gd         carros extras nossos (.glb no frame do jogo)
@@ -554,10 +559,10 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   NaN abaixo de ~37 FPS, o velho "!v.is_finite()").
 - Motor treme e anima, painel, cabine fechada: tabelas por carro em
   carro_base.gd e nos scripts deles (AJUSTES, NO_LUGAR...).
-- car.gd em 3 camadas por herança (base -> montagem -> física): função nova
-  vai na camada do assunto; a de baixo não pode chamar a de cima (o Godot
-  recusa ao compilar). As tabelas por carro (BANCO_NOSSO, VOLANTE_EIXO...)
-  ficam no carro_base.gd.
+- car.gd em camadas por herança (base -> montagem -> motor -> pneus -> rodas
+  -> atv -> dados -> car.gd): função nova vai na camada do assunto; a de
+  baixo não pode chamar a de cima (o Godot recusa ao compilar). As tabelas
+  por carro (BANCO_NOSSO, VOLANTE_EIXO...) ficam no carro_base.gd.
 
 Frota
 - 12 buggies, 12 trucks, o bônus Lazarus (CHASSIS_Truck_04, física própria

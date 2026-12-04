@@ -1671,6 +1671,26 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   0.5, tamanho da fumaça, poeira x 0.6), a câmera do piloto e a órbita no
   V, o Lazarus e o Escort, e as decisões da tela de resultados (os 8
   juntos, Score dos rivais).
+- **car.gd dividido por assunto** (dez/2026, arrumação): o car.gd tinha 2666
+  linhas (física inteira + _ready). Virou mais 5 camadas na mesma corrente de
+  herança (base -> montagem -> motor -> pneus -> rodas -> atv -> dados ->
+  car.gd), cada função com o comentário dela, sem mudar uma linha de conta:
+  carro_motor (456: motor, câmbio, pedais, giro das rodas), carro_pneus
+  (659: pneus, powerslide, corte da recuperação, arrasto), carro_rodas (308:
+  molas, contato, casco, batida, água), carro_atv (222: empinar, peso do
+  piloto, Bicycling, manobras, queda), carro_dados (527: pecas.json,
+  vehicles.xml, física do XML, pontos, ponte com o C++) e o car.gd (553:
+  _ready, _physics_process, reset_to, teclas). Herança e não objetos
+  ajudantes de propósito: os nomes ficam todos no carro (o C++ e os testes
+  chamam car._tires, car._rodas_gd, leem as variáveis), então nada fora do
+  carro muda. O _sinal foi pro carro_base (o _bicicleta usa). Dois
+  comentários soltos voltaram pra função deles (0x223e68 no _sujeira_passo,
+  0x215140 no _batida_passo). Conferido: as linhas de todos os arquivos
+  somadas são as mesmas de antes (só cabeçalhos novos); bench_corrida com
+  ATV4_CPP=0 e 1 dá posição, rpm, marcha e som iguais aos de antes;
+  rodar_testes idêntico; teste_cpp ok; 61 testes ok; CPU da corrida igual
+  dentro do ruído (os vazamentos na saída do Godot variam de 46 a 141 nas
+  duas versões).
 
 ## Corrida (nov/2026)
 

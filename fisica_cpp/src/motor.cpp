@@ -1,4 +1,4 @@
-// Motor, câmbio e giro das rodas em C++ (porta linha a linha do carro/car.gd:
+// Motor, câmbio e giro das rodas em C++ (porta linha a linha do carro/carro_motor.gd:
 // _drivetrain, _gearbox, _shift_step, _up_speed, _down_speed, _razao_patinada,
 // _giro_rodas, _freio_livre). O estado continua nas variáveis do car.gd (o
 // resto do jogo lê de lá): aqui ele é lido no começo e gravado no fim.

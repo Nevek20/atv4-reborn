@@ -1,4 +1,4 @@
-// Rodas e molas em C++ (porta linha a linha do carro/car.gd: _integra_rodas,
+// Rodas e molas em C++ (porta linha a linha do carro/carro_rodas.gd: _integra_rodas,
 // _spring, _damper, _add_corr e o laço de contato do _physics_process: raio
 // de cada roda, curso, batente, mola + amortecedor). O terreno e as cercas
 // continuam no GDScript (chamados daqui). Mesma ordem das contas e das
