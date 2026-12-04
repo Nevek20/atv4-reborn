@@ -600,8 +600,17 @@ func contato_carro(vn: float, r: Vector3) -> void:
 	if _contato_carro.is_empty() or vn > _contato_carro.vn:
 		_contato_carro = {"vn": vn, "r": r, "mat": false}
 # largada da corrida (pista/corrida.gd): o jogador acelera com o carro preso
-# (embreagem aberta, freio ignorado: segurar o freio parado engataria a ré)
+# (embreagem aberta, freio ignorado: segurar o freio parado engataria a ré).
+# É a espera 0x205210 (veículo+0xb38 = 1, corpo+0x5ac = 1)
 var largada_presa := false
+# espera do portão (CL01, 0x205230: veículo+0xb38 = 1, corpo+0x5b4 = 1,
+# 0x5ac = 0): o carro anda (bate no portão e volta), mas a 0xb38 não deixa
+# engatar a ré (0x202df0 conta como andando), trocar marcha nem usar o botão
+# da embreagem (0x241128 com false), e o 0x5b4 desliga empinar / endo
+# (0x213c00 volta antes, sem as escalas do 0x213fc8). O 0x5b4 também pula o
+# limite da ré (0x20c278, 0x20e8d8): sem efeito aqui (sem ré e o batente
+# volta a 15 mph, abaixo dos 25 / 30 mph do ReverseSpeedLimit): não portado
+var largada_trava := false
 # false desliga TUDO que passa pelo _tem neste carro (melhorias e também
 # poeira, pedras, lascas, sujeira: os testes usam pra um carro "leve"). O
 # modo fiel (só as melhorias NOSSAS, o resto fica) é o melhorias.gd

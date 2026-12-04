@@ -44,6 +44,8 @@ func _escalas_atv(n: Vector3, b: Basis) -> void:
 ## resistência angular X.
 func _empinar(v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, b: Basis) -> void:
 	empinando = false
+	if largada_presa or largada_trava:
+		return                  # 0x213c00: com o 0x5ac ou o 0x5b4 volta antes (nem as escalas)
 	var nf := 0
 	var nr := 0
 	var nf_tot := 0

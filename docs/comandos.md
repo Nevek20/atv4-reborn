@@ -126,6 +126,7 @@ bash: TIMEFORMAT=%U; time $GODOT --headless --path . --fixed-fps 50 -s res://tes
 %GODOT% --headless --path . -s res://tests/teste_reposicao.gd   :: as 14 caixas de reposição do RX01: cada uma pede (0.3 s + tela preta) e repõe na linha, chão plano, longe dos rivais
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ia.gd   :: rivais da IA: 1 volta (VOLTAS=n, SEMENTE=n, DBG=1 quem fica lento, IA_LOG=1 reposições e ré, IA_TRACE=<nome> a cada 5 passos com o comportamento e a fase do ultrapassar, IA_TRACE_TUDO=1 todo passo); no fim, por rival, quantas vezes o ultrapassar (#5) entrou e os segundos em cada fase
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_corrida_cl01.gd   :: corrida na CL01 (ATV_10 pela IA + 7 rivais de ATV): reta da largada, checkpoints do portão e da volta, todos fecham a 1ª volta; IA_LOG=1 mostra o tipo de cada reposição (1 contramão, 2 fora, 3 checkpoint)
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_portao.gd   :: portão da largada da CL01: de pé e deitado x RAM, espera [0, 2), trava 0x205230 depois de 1 s (o ATV bate e volta), soltura na queda (16 passos), demora dos rivais, batente
 %GODOT% --path . --fixed-fps 50 -s res://tests/print_ia.gd -- ia   :: prints da corrida com rivais (QUANDO=-1,2,25: -1 = no grid)
 python tools/ia_dados.py <unpacked>             :: pilotos (AIPlayers) e catchup -> data/ia.json
 python tools/rx01_corrida.py <unpacked>          :: traçado da IA, checkpoint e voltas do RX01 -> data/rx01_corrida.json
@@ -138,7 +139,7 @@ set MELHORIAS_OFF=volante_gira,fumaca& %GODOT% --path .   :: desliga só essas (
 :: checar um script sem abrir o editor
 %GODOT% --headless --path . --check-only --script res://carro/car.gd
 
-:: sons de pneu, suspensão e pouso do jogo -> assets/sons (wav + sons.json com o ADSR de cada tom)
+:: sons de pneu, suspensão, pouso, menu e o Gate do portão da CL01 -> assets/sons (wav + sons.json com o ADSR de cada tom)
 python tools/sfx_jogo.py <unpacked>
 :: textura da fumaça (Sprites/Particles, caixa Dust0), da palha (Snow0), da sujeira (GEN_DIRT_DIRT), da lama do pneu (UNI_TyreOverlay) e da poeira (WorldFXdust) -> assets/efeitos
 python tools/fx_jogo.py <unpacked>

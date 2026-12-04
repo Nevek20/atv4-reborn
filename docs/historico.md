@@ -1934,7 +1934,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   achado (0x352c98) NÃO é da largada: é do estado 4 (sua chegada) e só em
   outros tipos de evento. A demora de verdade (0x353750, base + 0.3 +- 0.15
   s) só existe com um contador que é 0 offline: no jogo o rival sai no Go!
-  junto com todos. Na contagem ele fica "esperando" (alvo 0, pedais 0); o
+  junto com todos. (dez/2026: o contador é o número de portões; no RX01 é
+  0, na CL01 1: ver Portão da largada.) Na contagem ele fica "esperando" (alvo 0, pedais 0); o
   nosso acelera no último segundo (NOSSO).
   - Achado no caminho: o update dos pilotos (0x3525f8) liga DAT_0055155c =
     1 enquanto roda a IA; o save state mostra 0 porque é tirado fora dele.
@@ -2940,8 +2941,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     vários só com hash: achar() resolve como o jogo (sem diferenciar
     maiúscula ou pelo crc32 do nome sem o bit 0).
   - O GEN_StartTrap (o portão da largada) tem 2 registros por instância
-    (97862b6c = 2; 1 em tudo do RX01), mesma matriz: base e portão.
-    Desenhado 1 vez; o portão que cai e a colisão dele = etapa 3.
+    (97862b6c = 2; 1 em tudo do RX01), mesma matriz: portão e base.
+    Desenhado 1 vez até dez/2026; agora o portao.gd (ver "Portão da
+    largada" abaixo).
   - Listas de textura não extraídas: poste e cacto, pela mesma eliminação
     do RX01 (GEN_telepole, 13 bytes no .pfn; PLANT_Cactus).
   - KDt sem nome: 8 casados pela caixa (cacto, curva do guard-rail,
@@ -3082,14 +3084,52 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   direção de dirigir + J / K / L (WASD) ou Z / X / C (setas), pros 2 da
   tela dividida. Ordem: portão, depois manobras (tem um modo só de pontos
   de manobra).
-- Portão (StartTrap), mapeado e não feito: classe cObjectStartTrap (vtable
-  0x5efa70, construtor 0x4f4400; 0x4f4438 procura 2 objetos pelo nome com
-  'A' e 'B'), componente com o parâmetro "PIVOT" (0x543018); o
-  GEN_STARTTRAP.pts tem 1 ponto "PIVOT" (formato diferente do Body.pts dos
-  carros, ainda não lido); perto do nome da classe há floats 0.2, 2.0, 1.2,
-  0.3, 4.0 (0x5ffaa0, sem prova de que são dele). A instância tem 2
-  registros (base e portão) e a nossa exportação só tem 1 malha. Falta:
-  separar o portão, ler o .pts e a animação no exe.
+- Portão (StartTrap): o mapeamento de nov/2026 estava ERRADO (a vtable
+  0x5efa70 / 0x4f4400 com 'A' e 'B' é do cObjectBasketball). O certo e
+  feito: "Portão da largada" logo abaixo.
+- Portão da largada (dez/2026, pedido do Matheus; pista/portao.gd,
+  teste_portao; docs/engenharia_reversa.md, Portão da largada):
+  - Classe cObjectStartTrap (base cObjectComponent), vtable 0x5fffc8,
+    construtor 0x542f10. O DAT_00553dd0 que o mapa chamava de "rede" é o
+    NÚMERO DE PORTÕES (1 na CL01, 0 no RX01): é ele que liga a demora dos
+    rivais (0x353750) e tira a soltura do Go! (0x17b8f0).
+  - Modelo: os primeiros 0xBC lotes do .pingu são da 1ª parte (registro 0,
+    o portão: compensado e trave), o resto da 2ª (a base); mesma regra do
+    Sphinx (0xBC = 13 de 15). rx01_objetos.py solta <modelo>_parte0/1.obj e
+    a "parte" de cada camada (a pintura do compensado gira junto).
+  - Queda (0x543158): espera sorteada [0, 2) s na montagem (0x543740); depois
+    do Go! conta a espera, SOLTA todos (0x15fa08) e deita: a += 4 dt até
+    1.2, giro = a² x 0.8333 em volta do PIVOT (-4.3397, 0.1102, 0) no x do
+    modelo, +y indo pro +z (deita na frente dos pilotos). Em float32 são 16
+    passos de 50 Hz (0.32 s), não 15: a soma dá 1.1999999 no 15º. No fim
+    o som "Gate" (banco Audio/Levels/CL_01.bnk, Substitute do RX_01).
+    Conferido: de pé = registro 0 do atv_cl01_largada, deitado = o do
+    atv_2rodas (0.1 mm em pontos a 1 m).
+  - Largada (o que o Matheus contou, agora com o exe): na montagem todos
+    ficam na espera 0x205210 (0x17b588, a largada_presa de sempre). Com
+    portão, passado 1 s da largada parada (0x17b760: 0x17b098 > 1) vira a
+    0x205230 pra todos (car.largada_trava): o 0x5ac sai (o carro anda), a
+    0xb38 fica (sem engatar ré, sem trocar marcha, sem o botão da
+    embreagem) e o 0x5b4 liga (sem empinar / endo; o limite da ré que ele
+    pula não faz diferença a 15 mph). A direção NÃO trava no exe (o
+    0x202df0 passa a direção mesmo com a 0xb38).
+  - Batente (0x5433c8, portão ainda não deitado): frente do pneu da frente
+    (roda + frente x raio W+0x30) na caixa da instância (meia medida 12 x 2
+    x 0.75) -> velocidade = -frente x 6.70417, giro 0, som "Gate", uma vez
+    até sair. No teste o ATV acelerando na contagem andou 1.5 m e bateu 4
+    vezes sem passar.
+  - Relógio: o da corrida (+0x24) começa no Go!, o de cada corredor na
+    soltura (0x4d1058 grava o relógio da corrida dela): corrida.tempo() no
+    HUD (TIME e a 1ª volta) e na chegada (jogador e rivais).
+  - IA: demora = espera + 1.2 / 4 + sorteio [-0.15, 0.15) (0x353750); o
+    "esperar" (0x364b08) segura o rival enquanto o relógio da corrida não
+    passa dela: com portão os rivais não roncam na contagem e saem ~0.3 s
+    depois do portão começar a cair.
+  - Treino livre: o portão fica deitado (o init no modo 6 já começa no
+    estado 3).
+  - Assets novos (fora do git): rodar de novo tools/rx01_objetos.py --pista
+    cl01 (as partes) e tools/sfx_jogo.py (o banco CL_01). Sem as partes o
+    portão fica de pé parado e a corrida funciona igual.
     do tipo do evento (CatchupDatabase: SUPERCROSS = STDL_04 no Normal); o
     14840 diz STDL_01 pra CL01 no campeonato: conferir na RAM (3b).
 

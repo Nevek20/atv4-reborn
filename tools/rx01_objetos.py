@@ -548,8 +548,11 @@ def mtl(mats, texs):
     return "\n".join(ls)
 
 
-def modelos(unpacked, ind, out, nomes):
-    """converte cada modelo usado (pingu e bantam) e devolve o relatório"""
+def modelos(unpacked, ind, out, nomes, partes=None):
+    """converte cada modelo usado (pingu e bantam) e devolve o relatório.
+    partes = {modelo: registros por instância} (> 1 só no GEN_StartTrap da
+    CL01): cada parte sai também num .obj seu (<modelo>_parte<k>.obj)"""
+    partes = partes or {}
     sys.path.insert(0, AQUI)
     import hashlib
     import pingu2obj
@@ -588,14 +591,36 @@ def modelos(unpacked, ind, out, nomes):
             info[nome] = {"tipo": "pingu", "faces": nf, "texturas": [t[0] for t in texs.values()],
                           "alfa": any(t[1] for t in texs.values()),
                           "misturada": [m for s_, m in mats.items() if s_ in transp]}
+            # instância com 2 registros (o portão da largada, cObjectStartTrap):
+            # os primeiros 0xBC lotes do cabeçalho são da 1ª parte (registro 0,
+            # o portão que cai: compensado e trave), o resto da 2ª (a base no
+            # chão). No GEN_StartTrap 0xBC = 4 de 0xAC = 5 lotes; o registro 0
+            # gira na RAM (atv_2rodas) e é o que cai deitado pros pilotos.
+            # Mesma regra do Sphinx (0xBC = 13 de 15: bancos e motor à parte)
+            parte_tira = [0] * len(strips)
+            if partes.get(nome, 1) > 1 and lotes:
+                n_1a = struct.unpack_from("<I", d, 0xBC)[0]
+                for l_ in lotes:
+                    l_["parte"] = 0 if l_["indice"] < n_1a else 1
+                parte_tira = pingu2obj.assign_batches(strips, lotes, "parte")
+                info[nome]["partes"] = []
+                for k_ in range(2):
+                    sel = [i for i, pk in enumerate(parte_tira) if pk == k_]
+                    ptxt, _, _ = pingu2obj.to_obj([strips[i] for i in sel], "%s_parte%d" % (base, k_),
+                                                  [slots[i] for i in sel], base + ".mtl", mats)
+                    ptxt = "# mtl %s\n" % hashlib.md5(txt_mtl.encode()).hexdigest()[:12] + ptxt
+                    open(os.path.join(out, "%s_parte%d.obj" % (base, k_)), "w").write(ptxt)
+                    info[nome]["partes"].append("%s_parte%d.obj" % (base, k_))
             # camada (2ª textura do lote pelo 2º UV, +0x18 do registro): na
             # pista, as camisetas coloridas da US_Bleacher_Wood_02
             # (Crowd_ColourChange por cima da Crowd_02) -> <modelo>_camada.obj
             cams = pingu2obj.assign_batches(strips, lotes, "camada") if lotes else [-1] * len(strips)
             por_cam = {}
-            for st_, c in zip(strips, cams):
+            parte_cam = {}
+            for st_, c, pk in zip(strips, cams, parte_tira):
                 if c is not None and 0 <= c < len(tnomes):
                     por_cam.setdefault(c, []).append(st_)
+                    parte_cam[c] = pk
             for c0, sts in sorted(por_cam.items()):
                 t = textura(unpacked, ind, tnomes[c0].strip(), os.path.join(out, "tex"), feitas, mistura=True)
                 if t:
@@ -606,7 +631,7 @@ def modelos(unpacked, ind, out, nomes):
                     # perde; o objetos_rx01.gd monta por ela)
                     info[nome].setdefault("camadas", []).append(
                         {"obj": "%s_camada%d.obj" % (base, c0), "textura": t[0],
-                         "tris": pingu2obj.camada_tris(d, sts)})
+                         "tris": pingu2obj.camada_tris(d, sts), "parte": parte_cam[c0]})
         elif ext == "bantam":
             cam = achar(ind, NIVEL + "/Models/Bantams/%s" % nome)
             d = bloco(unpacked, ind, cam)
@@ -1010,7 +1035,10 @@ def main():
     if a.so_json:
         return
     os.makedirs(a.out, exist_ok=True)
-    info = modelos(a.unpacked, ind, a.out, nomes | pecas)
+    partes = {}
+    for i in inst:
+        partes[i["modelo"]] = max(partes.get(i["modelo"], 1), i.get("parte", 0) + 1)
+    info = modelos(a.unpacked, ind, a.out, nomes | pecas, partes)
     if md:
         # texturas da multidão: alfa do PS2 levado pro PNG (recorte das pessoas)
         feitas = {}

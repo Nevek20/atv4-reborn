@@ -85,7 +85,7 @@ menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
                      fader.gd (tela preta da reposição), botoes.gd (ícones PS / Xbox / PC, NOSSO)
 efeitos/             poeira.gd, pedras.gd, lascas.gd, palha.gd (portas do jogo), fumaca.gd (nossa)
-pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas), ia.gd (rivais),
+pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, portao.gd (portão da largada da CL01), multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas), ia.gd (rivais),
                      reposicao.gd (reposição automática do jogo, R na corrida), truques.gd (Score: Slide e AirTime)
 som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão, pouso, batida do jogo),
                      som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados: o info.csv
@@ -270,7 +270,13 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   intermediário, 2..4 contam; tipo 2 a 1ª passagem é a largada, tipo 4 já
   é volta (teste_corrida_cl01).
 - Holeshot (0x546d08): o 1º na cHoleshotBox soma o Prestige da classe no
-  combo. Só ATV e moto. Portão (cObjectStartTrap): falta.
+  combo. Só ATV e moto.
+- Portão (cObjectStartTrap, pista/portao.gd, teste_portao): com ele o Go!
+  NÃO solta ninguém; solta na queda (espera [0, 2) s) e o relógio de cada
+  corredor começa ali (corrida.tempo()). 1 s depois de começar a contagem a
+  espera vira a 0x205230 (car.largada_trava): o ATV anda, bate e volta a
+  6.7 m/s; a direção não trava (exe). Queda em float32 = 16 passos.
+  Treino livre: deitado. Partes do modelo = 0xBC lotes do .pingu.
 - Cor de luz da instância JÁ tem a luz do Environment: não multiplicar de
   novo (interativos também). Cúpula com Fog="1" sai na cor da névoa;
   textura dela repete na horizontal e fica PRESA na vertical.

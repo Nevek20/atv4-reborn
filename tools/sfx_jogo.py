@@ -11,6 +11,9 @@ carrega numa corrida no RX01, conferido na RAM do SPU de 17 save states):
     Coll_Big = Audio/Collide.bnk   (BigSuspension, SmallSuspension, LandingImpact...)
     Menu_IG  = Audio/Menu_IG.bnk   (menu da pausa: Scroll, Back, ScrollVert... pelo
                SoundDatabase.xml IG_slide / IG_cancel / IG_scrollHoriz / IG_scrollVert)
+    CL_01    = Audio/Levels/CL_01.bnk (Gate: o portão da largada, pista/portao.gd; o
+               SoundDatabase.xml <Level><Gate Bank="RX_01" Substitute="true">: o banco
+               da pista no lugar)
 Nome e índice de cada som = Audio/SampleBanks.xml (posição da entrada = índice
 do som no banco 989snd).
 
@@ -46,7 +49,8 @@ import struct
 import sys
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BANCOS = {"Surface": "Audio/SURFACE.bnk", "Coll_Big": "Audio/Collide.bnk", "Menu_IG": "Audio/Menu_IG.bnk"}
+BANCOS = {"Surface": "Audio/SURFACE.bnk", "Coll_Big": "Audio/Collide.bnk", "Menu_IG": "Audio/Menu_IG.bnk",
+          "CL_01": "Audio/Levels/CL_01.bnk"}
 COEF = [(0, 0), (60, 0), (115, -52), (98, -55), (122, -60)]
 
 

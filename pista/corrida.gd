@@ -70,7 +70,20 @@ var _hs_pos := Vector3.ZERO
 var _hs_eixos: Array = []
 var _hs_meia := Vector3.ZERO
 var holeshot_de := ""           # quem pegou ("" = ninguém ainda; o +0xb0)
-var t := 0.0                    # cronômetro da corrida (desde o VAI)
+var t := 0.0                    # relógio da corrida (desde o VAI; DAT_007f4820+0x24)
+# portão da largada (CL01, pista/portao.gd): com ele o Go! não solta ninguém;
+# todos saem quando ele cai (0x15fa08) e o relógio de cada corredor começa
+# ali (0x4d1058 grava o relógio da corrida da soltura). Sem portão, no Go!
+var portao = null
+var largou := false             # 0x15fa08 já soltou os corredores
+# com portão, passado 1 s da largada parada (relógio 0x17b118 no estado 6,
+# 0x17b098 > 1) o 0x17b760 troca a espera de todos pela 0x205230 (0x15f9a8 ->
+# 0x159650): o carro anda e bate no portão (o Matheus: "anda pra frente,
+# bate no portão e volta"; car.largada_trava). A nossa contagem (CONTAGEM)
+# faz o papel do estado 6
+const TRAVA_PORTAO := 1.0
+var travou := false
+var t0 := 0.0                   # relógio da corrida na soltura
 var t_conta := 0.0
 var volta := 0                  # 0 = ainda não cruzou a linha
 var t_volta := 0.0              # início da volta atual
@@ -288,10 +301,19 @@ func comecar() -> void:
 	_lado_ant = _lado(main.car.global_position)
 	main.car.test_input = null
 	main.car.largada_presa = true
+	main.car.largada_trava = false
 	truques = Truques.new(Truques.grupo_do(main.car))
 	hud.visible = true
 	if ia and RIVAIS:
 		ia.criar()
+	largou = false
+	travou = false
+	t0 = 0.0
+	portao = main.objetos.portao if main.objetos else null
+	if portao:
+		portao.armar(ia.rng if ia else RandomNumberGenerator.new())
+		if ia:
+			ia.esperas(portao.espera)
 
 
 func _fim_intro() -> void:
@@ -323,6 +345,8 @@ func camera_descida(cam: Camera3D, car: Node3D) -> void:
 
 func parar() -> void:
 	estado = LIVRE
+	if portao and is_instance_valid(portao):
+		portao.baixar()             # fora da corrida o portão fica no chão (modo 6)
 	if main.car:
 		main.car.longe_som = false
 	truques = null
@@ -332,6 +356,7 @@ func parar() -> void:
 	if main.car:
 		main.car.test_input = null
 		main.car.largada_presa = false
+		main.car.largada_trava = false
 
 
 func _mais_perto(p: Vector3) -> int:
@@ -438,19 +463,27 @@ func _physics_process(dt: float) -> void:
 			t_desce -= dt           # a câmera descendo: a contagem ainda não anda
 			return
 		t_conta -= dt
+		if portao and is_instance_valid(portao):
+			if not travou and CONTAGEM - t_conta > TRAVA_PORTAO:
+				travou = true
+				for c in _corredores():
+					c.largada_presa = false
+					c.largada_trava = true
+			portao.batente(_corredores())   # 0x5433c8: de pé, todo passo
 		if t_conta <= 0.0:
 			estado = CORRENDO
-			car.largada_presa = false
-			if truques:
-				truques.ligado = true   # 0x523a20: os truques contam desde a largada
-			if ia:
-				ia.soltar()
+			if portao == null:
+				_largar()               # 0x17b8f0: sem portão o Go! solta todos
 		return
 	if estado == CHEGOU:
 		t_conta += dt
 		t += dt                     # os rivais ainda chegando
 		return
 	t += dt
+	if portao and is_instance_valid(portao):
+		if portao.passo(dt, true):
+			_largar()
+		portao.batente(_corredores())
 	_caixas()
 	_holeshot()
 	if truques:
@@ -506,6 +539,32 @@ func tabela() -> Array:
 	return ia.classificacao()
 
 
+## 0x15fa08: solta todos os corredores (0x159698: espera 0x205250 desligada,
+## truques 0x523a20) e começa o relógio de cada um (0x4d1058)
+func _largar() -> void:
+	largou = true
+	t0 = t
+	main.car.largada_presa = false
+	main.car.largada_trava = false
+	if truques:
+		truques.ligado = true       # 0x523a20: os truques contam desde a largada
+	if ia:
+		ia.soltar()
+
+
+## tempo do corredor (o do HUD e da chegada): desde a soltura
+func tempo() -> float:
+	return t - t0 if largou else 0.0
+
+
+func _corredores() -> Array:
+	var l := [main.car]
+	if ia:
+		for x in ia.rivais:
+			l.append(x.car)
+	return l
+
+
 ## passou pela linha: a 1ª vez começa a volta 1, depois fecha uma volta
 func _passou_linha() -> void:
 	if volta == 0:
@@ -522,7 +581,7 @@ func _passou_linha() -> void:
 	if volta >= voltas:
 		estado = CHEGOU
 		t_conta = 0.0
-		t_fim = t
+		t_fim = tempo()
 		if truques:
 			truques.parar()         # 0x1596d8: na chegada o combo aberto se perde
 		# no jogo a IA passa a pilotar o seu carro (o Matheus); sem rivais
@@ -594,7 +653,7 @@ func _process(dt: float) -> void:
 			if t < 1.0 and not main.hud_jogo:
 				hud.text = "Go!"
 				return
-			var txt := "Volta %d/%d   %s" % [maxi(volta, 1), voltas, relogio(t)]
+			var txt := "Volta %d/%d   %s" % [maxi(volta, 1), voltas, relogio(tempo())]
 			if ia and not ia.rivais.is_empty():
 				txt = "Pos %d/%d   " % [ia.posicao_jogador(), ia.rivais.size() + 1] + txt
 			if volta > 0:

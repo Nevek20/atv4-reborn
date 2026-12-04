@@ -111,7 +111,7 @@ func _start_shift(to: int) -> void:
 ##    nesse voo (veículo+0xb30).
 func _pedais_auto(dt: float, v_f: float, thr_raw: float, brk_raw: float) -> void:
 	var v_mph := v_f / MPH_G
-	if v_mph > 1.0:
+	if v_mph > 1.0 or largada_trava:        # 0x202df0: a 0xb38 conta como andando
 		want_rev = false
 		rev_timer = 0.1
 	else:

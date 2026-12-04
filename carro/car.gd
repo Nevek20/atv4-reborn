@@ -116,14 +116,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_M:
 				manual = not manual
 			KEY_E, KEY_PAGEUP:
-				if manual:
+				if manual and not largada_trava:     # 0xb38: sem troca
 					if gear == -1:
 						want_rev = false
 						_start_shift(1)
 					elif gear < gears.size() - 1:
 						_start_shift(gear + 1)
 			KEY_Q, KEY_PAGEDOWN:
-				if manual:
+				if manual and not largada_trava:
 					if gear > 1:
 						_start_shift(gear - 1)
 					elif gear == 1:
@@ -245,6 +245,8 @@ func _physics_process(dt: float) -> void:
 	if largada_presa:
 		brk_raw = 0.0           # o freio do jogador não conta (engataria a ré)
 		emb_btn = 1.0
+	elif largada_trava:
+		emb_btn = 0.0           # 0x202df0: com a 0xb38 o botão da embreagem não conta
 	var b := global_transform.basis
 	var up := b.y
 	var fwd_body := b.z
@@ -264,7 +266,7 @@ func _physics_process(dt: float) -> void:
 			var t := thr_raw
 			thr_raw = brk_raw
 			brk_raw = t
-	elif brk_raw > 0.5 and thr_raw < 0.1 and absf(v_body_f) < 0.6:
+	elif brk_raw > 0.5 and thr_raw < 0.1 and absf(v_body_f) < 0.6 and not largada_trava:
 		reverse_hold += dt
 		if reverse_hold > 0.25:
 			want_rev = true

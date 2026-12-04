@@ -685,7 +685,21 @@ func pilotar_jogador() -> void:
 func soltar() -> void:
 	for x in rivais:
 		x.car.largada_presa = false
+		x.car.largada_trava = false
 		x.truques.ligado = true
+
+
+## com o portão da largada (CL01, pista/portao.gd): demora de cada rival
+## (0x353750, corredor+0x150) = espera do portão + 1.2 / 4 + sorteio [-0.15,
+## 0.15) s, no mínimo 0. Até o relógio da corrida passar dela o "esperar"
+## (0x364b08) segura o rival: na contagem não ronca e depois do Go! fica
+## parado até o portão cair. Sem portão (RX01) é 0 (o jogo só grava com
+## DAT_00553dd0 = número de portões >= 1)
+const DEMORA_BASE := 1.2 / 4.0          # DAT_005ffaa8 / DAT_005ffab0
+const DEMORA_SORTEIO := 0.15
+func esperas(espera_portao: float) -> void:
+	for x in rivais:
+		x.espera = maxf(espera_portao + DEMORA_BASE + rng.randf() * 2.0 * DEMORA_SORTEIO - DEMORA_SORTEIO, 0.0)
 
 
 func _physics_process(dt: float) -> void:
@@ -742,13 +756,21 @@ func _physics_process(dt: float) -> void:
 			# o "esperar" (0x364b08 / 0x3649d0: alvo 0, pedais 0) segura o rival
 			# enquanto faltam mais de ESPERA_T pro Go! (0x17aff0); depois o de
 			# corrida pisa com o carro travado (lei 0x34ed10 parado = 1): o ronco.
-			# Sai no Go! junto com todos (offline o 0x353750 deixa +0x150 = 0)
+			# Sem portão (RX01) o 0x353750 deixa +0x150 = 0 e ele sai no Go!
+			# junto com todos. Com o portão (CL01: +0x150 > 0 e relógio da
+			# corrida 0) o "esperar" vale a contagem toda: não ronca
 			var thr := 1.0 if est == corrida.CONTANDO and corrida.t_desce <= 0.0 \
-				and corrida.t_conta <= ESPERA_T else 0.0
+				and corrida.t_conta <= ESPERA_T and float(x.get("espera", 0.0)) <= 0.0 else 0.0
 			car.test_input = {"thr": thr, "brk": 0.0, "steer": 0.0}
 			continue
+		if float(x.get("espera", 0.0)) > 0.0:
+			# 0x364b08: +0x150 > relógio da corrida -> esperar; passou, zera
+			if corrida.t < float(x.espera):
+				car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0}
+				continue
+			x.espera = 0.0
 		if x.r.fim < 0.0 and int(x.vigia.voltas_corrida) >= corrida.voltas:     # 0x4d1148
-			x.r.fim = corrida.t
+			x.r.fim = corrida.tempo()       # relógio do corredor (desde a soltura)
 			x.truques.parar()          # 0x1596d8: na chegada o combo aberto se perde
 		if x.r.fim < 0.0:
 			x.truques.passo(dt, car)

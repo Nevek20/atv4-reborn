@@ -156,7 +156,8 @@ def read_batches(d):
     """lotes de material do cabeçalho do pingu: registros de 0x50 bytes
     a partir de 0xd0. Campo +0x14 = slot de textura (-1 = sem textura),
     +0x28 = onde o lote começa, +0x48 = quantas tiras ele tem, +0x08 = quantas
-    texturas e +0x18 = slot da 2ª (camada, pelo 2º UV)."""
+    texturas e +0x18 = slot da 2ª (camada, pelo 2º UV). "indice" = posição
+    no cabeçalho (os primeiros 0xBC são da 1ª parte, ver rx01_objetos)."""
     if d[0x10:0x18] != b"gniPi2SP":
         return []
     # 0xBC conta só parte dos lotes; o total fica em 0xAC (no Sphinx, 21531:
@@ -172,7 +173,7 @@ def read_batches(d):
         w = struct.unpack_from("<20I", d, o)
         slot = w[5] if w[5] != 0xFFFFFFFF else -1
         camada = w[6] if w[2] >= 2 and w[6] != 0xFFFFFFFF else -1
-        out.append({"slot": slot, "camada": camada, "start": w[10], "strips": w[18]})
+        out.append({"slot": slot, "camada": camada, "start": w[10], "strips": w[18], "indice": i})
     out.sort(key=lambda b: b["start"])
     return out
 

@@ -46,6 +46,10 @@ const POCA_ALFA := 0.5                   # NOSSO (ver _materiais), calibrado no 
 const CAMADAS_SEM_ALFA := ["Crowd_ColourChange"]   # sem o "tris" do modelos.json (ver _desenha_camadas)
 var _camadas := {}                       # modelo -> [{obj, textura}] (2ª textura pelo 2º UV)
 var _misturadas := {}                    # materiais de lote transparente no .pingu (modelos.json)
+var _partes := {}                        # modelo -> [<modelo>_parte0.obj, _parte1.obj] (modelos.json)
+const Portao := preload("res://pista/portao.gd")
+const PORTAO_MODELO := "GEN_STARTTRAP.PINGU"   # instance_database.xml <StartTrap ModelName="Gen_StartTrap">
+var portao = null                        # portao.gd (só a CL01)
 ## água (0x1bb098): uma caixa por instância WATER_* = a caixa do modelo (x, z)
 ## no frame da instância, superfície = o y mais alto dela. Na RAM do Matheus
 ## (Renegade_dentro_da_agua.p2s) o objeto em 0x10cad20 tem centro, giro (15°),
@@ -119,10 +123,12 @@ func montar() -> bool:
 					_misturadas[nome] = true
 				if info[m].has("camadas"):
 					_camadas[m] = info[m].camadas
+				if info[m].has("partes"):
+					_partes[m] = info[m].partes
 	var por := {}
 	for it in j.instancias:
-		# 2ª parte da mesma instância (só o GEN_StartTrap da CL01: base e
-		# portão, a mesma matriz no evento; o portão que cai é da etapa 3)
+		# 2ª parte da mesma instância (só o GEN_StartTrap da CL01: portão e
+		# base, a mesma matriz no evento): o portao.gd desenha as 2
 		if int(it.get("parte", 0)) > 0:
 			continue
 		if not por.has(it.modelo):
@@ -150,6 +156,9 @@ func montar() -> bool:
 					"y": (x * Vector3(c.x, bb.end.y, c.z)).y, "cor": COR_AGUA})
 		_materiais(malha, bantam)
 		modelos += 1
+		if String(modelo).to_upper() == PORTAO_MODELO:
+			_monta_portao(lista[0], modelo, malha)
+			continue
 		if INTERATIVOS and j.get("interativos", {}).has(modelo):
 			for it in lista:
 				_interativo(it, j.interativos[modelo], malha, j.colisao)
@@ -230,25 +239,62 @@ func montar() -> bool:
 ## camada perde o alfa do vértice (o import do Godot não lê): modelos.json
 ## "tris" traz a malha com ele; sem ele (rx01_objetos.py antigo) só as
 ## camisetas, como antes
+## malha e material de uma camada do modelos.json ([] sem ela)
+func _camada(c: Dictionary) -> Array:
+	var caminho: String = PASTA + String(c.obj)
+	var tex_c: String = PASTA + "tex/" + String(c.textura)
+	if not ResourceLoader.exists(tex_c):
+		return []
+	var malha: Mesh = null
+	if c.has("tris"):
+		malha = _malha_camada(c.tris)
+	elif String(c.textura).get_basename() in CAMADAS_SEM_ALFA and ResourceLoader.exists(caminho):
+		malha = load(caminho)
+	if malha == null:
+		return []
+	var tex: Texture2D = load(tex_c)
+	var m := ShaderMaterial.new()
+	m.shader = _shader_camada()
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("k", pow((COR_K_SRGB + 0.055) / 1.055, 2.4))
+	m.render_priority = 1
+	return [malha, m]
+
+
+## portão da largada (CL01, cObjectStartTrap: pista/portao.gd). Com as
+## partes do rx01_objetos.py (<modelo>_parte0/1.obj) o portão cai; sem elas
+## (assets antigos) o modelo inteiro fica parado em pé, a corrida igual
+func _monta_portao(it: Dictionary, modelo: String, inteiro: Mesh) -> void:
+	var partes := []
+	for nome in _partes.get(modelo, []):
+		var caminho: String = PASTA + String(nome)
+		var m: Mesh = load(caminho) if ResourceLoader.exists(caminho) else null
+		if m == null:
+			partes.clear()
+			break
+		_materiais(m, false)
+		partes.append(m)
+	if partes.is_empty():
+		push_warning("portão da largada sem as partes: rode tools/rx01_objetos.py --pista %s" % Terrain.pista)
+	var cams := []
+	for c in _camadas.get(modelo, []):
+		var mc := _camada(c)
+		if not mc.is_empty():
+			cams.append([mc[0], mc[1], int(c.get("parte", 0))])
+	portao = Portao.new()
+	portao.name = "Portao"
+	add_child(portao)
+	portao.montar(xf(it), partes, inteiro, cams, _espelhada)
+	instancias += 2                      # os 2 registros (portão e base)
+
+
 func _desenha_camadas(modelo: String, lista: Array) -> void:
 	for c in _camadas.get(modelo, []):
-		var caminho: String = PASTA + String(c.obj)
-		var tex_c: String = PASTA + "tex/" + String(c.textura)
-		if not ResourceLoader.exists(tex_c):
+		var mc := _camada(c)
+		if mc.is_empty():
 			continue
-		var malha: Mesh = null
-		if c.has("tris"):
-			malha = _malha_camada(c.tris)
-		elif String(c.textura).get_basename() in CAMADAS_SEM_ALFA and ResourceLoader.exists(caminho):
-			malha = load(caminho)
-		if malha == null:
-			continue
-		var tex: Texture2D = load(tex_c)
-		var m := ShaderMaterial.new()
-		m.shader = _shader_camada()
-		m.set_shader_parameter("tex", tex)
-		m.set_shader_parameter("k", pow((COR_K_SRGB + 0.055) / 1.055, 2.4))
-		m.render_priority = 1
+		var malha: Mesh = mc[0]
+		var m: ShaderMaterial = mc[1]
 		if lista.size() == 1:
 			var mi := MeshInstance3D.new()
 			mi.name = "Camada_" + String(c.obj).get_basename()

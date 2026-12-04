@@ -1024,9 +1024,10 @@ func atualizar(dt: float, car, corrida) -> void:
 		valores.CURRENT_LAP = maxi(corrida.volta, 1)
 		valores.TOTAL_LAPS = corrida.voltas
 		var correndo: bool = corrida.estado >= corrida.CORRENDO
-		# PAL: a 1ª volta conta desde o VAI (TIME = TOTAL até cruzar a linha)
-		valores.LAP_TIMER = (corrida.t - corrida.t_volta if corrida.volta > 1 else corrida.t) if correndo else null
-		valores.TOTAL_TIMER = corrida.t if correndo else null
+		# PAL: a 1ª volta conta desde o VAI (TIME = TOTAL até cruzar a linha);
+		# com o portão da CL01, desde a queda dele (corrida.tempo())
+		valores.LAP_TIMER = (corrida.t - corrida.t_volta if corrida.volta > 1 else corrida.tempo()) if correndo else null
+		valores.TOTAL_TIMER = corrida.tempo() if correndo else null
 		valores.BEST_LAP_TIMER = corrida.melhor if corrida.melhor != INF else null
 		valores.LEAD_TIMER = null
 		lista.clear()

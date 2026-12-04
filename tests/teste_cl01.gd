@@ -18,8 +18,8 @@ extends SceneTree
 ##    tools/rx01_objetos.py --pista cl01): 822 instâncias (85 pingus, 737
 ##    bantams), 25 modelos com KDt, os TrackBlox soltos (Wildcard do
 ##    InstanceDatabase, casco GEN_TrackBlox(_Long).hsc). Com os modelos
-##    gerados (assets/pista/cl01, fora do git): nenhum faltando, 821 desenhadas
-##    (a 2ª parte do StartTrap fica pra etapa 3), cada fardo / bloco com a cor
+##    gerados (assets/pista/cl01, fora do git): nenhum faltando, as 822
+##    desenhadas (o StartTrap com as 2 partes: pista/portao.gd), cada fardo / bloco com a cor
 ##    de luz da instância (até 0.78, 0.69, 0.64: nada em 1.0), e o céu com as
 ##    2 cúpulas (a serra com névoa; textura presa na vertical); depois de 3 s
 ##    nenhum bloco saiu do lugar (congelados até alguém encostar).
@@ -129,8 +129,8 @@ func _conferir_objetos() -> void:
 		ob.instancias, ob.modelos, str(ob.faltando), ob.blocos.size(), max_cor])
 	if not ob.faltando.is_empty():
 		_falha("modelos faltando: %s" % str(ob.faltando))
-	if ob.instancias != 821:
-		_falha("instâncias desenhadas: %d (esperado 821)" % ob.instancias)
+	if ob.instancias != 822:
+		_falha("instâncias desenhadas: %d (esperado 822)" % ob.instancias)
 	if ob.blocos.size() != blocos_json or sem_cor > 0:
 		_falha("soltos: %d (esperado %d), %d sem a cor da instância" % [ob.blocos.size(), blocos_json, sem_cor])
 	if absf(max_cor - 0.78) > 0.01:

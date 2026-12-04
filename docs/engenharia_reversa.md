@@ -1326,9 +1326,9 @@ vazios). Tudo vem do evento:
   1): é o ronco antes do Go! que o Matheus confirmou no jogo. Demora da largada: ao entrar
   no estado 1 o 0x353750 grava +0x150 = DAT_00553dd4 + 1.2 / 4 + sorteio [-0.15,
   0.15] s (DAT_00553dd4 do 0x543740: sorteio [0, 2) ou 2.0), mas só com
-  DAT_00553dd0 >= 1, o número de objetos da classe 0x5fffc8 (0x542f10,
-  região 0x54xxxx, deve ser rede); offline é 0 (as 2 RAMs): o rival sai no
-  Go! sem demora. O contador por posição do 0x352c98 (+0x154 / +0x158 = (n -
+  DAT_00553dd0 >= 1, o número de PORTÕES (cObjectStartTrap, vtable
+  0x5fffc8; ver Portão da largada): 0 no RX01 (o rival sai no Go! sem
+  demora), 1 na CL01. O contador por posição do 0x352c98 (+0x154 / +0x158 = (n -
   posição - 1) x 0.05 s, até 0.5) é do estado 4 e só com 0x1717c0 (tipo de
   evento +8 = 5..8, 13 ou 15, 0x4b1b50); no Rallycross o tipo é 1 (RAM): na
   chegada os rivais seguem correndo.
@@ -1824,7 +1824,9 @@ vazios). Tudo vem do evento:
   nome (#crc32(minúsculo) ^ 0xFFFFFFFF, sem o bit 0 = flag de comprimido):
   tools/rx01_objetos.py achar().
 - Pingus: 97862b6c no chunk do modelo = registros por instância (2 no
-  GEN_StartTrap, a mesma matriz; 1 em todos do RX01). JSON: "parte".
+  GEN_StartTrap, a mesma matriz; 1 em todos do RX01). JSON: "parte". As
+  partes do modelo: os primeiros 0xBC lotes = registro 0 (modelos.json
+  "partes", <modelo>_parte0/1.obj; ver Portão da largada).
 - InstanceDatabase: Wildcard="true" = o ModelName é o começo do nome do
   modelo (GEN_TrackBlox_Long pega GEN_TrackBlox_Long_Laegers; o mais
   comprido ganha); CollSkin pode ser de outro nome (o .hsc do casco).
@@ -1840,6 +1842,50 @@ vazios). Tudo vem do evento:
   do jogo ela mostra a cor do horizonte = textura presa em v (repetindo em
   u: o BACKDROP do RX01 vai de u 0.625 a 2.625). O registro CLAMP do GS
   dessas texturas não foi lido; a prova é a tela.
+
+## Portão da largada (cObjectStartTrap, dez/2026)
+
+Só na CL01 (GEN_StartTrap, InstanceDatabase <StartTrap ModelName=
+"Gen_StartTrap" CollisionSample="GATE">). pista/portao.gd, teste_portao.
+- Classe cObjectStartTrap (base cObjectComponent), vtable 0x5fffc8 no
+  objeto +4, construtor 0x542f10. DAT_00553dd0 = quantos existem.
+- Ponto "PIVOT" do modelo (0x543018): (-4.3397, 0.1102, -0.0003).
+- 0x543058 init: caixa centro +0x150 = posição da instância, eixos
+  +0x160/+0x170/+0x180 = linhas da instância, meia medida +0x190 = (12, 2,
+  0.75) (_DAT_0083f020); *(+0x5c) |= 0xa; no modo 6 (fora da corrida) já
+  começa no estado 3.
+- 0x543740 (da montagem 0x17b320): DAT_00553dd4 = sorteio [0, 2) (2.0 em
+  rede).
+- 0x543158 update (+0x140 estado, +0x144 relógio, +0x148 a): 0 -> 1 com o
+  relógio da largada no estado 10 (0x17afb0); 1: +0x144 += dt (só no 10) e
+  com +0x144 >= DAT_00553dd4 -> 2 + 0x15fa08 (solta os corredores); 2: a
+  += 4 dt (float32: 16 passos a 50 Hz), giro = a² x 0.8333333 pelo
+  0x61e1a8 (rotação em x, +y -> +z) no registro 0 em volta do PIVOT:
+  linhas = M x Rest, T = T + (p - p M) x Rest; a >= 1.2 -> 3 e o som
+  "Gate" (0x5ffac0, 3D no portão, 0x36db68); 3: *(+0x5c) &= ~0xa (RAM 0xb
+  -> 0x1).
+- 0x5433c8 batente (estado < 3, cada corredor, marca +0x1a0 + 4 i): ponto =
+  corpo+0x500 (roda 0) + corpo+0xd0 (frente) x W0+0x30 (raio, 0.246 no
+  ATV_10); se fora e corpo+0x3a0 (rodas da frente) = 2, o mesmo com
+  corpo+0x520 / W2. Dentro e sem marca: corpo+0x90 = -frente x 6.70417
+  (0x40d68889), +0xe0 = |v|, corpo+0xa0 (giro) = _DAT_007f76a0 (0 na RAM),
+  0x159e98 (som "Gate" 2D 0x36b870, corredor+0x150 = 0.5) e marca; fora:
+  desmarca.
+- Esperas dos corredores (corpo = veículo+0x9d4):
+  0x205210 (0x1595d8, montagem 0x17b588 -> 0x15f948): veículo+0xb38 = 1,
+  0x5b4 = 0, 0x5ac = 1. 0x205230 (0x159650, 0x17b760 -> 0x15f9a8 com
+  portão e 0x17b098 > 1 s no estado 6): 0xb38 = 1, 0x5b4 = 1, 0x5ac = 0.
+  0x205250 (0x159698, a soltura): os 3 = 0.
+  - 0x5ac: 0x20c278 deixa só a velocidade em y do corpo (0x3f0) e tira o
+    giro em y; 0x20c558 força a embreagem aberta (0x31c); 0x20e160 peso do
+    piloto; 0x201f30 sai antes; 0x213c00 (empinar) volta antes.
+  - 0xb38 (0x202df0): no automático conta como andando (sem ré, +0xb2c =
+    0.1), sem troca no manual e o botão da embreagem (0x241128) = false. A
+    direção (0x241038) passa igual.
+  - 0x5b4: 0x20c278 e 0x20e8d8 pulam o limite da ré (ReverseSpeedLimit);
+    0x213c00 volta antes.
+- RAM: atv_cl01_largada (estado 0, de pé, 0x205210 no jogador), atv_2rodas
+  (registro 0 deitado, a = 1.2).
 
 ## Céu (SkyDome)
 
