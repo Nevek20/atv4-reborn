@@ -40,7 +40,7 @@ extends RefCounted
 ##   que acabou de soltar com 1-2 rodas ou < 0.2 s no ar), 9 no ar, 10 uma
 ##   roda (no ATV, 4 rodas, o 0x5220d8 troca pelo anterior), senão 8. Os do
 ##   chão: Score 150, Accel 0, Max 1000 (Endo começa parado).
-##   Manobra do piloto (0x522738, carro/manobras.gd): pontos = ScorePoints
+##   Manobra do piloto (0x522738, carro/fisica/manobras.gd): pontos = ScorePoints
 ##   + int(HoldPoints x tempo segurando), os 2 com desgaste 0.8^n (n = já
 ##   feita no combo + em combos bancados na corrida, 0x1a3018 / 0x1a3090);
 ##   fecha quando o piloto termina ou troca (tipo 1 pro HUD).
@@ -77,7 +77,7 @@ const BICI_AR := 0.2              # corpo+0x4e4: Bicycle segue logo depois de so
 const GIRO_TRAS := 3.4557521      # 0x521828: 198° pra trás
 const GIRO_FRENTE := -5.6548667   # -324° pra frente
 const GIRO_ZERA := 5.969026       # 0x521470: 342° destrava o próximo giro pra trás
-const Manobras := preload("res://carro/manobras.gd")
+const Manobras := preload("res://carro/fisica/manobras.gd")
 
 # tipos do evento pro HUD (+0x3d8): 0 mostrando, 1 manobra do piloto, 2
 # fechou, 3 perdeu, 4 bancou, 5 holeshot, 6 giro
@@ -112,7 +112,7 @@ var holeshot_pts := 0             # <Prestige><Holeshot Score> do grupo (ATV / m
 var aviso := {}
 # ATV (0x5242a0): estado 0x524318, manobras do piloto e o giro (+0x14 = 1)
 var atv := false
-var aereos: Array = []            # AirTricks do grupo (carro/manobras.gd)
+var aereos: Array = []            # AirTricks do grupo (carro/fisica/manobras.gd)
 var giros := {}                   # SpinTricks: 4 Backward_Flip, 5 Forward_Flip
 var stale := 0.8                  # mStalePercentage
 var usos_corrida := {}            # +0x298 + 4 x i: em combos já bancados (desgaste)
@@ -341,7 +341,7 @@ func passo_dados(dt: float, rodas: int, contatos: int, beta: float, v3: float, v
 	_passo(dt, rodas, contatos, estado_carro(rodas, ar, beta, v3), vp, null, Basis(), true)
 
 
-## o do ATV: est = estado_atv; m = carro/manobras.gd do piloto (ou null);
+## o do ATV: est = estado_atv; m = carro/fisica/manobras.gd do piloto (ou null);
 ## b = base do corpo (o giro); no_carro = piloto em cima (piloto+0x2b8)
 func passo_atv(dt: float, rodas: int, contatos: int, est: int, vp: float, m, b: Basis, no_carro: bool) -> void:
 	if not ligado:

@@ -19,7 +19,7 @@ func _initialize() -> void:
 		for x in OS.get_environment("VEHS").split(","):
 			so.append(int(x))
 	for i in frota.size():
-		if (not so.is_empty() and not i in so) or frota[i].get("extra", false):
+		if not so.is_empty() and not i in so:
 			continue
 		var c = Car.new()
 		Main.configurar(c, frota[i])

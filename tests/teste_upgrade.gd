@@ -1,5 +1,5 @@
 extends SceneTree
-## Peças compradas (carro/pecas.gd, oficina aba Upgrade):
+## Peças compradas (carro/dados/pecas.gd, oficina aba Upgrade):
 ## 1) a conta de fábrica não muda sem troca (Renegade: motor 0.81, final
 ##    0.61) e trocar entra no lugar da DefaultConfig (Mosquito, tudo Level0,
 ##    com tudo no máximo: motor 1.0, freio 1.0, suspensão 1.0, final custom)
@@ -9,8 +9,8 @@ extends SceneTree
 
 const Main := preload("res://main.gd")
 const Car := preload("res://carro/car.gd")
-const VD := preload("res://carro/vehicle_data.gd")
-const PECAS := preload("res://carro/pecas.gd")
+const VD := preload("res://carro/dados/vehicle_data.gd")
+const PECAS := preload("res://carro/dados/pecas.gd")
 
 var carros: Array = []
 var t := 0.0

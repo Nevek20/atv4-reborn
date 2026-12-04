@@ -85,7 +85,7 @@ func _physics_process(dt: float) -> void:
 	if not carros.is_valid():
 		return
 	var lista: Array = carros.call().filter(func(c): return c != null and is_instance_valid(c))
-	_cpp = preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("FisicaCarro")
+	_cpp = preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("FisicaCarro")
 	# CPU: posição de cada carro lida uma vez (o _par que separa dois carros
 	# mexe na posição deles: aí relê) e o raio que envolve as esferas
 	var pos: Array[Vector3] = []

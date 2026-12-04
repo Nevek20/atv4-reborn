@@ -2,11 +2,11 @@ extends PanelContainer
 ## Oficina (O; provisório até ter a Garagem: Veículo -> Pintura e Logos,
 ## Piloto -> Gear e Paint Shop).
 ## Do jogo: as 3 cores (base, primária, secundária), as 128 da paleta dele
-## (16 x 8, carro/pintura.gd), os logos por lugar (áreas do carro, 1º, 2º...,
+## (16 x 8, carro/visual/pintura.gd), os logos por lugar (áreas do carro, 1º, 2º...,
 ## logo da folha ou nenhum) e voltar pro de fábrica. A tela é NOSSA. Trocou,
 ## pinta na hora (car.pintar) e salva por carro (user://oficina.json).
 
-const P := preload("res://carro/pintura.gd")
+const P := preload("res://carro/visual/pintura.gd")
 const NOMES := {"base": "Base", "primary": "Primária", "secondary": "Secundária"}
 const AREAS := {"Hood": "Capô", "Side": "Lateral", "Roof": "Teto", "Rear Wing": "Asa",
 	"RearWing": "Asa", "Rearwing": "Asa", "FrontWing": "Asa da frente", "Wing": "Asa",
@@ -14,7 +14,7 @@ const AREAS := {"Hood": "Capô", "Side": "Lateral", "Roof": "Teto", "Rear Wing":
 	"Windscreen": "Para-brisa", "Intake": "Entrada de ar", "Intakes": "Entradas de ar",
 	"Front": "Frente", "Rear": "Traseira", "Back": "Traseira"}
 const LADO := 26                  # px de cada quadrinho da paleta
-const PP := preload("res://carro/piloto_pintura.gd")
+const PP := preload("res://carro/piloto/piloto_pintura.gd")
 const PECAS := {"roupa": "Roupa", "capacete": "Capacete", "oculos": "Óculos", "luva": "Luva", "bota": "Bota"}
 const CORES_PILOTO := {"base": "Base", "primary": "Primária", "secondary": "Secundária", "text": "Texto"}
 
@@ -30,7 +30,7 @@ var _pag_logos: VBoxContainer
 var _lista_logos: VBoxContainer
 var _nomes_lugar := {}            # chave do lugar -> Label com o logo escolhido
 var _pag_piloto: VBoxContainer
-var _pp = null                     # carro/piloto_pintura.gd (as camadas)
+var _pp = null                     # carro/piloto/piloto_pintura.gd (as camadas)
 var _nomes_peca := {}              # peça -> Label com o modelo
 var camada_piloto := "base"
 var _abas_piloto := {}
@@ -44,7 +44,7 @@ var _aj_dados = null               # VehicleData do carro (relação de cada mar
 var _aj_fab := {}                  # factory_tuning sem troca (marchas e final do perfil)
 var _lista_upg: VBoxContainer
 var _resumo_upg: Label
-var _upg := {}                     # opções da classe (carro/pecas.gd opcoes)
+var _upg := {}                     # opções da classe (carro/dados/pecas.gd opcoes)
 var _upg_fab := {}                 # DefaultConfig do carro
 var _upg_esc := {}                 # escolha ainda não aplicada {slot: peça}
 var _upg_veh := ""
@@ -584,7 +584,7 @@ func _input(event: InputEvent) -> void:
 ## Garage > Vehicle > Upgrade do jogo: uma peça por slot (upgrades.xml da
 ## classe). Mexer nas setas só escolhe; "Aplicar" salva e monta o carro de
 ## novo no lugar (a física lê as peças no _ready). NOSSO: a tela
-const PECAS_UPG := preload("res://carro/pecas.gd")
+const PECAS_UPG := preload("res://carro/dados/pecas.gd")
 
 
 func _montar_upgrade() -> void:
@@ -610,7 +610,7 @@ func _montar_upgrade() -> void:
 
 func _abrir_upgrade() -> void:
 	var car = main.car
-	var veh: String = car.tuning_id if car.tuning_id != "" else car.vehicle_id
+	var veh: String = car.vehicle_id
 	# reabrir no mesmo carro mantém a escolha que ainda não foi aplicada (no
 	# jogo, ir trocando peça fazia outra voltar: aqui cada slot é só dele)
 	var mesmo: bool = veh == _upg_veh and car.chave() == _upg_chave
@@ -689,7 +689,7 @@ func _mostrar_upgrade() -> void:
 			txt.append("só visual (no jogo não mexe na física)")
 		(linha.get_node("Efeito") as Label).text = ", ".join(txt)
 	# o que a física vai usar (0..1 entre _non_tuned e _fully_tuned)
-	var t: Dictionary = preload("res://carro/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh, _upg_esc)
+	var t: Dictionary = preload("res://carro/dados/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh, _upg_esc)
 	_resumo_upg.text = "Motor %.2f   Freio %.2f   Suspensão %.2f (subesterço %.2f)   Final %.2f   Embreagem %.2f   Peso %.2f" % [
 		t.engine, t.brake, t.susp, t.understeer, t.final, t.shift, t.mass]
 	var mudou: bool = _upg_esc != main.car.pecas_escolhidas
@@ -790,9 +790,9 @@ func _linha_aj(rotulo: String, chave: String) -> void:
 
 func _abrir_ajuste() -> void:
 	var car = main.car
-	_aj_dados = preload("res://carro/vehicle_data.gd").new()
+	_aj_dados = preload("res://carro/dados/vehicle_data.gd").new()
 	_aj_dados.load_files(car.data_files)
-	_aj_fab = preload("res://carro/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh)
+	_aj_fab = preload("res://carro/dados/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh)
 	for c in _lista_aj.get_children():
 		c.queue_free()
 	for slot in PECAS_UPG.AJUSTE_SLOTS:

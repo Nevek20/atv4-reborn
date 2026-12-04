@@ -68,7 +68,7 @@ var _vib := Vector3.ZERO
 
 ## tira as peças do cofre da malha da carroceria (mi) e monta a malha delas
 ## aqui (filho do mesmo pai, mesma posição). false = nada pra tremer
-func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := false, raio_busca := 0.0) -> bool:
+func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := false) -> bool:
 	if not (mi.mesh is ArrayMesh) or not pontos.has("ARSE") or not pontos.has("WHEEL_REAR_LEFT") \
 			or not pontos.has("EXHAUST"):
 		return false
@@ -97,17 +97,6 @@ func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := fals
 		var n := ix.size() if ix.size() > 0 else v.size()
 		for t in range(0, n - 2, 3):
 			var ids := [ix[t], ix[t + 1], ix[t + 2]] if ix.size() > 0 else [t, t + 1, t + 2]
-			if raio_busca > 0.0:
-				# carro extra (200 mil triângulos): só o que fica perto da boca do
-				# escape entra na busca de peças; o resto fica na carroceria
-				var longe := true
-				for e in escapes:
-					if v[ids[0]].distance_squared_to(e) < raio_busca * raio_busca:
-						longe = false
-						break
-				if longe:
-					tri.append([s, ids[0], ids[1], ids[2], Vector3i((v[ids[0]] * 10000.0).round()), true])
-					continue
 			var ks := []
 			for i in ids:
 				ks.append(Vector3i((v[i] * 10000.0).round()))
@@ -234,7 +223,7 @@ func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := fals
 	var malhas := [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]   # fica, motor, escape
 	var mats := [[], [], []]
 	# uma passada só pelos triângulos (antes era uma por superfície, e o
-	# PackedInt32Array copiado a cada append: 2 s no Escort, 200 mil triângulos)
+	# PackedInt32Array copiado a cada append: segundos num modelo grande)
 	var listas := []                  # [superfície][fica, motor, escape] -> índices
 	for s in mesh.get_surface_count():
 		listas.append([[], [], []])

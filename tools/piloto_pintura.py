@@ -23,7 +23,7 @@ Perfil (save states gear.p2s e Paint_Shop.p2s do Matheus, docs Piloto): 5
 modelos (roupa, capacete, óculos, luva, bota), base, primária, secundária e
 texto em float RGBA, depois rosto, cabelo, sexo, nome e número.
 
-O Godot (carro/piloto_pintura.gd) monta de novo com as escolhas do jogador:
+O Godot (carro/piloto/piloto_pintura.gd) monta de novo com as escolhas do jogador:
 aqui as camadas já saem no tamanho da caixa (camadas/<parte>_<NN>_<camada>.png)
 e a conta é inteira (a mesma do C++ FisicaCarro.compor_piloto), pra sair igual
 pixel a pixel (tests/teste_piloto_pintura.gd).

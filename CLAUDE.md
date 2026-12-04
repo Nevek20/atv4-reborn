@@ -45,35 +45,39 @@ na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
 melhorias.gd         as melhorias NOSSAS num lugar só (LISTA + porquê); MODO_FIEL=1 desliga todas,
                      MELHORIAS_OFF=a,b só essas (teste_modo_fiel)
 main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), câmera (V ou Select), menu de carros (Tab);
-                     VEHICLES = buggies, TRUCKS, EXTRAS (nossos), frota() = os três, ATVS,
+                     VEHICLES = buggies, TRUCKS, frota() = os dois, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)
 carro/               o carro
   car.gd               o _ready e o passo da física (_physics_process); as partes ficam nas
-                       camadas por herança, de baixo pra cima:
-  carro_base.gd        constantes, variáveis de estado e ajudantes pequenos (corpo, jogo, chave)
-  carro_montagem.gd    montagem e visual: modelo, rodas, cabine, piloto, volante, carga dos
-                       efeitos, sujeira, vibração, visual por quadro (não mexe na física)
-  carro_motor.gd       motor, câmbio, pedais e giro das rodas (portados do exe; C++ motor.cpp)
-  carro_pneus.gd       pneus, derrapagem (powerslide, corte da recuperação), arrasto (pneus.cpp)
-  carro_rodas.gd       molas, contato com o chão, casco, batida, água (rodas.cpp)
-  carro_atv.gd         empinar e endo, peso do piloto, Bicycling, botões das manobras, queda
-  carro_dados.gd       leitura do pecas.json, vehicles.xml e da física do XML; ponte com o C++
-  vehicle_data.gd      leitor dos XMLs (base + veículo) e peças de fábrica
-  suspension_visual.gd balanças, amortecedores e freios do jogo se mexendo
-  carro_glb.gd         carros extras nossos (.glb no frame do jogo)
-  piloto.gd            piloto do jogo no ARSE, braços pela direção (STEER_LEFT) e mãos no aro
-  rabo.gd              rabo de cavalo da piloto balançando (corrente de partículas do jogo)
-  volantes.gd          volantes gerados, um estilo por carro (melhoria nossa)
-  painel.gd            painel funcional (melhoria nossa)
-  motor_treme.gd       motor e escape tremendo (melhoria nossa)
-  motor_anima.gd       ventoinhas, polias e correia girando (melhoria nossa)
-  luzes.gd, farol.gd   lanterna de freio, ré e farol acesos (melhoria nossa)
-  sujeira.gd           sujeira do jogo na pintura e lama nas rodas
-  roda_borrao.gd       borrão de movimento nas rodas (melhoria nossa)
-  pecas.gd             peças compradas (upgrades.xml por classe; oficina, aba Upgrade)
-  pintura.gd           pintura montada em tempo real (camadas do gerar_pintura + 3 cores; oficina)
-  piloto_pintura.gd    textura do piloto montada como o jogo (peças + 4 cores; oficina, aba Piloto)
-  batida_carros.gd     carro com carro (esferas do VehicleVehicle.hsc, lasquinha e som)
+                       camadas por herança (camadas/), de baixo pra cima:
+  camadas/carro_base.gd          constantes, variáveis de estado e ajudantes pequenos (corpo, jogo, chave)
+          carro_materiais.gd     materiais do jogo (cor do vértice, alfa), pintura da carroceria e do piloto
+          carro_rodas_visual.gd  malha das rodas, aro de fábrica e aro redondo, giro por quadro
+          carro_cabine.gd        piloto (paredes, banco), volante e coluna, olho da primeira pessoa
+          carro_modelo.gd        carroceria, peças do corpo, acessórios, giro trocado, cabine fechada
+          carro_efeitos.gd       carga dos efeitos e do som, sujeira, tremida, vibração, visual por quadro
+          carro_motor.gd         motor, câmbio, pedais e giro das rodas (portados do exe; C++ motor.cpp)
+          carro_pneus.gd         pneus, derrapagem (powerslide, corte da recuperação), arrasto (pneus.cpp)
+          carro_rodas.gd         molas, contato com o chão, casco, batida, água (rodas.cpp)
+          carro_atv.gd           empinar e endo, peso do piloto, Bicycling, botões das manobras, queda
+          carro_dados.gd         leitura do pecas.json, vehicles.xml e da física do XML; ponte com o C++
+  dados/vehicle_data.gd   leitor dos XMLs (base + veículo) e peças de fábrica
+        pecas.gd          peças compradas (upgrades.xml por classe; oficina, aba Upgrade)
+  fisica/batida_carros.gd carro com carro (esferas do VehicleVehicle.hsc, lasquinha e som)
+         manobras.gd      manobras do ATV (leitor de botões, controlador do piloto, pontos)
+  piloto/piloto.gd        piloto do jogo no ARSE, braços pela direção (STEER_LEFT) e mãos no aro
+         rabo.gd          rabo de cavalo da piloto balançando (corrente de partículas do jogo)
+         manobra_anima.gd animação das manobras (nó 0x191de8)
+         piloto_pintura.gd textura do piloto montada como o jogo (peças + 4 cores; oficina, aba Piloto)
+  visual/suspension_visual.gd balanças, amortecedores e freios do jogo se mexendo
+         sujeira.gd       sujeira do jogo na pintura e lama nas rodas
+         pintura.gd       pintura montada em tempo real (camadas do gerar_pintura + 3 cores; oficina)
+         volantes.gd      volantes gerados, um estilo por carro (melhoria nossa)
+         painel.gd        painel funcional (melhoria nossa)
+         motor_treme.gd   motor e escape tremendo (melhoria nossa)
+         motor_anima.gd   ventoinhas, polias e correia girando (melhoria nossa)
+         luzes.gd, farol.gd lanterna de freio, ré e farol acesos (melhoria nossa)
+         roda_borrao.gd   borrão de movimento nas rodas (melhoria nossa)
 camera/              game_camera.gd (câmera de corrida do exe), camera_jitter.gd (tremida),
                      camera_piloto.gd e camera_orbita.gd (melhorias nossas)
 menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até ter a Garagem; a tela é nossa),
@@ -88,7 +92,7 @@ som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão
                      no git, os .wav no atv4-dados/loops, o montar_assets copia)
 data/                XMLs e JSONs do jogo (física buggy_NN.xml, pontos, câmeras, peças, pista)
 assets/              gerados pelos tools (fora do git, menos o terreno do RX01): carros/ (buggy_NN, truck_NN,
-                     truck_bonus, escort, rodas, parachoques, luzes), piloto/, pista/ (rx01, terreno), efeitos/, sons/, hud/
+                     truck_bonus, rodas, parachoques, luzes), piloto/, pista/ (rx01, terreno), efeitos/, sons/, hud/
 fisica_cpp/          física do carro em C++ (GDExtension; godot-cpp 4.5 é submódulo): src/ (motor.cpp,
                      pneus.cpp, rodas.cpp, curvas.cpp, efeitos.cpp; visual e som: piloto.cpp,
                      suspensao.cpp, som.cpp, som_jogo.cpp; linha_ia.cpp, nuvens.cpp), SConstruct
@@ -117,8 +121,7 @@ Gerar assets (fora do git; detalhes em docs/comandos.md): tudo de uma vez com
 `tools/gerar_buggies.py` (carros, `--classe truck`), `tools/gerar_pintura.py`,
 `tools/fx_jogo.py` (texturas de efeito), `tools/sfx_jogo.py` (sons),
 `tools/rx01_objetos.py` (pista), `tools/extrair_material.py` (terreno da
-CL01), `tools/piloto.py`, `tools/carro_glb.py`
-(carros extras nossos), `tools/hud_jogo.py` (HUD), `tools/fex_jogo.py` (telas do menu).
+CL01), `tools/piloto.py`, `tools/hud_jogo.py` (HUD), `tools/fex_jogo.py` (telas do menu).
 
 Na nuvem (Claude Code web) o `.claude/hooks/session-start.sh` instala o
 Godot 4.7.1 de Linux, Pillow e zstandard e já deixa `$GODOT` pronto. O
@@ -157,7 +160,7 @@ Arquivos, modelos e pintura
   15154 (BUGGY_10), Sphinx = 15148 (BUGGY_04); 15150 é o Phantom.
 - Peças de fábrica: vehicles.xml DefaultConfig + upgrades.xml; efeitos
   SOMAM. Final: Level0/1 = 0.45/0.53, Level2+ = a custom 0.61.
-  Peças compradas (carro/pecas.gd, oficina aba Upgrade) entram no lugar da
+  Peças compradas (carro/dados/pecas.gd, oficina aba Upgrade) entram no lugar da
   DefaultConfig nessa mesma conta; trocar = salvar e remontar o carro
   (main.remontar_carro), não recarregar a física no lugar. Pneu = roda
   inteira TYRE_<pneu>_<tamanho> (pecas.json "pneus") + atrito do Override do
@@ -186,7 +189,7 @@ Arquivos, modelos e pintura
 - .obj só reimporta quando ELE muda (o .mtl não conta). Pintura nova precisa
   reimportar (`--headless --import`). Sem pintura.png o carro fica branco.
 - Triângulo com giro trocado no modelo do jogo (quadrado com 1 dos 2 virado):
-  carro_montagem.gd _acertar_giro conserta ao carregar (ELF do Hammerhead).
+  carro_modelo.gd _acertar_giro conserta ao carregar (ELF do Hammerhead).
 - Cor do vértice do .pingu (0x80 = 1.0, até 2.0) multiplica a textura.
   Alfa: só mesh_grey, Buggy_05_framework e driver têm furo nos buggies; nos
   ATVs a GEN_Components tem alfa = brilho e 0 só no fundo da coroa, discos
@@ -195,14 +198,14 @@ Arquivos, modelos e pintura
   do ATV saíam "corroídos".
 - Texturas .gob com mipmap: o nível 0 começa no 0x15c.
 - Oficina: paleta = as 128 cores fixas do jogo (CLUT da Palette.bog, 16 x 8).
-  A pintura montada no Godot (carro/pintura.gd, C++ compor_pintura) tem que
+  A pintura montada no Godot (carro/visual/pintura.gd, C++ compor_pintura) tem que
   sair igual à pintura.png (teste_pintura_jogo): mudou a conta no
   gerar_pintura.juntar, muda nos dois. Cores salvas só no carro do jogador.
   Logos: o gerar_pintura desenha todos os logos em cada caixa (atlas,
   camadas/logos.json) e o Godot só cola (alpha_composite do PIL, exato).
   Rivais no RX01 offline = pintura de fábrica (AIPlayerColours é de outro modo).
 - Piloto: textura montada pelo COMPOSITOR.xml (um modelo por peça, 4 cores
-  pro piloto todo; tools/piloto_pintura.py = carro/piloto_pintura.gd = C++
+  pro piloto todo; tools/piloto_pintura.py = carro/piloto/piloto_pintura.gd = C++
   compor_piloto, teste_piloto_pintura). O rosto da corrida é preto no jogo.
   Feminino = FEMALE_HIGH (mesmo esqueleto) + rabo de cavalo (piloto_f.json,
   chave "rabo"); trocar o sexo remonta o piloto.
@@ -211,7 +214,7 @@ Arquivos, modelos e pintura
   AIPlayers.xml. Trocar repinta os dois (teste_numero). Lazarus: o 87
   desenhado nas placas é apagado e as caixas são NOSSAS (PLACAS_NOSSAS).
   Rabo de cavalo = modelo à parte com 7 ossos e a corrente de partículas do
-  jogo (carro/rabo.gd, teste_rabo) no espaço do corpo: no buggy ele fica
+  jogo (carro/piloto/rabo.gd, teste_rabo) no espaço do corpo: no buggy ele fica
   encostado nas costas e balança pelo pescoço, não pela velocidade (o eixo
   Z do ROOT sentado aponta pra cima). Não "melhorar" no chute.
   Piloto do ATV (Driver="ATV"): ATV_Riding = 11 poses de 2 quadros no
@@ -548,7 +551,7 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   Cópias com render_priority NEGATIVO (-8..-1; lama da roda -10): com
   positivo elas pintavam a roda por cima da poeira (prioridade ganha da
   distância no Godot).
-- Aro redondo (carro_montagem._aro_redondo, "aro_redondo"): o ALLOY do jogo
+- Aro redondo (carro_rodas_visual._aro_redondo, "aro_redondo"): o ALLOY do jogo
   (12 lados, parafusos esticados na descida da parede) refeito ao carregar
   com o MESMO perfil (disco fundo + parede inclinada; "reto" foi reprovado),
   48 lados, disco e borda no uv do jogo, parede sem esticar na faixa dos
@@ -559,14 +562,15 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   NaN abaixo de ~37 FPS, o velho "!v.is_finite()").
 - Motor treme e anima, painel, cabine fechada: tabelas por carro em
   carro_base.gd e nos scripts deles (AJUSTES, NO_LUGAR...).
-- car.gd em camadas por herança (base -> montagem -> motor -> pneus -> rodas
-  -> atv -> dados -> car.gd): função nova vai na camada do assunto; a de
-  baixo não pode chamar a de cima (o Godot recusa ao compilar). As tabelas
-  por carro (BANCO_NOSSO, VOLANTE_EIXO...) ficam no carro_base.gd.
+- car.gd em camadas por herança (carro/camadas/, ordem no cabeçalho do
+  car.gd): função nova vai na camada do assunto; a de baixo não pode chamar
+  a de cima (o Godot recusa ao compilar). Script novo do carro vai na
+  subpasta do assunto (dados, fisica, piloto, visual), nada solto em carro/.
+  As tabelas por carro (BANCO_NOSSO, VOLANTE_EIXO...) ficam no carro_base.gd.
 
 Frota
-- 12 buggies, 12 trucks, o bônus Lazarus (CHASSIS_Truck_04, física própria
-  NOSSA) e extras nossos de .glb (Escort, x 1.25). Sphinx speedrun = Sphinx
+- 12 buggies, 12 trucks e o bônus Lazarus (CHASSIS_Truck_04, física própria
+  NOSSA). Sphinx speedrun = Sphinx
   com tudo no máximo, só do jogador ("so_jogador", rival não sorteia). Tabelas por carro usam
   car.chave() (o Lazarus tem o id do Jericho).
 - ATVs (main.ATVS, os 10 na ordem do jogo; o Samurai 650 é o do save
@@ -587,14 +591,14 @@ Frota
   fica parado) sai do eixo na montagem e gira com a roda, como a coroa.
   NOSSO corrente_anima: a corrente (dentro do Rear_Arm, face de um lado só)
   sai com 2 faces e a textura anda -k x giro (k = u por radiano na coroa).
-  Manobras (carro/manobras.gd + pista/truques.gd, teste_manobras): leitor
+  Manobras (carro/fisica/manobras.gd + pista/truques.gd, teste_manobras): leitor
   de botões 0x396f00, controlador do piloto 0x1ab580, pontos 0x522738 com
   desgaste 0.8^n, giro 0x521470 (Backflip 198°, Frontflip -324°), chão
   0x524318. Botões = Triangle / Circle / os dois (config. 0); controle Y /
   B; teclado J / K / L ou Z / X / C. Pousou fora do SafeFrame = queda (motivo
   3; reposição PROVISÓRIA até a queda do piloto). Não "afrouxar" janela,
   SafeFrame ou desgaste no chute. Animação = nó 0x191de8
-  (carro/manobra_anima.gd, fases 1..6) e IK das mãos pela máscara dos
+  (carro/piloto/manobra_anima.gd, fases 1..6) e IK das mãos pela máscara dos
   eventos IK_Control dos clipes (1 mão esquerda, 2 direita); pose em
   piloto.gd E piloto.cpp (teste_manobra_anima). Dados: tools/piloto.py
   --so-manobras (data/manobras_atv.json + assets/piloto/manobras_atv.json).

@@ -1,5 +1,5 @@
 extends SceneTree
-## Borrão de movimento das rodas (NOSSO, carro/roda_borrao.gd): todas as rodas
+## Borrão de movimento das rodas (NOSSO, carro/visual/roda_borrao.gd): todas as rodas
 ## do carro usam o shader, o giro do quadro = |ω| x dt (preso em GIRO_MAX) e
 ## segue a velocidade: parado 0, andando > 0. A roda do jogador tem COPIAS-1
 ## cópias (borrão da forma: cravos, contorno) escondidas parado e visíveis

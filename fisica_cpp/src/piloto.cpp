@@ -1,4 +1,4 @@
-// Pose do piloto em C++ (porta do carro/piloto.gd: pose, _anima, _quadro,
+// Pose do piloto em C++ (porta do carro/piloto/piloto.gd: pose, _anima, _quadro,
 // giro_volante, _segura_volante pelo caminho da tabela e _cotovelo_ang).
 // Só o desenho: a montagem (carregar, prender_no_volante, _montar_tabela)
 // continua no GDScript, que é de onde esta classe copia tudo no configurar.

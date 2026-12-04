@@ -1,5 +1,5 @@
 extends SceneTree
-## Pneu comprado (carro/pecas.gd slot Tire, oficina aba Upgrade): os 11 pneus
+## Pneu comprado (carro/dados/pecas.gd slot Tire, oficina aba Upgrade): os 11 pneus
 ## do catálogo (componentes.xml) pra buggy e truck; cada um troca a roda pelo
 ## modelo TYRE_<pneu>_<tamanho> do jogo (pecas.json "pneus", gerar_buggies) e
 ## o atrito na terra pelo Override do material (terrain.atrito). De fábrica
@@ -12,11 +12,11 @@ extends SceneTree
 ## ATV (nov/2026): o de fábrica (Wheel_Generic) também troca pela
 ## TYRE_DIRT_BUDGET_ATV com cravos quando o pecas.json tem ela. A roda é
 ## desenhada dos 2 lados (os cravos são caixas abertas; o PS2 desenha os 2).
-## Aro redondo (NOSSO, carro_montagem._aro_redondo): o ALLOY refeito com
+## Aro redondo (NOSSO, carro_rodas_visual._aro_redondo): o ALLOY refeito com
 ## AROS_LADOS lados e a textura plana (uv / raio igual em cada face chata).
 ## Uso: godot --headless --path . -s res://tests/teste_pneu.gd
 
-const PECAS := preload("res://carro/pecas.gd")
+const PECAS := preload("res://carro/dados/pecas.gd")
 var main
 var q := 0
 var falhas := 0

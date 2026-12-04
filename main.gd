@@ -92,15 +92,6 @@ const TRUCKS := [
 		"data": "res://data/vehicles/lazarus.xml", "points": "res://data/vehicles/truck_bonus_points.bin",
 		"base": BASE_TRUCK, "fp": [0.36, 0.47, 0.00], "bonus": true, "som": "res://som/loops/t13_silverado_chevy_53_vortec"},
 ]
-# carros extras NOSSOS (não existem no jogo): modelo .glb no padrão do Assetto
-# Corsa convertido pelo tools/carro_glb.py (pontos, casco e física medidos no
-# modelo). "tune_id" = peças de fábrica de um carro do jogo; "desligar" =
-# melhorias que não servem (o modelo já tem volante e relógios próprios, não
-# tem a 2ª textura da sujeira); "motor_escondido" = só a ponta do escape treme.
-# Escort RS1600 Mk1 1974: modelo de vecarz no Sketchfab (CC-BY-NC-SA 4.0,
-# assets/carros/escort/pecas.json "fonte"); física de partida = a do Storm (o rally
-# do jogo) com rodas, curso, massa, CoM e caixa do Escort. Mão inglesa (o
-# volante fica na direita, como no modelo). Som: o I4 do Storm por enquanto
 # ATVs (nov/2026, etapa 1: o modelo e a física de hoje; tools/gerar_buggies.py
 # --classe atv). Ficam fora do frota() (os testes da frota percorrem ela) até a
 # física e o piloto do ATV fecharem: o jogo (menu, V, câmera) usa frota_jogo().
@@ -143,13 +134,6 @@ const ATVS := [
 	{"name": "Samurai 650", "id": "ATV_10", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_10",
 		"data": "res://data/vehicles/atv_10.xml", "points": "res://data/vehicles/atv_10_points.bin", "base": BASE_ATV,
 		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
-]
-const EXTRAS := [
-	{"name": "Escort RS1600", "id": "ESCORT", "tune_id": "BUGGY_12", "cams": "LanciaCam",
-		"dir": "res://assets/carros/escort", "data": "res://data/vehicles/escort.xml",
-		"points": "res://data/vehicles/escort_points.json", "fp": [0.36, 0.50, 0.00], "extra": true,
-		"motor_escondido": true, "desligar": ["volante_nosso", "painel", "sujeira", "farol"],
-		"som": "res://som/loops/12_storm_lancia_delta_s4"},
 ]
 var veh_idx := 0
 # largada do RX_01: centro das 4 rodas e direção do carro nos 6 save states
@@ -196,7 +180,7 @@ const Melhorias := preload("res://melhorias.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
 const CameraPiloto := preload("res://camera/camera_piloto.gd")
 const CameraOrbita := preload("res://camera/camera_orbita.gd")
-const Farol := preload("res://carro/farol.gd")
+const Farol := preload("res://carro/visual/farol.gd")
 const ObjetosRX01 := preload("res://pista/objetos_rx01.gd")
 const Ceu := preload("res://pista/ceu.gd")
 
@@ -319,10 +303,9 @@ func _ready() -> void:
 	cam_piloto.car = car
 
 
-## buggies + trucks + extras nossos (menu, V, print_tela); os testes dos
-## buggies usam só VEHICLES
+## buggies + trucks (menu, V, print_tela); os testes dos buggies usam só VEHICLES
 static func frota() -> Array:
-	return VEHICLES + TRUCKS + EXTRAS
+	return VEHICLES + TRUCKS
 
 
 ## a frota do jogo (menu, V, câmera): a de cima + os ATVs (ainda em obras)
@@ -339,8 +322,6 @@ static func configurar(c, v: Dictionary) -> void:
 	c.som_pasta = v.get("som", "")
 	c.tune_override = v.get("tune", {})
 	c.livery_file = v.get("livery", "pintura.png")
-	c.tuning_id = v.get("tune_id", "")
-	c.motor_escondido = v.get("motor_escondido", false)
 	if v.has("fp"):
 		c.FP_UP = v.fp[0]
 		c.FP_BACK = v.fp[1]
@@ -365,9 +346,9 @@ func spawn_vehicle(i: int, pos: Vector3, yaw: float) -> void:
 	var v: Dictionary = frota_jogo()[i]
 	car = Car.new()
 	configurar(car, v)
-	car.cores_pintura = preload("res://carro/pintura.gd").salvas(car.chave())   # oficina (só o jogador)
-	car.piloto_escolhas = preload("res://carro/piloto_pintura.gd").salvas()
-	car.pecas_escolhidas = preload("res://carro/pecas.gd").salvas(car.chave())     # oficina, Upgrade
+	car.cores_pintura = preload("res://carro/visual/pintura.gd").salvas(car.chave())   # oficina (só o jogador)
+	car.piloto_escolhas = preload("res://carro/piloto/piloto_pintura.gd").salvas()
+	car.pecas_escolhidas = preload("res://carro/dados/pecas.gd").salvas(car.chave())     # oficina, Upgrade
 	car.terrain = terrain
 	car.objetos = objetos
 	if objetos:
@@ -627,9 +608,7 @@ func _make_menu(layer: CanvasLayer) -> void:
 	order.sort_custom(func(a, b): return [_grupo(todos[a]), todos[a].id, a] < [_grupo(todos[b]), todos[b].id, b])
 	for i in order:
 		var v: Dictionary = todos[i]
-		if v.get("extra", false):
-			menu.add_item("Extra. %s" % v.name)
-		elif v.get("bonus", false):
+		if v.get("bonus", false):
 			menu.add_item("Bônus. %s" % v.name)
 		else:
 			menu.add_item("%s%d. %s" % ["Truck " if v.id.begins_with("TRUCK") else "", v.id.to_int(), v.name])
@@ -640,10 +619,8 @@ func _make_menu(layer: CanvasLayer) -> void:
 	layer.add_child(menu)
 
 
-## ordem do menu: jogo, bônus, extras nossos
+## ordem do menu: jogo, depois o bônus
 static func _grupo(v: Dictionary) -> int:
-	if v.get("extra", false):
-		return 2
 	return 1 if v.get("bonus", false) else 0
 
 
@@ -722,8 +699,8 @@ func _process(delta: float) -> void:
 			car.FP_UP, car.FP_BACK, car.FP_PITCH, car.FP_FOV, "ligados" if cam_piloto.ligado else "desligados"]
 		if car.painel:
 			fp += "\npainel: lado %+.2f (-/=)  altura %+.2f (9/0)" % [car.painel.ajuste.x, car.painel.ajuste.y]
-	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s (%s)\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nP: pneus portados/antigos   F7: lateral jogo/remendo   M: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nV ou Select: câmera (%s)%s   Tab: menu de carros   J/K/L ou Z/X/C: manobras   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   F4: pista (%s)   Esc: sair" % [
-		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, ("pneus portados do jogo" if car.use_ported else "pneus antigos") + (", lateral do jogo" if car.lateral_game else ", lateral remendo"), CAM_NAMES[cam_mode],
+	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nM: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nV ou Select: câmera (%s)%s   Tab: menu de carros   J/K/L ou Z/X/C: manobras   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   F4: pista (%s)   Esc: sair" % [
+		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, CAM_NAMES[cam_mode],
 		" (analógico direito ou botão direito do mouse: girar em volta do carro)" if ORBITA and cam_mode <= 1 else "", car.volante_estilo if car.sw_malha else "do jogo", ("mudo" if AudioServer.is_bus_mute(0) else (car.som.pasta.get_file() if car.som else "sem loops")),
 		("ligado" if Farol.ligado else "desligado") if car.farol else "(sem farol no modelo)", PISTAS[pista()].nome]
 	hud.text += fp
@@ -827,7 +804,7 @@ func _troca_pista() -> void:
 
 
 func _troca_cpp() -> void:
-	var Base := preload("res://carro/carro_base.gd")
+	var Base := preload("res://carro/camadas/carro_base.gd")
 	if not Base.cpp_carregou():
 		return
 	Base.usar_cpp = not Base.usar_cpp
@@ -844,7 +821,7 @@ func _troca_cpp() -> void:
 
 ## linha do C++ no F2
 func _cpp_txt() -> String:
-	var Base := preload("res://carro/carro_base.gd")
+	var Base := preload("res://carro/camadas/carro_base.gd")
 	if not Base.cpp_carregou():
 		return "C++: NÃO CARREGOU (falta a biblioteca em bin/ ou o Godot recusou: veja o Output)"
 	return "C++: %s (%s)   F3 liga/desliga" % ["ligado" if Base.usar_cpp else "DESLIGADO",

@@ -1,8 +1,10 @@
-extends "res://carro/carro_montagem.gd"
+extends "res://carro/camadas/carro_efeitos.gd"
 ## Motor, câmbio, pedais e giro das rodas (portados do exe; o C++ faz a
-## mesma conta em fisica_cpp/src/motor.cpp). Camada do car.gd: carro_base ->
-## carro_montagem -> ESTE -> carro_pneus -> carro_rodas -> carro_atv ->
-## carro_dados -> car.gd. Uma camada só chama as de baixo.
+## mesma conta em fisica_cpp/src/motor.cpp).
+## Camadas do car.gd, de baixo pra cima (uma só chama as de baixo): carro_base,
+## carro_materiais, carro_rodas_visual, carro_cabine, carro_modelo,
+## carro_efeitos, carro_motor, carro_pneus, carro_rodas, carro_atv,
+## carro_dados, car.gd.
 
 
 func reset_drivetrain() -> void:

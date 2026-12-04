@@ -1,7 +1,11 @@
-extends "res://carro/carro_atv.gd"
+extends "res://carro/camadas/carro_atv.gd"
 ## Leitura dos dados do jogo: peças (pecas.json), vehicles.xml, a física do
 ## XML do veículo (P), o arquivo de pontos, e a ponte com o C++ (p_mudou,
-## liga_cpp). Camada do car.gd: ... carro_atv -> ESTE -> car.gd.
+## liga_cpp).
+## Camadas do car.gd, de baixo pra cima (uma só chama as de baixo): carro_base,
+## carro_materiais, carro_rodas_visual, carro_cabine, carro_modelo,
+## carro_efeitos, carro_motor, carro_pneus, carro_rodas, carro_atv,
+## carro_dados, car.gd.
 
 
 ## pecas.json (tools/gerar_buggies.py): modelo, peças e rodas do carro
@@ -42,7 +46,7 @@ func _load_tuning() -> void:
 	if not FileAccess.file_exists("res://data/vehicles.xml"):
 		return
 	var t := VehicleData.factory_tuning("res://data/vehicles.xml", "res://data/upgrades.xml",
-		tuning_id if tuning_id != "" else vehicle_id, pecas_escolhidas)
+		vehicle_id, pecas_escolhidas)
 	TUNE_ENGINE = t.engine
 	pneu = String(t.config.get("Tire", pneu))
 	TUNE_BRAKE = t.brake
@@ -190,7 +194,6 @@ func _load_physics() -> void:
 	P.side_decel = lerpf(d.f("Sideslip/SideVelocityDecelerationStandard", "Minimum_friction_deceleration", 10.0),
 		d.f("Sideslip/SideVelocityDecelerationStandard", "Maximum_friction_deceleration", 30.0), mu_t)
 	P.tail_off = d.f("Sideslip", "Increase_tail_off_threshold", 10.0)
-	P.legacy_side_decel = P.side_decel
 	var sp := "Sideslip/SideslipIncreaseYawAcceleration/"
 	ss_inc_curve = d.curve(sp + "Maximum_friction_acceleration_vs_speed")
 	ss_inc_min = d.curve(sp + "Minimum_friction_acceleration_vs_speed")
@@ -491,15 +494,6 @@ func _load_points(path: String) -> Dictionary:
 	var out := {}
 	points_rot = {}
 	if path == "" or not FileAccess.file_exists(path):
-		return out
-	if path.ends_with(".json"):          # carro extra nosso (tools/carro_glb.py)
-		var j = JSON.parse_string(FileAccess.get_file_as_string(path))
-		for nm in j.pontos:
-			var p: Array = j.pontos[nm]
-			out[nm] = Vector3(p[0], p[1], p[2])
-			var r: Array = j.rot.get(nm, [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
-			points_rot[nm] = Basis(Vector3(r[0][0], r[0][1], r[0][2]), Vector3(r[1][0], r[1][1], r[1][2]),
-				Vector3(r[2][0], r[2][1], r[2][2]))
 		return out
 	var buf := FileAccess.get_file_as_bytes(path)
 	if buf.size() < 0x60 or buf.slice(0, 5).get_string_from_ascii() != "POINT":

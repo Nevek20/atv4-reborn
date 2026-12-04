@@ -49,7 +49,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   mudar de cor"). Fontes: saves pintura.p2s e logo.p2s + prints do Matheus
   (docs/engenharia_reversa.md, Pintura). Paleta = 128 cores fixas do jogo
   (Palette.bog, 16 x 8), não RGB livre. O gerar_pintura salva as camadas e o
-  carro/pintura.gd junta no Godot com a mesma conta inteira do PIL: com as
+  carro/visual/pintura.gd junta no Godot com a mesma conta inteira do PIL: com as
   cores de fábrica sai igual à pintura.png nos 24 carros (0 pixel diferente;
   o próprio gerar_pintura passou a montar pelas camadas e deu idêntico ao de
   antes). GDScript 187 ms por carro, C++ (FisicaCarro.compor_pintura) ~1 ms.
@@ -1109,7 +1109,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Rider; trocar o sexo monta o piloto de novo (a sujeira continua). Nome
   ainda fixo ("PLAYER").
   APROVADO pelo Matheus (nov/2026): "ficou mt bom!!!".
-- Rabo de cavalo balançando (nov/2026, carro/rabo.gd): no jogo o rabo é um
+- Rabo de cavalo balançando (nov/2026, carro/piloto/rabo.gd): no jogo o rabo é um
   modelo à parte (0x1a9588, piloto+0x2d4) com os 7 ossos dele, no espaço do
   corpo (quem chama, 0x183e40, passa o mundo do piloto), e cada osso é uma
   partícula (massa 1, 0x235640). Por quadro (0x1886f8, dt do quadro): força
@@ -1691,6 +1691,29 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   rodar_testes idêntico; teste_cpp ok; 61 testes ok; CPU da corrida igual
   dentro do ruído (os vazamentos na saída do Godot variam de 46 a 141 nas
   duas versões).
+- **Faxina: legado, Escort, montagem dividida e carro/ em pastas** (dez/2026,
+  arrumação; o Matheus pediu). Saiu o código legado que só servia pra
+  comparar com o que já foi portado e aprovado: o modelo de pneu antigo
+  (_tires_legacy, tecla P, P.legacy_side_decel), a força lateral "remendo"
+  (tecla F7, lateral_game, no GDScript e no pneus.cpp) e a velocidade de
+  curva antiga da IA (_v_curva, A_LAT, A_FRENA, no ia.gd e no linha_ia.cpp;
+  o jogo usa o _v_alvo). As versões GDScript gêmeas do C++ (_tires,
+  _drivetrain, _rodas_gd) ficam: são a reserva sem a biblioteca e a conta
+  que o teste_cpp e o bench comparam. Saiu o Escort (era só teste) e tudo
+  que só ele usava: carro .glb (carro_glb.gd, tools/carro_glb.py, EXTRAS,
+  tune_id, motor_escondido, pontos em .json), data/vehicles/escort*,
+  teste_extra. Os ATVs andaram 1 no índice da frota_jogo (o Samurai do
+  ref_ram_pecas.json foi de 36 pra 35). A carro_montagem (1795 linhas)
+  virou 5 camadas: carro_materiais, carro_rodas_visual, carro_cabine,
+  carro_modelo e carro_efeitos (MPH_G e DEG foram pro carro_base, o
+  cabeçalho dos pneus que estava perdido nela foi pro carro_pneus). E a
+  pasta carro/ ganhou subpastas: camadas/ (as 11 camadas), dados/, fisica/,
+  piloto/ e visual/; só o car.gd fica na raiz. Os caminhos foram trocados no
+  projeto inteiro por script. Conferido: bench_corrida (C++ 0 e 1) e
+  rodar_testes iguais à referência, teste_cpp ok, suíte ok. A biblioteca C++
+  foi recompilada (Linux e Windows, mingw). O teste_mao falhou 1 vez no
+  Storm (olho 6.7 cm) com a máquina compilando junto: o olho usa a posição
+  interpolada do quadro; sozinho passou 3 de 3.
 
 ## Corrida (nov/2026)
 
@@ -2364,7 +2387,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   tela preta. Não portado: o 0x34f5e0 (IA repõe na hora por outra regra).
   teste_batida_carros está instável (o caso "de lado meio carro à frente"
   ou o "de cima" falham conforme a rodada, com e sem essa mudança).
-- Batida carro com carro (nov/2026, carro/batida_carros.gd,
+- Batida carro com carro (nov/2026, carro/fisica/batida_carros.gd,
   teste_batida_carros): o casco é o VehicleVehicle.hsc (o outro casco que o
   0x1fed48 carrega; tools/casco.py grava esferas_carro, 25 no Renegade
   contra 20 do VehicleWorld) e as esferas do VehicleWorld não batem em outro
@@ -2500,7 +2523,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   travar ou girar ao contrário (estroboscópico). O jogo não tem borrão de
   roda: o mMotionBlur das câmeras (On_Front, On_Hood, Handlebars) é borrão
   de tela inteira; nada de textura ou modelo de roda girando no archive.
-- carro/roda_borrao.gd: o material da roda vira um shader com a mesma cor
+- carro/visual/roda_borrao.gd: o material da roda vira um shader com a mesma cor
   do StandardMaterial (textura x albedo x cor do vértice; a cor do vértice
   só converte de sRGB quando a saída não é sRGB, como o Godot faz: sem isso
   a roda escurecia no Compatibility). Em cada pixel gira o ponto de -a/2 a
@@ -2763,7 +2786,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     na manopla, mas o cotovelo espelhava pro outro lado (34 cm, "braços
     bugados" nas prints do Matheus). teste_piloto_atv agora confere que
     parado o IK não mexe no braço e que o cotovelo não vira de lado.
-  - carro/piloto.gd pose_atv (GDScript, 0.08-0.26 ms) = PilotoCpp.pose_atv
+  - carro/piloto/piloto.gd pose_atv (GDScript, 0.08-0.26 ms) = PilotoCpp.pose_atv
     (0.006-0.018 ms, diferença 4e-7); tools/piloto.py grava o
     assets/piloto/piloto_atv.json (o mesmo pros 2 pilotos). teste_piloto_atv.
   - Falta: celebração / derrota, a largada (ATV_Idle: START_*), as camadas
@@ -2774,7 +2797,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   ATVs antes da corrida da CL01 (o portão fica pra quando fechar ela).
   Ordem combinada: manobras -> piloto caindo -> rivais com o jeito do ATV
   -> moto. Mapa do exe no engenharia_reversa.md ("Manobras do ATV").
-  - carro/manobras.gd (um por ATV, car.manobras): tabela das 24 AirTricks
+  - carro/fisica/manobras.gd (um por ATV, car.manobras): tabela das 24 AirTricks
     do tricks.xml (combinação, pontos, mínimos do desgaste, tempos de ida e
     volta do 0x1a2d70), leitor de botões do jogador (0x396f00: arma no ar
     sem botão, junta botão + direção até 0.4 s, segura, solta),
@@ -2811,7 +2834,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     soma 500 e pousa; segurando até o chão o piloto cai e o combo se perde).
 - Manobras, parte 2: o piloto anima (dez/2026). Mapa no engenharia_reversa
   ("Manobras do ATV", animação).
-  - carro/manobra_anima.gd = o nó de manobra do jogo (fases 1..6: entra,
+  - carro/piloto/manobra_anima.gd = o nó de manobra do jogo (fases 1..6: entra,
     vai e volta segurando com velocidade sorteada, cruza pra saída, sai,
     mescla de volta pra pilotagem). Os clipes ATV_Stunts (33) saem do
     tools/piloto.py --so-manobras (os de manobra têm índice de rotação de
@@ -3076,7 +3099,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - Peças compradas (upgrade, rodas, pneus, tune & setup, para-choque): uma
   por vez, cada uma num menuzinho provisório como a oficina (tecla O); o
   menu do jogo (Garagem) vem depois.
-  Upgrade FEITO (nov/2026, carro/pecas.gd, oficina aba Upgrade): os 10
+  Upgrade FEITO (nov/2026, carro/dados/pecas.gd, oficina aba Upgrade): os 10
   slots do Garage > Upgrade (motor interno, injeção, coletor, escape,
   admissão, câmbio, embreagem, freio, suspensão, peso) com as peças da
   classe no upgrades.xml; a escolha entra no lugar da DefaultConfig na

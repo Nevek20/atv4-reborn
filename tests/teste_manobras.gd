@@ -1,5 +1,5 @@
 extends SceneTree
-## Manobras do ATV (carro/manobras.gd + pista/truques.gd) contra as contas do
+## Manobras do ATV (carro/fisica/manobras.gd + pista/truques.gd) contra as contas do
 ## exe (docs/engenharia_reversa.md, "Manobras do ATV"):
 ##  1. tabela (0x1a2b20 / 0x1a2d70): 24 AirTricks ligadas, ControlCombo,
 ##     mínimos do desgaste e os tempos de ida e de volta (ReverseOut 1 = o
@@ -22,7 +22,7 @@ extends SceneTree
 ##     termina e soma; segurando até o chão o piloto cai.
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd
 
-const Manobras := preload("res://carro/manobras.gd")
+const Manobras := preload("res://carro/fisica/manobras.gd")
 const Truques := preload("res://pista/truques.gd")
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")

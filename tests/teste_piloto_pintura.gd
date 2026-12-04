@@ -1,5 +1,5 @@
 extends SceneTree
-## Textura do piloto montada em tempo real (carro/piloto_pintura.gd, oficina
+## Textura do piloto montada em tempo real (carro/piloto/piloto_pintura.gd, oficina
 ## aba Piloto): com o perfil padrão tem que sair IGUAL ao piloto.png do
 ## tools/piloto_pintura.py, e com o piloto dos saves do Matheus (roupa 11,
 ## capacete 9, óculos 12, luva 3, bota 10 e as cores do Paint Shop) igual ao
@@ -9,7 +9,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var falhas := 0
-	var P = load("res://carro/piloto_pintura.gd")
+	var P = load("res://carro/piloto/piloto_pintura.gd")
 	var p = P.carregar()
 	if p == null:
 		print("teste_piloto_pintura: FALHA (sem assets/piloto/camadas: rode o tools/piloto.py)")

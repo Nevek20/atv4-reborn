@@ -1,5 +1,5 @@
 extends SceneTree
-## Rabo de cavalo balançando (carro/rabo.gd, a corrente do jogo 0x1886f8):
+## Rabo de cavalo balançando (carro/piloto/rabo.gd, a corrente do jogo 0x1886f8):
 ## monta a piloto feminina no carro do main e confere, passo a passo:
 ## - os pedaços mantêm o comprimento da PONY_TAIL_POSE e a raiz fica no pino
 ##   (neck + 0.09·Y - 0.08·Z)

@@ -42,7 +42,7 @@ static var _regs_globais: Array = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 
 ## vozes em C++ (fisica_cpp/src/som_jogo.cpp, a mesma conta do _vivas): um
 ## só pra todos os tocadores; segue o carro_base.usar_cpp (F3)
 static var _cpp: Object = ClassDB.instantiate("SomJogoCpp") if ClassDB.class_exists("SomJogoCpp") else null
-const _CB := preload("res://carro/carro_base.gd")
+const _CB := preload("res://carro/camadas/carro_base.gd")
 
 var volume := 1.0
 var tom := 1.0

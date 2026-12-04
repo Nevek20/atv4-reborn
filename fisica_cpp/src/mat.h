@@ -1,6 +1,6 @@
 // Contas do Godot do jeito que o GDScript faz (Math:: do motor), pra o C++
 // dar os mesmos bits: maxf/minf/clampf/signf/lerpf/fposmod e as constantes do
-// carro (carro_base.gd, carro_montagem.gd).
+// carro (carro_base.gd, carro_efeitos.gd).
 #pragma once
 
 #include <cmath>

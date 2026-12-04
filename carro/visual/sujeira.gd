@@ -97,7 +97,7 @@ func montar(car) -> bool:
 		lama = _material(SHADER_CAMADA.replace("cull_back", "cull_disabled"), load(TEX_LAMA))
 		# antes das cópias do borrão (que agora vêm antes dos outros
 		# transparentes): a lama continua embaixo delas, borrada como antes
-		lama.render_priority = preload("res://carro/roda_borrao.gd").PRIORIDADE_LAMA
+		lama.render_priority = preload("res://carro/visual/roda_borrao.gd").PRIORIDADE_LAMA
 		lama.set_shader_parameter("so_alfa", true)
 		lama.set_shader_parameter("nivel", 1.0)
 		lama.set_shader_parameter("cor_k", car.cor_k())

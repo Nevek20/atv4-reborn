@@ -7,9 +7,9 @@ extends RefCounted
 ## 0..1). Pneu (Tire): os do catálogo (componentes.xml); muda o atrito
 ## (Override do material do chão) e a roda (TYRE_<pneu>_<tamanho>, car.gd).
 ## Aro (Alloy): a textura ALLOY da roda (IG_WHEEL_HEAVYCLASS_0N; ATV
-## IG_WHEEL_Douglas_Alloy_0N e ITP; carro_montagem).
+## IG_WHEEL_Douglas_Alloy_0N e ITP; carro_rodas_visual).
 ## Para-choque (Bumper): só visual (mIsPhysical="false"), o modelo
-## FrontBumper no ponto BUMPER do carro (carro_montagem._load_parachoque);
+## FrontBumper no ponto BUMPER do carro (carro_modelo._load_acessorios);
 ## de fábrica NOT_INSTALLED; o RallyCompMap (Storm, Chimera) não tem.
 ## Barra de luz (Lighting): igual, LIGHTING no ponto LIGHTRIG (teto); o
 ## catálogo tem as 8 em LARGE e SMALL e o carro só vê as do tamanho dele

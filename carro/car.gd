@@ -1,4 +1,4 @@
-extends "res://carro/carro_dados.gd"
+extends "res://carro/camadas/carro_dados.gd"
 ## Carro com a física lida dos XMLs do próprio jogo (data/vehicles).
 ##
 ## O modelo de direção do ATV Offroad Fury 4 é "arcade de dados": em vez de
@@ -19,16 +19,20 @@ extends "res://carro/carro_dados.gd"
 ##
 ## Este arquivo é o _ready que monta tudo e o passo da física
 ## (_physics_process: comandos, rodas, pneus, motor, corpo, efeitos). As
-## partes ficam em camadas por herança, por assunto (uma camada só chama as
-## de baixo; o Godot recusa ao compilar):
-##   carro_base      constantes, variáveis de estado e ajudantes pequenos
-##   carro_montagem  montagem e visual (não mexe na física)
-##   carro_motor     motor, câmbio, pedais e giro das rodas
-##   carro_pneus     pneus, derrapagem, arrasto
-##   carro_rodas     molas, contato com o chão, casco, batida, água
-##   carro_atv       empinar, peso do piloto, Bicycling, manobras
-##   carro_dados     leitura dos XMLs e do pecas.json, ponte com o C++
-##   car.gd          este
+## partes ficam em camadas por herança, por assunto (carro/camadas/; uma
+## camada só chama as de baixo, o Godot recusa ao compilar). De baixo pra cima:
+##   carro_base          constantes, variáveis de estado e ajudantes pequenos
+##   carro_materiais     materiais do jogo, pintura da carroceria e do piloto
+##   carro_rodas_visual  malha das rodas, aro redondo, giro das rodas por quadro
+##   carro_cabine        piloto, volante, olho da primeira pessoa
+##   carro_modelo        carroceria, peças do corpo, acessórios, cabine fechada
+##   carro_efeitos       carga dos efeitos e do som, sujeira, vibração, _process
+##   carro_motor         motor, câmbio, pedais e giro das rodas
+##   carro_pneus         pneus, derrapagem, arrasto
+##   carro_rodas         molas, contato com o chão, casco, batida, água
+##   carro_atv           empinar, peso do piloto, Bicycling, manobras
+##   carro_dados         leitura dos XMLs e do pecas.json, ponte com o C++
+##   car.gd              este
 
 
 func _ready() -> void:
@@ -70,13 +74,10 @@ func _ready() -> void:
 	max_contacts_reported = 8
 	for w in wheels:
 		_make_wheel_mesh(w)
-	if _cena_glb:
-		_cena_glb.free()               # rodas e volante já saíram dela
-		_cena_glb = null
 	_esferas_das_rodas()
 	_marca("rodas")
 	if suspension and not pecas.is_empty() and not points.is_empty():
-		susp_vis = preload("res://carro/suspension_visual.gd").new()
+		susp_vis = preload("res://carro/visual/suspension_visual.gd").new()
 		espelho.add_child(susp_vis)
 		var spare_mesh: Mesh = null
 		if ResourceLoader.exists(wheel_rear_file):
@@ -114,10 +115,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.physical_keycode:
 			KEY_M:
 				manual = not manual
-			KEY_P:
-				use_ported = not use_ported
-			KEY_F7:                 # (era o L; o L virou manobra)
-				lateral_game = not lateral_game
 			KEY_E, KEY_PAGEUP:
 				if manual:
 					if gear == -1:
@@ -378,12 +375,10 @@ func _physics_process(dt: float) -> void:
 			_empinar(v, fwd, left, ground_n, b)
 		else:
 			empinando = false
-		if use_ported and cpp:
+		if cpp:
 			f_fwd = cpp.pneus(dt, v, fwd, left, ground_n, com_w, h_sum / grounded, drive)
-		elif use_ported:
-			f_fwd = _tires(dt, v, fwd, left, ground_n, com_w, h_sum / grounded, drive)
 		else:
-			_tires_legacy(dt, v, fwd, left, ground_n, com_w, h_sum / grounded, drive, false)
+			f_fwd = _tires(dt, v, fwd, left, ground_n, com_w, h_sum / grounded, drive)
 		# 0x20e160: no chão o jogo anula a parte da gravidade que puxa o carro
 		# de lado num barranco, aplicada na altura do chão (vira rolagem)
 		var g_side: float = mass * G * Vector3.DOWN.dot(left)

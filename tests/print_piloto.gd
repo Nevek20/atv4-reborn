@@ -47,7 +47,7 @@ func _initialize() -> void:
 			so.append(int(x))
 	var frota: Array = Main.frota()
 	for i in frota.size():
-		if (so.is_empty() and not frota[i].get("extra", false)) or i in so:
+		if so.is_empty() or i in so:
 			fila.append(i)
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-50, 30, 0)

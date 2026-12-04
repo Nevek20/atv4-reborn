@@ -1,4 +1,4 @@
-// Suspensão visual em C++ (carro/suspension_visual.gd usa quando a
+// Suspensão visual em C++ (carro/visual/suspension_visual.gd usa quando a
 // biblioteca existe): o update() por quadro. A montagem fica no GDScript.
 #pragma once
 

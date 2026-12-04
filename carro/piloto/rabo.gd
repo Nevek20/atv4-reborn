@@ -48,7 +48,7 @@ var resto := PackedFloat32Array()      # comprimento de cada pedaço (pose)
 var _vis_x := PackedVector3Array()     # estado anterior, pra interpolar na tela
 var _vis_r: Array[Basis] = []
 var _acum := 0.0
-var _piloto                            # carro/piloto.gd (os ossos do corpo)
+var _piloto                            # carro/piloto/piloto.gd (os ossos do corpo)
 var _ob := {}                          # nome -> índice do osso no corpo
 
 

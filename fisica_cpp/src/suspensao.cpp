@@ -1,4 +1,4 @@
-// Suspensão visual em C++ (porta do carro/suspension_visual.gd: update, pose,
+// Suspensão visual em C++ (porta do carro/visual/suspension_visual.gd: update, pose,
 // pose_truck, _inclinacao, pose_telescopio, pose_barra, haste_estica, _about,
 // _place). Só o desenho; as contas na mesma ordem do GDScript.
 #include "suspensao.h"

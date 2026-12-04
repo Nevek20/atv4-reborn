@@ -149,7 +149,7 @@ func montar(c) -> bool:
 ## a cor que mais aparece na pintura.png (a base cobre quase tudo; NOSSO)
 static func cor_base(c) -> Color:
 	if c.get("cores_pintura") and c.cores_pintura.get("base") is Color:
-		return c.cores_pintura.base       # oficina (carro/pintura.gd)
+		return c.cores_pintura.base       # oficina (carro/visual/pintura.gd)
 	var dir: String = c.model_path.get_base_dir() if c.model_path != "" else ""
 	var jp := dir.path_join(c.livery_file.get_basename() + ".json")
 	if dir != "" and FileAccess.file_exists(jp):
@@ -179,7 +179,7 @@ static func cor_base(c) -> Color:
 
 ## 0x3bbd60: contato do casco em p (mundo), normal n saindo do que foi
 ## batido, v = velocidade do corpo (com outro carro: a relativa e a tabela
-## CARRO, carro/batida_carros.gd)
+## CARRO, carro/fisica/batida_carros.gd)
 func batida(p: Vector3, n: Vector3, v: Vector3, tabela: Array = MUNDO) -> void:
 	if p.distance_squared_to(ultimo) < 1.0:
 		return

@@ -112,10 +112,10 @@ func _initialize() -> void:
 				shots.append([c, v])
 	# FP_OSSOS=right_shoulder,left_thigh...: ossos da primeira pessoa do ATV (piloto.ossos_fp)
 	if OS.has_environment("FP_OSSOS"):
-		load("res://carro/piloto.gd").ossos_fp = PackedStringArray(OS.get_environment("FP_OSSOS").split(",", false))
+		load("res://carro/piloto/piloto.gd").ossos_fp = PackedStringArray(OS.get_environment("FP_OSSOS").split(",", false))
 	if OS.has_environment("FP_FADE"):          # FP_FADE=some,aparece (m)
 		var fd := OS.get_environment("FP_FADE").split(",")
-		load("res://carro/piloto.gd").fade_fp = Vector2(float(fd[0]), float(fd[1]))
+		load("res://carro/piloto/piloto.gd").fade_fp = Vector2(float(fd[0]), float(fd[1]))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 

@@ -30,7 +30,7 @@ static func carregar() -> RefCounted:
 	var j = JSON.parse_string(FileAccess.get_file_as_string(jp))
 	if typeof(j) != TYPE_DICTIONARY:
 		return null
-	var p = load("res://carro/piloto_pintura.gd").new()
+	var p = load("res://carro/piloto/piloto_pintura.gd").new()
 	p.info = j
 	p.tam = int(j.get("tamanho", 512))
 	return p

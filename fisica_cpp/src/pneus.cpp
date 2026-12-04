@@ -1,4 +1,4 @@
-// Pneus em C++ (porta linha a linha do carro/carro_pneus.gd: _tires, _powerslide,
+// Pneus em C++ (porta linha a linha do carro/camadas/carro_pneus.gd: _tires, _powerslide,
 // _corte_recuperacao, _side_to_fwd, _h_lat, _arrasto). Mesmos números do
 // GDScript: escalar em double, vetor em Vector3 (float), mesma ordem das
 // contas e das forças aplicadas. Os comentários com endereço do exe estão no
@@ -25,7 +25,7 @@ struct EstadoPneu {
 	double stf_blend, sideslip, steer, steer_cx, ps_qtd, ps_esc, ps_emb_ant, drive_slip;
 	double throttle, brake_in, mu_medio, amort_medio, air_time, emb_in, mult_sub, esc_dir;
 	int64_t ps_estado, gear, grounded;
-	bool rtc_patinou, lateral_game;
+	bool rtc_patinou;
 };
 
 static bool motriz(const Roda &w, const FisicaCarro::Params &p) {
@@ -210,7 +210,6 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	e.ps_estado = c->get(N.ps_estado);
 	e.gear = c->get(N.gear);
 	e.grounded = c->get(N.grounded);
-	e.lateral_game = c->get(N.lateral_game);
 	e.drive_slip = c->get(N.drive_slip);
 	e.rtc_patinou = c->get(N.rtc_patinou);
 	e.mult_sub = c->get(N.mult_sub);
@@ -457,8 +456,6 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	powerslide(e, ws, dt, v_p);
 
 	// elipse de atrito
-	double lat_dem = 0.0;
-	double lat_got = 0.0;
 	for (Roda &w : ws) {
 		const Elipse &el = w.front ? p.ell_f : p.ell_r;
 		double mu_w = mind(w.mu, 1.0);
@@ -496,8 +493,6 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 			min_scale *= p.ps_ellipse;
 		}
 		w.sat = clamped;
-		lat_dem += absd(fx);
-		lat_got += absd(w.fx);
 		if (clamped) {
 			w.grip = maxd(w.grip - el.shrink * dt, min_scale);
 		} else {
@@ -637,25 +632,15 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	double hl = e.stf_blend * p.h_long_stf + (1.0 - e.stf_blend) * p.h_long;
 	double h_lat = h_lat_de(p, b, left);
 	Vector3 base = com_w - b->get_global_position();
-	double lat_sum = 0.0;
 	for (Roda &w : ws) {
 		double az = w.front ? p.axle_f : p.axle_r;
 		double sy = w.front ? sum_f : sum_r;
 		if (w.fx != 0.0) {
-			if (e.lateral_game) {
-				b->apply_force(left * (real_t)w.fx, base + n * (real_t)(sy * h_lat) + fwd * (real_t)az);
-			} else {
-				lat_sum += w.fx;
-			}
+			b->apply_force(left * (real_t)w.fx, base + n * (real_t)(sy * h_lat) + fwd * (real_t)az);
 		}
 		if (w.fz != 0.0) {
 			b->apply_force(fwd * (real_t)w.fz, base + n * (real_t)(sy * hl) + fwd * (real_t)az);
 		}
-	}
-	if (!e.lateral_game) {
-		double keep = lat_dem < 1.0 ? 1.0 : lat_got / lat_dem;
-		b->apply_force(left * (real_t)lat_sum, base + n * (real_t)(sum_r * h_lat));
-		b->apply_torque(n * (real_t)torque * (real_t)keep);
 	}
 
 	// atrito interno

@@ -1,5 +1,5 @@
 extends SceneTree
-## Animação da manobra no piloto do ATV (carro/manobra_anima.gd, piloto.gd e
+## Animação da manobra no piloto do ATV (carro/piloto/manobra_anima.gd, piloto.gd e
 ## PilotoCpp.pose_atv) contra o nó do jogo (0x191de8, docs "Manobras do
 ## ATV"):
 ##  1. fases e tempos do Nac-Nac: entra até TrickFrame (0.8 s a 1.5 x =
@@ -14,8 +14,8 @@ extends SceneTree
 ##  4. C++ = GDScript com a manobra na pose.
 ## Uso: godot --headless --path . -s res://tests/teste_manobra_anima.gd
 
-const Anima := preload("res://carro/manobra_anima.gd")
-const Manobras := preload("res://carro/manobras.gd")
+const Anima := preload("res://carro/piloto/manobra_anima.gd")
+const Manobras := preload("res://carro/fisica/manobras.gd")
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 const Terrain := preload("res://pista/terrain.gd")

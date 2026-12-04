@@ -183,7 +183,7 @@ static func fcurve_eval(c: Dictionary, mu: float, x: float) -> float:
 ## Level2/3/Prototype dão CustomFinalDriveRatio (= GearRatioTuning
 ## FinalDrive). RAM: Inferno, Bulldog, Phantom e Buccaneer de fábrica (Level0)
 ## 0.45; Renegade, Storm e Goliath 0.61.
-## troca = peças compradas {slot: peça} por cima da DefaultConfig (carro/pecas.gd)
+## troca = peças compradas {slot: peça} por cima da DefaultConfig (carro/dados/pecas.gd)
 ## e o Tune & Setup em troca.GearRatioTuning {Gear1..Gear5, FinalDrive: 0..1}
 static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, troca := {}) -> Dictionary:
 	var cfg := {}

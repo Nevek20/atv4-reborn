@@ -1,5 +1,5 @@
 extends SceneTree
-## Batida carro com carro (carro/batida_carros.gd): começa a corrida com os
+## Batida carro com carro (carro/fisica/batida_carros.gd): começa a corrida com os
 ## rivais, para o jogador no grid e solta um rival atrás dele a VEL km/h
 ## (padrão 50) em linha reta. Confere: os cascos do VehicleVehicle não se
 ## atravessam (penetração máxima pequena), o jogador é empurrado pra frente,

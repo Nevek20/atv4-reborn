@@ -69,7 +69,7 @@ CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: p
 :: DESLIGAR=balanca_desloca no print_tela: balança da frente do Fireball onde o jogo põe (a ponta sai pela roda)
 :: DESLIGAR=telescopio no print_tela: amortecedor da frente do Hammerhead como o jogo (gira com a balança e sai pelo capô)
 :: DESLIGAR=aro_redondo no print_tela: aro da roda como o jogo (12 lados, parafusos esticados na parede funda); vista roda_tras com CAM_FOV=14 e PECAS=Alloy:<aro> pra ver de perto; ARO_PARAFUSOS=0.385 = onde começa a faixa dos parafusos no uv (dali até a borda a parede não estica)
-set GIRO_DEBUG=1 & %GODOT% --headless --path . -s res://tests/teste_luzes.gd   :: + quantos triângulos com o giro trocado do jogo cada carro consertou (carro_montagem _acertar_giro)
+set GIRO_DEBUG=1 & %GODOT% --headless --path . -s res://tests/teste_luzes.gd   :: + quantos triângulos com o giro trocado do jogo cada carro consertou (carro_modelo _acertar_giro)
 %GODOT% --headless --path . -s res://tests/teste_farol.gd         :: farol: lentes achadas (Hurricane 2, Storm 6, 4 trucks e o Lazarus), lente e brilho, acende e apaga
 :: + print_tela com FAROL=1/0 força o farol aceso/apagado
 :: + print_tela com FREIO=1/0 e RE=1/0 forçam lanterna e ré acesas/apagadas, COR_VERTICE=0 tira a cor do vértice
@@ -95,10 +95,7 @@ set VEL=110 & %GODOT% --headless --path . res://tests/teste_entrada.tscn   :: re
 :: + SOLTA=1.3 solta o volante (DEPOIS=-1 contra-esterça, ACEL=0 solta o acelerador), DUR=8 segundos depois de virar
 %GODOT% --headless --path . -s res://tests/medir_tremor.gd -- 60 tremor.csv  :: distância câmera-carro por quadro
 
-:: carro extra NOSSO de um .glb no padrão Assetto Corsa (WHEEL_LF..., STEER_HR) -> assets/carros/<nome> + data/vehicles/<nome>*
-python tools/carro_glb.py <modelo.glb> Escort [--estatico 0.114,0.074] [--escala 1.25] [--massa 0.9] [--base buggy_12]
-%GODOT% --headless --path . -s res://tests/teste_extra.gd   :: extras: curso parado x estático, casco, 0-100 e velocidade
-set TEMPO_CARGA=1& %GODOT% --headless --path . -s res://tests/tempo_carga.gd   :: ms de cada etapa da carga (VEH=26 Escort)
+set TEMPO_CARGA=1& %GODOT% --headless --path . -s res://tests/tempo_carga.gd   :: ms de cada etapa da carga (VEH=n, índice da frota)
 
 :: casco de colisão de cada carro (esferas do VehicleWorld.hsc pelo id) -> data/vehicles/<id>_casco.json
 python tools/casco.py <unpacked>          :: --tabela mostra a caixa de todos os cascos do archive

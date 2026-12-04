@@ -66,7 +66,7 @@ func tocando() -> bool:
 	return est != 0
 
 
-## 0x192050 + o relógio das trilhas e da mistura: m = carro/manobras.gd
+## 0x192050 + o relógio das trilhas e da mistura: m = carro/fisica/manobras.gd
 func passo(dt: float, m) -> void:
 	if m != null:
 		if m.tr == null:

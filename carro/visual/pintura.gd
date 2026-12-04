@@ -43,7 +43,7 @@ static func carregar(pasta: String, livery_file := "pintura.png") -> RefCounted:
 	var l := _png(c.path_join("logos.png"), Image.FORMAT_RGBA8)
 	if m == null or d == null or l == null or m.get_size() != d.get_size() or d.get_size() != l.get_size():
 		return null
-	var p = load("res://carro/pintura.gd").new()
+	var p = load("res://carro/visual/pintura.gd").new()
 	p.w = d.get_width()
 	p.h = d.get_height()
 	p.masc = m.get_data()

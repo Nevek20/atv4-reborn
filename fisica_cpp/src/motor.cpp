@@ -1,4 +1,4 @@
-// Motor, câmbio e giro das rodas em C++ (porta linha a linha do carro/carro_motor.gd:
+// Motor, câmbio e giro das rodas em C++ (porta linha a linha do carro/camadas/carro_motor.gd:
 // _drivetrain, _gearbox, _shift_step, _up_speed, _down_speed, _razao_patinada,
 // _giro_rodas, _freio_livre). O estado continua nas variáveis do car.gd (o
 // resto do jogo lê de lá): aqui ele é lido no começo e gravado no fim.
@@ -38,7 +38,7 @@ FisicaCarro::Nomes::Nomes() :
 		front("front"), sr("sr"), omega("omega"), hit("hit"), r("r"), slip("slip"), inercia("inercia"),
 		spin("spin"), agua("agua"), agua_prof("agua_prof"), ps_qtd("ps_qtd"), ps_esc("ps_esc"),
 		ps_emb_ant("ps_emb_ant"), steer("steer"), steer_cx("steer_cx"), amort_medio("amort_medio"),
-		ps_estado("ps_estado"), grounded("grounded"), lateral_game("lateral_game"), drive_slip("drive_slip"),
+		ps_estado("ps_estado"), grounded("grounded"), drive_slip("drive_slip"),
 		rtc_patinou("rtc_patinou"), jit_order("jit_order"), stf_blend("stf_blend"), sideslip("sideslip"),
 		abs("abs"), sat("sat"), grip("grip"), mu("mu"), y0("y0"), x("x"), px("px"), pz("pz"), fx("fx"), fz("fz"),
 		steer_curve("steer_curve"), ps_rate("ps_rate"), ps_scale("ps_scale"), rtc_th("rtc_th"),

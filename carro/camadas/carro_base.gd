@@ -1,15 +1,16 @@
 extends RigidBody3D
-## Base do carro (a 1ª camada; as de cima estão no cabeçalho do car.gd): as constantes,
-## as variáveis de estado e os ajudantes pequenos que a física e a montagem
-## usam. Só declarações: a lógica fica nas camadas de cima.
+## Base do carro: as constantes, as variáveis de estado e os ajudantes
+## pequenos que a física e a montagem usam. Só declarações: a lógica fica nas
+## camadas de cima (lista no cabeçalho do car.gd).
 
 
-const VehicleData := preload("res://carro/vehicle_data.gd")
+const VehicleData := preload("res://carro/dados/vehicle_data.gd")
 const Melhorias := preload("res://melhorias.gd")
-const CarroGlb := preload("res://carro/carro_glb.gd")
 const MPH := 0.44704
 const G := 9.81
 const RPM2RAD := TAU / 60.0
+const MPH_G := 0.44694445     # mph do jogo (1609/3600)
+const DEG := 0.017453294
 
 var model_path := ""
 var data_files := ["res://data/vehicles/buggy_base.xml", "res://data/vehicles/buggy_10.xml"]
@@ -38,17 +39,11 @@ var vehicle_name := "Renegade (Buggy)"
 # conferidos no save state: torque 0.81, final 0.61, massa e embreagem no máximo.
 var vehicle_id := "BUGGY_10"
 var som_pasta := ""            # pasta dos loops do motor, se não for a do id (o bônus)
-# carros extras nossos (main.gd EXTRAS, tools/carro_glb.py): peças de fábrica
-# de outro carro do jogo (o Escort usa as do Storm) e motor que não aparece
-# (só a ponta do escape treme, como nos trucks; nada de ventoinha)
-var tuning_id := ""
-var motor_escondido := false
-var _cena_glb: Node = null     # cena do .glb enquanto monta carroceria, rodas e volante
-# borrão de movimento nas rodas (NOSSO, carro/roda_borrao.gd; BORRAO_RODAS=0 desliga)
+# borrão de movimento nas rodas (NOSSO, carro/visual/roda_borrao.gd; BORRAO_RODAS=0 desliga)
 var BORRAO_RODAS := OS.get_environment("BORRAO_RODAS") != "0" and Melhorias.ligada("borrao_rodas")
-const RodaBorrao := preload("res://carro/roda_borrao.gd")
+const RodaBorrao := preload("res://carro/visual/roda_borrao.gd")
 var rodas_fantasma := true    # cópias pro borrão da forma das rodas (só o jogador; ia.gd desliga)
-var pecas_escolhidas := {}   # peças compradas {slot: peça} (oficina, aba Upgrade; carro/pecas.gd)
+var pecas_escolhidas := {}   # peças compradas {slot: peça} (oficina, aba Upgrade; carro/dados/pecas.gd)
 var tune_override := {}       # ex.: {"engine": 0.3} pra simular peças compradas
 var TUNE_ENGINE := 0.81       # Internals L3 + Management L2 + Header L2 + Intake L3 + Exhaust L3
 var TUNE_BRAKE := 0.9         # Brake_Level2
@@ -155,7 +150,7 @@ const BRACO_ABERTO := {"TRUCK_10": Vector2(25.0, 0.06)}
 const COLUNA_RAIO := 0.025     # m (coluna nossa)
 const COLUNA_MAX := 0.6        # m: até o painel, no máximo
 var sw_coluna: MeshInstance3D
-const Volantes := preload("res://carro/volantes.gd")
+const Volantes := preload("res://carro/visual/volantes.gd")
 var volante_estilo := ""      # "" = o do carro (Volantes.POR_CARRO); B no jogo troca
 var sw_malha: MeshInstance3D
 var sw_avanco := 0.0          # volante gerado avançado pro piloto pra coluna não atravessar o cubo
@@ -188,13 +183,13 @@ var pedras: Node3D = null
 # base da pintura; lascas.gd): o casco batendo no chão ou parede a >= 30 mph
 const LASCAS := true
 var lascas: Node3D = null
-# oficina de pintura (carro/pintura.gd): base, primária e secundária. {} = as
+# oficina de pintura (carro/visual/pintura.gd): base, primária e secundária. {} = as
 # de fábrica (pintura.png); o main põe as salvas do jogador antes do _ready
 var cores_pintura := {}
-var _pintura = null               # camadas (carro/pintura.gd), na 1ª vez que precisa
+var _pintura = null               # camadas (carro/visual/pintura.gd), na 1ª vez que precisa
 var _mats_pintura: Array[StandardMaterial3D] = []   # materiais com a pintura ("white")
 var livery_atual: Texture2D = null    # a pintura da carroceria (o para-lama do ATV, na suspensão, usa também)
-# oficina (aba Piloto, carro/piloto_pintura.gd): roupa, capacete, óculos,
+# oficina (aba Piloto, carro/piloto/piloto_pintura.gd): roupa, capacete, óculos,
 # luva, bota e as cores. {} = a textura do piloto.png (perfil padrão); o main
 # põe as salvas do jogador antes do _ready (os rivais ficam no padrão)
 var piloto_escolhas := {}
@@ -293,7 +288,7 @@ var luzes: Node = null
 const FAROL := true
 var farol: Node = null
 var body_mi: MeshInstance3D = null
-var parachoque_mi: MeshInstance3D = null   # para-choque comprado (carro_montagem._load_acessorios)
+var parachoque_mi: MeshInstance3D = null   # para-choque comprado (carro_modelo._load_acessorios)
 var luzes_mi: MeshInstance3D = null        # barra de luz do teto comprada (idem)
 # sujeira do jogo (0x223e68, _sujeira_passo) e desenho dela (sujeira.gd, com a
 # textura GEN_DIRT_DIRT em assets/efeitos: tools/fx_jogo.py). false = carro limpo
@@ -460,12 +455,12 @@ var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)
 var giro_local := Vector3.ZERO # giro no frame do corpo logo depois da resistência (o da RAM, rad/s)
 # Bicycling (0x214af8): andar em 2 rodas com o botão virando forte
 var bici := false             # 0x730
-# manobras do piloto (só ATV; carro/manobras.gd = piloto+0x2dc e o leitor de
+# manobras do piloto (só ATV; carro/fisica/manobras.gd = piloto+0x2dc e o leitor de
 # botões 0x396f00) e o piloto em cima (piloto+0x2b8 / veículo+0xa78)
-const Manobras := preload("res://carro/manobras.gd")
+const Manobras := preload("res://carro/fisica/manobras.gd")
 signal caiu(motivo: int)      # 0x159978: o piloto caiu (3 = pousou no meio da manobra)
 var manobras = null
-var manobra_anim = null       # carro/manobra_anima.gd: o piloto animando a manobra (nó 0x191de8)
+var manobra_anim = null       # carro/piloto/manobra_anima.gd: o piloto animando a manobra (nó 0x191de8)
 var piloto_no_carro := true
 var manobra_pedido := -1      # testes: o último pedido do leitor de botões
 var bici_t := 0.0             # 0x734
@@ -474,7 +469,7 @@ var bici_rampa := 0.0         # 0x73c
 var bici_btn_ant := false     # 0x72c
 # estado do piloto do ATV (rider+0x2d8, 0x186670), nos sinais do jogo: d
 # direção (+ = direita), r rolagem (y do eixo da direita), i inclinação, ar e
-# vel em 0..1 (carro_montagem._estado_piloto_atv)
+# vel em 0..1 (carro_cabine._estado_piloto_atv)
 var piloto_atv := {"d": 0.0, "r": 0.0, "i": 0.0, "ar": 0.0, "vel": 0.0}
 var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
@@ -567,8 +562,6 @@ var _susp_acima := [false, false]
 var ar_som := 0.0                 # tempo no ar contado pelo som (0x370df0)
 var pouso := 0.0                  # > 0 no passo em que pousou: volume do pouso (0x370df0)
 
-var lateral_game := true     # L alterna: força lateral por eixo (jogo) x remendo antigo
-var use_ported := true      # P alterna: física portada do jogo x modelo antigo
 var stf_blend := 0.0          # 0x474: quanto da força pra frente veio da derrapagem
 var drive_slip := 0.0         # maior patinada (0x610) das rodas de tração (HUD e testes)
 # giro das rodas por torque (0x2113e0 + 0x2484c8). Cada roda tem giro w.omega
@@ -597,7 +590,7 @@ var som_3d := false           # rival da IA (pista/ia.gd): motor e pneus em som 
 var longe_vis := false
 var longe_som := false
 var direcao_direta := false   # rival da IA: a direção vai direto (na RAM os rivais têm cru = suavizado)
-var _contato_carro := {}      # batida com outro carro neste passo (carro/batida_carros.gd)
+var _contato_carro := {}      # batida com outro carro neste passo (carro/fisica/batida_carros.gd)
 var outros_carros: Array = []  # RIDs dos outros carros: as rodas não pisam neles (batida_carros.separar)
 
 
@@ -687,3 +680,4 @@ func forward() -> Vector3:
 ## sinal do jogo: 0 conta como +
 static func _sinal(x: float) -> float:
 	return -1.0 if x < 0.0 else 1.0
+

@@ -122,7 +122,7 @@ func carregar(dir: String) -> bool:
 ## (re)liga o atualizar em C++ conforme o carro_base.usar_cpp (F3)
 func liga_cpp() -> void:
 	_cpp = null
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("MotorSomCpp"):
+	if preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("MotorSomCpp"):
 		_cpp = ClassDB.instantiate("MotorSomCpp")
 		if not _cpp.configurar(self):
 			_cpp = null

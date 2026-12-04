@@ -9,7 +9,6 @@ o `unpacked`). As texturas PNG vêm do `gob_tex2png.py` (pasta `texturas`).
 ```
 assets/carros/buggy_01..12   o número do jogo (BUGGY_NN): buggy_10 = Renegade, buggy_04 = Sphinx
 assets/carros/truck_01..12   trucks (TRUCK_NN), truck_bonus = Lazarus
-assets/carros/escort         carro extra nosso (tools/carro_glb.py)
 assets/carros/rodas          rodas de todos (o pecas.json aponta "../rodas/...")
 assets/carros/parachoques    para-choques compráveis, buggy e truck (pecas.json "parachoques" -> "../parachoques/...")
 assets/carros/luzes          barras de luz do teto, LARGE e SMALL (pecas.json "luzes" -> "../luzes/...")

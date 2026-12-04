@@ -24,8 +24,7 @@ func _process(_dt: float) -> bool:
 	if OS.has_environment("VEHS"):
 		for x in OS.get_environment("VEHS").split(","):
 			so.append(int(x))
-	while i < frota.size() and (vistos.has(frota[i].dir) or frota[i].get("extra", false) \
-			or (not so.is_empty() and not (i in so))):
+	while i < frota.size() and (vistos.has(frota[i].dir) or (not so.is_empty() and not (i in so))):
 		i += 1
 	if i >= frota.size():
 		print("teste_motor_treme: %s" % ("ok" if falhas == 0 else "FALHA"))

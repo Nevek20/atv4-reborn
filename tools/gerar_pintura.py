@@ -365,7 +365,7 @@ def atlas_pecas(todas):
 
 
 def pecas_logos(s, src, veh, numero, size, pasta, log=print):
-    """oficina (Logos, carro/pintura.gd): cada lugar de logo do carro (a
+    """oficina (Logos, carro/visual/pintura.gd): cada lugar de logo do carro (a
     k-ésima camada Decal de uma área, chave HOOD1, SIDE3...) com TODOS os logos
     da folha (<Classe>Logos.bed) já desenhados em cada caixa dele, do jeito do
     decalques() (KeepAspect, giro, LANCZOS), num atlas por caixa; o número
@@ -444,7 +444,7 @@ def montar(src, veh, trocar=None, numero=NUMERO, com_decalques=True, log=print, 
            camadas_out=None):
     """pintura do veículo (Image RGB) ou None; trocar = {"BASE": (r, g, b)...}.
     camadas_out: pasta onde salvar as camadas pro Godot montar a pintura em
-    tempo real (carro/pintura.gd, oficina): mascaras.png (R = primária, G =
+    tempo real (carro/visual/pintura.gd, oficina): mascaras.png (R = primária, G =
     secundária), detalhe.png (RGBA) e logos.png (logos e número, RGBA)."""
     prefixo = re.sub(r"^BUGGY", "Buggy", veh, flags=re.I)
     if prefixo == "Buggy_12":
@@ -510,7 +510,7 @@ def montar(src, veh, trocar=None, numero=NUMERO, com_decalques=True, log=print, 
 
 def juntar(cores, m_prim, m_sec, detalhe, logos):
     """base -> primária (máscara) -> secundária -> detalhe -> logos. O
-    carro/pintura.gd (e o FisicaCarro.compor_pintura) faz a MESMA conta
+    carro/visual/pintura.gd (e o FisicaCarro.compor_pintura) faz a MESMA conta
     inteira do PIL (composite = DIV255, alpha_composite), pixel a pixel."""
     w, h = detalhe.size
     img = Image.new("RGB", (w, h), cores["BASE"] or (255, 255, 255))

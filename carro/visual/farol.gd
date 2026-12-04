@@ -14,7 +14,7 @@ extends Node3D
 ## outros não têm farol no modelo. Trucks: Shockwave, Jericho, Goliath e
 ## Chimera (2 cada), Lazarus nos 2 redondos do para-choque; no Shinto e no Punisher a light_64 é luz de teto virada
 ## pra trás e a cadilac_light do Fireball é lanterna.
-## Para-choque e barra de luz do teto comprados (carro_montagem
+## Para-choque e barra de luz do teto comprados (carro_modelo
 ## _load_acessorios): as light_64 deles acendem junto (pedido do Matheus),
 ## procuradas na malha de cada um do mesmo jeito. O para-choque 3 e a barra 3
 ## não têm light_64: as lentes são um pedaço do atlas chassis_comp03
@@ -22,7 +22,7 @@ extends Node3D
 ## e o farol delas não muda). A barra fica no teto, atrás da roda da frente:
 ## o z_min (Goliath) só vale na carroceria.
 
-const Luzes := preload("res://carro/luzes.gd")
+const Luzes := preload("res://carro/visual/luzes.gd")
 # nome da textura (minúsculo) das lentes. Trucks: a desert_jeep_style_light
 # (Shockwave) é um atlas de farol + lanterna e a trophy_truck_light (Goliath)
 # de farol + relógio, a preRunnerTruck_light (Lazarus) de farol + lanterna;

@@ -45,7 +45,7 @@ TEMPO = 900                       # s por teste
 ESPERA_ERRO = 3                   # s depois do 1º erro de script até parar o teste
 
 # relatórios: imprimem números pra comparar, sem ok/FALHA
-RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn", "teste_extra.gd"]
+RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn"]
 # variáveis que o teste precisa (o padrão de cada um já serve; aqui só os que
 # o CLAUDE.md roda com um valor)
 AMBIENTE = {"teste_batida.gd": {"VEL": "20"}, "teste_lascas.gd": {"VEL": "20"},

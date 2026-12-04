@@ -1,4 +1,4 @@
-// Rodas e molas em C++ (porta linha a linha do carro/carro_rodas.gd: _integra_rodas,
+// Rodas e molas em C++ (porta linha a linha do carro/camadas/carro_rodas.gd: _integra_rodas,
 // _spring, _damper, _add_corr e o laço de contato do _physics_process: raio
 // de cada roda, curso, batente, mola + amortecedor). O terreno e as cercas
 // continuam no GDScript (chamados daqui). Mesma ordem das contas e das
@@ -325,7 +325,7 @@ Array FisicaCarro::contatos_esferas(Transform3D xa, PackedVector3Array ca, Packe
 	return cs;
 }
 
-// carro_montagem._update_visuals: posição e giros de cada roda (o resto do
+// carro_efeitos._update_visuals: posição e giros de cada roda (o resto do
 // visual continua no GDScript). Mesmas chamadas, na mesma ordem
 void FisicaCarro::visual_rodas(double a_jogo) {
 	Object *c = carro();

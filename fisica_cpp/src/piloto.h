@@ -1,4 +1,4 @@
-// Pose do piloto em C++ (carro/piloto.gd usa quando a biblioteca existe).
+// Pose do piloto em C++ (carro/piloto/piloto.gd usa quando a biblioteca existe).
 #pragma once
 
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -59,7 +59,7 @@ class PilotoCpp : public RefCounted {
 	void clipe_atv(int c, double f, bool espelha, Pose &o) const;
 	static void mistura_atv(const Pose &a, const Pose &b, double w, Pose &o);
 	void ik_mao(const int *ossos, const Vector3 &alvo, double peso = 1.0);
-	// manobras (ATV_Stunts; carro/manobra_anima.gd diz clipe, tempo e mistura)
+	// manobras (ATV_Stunts; carro/piloto/manobra_anima.gd diz clipe, tempo e mistura)
 	std::vector<std::vector<std::vector<Vector3>>> mp;      // [clipe][quadro][osso]
 	std::vector<std::vector<std::vector<Quaternion>>> mr;
 	std::vector<std::vector<float>> mt;                     // [clipe] tempos

@@ -53,7 +53,7 @@ const ARQ := "res://data/ia.json"
 const Reposicao := preload("res://pista/reposicao.gd")
 const ReporCarro := preload("res://pista/repor_carro.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
-const VehicleData := preload("res://carro/vehicle_data.gd")
+const VehicleData := preload("res://carro/dados/vehicle_data.gd")
 const Ultrapassar := preload("res://pista/ia_ultrapassar.gd")
 const Truques := preload("res://pista/truques.gd")
 const N_RIVAIS := 7
@@ -93,9 +93,6 @@ const LAT_RETA := 4.0            # 0x5506c8: alvo a menos disso pro lado = reta
 const OLHA_VEL := [1.0, 15.0, 100.0]  # 0x35a040: clamp(v x 1 s, 15, 100) m à frente
 const MPH_G := 0.44694445
 const DEG := 0.017453294
-# só pro _v_curva antigo (NOSSO, fora do uso; teste_cpp compara o C++)
-const A_LAT := 14.0
-const A_FRENA := 8.0
 # #2 preso (0x356e38 / 0x364640): a menos de 2 m (3D) da âncora querendo
 # andar por mais de 3 s -> repõe (0x3646d0 -> 0x15bd28)
 const PRESO_T := 3.0
@@ -137,7 +134,7 @@ var _no_link := {}               # link do AIT -> nó da linha (checkpoints)
 var rivais: Array = []           # {car, nome, skill, numero, r (rastreio), ...}
 var jogador := {}                # rastreio do jogador
 var catchup := {}
-var batidas                      # carro/batida_carros.gd
+var batidas                      # carro/fisica/batida_carros.gd
 
 
 func montar(c) -> bool:
@@ -194,7 +191,7 @@ func montar(c) -> bool:
 		b_hi.append(maxf(e1, e2))
 	if _cpp:
 		_cpp.bordas(esq, dir)
-	batidas = preload("res://carro/batida_carros.gd").new()
+	batidas = preload("res://carro/fisica/batida_carros.gd").new()
 	batidas.name = "BatidaCarros"
 	batidas.carros = func(): return [main.car] + rivais.map(func(y): return y.car)
 	add_child(batidas)
@@ -211,7 +208,7 @@ var _cpp: RefCounted = null
 func liga_cpp() -> void:
 	_cpp = null
 	# a reta da largada ainda não está no linha_ia.cpp: com ela, GDScript
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("LinhaIA") and not linha.is_empty() \
+	if preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("LinhaIA") and not linha.is_empty() \
 			and n_anel == linha.size():
 		_cpp = ClassDB.instantiate("LinhaIA")
 		if not _cpp.configurar(linha, acc, comp):
@@ -917,25 +914,6 @@ func _v_alvo(x: Dictionary, car, xf: Transform3D, lv: Vector3) -> float:
 		if v2 == 0.0:
 			v2 = V_SEM_ARCO_LINHA
 	return minf(v2, v1)
-
-
-## NOSSO (fora do uso desde nov/2026, o jogo usa o _v_alvo; teste_cpp compara o
-## C++): raio = 30 m / (quanto a linha vira em 30 m), v = sqrt(A_LAT x raio),
-## mais o que dá pra frear até lá
-func _v_curva(s: float) -> float:
-	if _cpp:
-		return _cpp.v_curva(s)
-	var v_max := INF
-	var d := 5.0
-	while d <= 65.0:
-		var a := _plano(ponto(s + d + 3.0) - ponto(s + d)).normalized()
-		var b := _plano(ponto(s + d + 33.0) - ponto(s + d + 30.0)).normalized()
-		var vira := absf(a.signed_angle_to(b, Vector3.UP))
-		if vira > 0.05:
-			var vc := sqrt(A_LAT * 30.0 / vira)
-			v_max = minf(v_max, sqrt(vc * vc + 2.0 * A_FRENA * d))
-		d += 10.0
-	return v_max
 
 
 ## cérebro (0x3668d0) a cada passo: percepção dos vizinhos, depois quem

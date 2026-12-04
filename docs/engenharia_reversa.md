@@ -692,7 +692,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   passo, 0x1b1c50 restrições). Partícula: +0x10 posição, +0xb0 anterior,
   +0x130 força, +0x170 massa, +0x174 1/massa (0x2356f8; padrão 1.0 em
   0x235640), +0x2d0 posição no começo do quadro.
-- Remake (carro/piloto_pintura.gd, tools/piloto_pintura.py): BASE x cor,
+- Remake (carro/piloto/piloto_pintura.gd, tools/piloto_pintura.py): BASE x cor,
   PRIMARY e SECONDARY x cor (v x m // 255) por cima pelo alfa (DIV255),
   DETAIL pelo alfa, WRINKLE v x w // 255; camadas já no tamanho da caixa
   (BILINEAR) pra o Godot repetir a conta inteira (teste_piloto_pintura: 0
@@ -1923,7 +1923,7 @@ de profundidade), sem luz e sem névoa. Não portado: SunHalo, rotationSpeed
   nenhuma bate com um conjunto, e nada na RAM aponta pra tabela (0xbf0580).
   Carro repetido sai com a mesma pintura. Quem chama os conjuntos não foi
   achado (outros modos: carreira, ATV/moto?).
-- Remake (carro/pintura.gd, nov/2026): o gerar_pintura salva as camadas
+- Remake (carro/visual/pintura.gd, nov/2026): o gerar_pintura salva as camadas
   (camadas/mascaras.png R = Primary, G = Secondary; detalhe.png; logos.png com
   logos e número) e o Godot junta com as 3 cores pela conta inteira do PIL
   (composite = DIV255(fundo x (255 - m) + cor x m), alpha_composite de 7

@@ -36,7 +36,7 @@ func so_fp(v: bool) -> void:
 		malha.visible = not v
 	if rabo:
 		rabo.visible = not v
-var rabo = null                    # carro/rabo.gd (piloto feminino: o rabo de cavalo balançando)
+var rabo = null                    # carro/piloto/rabo.gd (piloto feminino: o rabo de cavalo balançando)
 var _cabeca := -1
 var _esp := PackedInt32Array()
 var _tempos := PackedFloat32Array()
@@ -109,7 +109,7 @@ var _cpp_vol := false          # o C++ foi configurado já com o volante (a tabe
 
 ## (re)copia tudo pro C++ depois de montar (carregar, prender_no_volante)
 
-## oficina (aba Piloto): troca a textura do piloto (carro/piloto_pintura.gd)
+## oficina (aba Piloto): troca a textura do piloto (carro/piloto/piloto_pintura.gd)
 func pintar(tex: Texture2D) -> void:
 	for mi in [malha, malha_fp]:
 		if mi and mi.mesh:
@@ -120,7 +120,7 @@ func pintar(tex: Texture2D) -> void:
 func _liga_cpp() -> void:
 	_cpp = null
 	_cpp_vol = false
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("PilotoCpp"):
+	if preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("PilotoCpp"):
 		_cpp = ClassDB.instantiate("PilotoCpp")
 		if not _cpp.configurar(self):
 			_cpp = null
@@ -306,7 +306,7 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 	_liga_cpp()
 	# rabo de cavalo: modelo à parte, no espaço do corpo (o mesmo do esqueleto)
 	if d.has("rabo"):
-		rabo = preload("res://carro/rabo.gd").new()
+		rabo = preload("res://carro/piloto/rabo.gd").new()
 		add_child(rabo)
 		rabo.montar(d.rabo, mat, self)
 	return true
@@ -933,7 +933,7 @@ var _cr: Array = []               # [clipe][quadro][osso] Quaternion
 var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, antebraço, palma]
 var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
 # manobras (ATV_Stunts, assets/piloto/manobras_atv.json): quadros de cada
-# clipe; carro/manobra_anima.gd diz qual clipe, o tempo e a mistura
+# clipe; carro/piloto/manobra_anima.gd diz qual clipe, o tempo e a mistura
 var _mp: Array = []               # [clipe][quadro][osso] Vector3
 var _mr: Array = []               # [clipe][quadro][osso] Quaternion
 var _mt: Array = []               # [clipe] PackedFloat32Array dos tempos

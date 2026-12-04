@@ -333,7 +333,7 @@ func _disco_freio() -> void:
 ## (re)liga o update em C++ conforme o carro_base.usar_cpp (F3)
 func liga_cpp() -> void:
 	_cpp = null
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("SuspensaoCpp"):
+	if preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("SuspensaoCpp"):
 		_cpp = ClassDB.instantiate("SuspensaoCpp")
 		if not _cpp.configurar(self):
 			_cpp = null

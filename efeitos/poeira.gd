@@ -145,7 +145,7 @@ var _cpp: RefCounted = null
 
 ## (re)liga o C++ levando as nuvens que já estão no ar pro lado certo
 func liga_cpp() -> void:
-	var quer: bool = preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("NuvensCpp") and mm != null
+	var quer: bool = preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("NuvensCpp") and mm != null
 	if quer and _cpp == null:
 		_cpp = ClassDB.instantiate("NuvensCpp")
 		_cpp.configurar(mm, mm_agua, cap, max_nuvens)

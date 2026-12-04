@@ -1,4 +1,4 @@
-// Contas da linha da IA em C++ (porta do pista/ia.gd: _seg, ponto, _v_curva,
+// Contas da linha da IA em C++ (porta do pista/ia.gd: _seg, ponto,
 // _lateral, _direcao e rastrear). Mesmos números do GDScript: escalar em
 // double, vetor em Vector3 (float), mesma ordem das contas.
 #include "linha_ia.h"
@@ -14,8 +14,6 @@ using namespace atv4;
 
 namespace {
 const double RASTREIO = 60.0;   // ia.gd
-const double A_LAT = 14.0;
-const double A_FRENA = 8.0;
 
 inline Vector3 plano(const Vector3 &v) {
 	return Vector3(v.x, 0.0f, v.z);
@@ -26,7 +24,6 @@ void LinhaIA::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("configurar", "linha", "acc", "comp"), &LinhaIA::configurar);
 	ClassDB::bind_method(D_METHOD("seg", "s"), &LinhaIA::seg);
 	ClassDB::bind_method(D_METHOD("ponto", "s"), &LinhaIA::ponto);
-	ClassDB::bind_method(D_METHOD("v_curva", "s"), &LinhaIA::v_curva);
 	ClassDB::bind_method(D_METHOD("lateral", "p", "s"), &LinhaIA::lateral);
 	ClassDB::bind_method(D_METHOD("direcao_ang", "s", "lat", "xf"), &LinhaIA::direcao_ang);
 	ClassDB::bind_method(D_METHOD("rastrear", "prog", "s_linha", "p"), &LinhaIA::rastrear);
@@ -70,24 +67,6 @@ Vector3 LinhaIA::ponto(double s) const {
 	const Vector3 &b = linha[(i + 1) % linha.size()];
 	double l = plano(b - a).length();
 	return a.lerp(b, (real_t)((s - acc[i]) / maxd(l, 1e-6)));
-}
-
-// _v_curva: velocidade máxima pelas curvas à frente
-double LinhaIA::v_curva(double s) const {
-	double v_max = INFINITY;
-	double d = 5.0;
-	const Vector3 up(0, 1, 0);
-	while (d <= 65.0) {
-		Vector3 a = plano(ponto(s + d + 3.0) - ponto(s + d)).normalized();
-		Vector3 b = plano(ponto(s + d + 33.0) - ponto(s + d + 30.0)).normalized();
-		double vira = absd(a.signed_angle_to(b, up));
-		if (vira > 0.05) {
-			double vc = std::sqrt(A_LAT * 30.0 / vira);
-			v_max = mind(v_max, std::sqrt(vc * vc + 2.0 * A_FRENA * d));
-		}
-		d += 10.0;
-	}
-	return v_max;
 }
 
 // _lateral: distância com sinal da linha

@@ -1,5 +1,5 @@
 extends SceneTree
-## Tune & Setup (oficina, aba Ajuste; carro/pecas.gd + vehicle_data.factory_tuning):
+## Tune & Setup (oficina, aba Ajuste; carro/dados/pecas.gd + vehicle_data.factory_tuning):
 ## 1) marchas e final custom (GearRatioTuning 0..1) entram na conta; com câmbio
 ##    Level0/1 a final continua a do FinalDriveRatio (0.45/0.53), como no jogo
 ##    (0x21d2c8); amortecedor Hard = mola e amortecimento 1.0; Level2 libera só
@@ -11,8 +11,8 @@ extends SceneTree
 
 const Main := preload("res://main.gd")
 const Car := preload("res://carro/car.gd")
-const VD := preload("res://carro/vehicle_data.gd")
-const PECAS := preload("res://carro/pecas.gd")
+const VD := preload("res://carro/dados/vehicle_data.gd")
+const PECAS := preload("res://carro/dados/pecas.gd")
 
 var carros: Array = []
 var t := 0.0

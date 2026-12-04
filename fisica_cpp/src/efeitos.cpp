@@ -1,4 +1,4 @@
-// Tremida das rodas e vibração em C++ (porta do carro/carro_montagem.gd:
+// Tremida das rodas e vibração em C++ (porta do carro/camadas/carro_efeitos.gd:
 // _wheel_jitter e _vibracao, um depois do outro como no car.gd). O sorteio é
 // o global do Godot (randf/randf_range), na mesma ordem: sai igual.
 #include "fisica_carro.h"

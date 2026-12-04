@@ -1,8 +1,21 @@
-extends "res://carro/carro_motor.gd"
+extends "res://carro/camadas/carro_motor.gd"
 ## Pneus, derrapagem (powerslide e corte da recuperação), arrasto e atrito
 ## médio do chão (portados do exe; o C++ faz a mesma conta em
-## fisica_cpp/src/pneus.cpp). Camada do car.gd: ... carro_motor -> ESTE ->
-## carro_rodas -> carro_atv -> carro_dados -> car.gd.
+## fisica_cpp/src/pneus.cpp).
+## Camadas do car.gd, de baixo pra cima (uma só chama as de baixo): carro_base,
+## carro_materiais, carro_rodas_visual, carro_cabine, carro_modelo,
+## carro_efeitos, carro_motor, carro_pneus, carro_rodas, carro_atv,
+## carro_dados, car.gd.
+##
+## Parte 1 portada do executável do jogo. Ordem igual à do jogo:
+##   0x20ede8  curvatura pedida pela direção (com subesterço)
+##   0x20e8d8  força de tração por roda
+##   0x20eb98  força de freio por roda (com divisão frente/trás)
+##   0x20efa0  derrapagem: força lateral total + torque de guinada, divididos
+##             entre eixo dianteiro e traseiro
+##   0x2101e0  elipse de atrito por roda, com a aderência que encolhe quando
+##             a roda satura e volta quando ela para de saturar
+## Unidades do jogo: mph (x 0.44694445 = 1609/3600) e graus.
 
 
 ## 0x20d568: médias do atrito (0x780) e do Damping (0x788) das rodas no chão.
@@ -263,8 +276,6 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 	_powerslide(dt, v_p)
 
 	# ---- 0x2101e0: elipse de atrito por roda
-	var lat_dem := 0.0
-	var lat_got := 0.0
 	for w in wheels:
 		var e: Dictionary = P.ell_FrontWheels if w.front else P.ell_RearWheels
 		# a elipse usa o atrito da própria roda, no máximo 1 (0x2101e0), e
@@ -298,8 +309,6 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 		if _motriz(w) and (ps_estado == 1 or ps_estado == 2):
 			min_scale *= P.ps_ellipse          # powerslide: elipse de trás encolhe mais
 		w.sat = clamped
-		lat_dem += absf(fx)
-		lat_got += absf(w.fx)
 		if clamped:
 			w.grip = maxf(w.grip - e.shrink * dt, min_scale)
 		else:
@@ -426,23 +435,13 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 	var hl: float = stf_blend * P.h_long_stf + (1.0 - stf_blend) * P.h_long
 	var h_lat := _h_lat(left)
 	var base := com_w - global_position
-	var lat_sum := 0.0
 	for w in wheels:
 		var az: float = P.axle_f if w.front else P.axle_r
 		var sy: float = sum_f if w.front else sum_r
 		if w.fx != 0.0:
-			if lateral_game:
-				apply_force(left * w.fx, base + n * (sy * h_lat) + fwd * az)
-			else:
-				lat_sum += w.fx
+			apply_force(left * w.fx, base + n * (sy * h_lat) + fwd * az)
 		if w.fz != 0.0:
 			apply_force(fwd * w.fz, base + n * (sy * hl) + fwd * az)
-	if not lateral_game:
-		# modo antigo (remendo da parte 1): lateral toda no CoM e a guinada que o
-		# jogo pediu aplicada direto, cortada na proporção que a elipse cortou
-		var keep := 1.0 if lat_dem < 1.0 else lat_got / lat_dem
-		apply_force(left * lat_sum, base + n * (sum_r * h_lat))
-		apply_torque(n * torque * keep)
 
 	# atrito interno (só sem acelerar): o carro perde velocidade sozinho
 	var f_int := 0.0
@@ -456,96 +455,6 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 	for w in wheels:
 		f_int += w.fz
 	return f_int
-
-
-
-## Modelo anterior (palpites meus), mantido pra comparar com o portado.
-## Tecla P alterna entre os dois.
-func _tires_legacy(dt: float, v: Vector3, fwd: Vector3, left: Vector3, ground_n: Vector3,
-		com_w: Vector3, h: float, drive: float, handbrake: bool) -> void:
-	var v_f := v.dot(fwd)
-	var v_l := v.dot(left)
-	var spd := v.length()
-	var spd_mph := spd / MPH
-	var front_g := 0
-	var rear_g := 0
-	for w in wheels:
-		if w.hit:
-			if w.front:
-				front_g += 1
-			else:
-				rear_g += 1
-	var frac_f := front_g * 0.5
-	var frac_r := rear_g * 0.5
-	var cap_long: float = P.ell_h_f * frac_f + P.ell_h_r * frac_r
-	var cap_drive: float = P.ell_h_r * frac_r if REAR_DRIVE else cap_long
-	var cap_lat: float = P.ell_w_f * frac_f + P.ell_w_r * frac_r * (P.ps_ellipse * 0.6 if handbrake else 1.0)
-	var f_long := clampf(drive, -cap_drive, cap_drive)
-	var brk := brake_in if not handbrake else maxf(brake_in, 0.4)
-	if brk > 0.0:
-		var fb: float = P.brake_decel * MPH * mass * brk
-		fb = minf(fb, mass * absf(v_f) / dt)
-		f_long -= signf(v_f) * fb
-	var f_lat := -mass * v_l / dt
-	var lat_max: float = P.legacy_side_decel * mass * (grounded / 4.0)
-	f_lat = clampf(f_lat, -lat_max, lat_max)
-	var ex := f_long / maxf(cap_long, 1.0)
-	var ey := f_lat / maxf(cap_lat, 1.0)
-	var e := sqrt(ex * ex + ey * ey)
-	if e > 1.0:
-		f_long /= e
-		f_lat /= e
-	var ss_l := atan2(-v_l, absf(v_f)) if spd > 1.0 else 0.0
-	sideslip = -ss_l
-	var ss := absf(ss_l)
-	var stf_min := deg_to_rad(P.side_to_fwd_min)
-	var stf_max := deg_to_rad(P.side_to_fwd_max)
-	if throttle > 0.0 and ss > stf_min and v_f > 0.0:
-		var k := clampf((ss - stf_min) / (stf_max - stf_min), 0.0, 1.0)
-		f_long += absf(f_lat) * P.side_to_fwd * k * throttle
-	if throttle < 0.05 and absf(v_f) > 0.1:
-		var k2 := clampf((spd_mph - P.ifd_lo_speed) / (P.ifd_hi_speed - P.ifd_lo_speed), 0.0, 1.0)
-		var dec: float = lerpf(P.ifd_lo, P.ifd_hi, k2) * MPH
-		dec *= clampf(spd_mph / P.ifd_lo_speed, 0.3, 1.0)
-		f_long -= signf(v_f) * minf(dec * mass, mass * absf(v_f) / dt)
-	apply_force(fwd * f_long, com_w - ground_n * h * P.h_long - global_position)
-	apply_force(left * f_lat, com_w - ground_n * h * _h_lat(left) - global_position)
-
-	var ang: float = deg_to_rad(VehicleData.sample(steer_curve, spd_mph)) * steer
-	var yaw_target: float = v_f * ang / (P.wheelbase + P.understeer * v_f * v_f)
-	var yaw_rate := angular_velocity.dot(ground_n)
-	var acc_max: float = P.yaw_acc
-	if spd > 2.0 and v_f > 0.0:
-		var ss_lim: float = deg_to_rad(P.ss_max) * clampf((spd_mph - P.ss_zero) / (P.ss_full - P.ss_zero), 0.0, 1.0)
-		var w_path := (f_lat / mass) / maxf(v_f, 1.0)
-		var s_deg := rad_to_deg(ss)
-		var dir := signf(yaw_target)
-		if dir != 0.0:
-			var into := ss_l * dir
-			var into_deg := rad_to_deg(maxf(into, 0.0))
-			var rate: float
-			if handbrake:
-				rate = deg_to_rad(VehicleData.sample(ps_rate, into_deg) * VehicleData.sample(ps_scale, spd_mph))
-			else:
-				rate = deg_to_rad(lerpf(VehicleData.sample(rate_inc_min, into_deg), VehicleData.sample(rate_inc_max, into_deg), mu_t)) * lerpf(1.0, 0.65, 0.5)
-				if into > ss_lim:
-					rate *= clampf(1.0 - (into - ss_lim) / (deg_to_rad(P.tail_off) * 0.65), 0.0, 1.0)
-			var allowed := maxf(0.0, w_path * dir + rate)
-			yaw_target = dir * minf(absf(yaw_target), allowed)
-		if ss > 0.01:
-			var sg := signf(ss_l)
-			var dec_rate := deg_to_rad(lerpf(VehicleData.sample(rate_dec_min, s_deg), VehicleData.sample(rate_dec_max, s_deg), mu_t))
-			if sg * yaw_target < sg * w_path - dec_rate:
-				yaw_target = w_path - sg * dec_rate
-		var dw0 := yaw_target - yaw_rate
-		if signf(dw0) == signf(ss_l) and ss > 0.01:
-			acc_max = minf(acc_max, deg_to_rad(lerpf(VehicleData.sample(ss_inc_min, spd_mph), VehicleData.sample(ss_inc_curve, spd_mph), mu_t)))
-		elif ss > 0.01:
-			var dz := lerpf(VehicleData.sample(ss_dec_zero_min, spd_mph), VehicleData.sample(ss_dec_zero, spd_mph), mu_t)
-			var df := lerpf(VehicleData.sample(ss_dec_full_min, spd_mph), VehicleData.sample(ss_dec_full, spd_mph), mu_t)
-			acc_max = minf(acc_max, deg_to_rad(lerpf(dz, df, throttle)))
-	var step := clampf(yaw_target - yaw_rate, -acc_max * dt, acc_max * dt)
-	apply_torque(ground_n * inertia.y * step / dt * (grounded / 4.0))
 
 
 

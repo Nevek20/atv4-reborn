@@ -9,7 +9,7 @@ extends RefCounted
 ## leva esse deslocamento pra UV pelas derivadas de tela da posição e da UV:
 ## serve pra qualquer mapeamento (aro de frente, banda do pneu em U, V ou
 ## diagonal) sem tabela por modelo. giro = |ω| x dt do quadro x OBTURADOR
-## (instance uniform por roda, carro_montagem._update_visuals). Parado (giro
+## (instance uniform por roda, carro_efeitos._update_visuals). Parado (giro
 ## pequeno) é uma amostra só: igual ao material de antes.
 ## Isso só borra a TEXTURA: os cravos dos pneus comprados, o contorno
 ## poligonal e os parafusos do cubo são geometria e continuavam nítidos ("o
@@ -117,7 +117,7 @@ static var _shader_fantasma: Shader
 
 static func _codigo(fantasma: bool) -> String:
 	var c := SHADER
-	# a roda de verdade dos 2 lados (RODA_2_LADOS no carro_montagem); as
+	# a roda de verdade dos 2 lados (como no carro_rodas_visual._make_wheel_mesh); as
 	# cópias transparentes do borrão continuam de um lado só
 	if not fantasma:
 		c = c.replace("cull_back", "cull_disabled")

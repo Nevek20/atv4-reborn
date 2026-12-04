@@ -1,8 +1,11 @@
-extends "res://carro/carro_pneus.gd"
+extends "res://carro/camadas/carro_pneus.gd"
 ## Rodas e casco: mola, amortecedor e contato com o chão (o C++ faz a mesma
 ## conta em fisica_cpp/src/rodas.cpp), esferas do casco e das rodas, batida
-## e água. Camada do car.gd: ... carro_pneus -> ESTE -> carro_atv ->
-## carro_dados -> car.gd.
+## e água.
+## Camadas do car.gd, de baixo pra cima (uma só chama as de baixo): carro_base,
+## carro_materiais, carro_rodas_visual, carro_cabine, carro_modelo,
+## carro_efeitos, carro_motor, carro_pneus, carro_rodas, carro_atv,
+## carro_dados, car.gd.
 
 
 ## casco de colisão contra o mundo = as ESFERAS do VehicleWorld.hsc do jogo
@@ -263,7 +266,7 @@ func _batida_passo() -> void:
 				if n.dot(com - p) < 0.0:
 					n = -n
 				lascas.batida(p, n, _v_antes)
-	# outro carro (carro/batida_carros.gd): som com o patch Vehicle e tremida
+	# outro carro (carro/fisica/batida_carros.gd): som com o patch Vehicle e tremida
 	if not _contato_carro.is_empty():
 		contatos += 1
 		batida = maxf(batida, _contato_carro.vn)

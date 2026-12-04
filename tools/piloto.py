@@ -240,7 +240,7 @@ def rabo_modelo(ler):
     """rabo de cavalo como modelo próprio, como no jogo (FUN_001a9588): os 7
     ossos do PonyTail.skl (PONY_A..PONY_END) com a inversa de repouso do
     .srd, a malha presa neles e a PONY_TAIL_POSE em transforms globais (espaço
-    do corpo). O carro/rabo.gd balança a corrente (física do jogo) em cima."""
+    do corpo). O carro/piloto/rabo.gd balança a corrente (física do jogo) em cima."""
     import numpy as np
     nomes, pais, _esp = ler_skl(ler(SKL_RABO))
     m = ler_srd(ler(SRD_RABO))
@@ -337,7 +337,7 @@ def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
     minúsculo, sem o xor final) sem o bit 0 (o mesmo do ATV_Riding).
     data/manobras_atv.json (no git): só a duração de cada clipe, que o
     0x1a2d70 usa no tempo de volta (+0x58) quando o ReverseOut não é 1.
-    assets/piloto/manobras_atv.json: os quadros (carro/piloto.gd)."""
+    assets/piloto/manobras_atv.json: os quadros (carro/piloto/piloto.gd)."""
     import re
     import zlib
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -391,7 +391,7 @@ def main():
     out = modelo_json(nomes, pais, espelho, m, anim,
                       "tools/piloto.py: %s, %s, %s; textura %s" % (SKL, SRD, BAC, TEXTURA))
     # piloto feminino: corpo + rabo de cavalo, que é um modelo à parte com os
-    # ossos dele (balança: carro/rabo.gd). O rabo_de_cavalo() (preso inteiro
+    # ossos dele (balança: carro/piloto/rabo.gd). O rabo_de_cavalo() (preso inteiro
     # na cabeça) ficou de reserva pra quem não tiver o rabo.gd
     try:
         mf = ler_srd(ler(SRD_F))
@@ -408,7 +408,7 @@ def main():
         print("[+] piloto feminino: %d vértices + rabo de cavalo (%d vértices, %d ossos)" % (
             len(out_f["pos"]) // 3, len(out_f["rabo"]["pos"]) // 3, len(out_f["rabo"]["ossos"])))
     # piloto do ATV: os clipes do ATV_Riding (o mesmo esqueleto nos dois
-    # pilotos; carro/piloto.gd monta o grafo do 0x18d5d0)
+    # pilotos; carro/piloto/piloto.gd monta o grafo do 0x18d5d0)
     atv = {"fonte": "tools/piloto.py: ATV_Riding (%s)" % ", ".join(f for _, f in ATV_CLIPES),
            "clipes": [dict(ler_bac(ler(f)), nome=nm) for nm, f in ATV_CLIPES]}
     json.dump(atv, open(os.path.join(a.out, "piloto_atv.json"), "w"), separators=(",", ":"))

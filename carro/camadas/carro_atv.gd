@@ -1,7 +1,10 @@
-extends "res://carro/carro_rodas.gd"
+extends "res://carro/camadas/carro_rodas.gd"
 ## O que é do ATV no corpo: escalas pelo ângulo, empinar e endo, peso do
-## piloto, Bicycling, botões das manobras e a queda do piloto. Camada do
-## car.gd: ... carro_rodas -> ESTE -> carro_dados -> car.gd.
+## piloto, Bicycling, botões das manobras e a queda do piloto.
+## Camadas do car.gd, de baixo pra cima (uma só chama as de baixo): carro_base,
+## carro_materiais, carro_rodas_visual, carro_cabine, carro_modelo,
+## carro_efeitos, carro_motor, carro_pneus, carro_rodas, carro_atv,
+## carro_dados, car.gd.
 
 
 ## 0x213fc8: escalas pelo ângulo do corpo em relação ao chão. 0x78c some
