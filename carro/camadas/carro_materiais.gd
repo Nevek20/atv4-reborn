@@ -69,7 +69,41 @@ func tem_camadas() -> bool:
 	return _pintura != null and not _mats_pintura.is_empty()
 
 
+## pinturas resgatadas deste carro (tools/pinturas_resgatadas.py: prontas
+## do jogo que ele não usa, sem camadas): nome -> caminho do png
+func pinturas_resgatadas() -> Dictionary:
+	var out := {}
+	var base := model_path.get_base_dir() if model_path != "" else asset_dir   # antes do _ready: a pasta do carro
+	if base == "":
+		return out
+	var d := base.path_join("resgatadas")
+	if not DirAccess.dir_exists_absolute(d):
+		return out
+	for f in DirAccess.get_files_at(d):
+		if f.get_extension() == "png":
+			out[f.get_basename()] = d.path_join(f)
+	return out
+
+
+## textura da pintura resgatada "nome" (null se não tem)
+func textura_resgatada(nome: String) -> ImageTexture:
+	var p: String = pinturas_resgatadas().get(nome, "")
+	if p == "":
+		return null
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(p)) != OK:
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 func _textura_pintura(cores: Dictionary) -> ImageTexture:
+	# pintura resgatada: pronta, sem cores, logos nem número (o SandStorm e o
+	# WolfTrekker já vêm com o 4)
+	if String(cores.get("resgatada", "")) != "":
+		var r := textura_resgatada(String(cores.resgatada))
+		if r:
+			return r
 	if _pintura == null:
 		_pintura = preload("res://carro/visual/pintura.gd").carregar(model_path.get_base_dir(), livery_file)
 	if _pintura == null:

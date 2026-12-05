@@ -232,7 +232,7 @@ static func paleta() -> Array[Color]:
 	return out
 
 
-## cores (e "logos") salvas do carro ({} = de fábrica)
+## cores (e "logos" e "resgatada") salvas do carro ({} = de fábrica)
 static func salvas(chave: String) -> Dictionary:
 	var j = JSON.parse_string(FileAccess.get_file_as_string(SALVAS)) if FileAccess.file_exists(SALVAS) else null
 	var out := {}
@@ -243,6 +243,8 @@ static func salvas(chave: String) -> Dictionary:
 				out[k] = Color8(int(v[0]), int(v[1]), int(v[2]))
 		if j[chave].get("logos") is Dictionary:
 			out["logos"] = j[chave].logos
+		if j[chave].get("resgatada") is String:
+			out["resgatada"] = j[chave].resgatada   # pintura resgatada (carro_materiais.textura_resgatada)
 	return out
 
 
@@ -261,6 +263,8 @@ static func salvar(chave: String, cores: Dictionary) -> void:
 				e[k] = [v.r8, v.g8, v.b8]
 			elif cores[k] is Dictionary:
 				e[k] = cores[k]               # logos: {lugar: nome}
+			elif cores[k] is String and cores[k] != "":
+				e[k] = cores[k]               # resgatada: nome da pintura pronta
 		j[chave] = e
 	var f := FileAccess.open(SALVAS, FileAccess.WRITE)
 	if f:

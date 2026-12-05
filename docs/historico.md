@@ -3043,6 +3043,20 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Aparece bem na câmera do guidão (luvas_guidao): o polegar esticado em
     cima da pá e a pá indo pra frente. Print com ACEL=1 (acelerando com o
     carro congelado) e ACEL_COR=1 (pá vermelha).
+- Pinturas resgatadas (dez/2026, coisas escondidas do ATV; o Matheus
+  lembrava de "texturas pro Hawk que eram da beta"). Prontas no archive e
+  sem nenhum XML que use (docs/assets.md): SandStorm e WolfTrekker
+  (Generic/, carenagem do ATV_04, o Hawk, com o número 4 pintado) e Fury
+  (Fairing/ATV_06_fury e ATV_08_fury, Baron e Wildcat; a _ui é a mesma em
+  512, usamos ela). As caixas do UV batem com a pintura.png de cada um.
+  - tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas
+    (caminho do archive -> png pelo arquivos.tsv); montar_assets roda.
+  - Oficina, aba Pintura: linha "Pintura ◀ Montada / <nome> (resgatada) ▶"
+    só nos 3 que têm. Salva no oficina.json como "resgatada". Pronta: sem
+    cor, logo nem número; mexer em cor ou logo volta pra montada.
+  - Lasquinha da batida: a cor que mais aparece na pintura pronta
+    (lascas.cor_dominante; a SandStorm dá amarelo).
+  - teste_resgatadas; print_tela RESGATADA=SandStorm.
 
 ## Pista CL01 (nov/2026)
 

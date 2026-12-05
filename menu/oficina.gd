@@ -24,6 +24,8 @@ var paleta: Array[Color] = []
 var _abas := {}                   # camada -> Button
 var _quadros: Array[Button] = []
 var _amostra: ColorRect
+var _linha_resg: HBoxContainer       # pintura resgatada (só nos carros que têm)
+var _nome_resg: Label
 var _aviso: Label
 var _pag_pintura: VBoxContainer
 var _pag_logos: VBoxContainer
@@ -110,6 +112,26 @@ func _init(m) -> void:
 
 
 func _montar_pintura() -> void:
+	# pintura resgatada (tools/pinturas_resgatadas.py): pronta do jogo, que
+	# ele não usa; no lugar da montada pelas camadas
+	_linha_resg = HBoxContainer.new()
+	_pag_pintura.add_child(_linha_resg)
+	var lr := Label.new()
+	lr.text = "Pintura"
+	lr.custom_minimum_size.x = 90
+	_linha_resg.add_child(lr)
+	for d in [-1, 0, 1]:
+		if d == 0:
+			_nome_resg = Label.new()
+			_nome_resg.custom_minimum_size.x = 220
+			_nome_resg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_linha_resg.add_child(_nome_resg)
+			continue
+		var b := Button.new()
+		b.text = "◀" if d < 0 else "▶"
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_passo_resgatada.bind(d))
+		_linha_resg.add_child(b)
 	var abas := HBoxContainer.new()
 	_pag_pintura.add_child(abas)
 	var grupo := ButtonGroup.new()
@@ -193,6 +215,7 @@ func abrir() -> void:
 		camada = "base"
 	_abas[camada].button_pressed = true
 	_atualizar()
+	_mostrar_resgatada()
 	_refazer_logos()
 	_mostrar_piloto()
 	_abrir_upgrade()
@@ -232,11 +255,41 @@ func _atualizar() -> void:
 		s.border_color = Color.WHITE
 
 
-## pinta e salva (cores e logos juntos, no car.cores_pintura)
-func _aplicar(estado: Dictionary) -> void:
+## pinta e salva (cores e logos juntos, no car.cores_pintura). Mexer em
+## cor ou logo volta pra pintura montada (sai da resgatada)
+func _aplicar(estado: Dictionary, manter_resgatada := false) -> void:
 	var car = main.car
+	if not manter_resgatada:
+		estado.erase("resgatada")
 	if car.pintar(estado):
 		P.salvar(car.chave(), estado)
+	_mostrar_resgatada()
+
+
+## "" = a montada, depois as resgatadas do carro em ordem
+func _resgatadas() -> Array:
+	var n: Array = main.car.pinturas_resgatadas().keys()
+	n.sort()
+	return [""] + n
+
+
+func _mostrar_resgatada() -> void:
+	var lista := _resgatadas()
+	_linha_resg.visible = lista.size() > 1
+	var r := String(main.car.cores_pintura.get("resgatada", ""))
+	_nome_resg.text = "Montada (cores e logos)" if r == "" else "%s (resgatada)" % r
+
+
+func _passo_resgatada(d: int) -> void:
+	var lista := _resgatadas()
+	var r := String(main.car.cores_pintura.get("resgatada", ""))
+	var i := posmod(maxi(lista.find(r), 0) + d, lista.size())
+	var estado: Dictionary = main.car.cores_pintura.duplicate()
+	if lista[i] == "":
+		estado.erase("resgatada")
+	else:
+		estado["resgatada"] = lista[i]
+	_aplicar(estado, true)
 
 
 func _escolher(i: int) -> void:

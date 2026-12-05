@@ -133,6 +133,10 @@ carro fantasma do replay: o jogo usa.
     branca/vermelha/laranja). As 14 caixas do .bed delas batem com as do
     FAIRING_ATV_04 (WolfTrekker até 0.03 da textura): são pinturas da
     carenagem 04.
+  - Fury: Fairing/ATV_06_fury e ATV_08_fury (256, e a _ui em 512 do menu),
+    pinturas prontas das carenagens 06 e 08 que nenhum XML cita.
+  - Usadas (dez/2026) como "pinturas resgatadas" na oficina:
+    tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas.
 - **Motos** (as 10 usam CHASSIS_Bike_2Stroke, 4Stroke ou 08 + carenagem):
   #73f00a07 = **CHASSIS_Bike_01** e #eaf95bbd = **CHASSIS_Bike_02**, nomes
   que nenhum arquivo do jogo cita. Completos em todas as resoluções (500 a

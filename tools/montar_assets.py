@@ -38,6 +38,7 @@ def etapas(dados: str) -> list:
         ("carros", ["tools/gerar_buggies.py", u, t, "--classe", "buggy"], None),
         ("carros", ["tools/gerar_buggies.py", u, t, "--classe", "truck"], None),
         ("carros", ["tools/gerar_buggies.py", u, t, "--classe", "atv"], None),
+        ("carros", ["tools/pinturas_resgatadas.py", t], None),
         ("sons", ["tools/sfx_jogo.py", u], None),
         ("efeitos", ["tools/fx_jogo.py", u], None),
         ("piloto", ["tools/piloto.py", u], None),

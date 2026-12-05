@@ -193,7 +193,11 @@ Arquivos, modelos e pintura
   (teste_pintura_jogo): mudou o gerar_pintura.juntar, muda nos dois. Logos e
   números: o gerar_pintura desenha todos em cada caixa (atlas) e o Godot só
   cola. Cores salvas só no carro do jogador; rivais no RX01 offline =
-  pintura de fábrica.
+  pintura de fábrica. Pinturas resgatadas (prontas do jogo que ele não usa:
+  SandStorm e WolfTrekker no Hawk, Fury no Baron e no Wildcat;
+  tools/pinturas_resgatadas.py, <carro>/resgatadas): cores_pintura
+  "resgatada", sem cor, logo nem número; mexer em cor ou logo volta pra
+  montada (teste_resgatadas).
 - Piloto: textura pelo COMPOSITOR.xml, 4 cores pro piloto todo
   (piloto_pintura.py = piloto_pintura.gd = C++ compor_piloto,
   teste_piloto_pintura). Rosto da corrida é preto. Feminino = FEMALE_HIGH +
