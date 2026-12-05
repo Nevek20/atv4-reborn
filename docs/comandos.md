@@ -45,6 +45,7 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/teste_atv_ar.gd  :: ATV no ar: inclinar, Flip, No_throttle, Roll_control, gravidade puxando (0x2129c0)
 %GODOT% --headless --path . -s res://tests/teste_atv_chao.gd :: ATV no chão: peso do piloto, empinar, endo, Bicycling (0x213c00, 0x214af8)
 %GODOT% --headless --path . -s res://tests/teste_atv_luzes.gd :: ATV: lanterna (ré fraca), farol dos 5 com lente, boca da fumaça na peça Exhaust, motor e abafador tremendo
+%GODOT% --headless --path . -s res://tests/teste_acelerador.gd :: ATV: alavanca do acelerador e o polegar (encosta na pá, anda acelerando, solta na manobra)
 %GODOT% --headless --path . -s res://tests/teste_piloto_atv.gd :: piloto do ATV: origem da RAM, IK das mãos, espelho, inclinação, taxas, C++ = GDScript
 %GODOT% --headless --path . -s res://tests/teste_camera_ram.gd    :: câmera parada x RAM de 6 save states (4 buggies, 2 trucks)
 %GODOT% --headless --path . -s res://tests/teste_camera_piloto.gd :: câmera do piloto: freada, curva, FOV, borrão, mouse (números de projeto)
@@ -92,7 +93,7 @@ set VEL=30 & %GODOT% --headless --path . -s res://tests/medir_perda.gd   :: quan
 %GODOT% --path . --fixed-fps 60 -s res://tests/gravar_pedras.gd -- 0 pedras   :: prints da largada na terra (QUANDO=0.6,1.0,1.4; SEM_PEDRAS=1, PEDRAS_COR=1, VIRA=1)
 set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_lascas.gd   :: lasquinhas e som da batida: Storm numa parede (20 m/s = 3 lascas + BigImpact, 10 m/s = 0 + SmallImpact, até 8 vivas, 4 s)
 %GODOT% --path . --fixed-fps 60 -s res://tests/gravar_lascas.gd -- 0 lascas    :: prints depois da batida (QUANDO=0.1,0.3,1.0; VEL=25, LASCAS_COR=1)
-:: + print_tela com MOTOR_COR=1 pinta de vermelho as peças que tremem, VENTOINHA_COR=1 as ventoinhas que giram
+:: + print_tela com MOTOR_COR=1 pinta de vermelho as peças que tremem, VENTOINHA_COR=1 as ventoinhas que giram, ACEL=1 acelera com o carro congelado (alavanca e polegar do ATV), ACEL_COR=1 pinta a alavanca de vermelho
 %GODOT% --path . --write-movie previa.avi --fixed-fps 60 -s res://tests/gravar_som.gd -- 8   :: prévia com áudio (acelera e solta; VIRA=5 derrapa, SEM_MOTOR=1, SOM_PASTA=<pasta dos loops> troca o motor pra comparar variantes)
 set VEL=110 & %GODOT% --headless --path . res://tests/teste_entrada.tscn   :: reto até VEL e vira tudo: quando passa de 20° (jogo: 110 não derrapa)
 :: + SOLTA=1.3 solta o volante (DEPOIS=-1 contra-esterça, ACEL=0 solta o acelerador), DUR=8 segundos depois de virar

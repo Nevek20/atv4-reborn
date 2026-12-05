@@ -144,6 +144,17 @@ func _load_painel_moto() -> void:
 		painel_moto = null
 
 
+## ATV: alavanca do acelerador com o polegar empurrando (NOSSO). Depois da
+## suspensão visual (a malha do guidão)
+func _load_acelerador() -> void:
+	if not (piloto and piloto.atv and _tem("acelerador_polegar")):
+		return
+	acelerador = preload("res://carro/visual/acelerador.gd").new()
+	if not acelerador.montar(self):
+		acelerador.free()
+		acelerador = null
+
+
 func _load_sujeira() -> void:
 	if not SUJEIRA or not _tem("sujeira"):
 		return
@@ -434,4 +445,13 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 	if perf_on: _t = _pf("vis: piloto (braços IK)", _t)
 	if susp_vis and not longe_vis:
 		susp_vis.update(a_jogo)
+	# polegar na alavanca do acelerador (NOSSO): depois do guidão girar; a
+	# alavanca volta sozinha com a mão fora do guidão (manobra)
+	if acelerador and piloto and not longe_vis:
+		var mb: Array = manobra_anim.pose() if manobra_anim else []
+		var na_mao: bool = mb.size() < 9 or float(mb[7]) >= 0.5
+		acelerador.passo(dt, throttle if na_mao else 0.0)
+		if na_mao:
+			var sk_inv: Transform3D = piloto.skel.global_transform.affine_inverse()
+			piloto.polegar_em(sk_inv * acelerador.contato_global(), sk_inv * acelerador.polo_global())
 	if perf_on: _t = _pf("vis: suspensão", _t)

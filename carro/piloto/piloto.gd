@@ -179,6 +179,7 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 		if s > 0.0:
 			for k in 4:
 				pes[4 * i + k] /= s
+	_ponta_polegar(pos, pes, d.ossos_v, skin)
 	var tri: Array = d.tris
 	var idx := PackedInt32Array()
 	for i in tri.size() / 3:
@@ -938,6 +939,7 @@ var _cr: Array = []               # [clipe][quadro][osso] Quaternion
 var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, antebraço, palma]
 var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
 var _braco_rel: Array = []        # por mão: braço no frame do antebraço, pose parada (antebraco_fixo)
+var _polegar: Array = []          # [right_thumb_01, right_thumb_02, ponta no frame do _02] (polegar_em)
 # manobras (ATV_Stunts, assets/piloto/manobras_atv.json): quadros de cada
 # clipe; carro/piloto/manobra_anima.gd diz qual clipe, o tempo e a mistura
 var _mp: Array = []               # [clipe][quadro][osso] Vector3
@@ -1096,6 +1098,75 @@ func cortes_fp() -> PackedVector3Array:
 			v += w * ((m[b] as Transform3D) * _corte_pos[i])
 		out[i] = v
 	return out
+
+
+## ponta do polegar direito no frame do right_thumb_02: a média dos 4
+## vértices da luva (peso maior no _02) mais longe do osso, pela pose de
+## ligação (polegar_em)
+func _ponta_polegar(pos: PackedVector3Array, pes: PackedFloat32Array, ov: Array, skin: Skin) -> void:
+	_polegar = []
+	var b1 := skel.find_bone("right_thumb_01")
+	var b2 := skel.find_bone("right_thumb_02")
+	if b1 < 0 or b2 < 0:
+		return
+	var inv := skin.get_bind_pose(b2)
+	var pts: Array = []
+	for i in pos.size():
+		var wm := 0.0
+		var bm := -1
+		for k in 4:
+			if pes[4 * i + k] > wm:
+				wm = pes[4 * i + k]
+				bm = int(ov[4 * i + k])
+		if bm == b2:
+			pts.append(inv * pos[i])
+	if pts.is_empty():
+		return
+	pts.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.length_squared() > b.length_squared())
+	var ponta := Vector3.ZERO
+	var n := mini(4, pts.size())
+	for i in n:
+		ponta += pts[i]
+	_polegar = [b1, b2, ponta / n]
+
+
+## acelerador_polegar (NOSSO, carro/visual/acelerador.gd): a ponta do polegar
+## direito no "alvo" (IK de 2 ossos, right_thumb_01 e _02; o nó dobra pro
+## lado do "polo"). Frame do esqueleto. Depois do pose_atv (e do antebraco_fixo)
+func polegar_em(alvo: Vector3, polo: Vector3) -> void:
+	if _polegar.is_empty() or skel == null:
+		return
+	var b1: int = _polegar[0]
+	var b2: int = _polegar[1]
+	var g1 := skel.get_bone_global_pose(b1)
+	var g2 := skel.get_bone_global_pose(b2)
+	var o := g1.origin
+	var l1 := (g2.origin - o).length()
+	var l2 := (g2 * (_polegar[2] as Vector3) - g2.origin).length()
+	var ao := alvo - o
+	if ao.length_squared() < 1e-10 or l1 < 1e-5 or l2 < 1e-5:
+		return
+	var d := clampf(ao.length(), absf(l1 - l2) + 1e-4, l1 + l2 - 1e-4)
+	var u := ao.normalized()
+	# a junta: u girado pro polo pelo ângulo do triângulo (lei dos cossenos)
+	var a := acos(clampf((l1 * l1 + d * d - l2 * l2) / (2.0 * l1 * d), -1.0, 1.0))
+	var n := u.cross(polo - o)
+	if n.length_squared() < 1e-12:
+		return
+	var j := o + (Basis(n.normalized(), a) * u) * l1
+	var q1 := Quaternion((g2.origin - o).normalized(), (j - o).normalized())
+	_pose_global(b1, Transform3D(Basis(q1) * g1.basis, o))
+	g2 = skel.get_bone_global_pose(b2)
+	var ponta := g2 * (_polegar[2] as Vector3)
+	var q2 := Quaternion((ponta - g2.origin).normalized(), (o + u * d - g2.origin).normalized())
+	_pose_global(b2, Transform3D(Basis(q2) * g2.basis, g2.origin))
+
+
+## onde está a ponta do polegar direito agora (frame do esqueleto)
+func ponta_polegar() -> Vector3:
+	if _polegar.is_empty() or skel == null:
+		return Vector3.INF
+	return skel.get_bone_global_pose(_polegar[1]) * (_polegar[2] as Vector3)
 
 
 ## leva o osso pro global "alvo" girando o pose local (posição e rotação; a

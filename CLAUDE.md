@@ -398,7 +398,9 @@ Frota
   disco_gira, corrente_anima. Lanterna do chassi (ré = fraca, re_lanterna),
   farol só nos 5 com lente (Farol.LAMPADAS_ATV), fumaça na ponta da peça
   Exhaust (o EXHAUST do jogo é a entrada do abafador), abafador e motor
-  tremendo (cofre_atv, eixo x) (teste_atv_luzes).
+  tremendo (cofre_atv, eixo x) (teste_atv_luzes). Alavanca do acelerador
+  NOSSA atrás da caixa (o jogo não tem) e o polegar empurrando por IK
+  (acelerador.gd, piloto.polegar_em; teste_acelerador).
 - Manobras (manobras.gd + truques.gd, teste_manobras, teste_manobra_anima):
   porta do exe (botões, controlador, pontos com desgaste 0.8^n, giro,
   SafeFrame). Não "afrouxar" janela, SafeFrame ou desgaste no chute. Pousou

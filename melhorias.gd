@@ -21,6 +21,7 @@ const LISTA := {
 	"volante_treme": "volante tremendo com a vibração do controle",
 	"painel": "painel funcional: ponteiros, marcha e luz de troca (painel.gd)",
 	"painel_moto": "ATV: painel de moto no guidão, conta-giros, marcha e velocidade (painel_moto.gd)",
+	"acelerador_polegar": "ATV: alavanca de polegar no acelerador (o guidão do jogo só tem a caixa) e o polegar direito empurrando conforme acelera (acelerador.gd)",
 	"motor_treme": "motor e escape tremendo (motor_treme.gd)",
 	"motor_anima": "ventoinhas, polias e correia girando (motor_anima.gd)",
 	"luzes": "lanterna de freio e luz de ré acesas (luzes.gd)",

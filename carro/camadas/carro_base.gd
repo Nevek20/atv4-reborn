@@ -299,6 +299,7 @@ const SUJEIRA := true
 const PAINEL := true
 var painel: Node3D = null
 var painel_moto: Node3D = null   # ATV: painel de moto no guidão (melhoria nossa, painel_moto.gd)
+var acelerador: Node3D = null    # ATV: alavanca do acelerador e o polegar (melhoria nossa, acelerador.gd)
 var sujeira_nivel := 0.0      # objeto da sujeira (veículo+0xa80) +0xc0, 0..1
 var sujeira = null
 # lama das rodas (0x224418/0x2242d0, mesmo objeto +0x10..+0x4c): vira a

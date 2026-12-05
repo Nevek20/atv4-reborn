@@ -3021,6 +3021,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     motor_treme.eixo), não do Z como nos buggies.
   - A peça Exhaust sai do model_root (vai pro motor_treme): quem procura
     peça da carroceria usa car.pecas_corpo (teste_atv).
+- Polegar no acelerador (dez/2026, pedido do Matheus: "a mão no guidão
+  mexer quando acelerar"; ele escolheu "polegar + alavanca"). NOSSO
+  (acelerador_polegar, carro/visual/acelerador.gd, teste_acelerador).
+  - No jogo a mão não mexe acelerando e o guidão (17668 e 17690, a caixa
+    no mesmo lugar nos 2) só tem a caixa cinza do acelerador (33 faces, ao
+    lado da manopla direita), sem alavanca. O polegar da pose fica
+    enrolado embaixo da manopla.
+  - Alavanca: pá cinza (cor da caixa) atrás da caixa, na ponta de dentro,
+    com a haste até o pivô na quina de trás e de fora; presa na malha do
+    guidão (gira com a direção), girando no eixo do guidão até 25° (as de
+    verdade andam uns 30°) pelo acelerador suavizado (0.05 s; o teclado é 0
+    ou 1). Medidas relativas ao HAND_RIGHT.
+  - Polegar: IK de 2 ossos (right_thumb_01 e _02) com a ponta da luva (a
+    média dos 4 vértices do _02 mais longe do osso, pela pose de ligação)
+    na face de trás da pá, o nó dobrando pra cima (piloto.polegar_em,
+    depois do pose_atv e do guidão girar; GDScript nos 2 caminhos, como o
+    antebraco_fixo). Acelerando tudo a ponta anda 2.7 cm pra frente.
+  - Mão fora do guidão (manobra, peso do IK da mão direita < 0.5): o
+    polegar fica na pose do jogo e a alavanca volta sozinha.
+  - Aparece bem na câmera do guidão (luvas_guidao): o polegar esticado em
+    cima da pá e a pá indo pra frente. Print com ACEL=1 (acelerando com o
+    carro congelado) e ACEL_COR=1 (pá vermelha).
 
 ## Pista CL01 (nov/2026)
 

@@ -182,6 +182,11 @@ func _process(_dt: float) -> bool:
 	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
 		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
 			"lean": float(OS.get_environment("INCLINA"))}
+	# ACEL=1: acelerando com o carro congelado (a alavanca e o polegar do ATV)
+	if frames == 3 and OS.has_environment("ACEL"):
+		main.car.freeze = true
+		main.car.test_input = {"thr": float(OS.get_environment("ACEL")), "brk": 0.0,
+			"steer": float(OS.get_environment("VIRA")), "lean": 0.0}
 	# MANOBRA=No_Hander: o piloto do ATV na manobra (só a animação: o nó
 	# toca e fica segurando; sem o controlador, não cai no chão)
 	if frames == 3 and OS.has_environment("MANOBRA") and main.car.manobra_anim:
