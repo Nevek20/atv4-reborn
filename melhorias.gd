@@ -26,6 +26,8 @@ const LISTA := {
 	"luzes": "lanterna de freio e luz de ré acesas (luzes.gd)",
 	"farol": "farol aceso no H (farol.gd)",
 	"fumaca": "fumaça do escapamento (fumaca.gd; o jogo tem o efeito e não usa)",
+	"re_lanterna": "ATV: a lanterna de freio acende fraca engatando a ré (o ATV não tem lente de ré)",
+	"farol_atv": "ATV: farol nos 5 que têm a lente na carenagem (Nomad, Misfit, Hawk, Ikon, Wildcat; farol.gd LAMPADAS_ATV)",
 	"som_motor": "som do motor pelos loops do Engine Simulator (motor_som.gd)",
 	"pneu_cravos": "pneu de fábrica com a roda TYRE_DIRT_BUDGET de cravos (na corrida o jogo põe a TYRE_GENERIC)",
 	"borrao_rodas": "borrão de movimento nas rodas (roda_borrao.gd)",

@@ -33,6 +33,20 @@ const LAMPADAS := ["light_64", "headlight", "desert_jeep_style_light", "trophy_t
 # pra baixo, como no Godot). chassis_comp03: o farol com refletor (u 0.45-0.69,
 # v 0-0.30); o vidro amassado do lado não é usado em lente nenhuma
 const LAMPADAS_ATLAS := {"chassis_comp03": Rect2(0.44, 0.0, 0.26, 0.31)}
+# ATV (NOSSO, car._tem("farol_atv"), pedido do Matheus): 5 ATVs têm farol
+# desenhado na carenagem (peça Body/Fairing), sem textura própria: material
+# do lote (nome no .mtl) -> retângulo da lente na UV (v de cima pra baixo).
+# Nomad, Misfit e Hawk: o disco claro do atlas GEN_Components (u 0.70-0.80,
+# v 0.38-0.48; 2, 1 e 2 lentes); Ikon: 2 lentes pequenas em outro pedaço
+# do mesmo atlas; Wildcat: os 2 discos da placa de metal pintada na pintura
+# (x 17-34, y 292-309 de 512). Achados com o print_tela PICK
+const LAMPADAS_ATV := {
+	"ATV_01": {"GEN_Components": Rect2(0.69, 0.37, 0.12, 0.12)},
+	"ATV_02": {"GEN_Components": Rect2(0.69, 0.37, 0.12, 0.12)},
+	"ATV_04": {"GEN_Components": Rect2(0.69, 0.37, 0.12, 0.12)},
+	"ATV_05": {"GEN_Components": Rect2(0.62, 0.22, 0.07, 0.06)},
+	"ATV_08": {"_white": Rect2(0.029, 0.564, 0.041, 0.043)},
+}
 const FRENTE_MIN := 0.5      # lente conta como farol com a normal média nesse cone pra frente
 const JUNTA := 0.002         # m: vértices mais perto que isso ligam as faces (mesma lâmpada)
 const HALO_COR := Color(1.0, 0.95, 0.85)
@@ -61,12 +75,15 @@ func montar(c) -> bool:
 		if mi != null and mi.mesh is ArrayMesh:
 			# frame da malha -> frame do jogo (acessório no ponto BUMPER/LIGHTRIG)
 			_montar_malha(mi, mi.position - car.model_offset, z_min if mi == car.body_mi else -INF)
+	var fairing: MeshInstance3D = car.pecas_corpo.get("Fairing")
+	if fairing and fairing.mesh is ArrayMesh and LAMPADAS_ATV.has(car.vehicle_id) and car._tem("farol_atv"):
+		_montar_malha(fairing, fairing.position - car.model_offset, -INF, LAMPADAS_ATV[car.vehicle_id])
 	lampadas.sort_custom(func(x, y): return x.c.x < y.c.x)
 	return not lampadas.is_empty()
 
 
-func _montar_malha(mi: MeshInstance3D, desloc: Vector3, z_min: float) -> void:
-	var achadas := achar_lampadas(mi, z_min - desloc.z, mi != car.body_mi)
+func _montar_malha(mi: MeshInstance3D, desloc: Vector3, z_min: float, regioes := {}) -> void:
+	var achadas := achar_lampadas(mi, z_min - desloc.z, mi != car.body_mi, regioes)
 	if achadas.is_empty():
 		return
 	var sh := Shader.new()
@@ -158,7 +175,9 @@ func atualizar(delta: float) -> void:
 ## (z_min: no Goliath um pedaço da trophy_truck_light acende dentro da cabine).
 ## Centro e normal pela área, tam = maior lado da caixa. faces = [superfície, i0, i1, i2]
 ## atlas: também as faces com a UV dentro da lente de LAMPADAS_ATLAS (para-choque)
-static func achar_lampadas(mi: MeshInstance3D, z_min := -INF, atlas := false) -> Array:
+## regioes: SÓ as faces dos materiais do lote (nome no .mtl contém a chave)
+## com a UV dentro do retângulo (ATV, LAMPADAS_ATV)
+static func achar_lampadas(mi: MeshInstance3D, z_min := -INF, atlas := false, regioes := {}) -> Array:
 	var tris := []                 # [v0, v1, v2, normal da face, superfície, i0, i1, i2]
 	var mesh: ArrayMesh = mi.mesh
 	for s in mesh.get_surface_count():
@@ -167,7 +186,15 @@ static func achar_lampadas(mi: MeshInstance3D, z_min := -INF, atlas := false) ->
 			continue
 		var nome := m.albedo_texture.resource_path.get_file().to_lower()
 		var lente := Rect2()
-		if not LAMPADAS.any(func(x): return nome.contains(x)):
+		if not regioes.is_empty():
+			var lote := mesh.surface_get_material(s)
+			var nl := lote.resource_name.to_lower() if lote else ""
+			for k: String in regioes:
+				if nl.contains(k.to_lower()):
+					lente = regioes[k]
+			if not lente.has_area():
+				continue
+		elif not LAMPADAS.any(func(x): return nome.contains(x)):
 			if not atlas:
 				continue
 			for k in LAMPADAS_ATLAS:

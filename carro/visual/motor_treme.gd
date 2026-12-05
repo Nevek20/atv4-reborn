@@ -59,6 +59,7 @@ var malha: MeshInstance3D         # peças do motor
 var malha_escape: MeshInstance3D  # canos do escape (tremem junto)
 var bocas := {}                   # ponto EXHAUST* -> malha da boca (0 fica, 1 motor, 2 escape): fumaca.gd segue
 var centro := Vector3.ZERO        # centro do motor (frame do modelo)
+var eixo := Vector3(0, 0, 1)      # virabrequim: buggy no comprimento, ATV atravessado (x)
 var faces := 0
 var pecas := 0
 var _ang := 0.0
@@ -68,7 +69,8 @@ var _vib := Vector3.ZERO
 
 ## tira as peças do cofre da malha da carroceria (mi) e monta a malha delas
 ## aqui (filho do mesmo pai, mesma posição). false = nada pra tremer
-func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := false) -> bool:
+## cofre: caixa [lo, hi] no lugar da dos buggies (_cofre; ATV: cofre_atv)
+func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := false, cofre := []) -> bool:
 	if not (mi.mesh is ArrayMesh) or not pontos.has("ARSE") or not pontos.has("WHEEL_REAR_LEFT") \
 			or not pontos.has("EXHAUST"):
 		return false
@@ -82,7 +84,7 @@ func separar(mi: MeshInstance3D, pontos: Dictionary, id := "", so_escape := fals
 	var mesh: ArrayMesh = mi.mesh
 	var lo: Vector3
 	var hi: Vector3
-	var cof := _cofre(pontos)
+	var cof: Array = cofre if not cofre.is_empty() else _cofre(pontos)
 	lo = cof[0]
 	hi = cof[1]
 	# triângulos de todas as superfícies, vértices soldados pela posição
@@ -314,6 +316,35 @@ func _instancia(nome: String, m: ArrayMesh, mats: Array, cor: Color) -> MeshInst
 	return mi
 
 
+## ATV (NOSSO): o motor fica embaixo do banco, na frente do quadril do
+## piloto (ARSE), entre os tubos do quadro: bloco, cabeçote e carburador no
+## CHASSIS_ATV_01/02 vão de ARSE.z + 0.2 a + 0.75 e de 0.24 a 0.67 de altura.
+## Até + 0.85 entra o cano que sai do cabeçote e vai pro abafador (vira
+## escape: encosta no EXHAUST do jogo). O abafador é a peça Body/Exhaust
+## (prender_escape)
+static func cofre_atv(pontos: Dictionary) -> Array:
+	var a: Vector3 = pontos["ARSE"]
+	return [Vector3(-0.25, 0.2, a.z + 0.15), Vector3(0.25, a.y - 0.3, a.z + 0.85)]
+
+
+## ATV: a peça do abafador (Body/Exhaust, solta da carroceria) treme com o
+## escape, e a boca da fumaça vai com ela
+func prender_escape(peca: MeshInstance3D) -> void:
+	if malha_escape == null:
+		malha_escape = MeshInstance3D.new()
+		malha_escape.name = "Escape"
+		add_child(malha_escape)
+	var xf := global_transform.affine_inverse() * peca.global_transform if peca.is_inside_tree() and is_inside_tree() \
+			else Transform3D(Basis(), peca.position - position)
+	peca.get_parent().remove_child(peca)
+	malha_escape.add_child(peca)
+	peca.transform = xf
+	for k in bocas.keys():
+		bocas[k] = 2
+	if bocas.is_empty():
+		bocas["EXHAUST"] = 2
+
+
 static func _cofre(pontos: Dictionary) -> Array:
 	var a: Vector3 = pontos["ARSE"]
 	var rl: Vector3 = pontos["WHEEL_REAR_LEFT"]
@@ -442,7 +473,7 @@ func atualizar(rpm: float, carga: float, dt: float) -> void:
 		var acc := w * w * (alvo - _ang) - 2.0 * BALANCO_AMORT * w * _vel
 		_vel += acc * h
 		_ang += _vel * h
-	var giro := Basis(Vector3(0, 0, 1), _ang)
+	var giro := Basis(eixo, _ang)
 	if malha:
 		malha.transform = Transform3D(giro, centro - giro * centro + vib)
 	if malha_escape:

@@ -2992,6 +2992,35 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     B). A câmera saiu do C pro V (o "próximo carro" do V sumiu, fica o menu
     do Tab) e o C virou os dois botões nas setas (como o L no WASD).
 
+- Lanterna, farol, fumaça e escape tremendo nos ATVs (dez/2026, pedido do
+  Matheus; tudo NOSSO, como nos buggies). Saíram da lista DESLIGAR_ATV.
+  teste_atv_luzes confere os 10.
+  - Lanterna: os 10 têm a mesma oval vermelha em cima da placa, no chassi
+    (CHASSIS_ATV_01/02, cor do vértice 0.36 / 0.05 / 0.05 x GEN_Components
+    cinza), 4 cm do BRAKE_LIGHT: o luzes.gd acha sozinho (10 faces, 1
+    brilho). Nenhum tem lente de ré: o Matheus escolheu a lanterna acender
+    fraca na ré (Luzes.RE_FRACA 0.35, re_lanterna).
+  - Farol (farol.gd LAMPADAS_ATV, farol_atv): lente sem textura própria,
+    achada com o print_tela PICK. Nomad (2), Misfit (1, em cima) e Hawk (2):
+    o disco claro do atlas GEN_Components na carenagem; Ikon (2 pequenas):
+    outro pedaço do mesmo atlas; Wildcat (3): os 2 discos da placa de metal
+    pintada na pintura, usados nas 2 lentes redondas embaixo do bico E na
+    faixa do meio do bico (acende junto: o jogo pôs o desenho da lente nela).
+    Os outros 5 não têm farol no modelo.
+  - Fumaça: o EXHAUST do jogo (o mesmo nos 10) fica na ENTRADA do abafador
+    (36 cm à frente da saída). O abafador é a peça solta Body/Exhaust: a
+    boca vai pro anel mais de trás dela (carro_modelo.boca_escape_peca,
+    vértices a 1.5 cm do fim: o cano de saída de 5 cm), virada pra trás;
+    o do jogo fica no escape_jogo.
+  - Escape tremendo: o abafador entra no Escape do motor_treme (a fumaça
+    segue a boca tremendo). Motor: peças soltas do chassi na caixa
+    cofre_atv (embaixo do banco: ARSE.z + 0.15 a + 0.85, |x| < 0.25, 0.2 m
+    até ARSE.y - 0.3): bloco, cabeçote e carburador (669 faces no
+    CHASSIS_ATV_02, 470 no 01); o cano do cabeçote pro abafador treme com o
+    escape. O balanço do torque gira em volta do X (virabrequim atravessado,
+    motor_treme.eixo), não do Z como nos buggies.
+  - A peça Exhaust sai do model_root (vai pro motor_treme): quem procura
+    peça da carroceria usa car.pecas_corpo (teste_atv).
 
 ## Pista CL01 (nov/2026)
 

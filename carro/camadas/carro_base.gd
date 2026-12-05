@@ -206,6 +206,7 @@ var piloto_sexo := "m"            # modelo carregado agora (piloto.json ou pilot
 # o cano é reto pra trás (a matriz do jogo apontava pro lado, pela curva que
 # liga o abafador), boca no anel de trás
 var escape_jogo := {}              # os EXHAUST do _points.bin trocados pelo ESCAPE_NOSSO (o motor_treme separa as peças por eles, como antes)
+const BOCA_ANEL := 0.015           # m: ATV, vértices do fim da peça Exhaust que formam a boca (carro_modelo.boca_escape_peca)
 const ESCAPE_NOSSO := {
 	"BUGGY_10": [[Vector3(-0.605, 0.759, -3.053), Vector3(0.0, 0.0754, -0.997)],
 		[Vector3(0.605, 0.759, -3.053), Vector3(0.0, 0.0754, -0.997)]],
@@ -288,6 +289,7 @@ var luzes: Node = null
 const FAROL := true
 var farol: Node = null
 var body_mi: MeshInstance3D = null
+var pecas_corpo := {}                       # ATV: peças presas na carroceria (Fairing, Exhaust, Nerfbar) -> MeshInstance3D
 var parachoque_mi: MeshInstance3D = null   # para-choque comprado (carro_modelo._load_acessorios)
 var luzes_mi: MeshInstance3D = null        # barra de luz do teto comprada (idem)
 # sujeira do jogo (0x223e68, _sujeira_passo) e desenho dela (sujeira.gd, com a

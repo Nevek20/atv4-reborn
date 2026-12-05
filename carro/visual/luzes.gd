@@ -45,6 +45,10 @@ const TIPOS := {
 		"halo": Color(1.0, 0.92, 0.80), "miolo": Color(0.35, 0.33, 0.30)},
 }
 const LIGA := 0.05            # brake_in acima disso = freando
+# ATV (NOSSO, car._tem("re_lanterna"), o Matheus escolheu): nenhum ATV tem
+# lente de ré, só a lanterna oval do chassi (no BRAKE_LIGHT); engatando a ré
+# ela acende com essa fração do brilho do freio
+const RE_FRACA := 0.35
 const ACENDE := 0.06          # s
 const APAGA := 0.15           # s
 const GANHO := 6.0            # quanto a lente soma de luz acesa (x a cor dela)
@@ -183,6 +187,7 @@ var car = null
 var faces := {"freio": 0, "re": 0}     # faces de lente achadas por tipo
 var halos := {"freio": 0, "re": 0}
 var aceso := {"freio": 0.0, "re": 0.0}
+var re_na_lanterna := false  # sem lente de ré: a ré acende a lanterna fraca (ATV)
 var _mats := {"freio": [], "re": []}
 var _nos := {"freio": [], "re": []}   # lente e brilhos de cada tipo (escondidos apagados)
 var _imgs := {}
@@ -200,6 +205,8 @@ func montar(c) -> bool:
 	sh_halo.code = SHADER_HALO
 	for tipo in TIPOS:
 		_montar_tipo(mi, tipo, sh, sh_halo)
+	re_na_lanterna = faces.re == 0 and faces.freio > 0 and car.vehicle_id.begins_with("ATV") \
+			and car._tem("re_lanterna")
 	return faces.freio + faces.re > 0
 
 
@@ -404,6 +411,8 @@ func atualizar(delta: float, freio: float, re := false) -> void:
 		a_freio = 1.0 if _FREIO_LIGADO else 0.0
 	if _TEM_RE:
 		a_re = 1.0 if _RE_LIGADO else 0.0
+	if re_na_lanterna and a_re > 0.0:
+		a_freio = maxf(a_freio, RE_FRACA)
 	_anda("freio", a_freio, delta)
 	_anda("re", a_re, delta)
 

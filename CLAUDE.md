@@ -393,9 +393,12 @@ Frota
 - 12 buggies, 12 trucks, o bônus Lazarus (física NOSSA) e o Sphinx
   speedrun (tudo no máximo, só do jogador).
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
-  peças "Body/<tipo>" na carroceria, balanças e eixo = classes do truck.
-  NOSSO: eixo na altura dos cubos (eixo_segue_roda), disco_gira,
-  corrente_anima.
+  peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
+  classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),
+  disco_gira, corrente_anima. Lanterna do chassi (ré = fraca, re_lanterna),
+  farol só nos 5 com lente (Farol.LAMPADAS_ATV), fumaça na ponta da peça
+  Exhaust (o EXHAUST do jogo é a entrada do abafador), abafador e motor
+  tremendo (cofre_atv, eixo x) (teste_atv_luzes).
 - Manobras (manobras.gd + truques.gd, teste_manobras, teste_manobra_anima):
   porta do exe (botões, controlador, pontos com desgaste 0.8^n, giro,
   SafeFrame). Não "afrouxar" janela, SafeFrame ou desgaste no chute. Pousou

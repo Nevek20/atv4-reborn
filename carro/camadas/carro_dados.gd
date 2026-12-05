@@ -359,6 +359,15 @@ func _load_physics() -> void:
 			var dx := Vector3.UP.cross(dz).normalized()
 			pts[nm] = e[k][0]
 			points_rot[nm] = Basis(dx, dz.cross(dx), dz)    # linha 2 = direção, como no _points.bin
+	elif pts.has("EXHAUST") and not boca_escape_peca().is_empty():
+		# ATV (NOSSO): a boca na ponta da peça Body/Exhaust (o ponto do jogo
+		# fica na frente do abafador); o do jogo segue no escape_jogo
+		var b := boca_escape_peca()
+		escape_jogo["EXHAUST"] = pts["EXHAUST"]
+		var dz: Vector3 = b[1].normalized()
+		var dx := Vector3.UP.cross(dz).normalized()
+		pts["EXHAUST"] = b[0]
+		points_rot["EXHAUST"] = Basis(dx, dz.cross(dx), dz)
 	for pref: String in LUZES_NOSSAS.get(vehicle_id, {}):
 		for k in pts.keys():
 			if String(k).begins_with(pref):

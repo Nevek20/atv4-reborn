@@ -18,7 +18,20 @@ func _load_motor_treme() -> void:
 	# trucks: só o escape
 	# os pontos do jogo (escape_jogo): mover a boca da fumaça pro fim do cano
 	# (ESCAPE_NOSSO, Renegade) aumentava o cofre e o escape virava motor
-	if motor_treme.separar(body_mi, points.merged(escape_jogo, true), vehicle_id, vehicle_id.begins_with("TRUCK")):
+	# ATV: motor embaixo do banco (cofre_atv, virabrequim atravessado) e o
+	# abafador é uma peça solta (Body/Exhaust)
+	var atv: bool = pecas_corpo.has("Exhaust")
+	var cofre: Array = motor_treme.cofre_atv(points) if atv and points.has("ARSE") else []
+	if atv:
+		motor_treme.eixo = Vector3(1, 0, 0)
+	var ok: bool = motor_treme.separar(body_mi, points.merged(escape_jogo, true), vehicle_id,
+		vehicle_id.begins_with("TRUCK"), cofre)
+	if atv:
+		if not ok:
+			motor_treme.position = body_mi.position
+		model_root.add_child(motor_treme)
+		motor_treme.prender_escape(pecas_corpo["Exhaust"])
+	elif ok:
 		model_root.add_child(motor_treme)
 	else:
 		motor_treme.free()

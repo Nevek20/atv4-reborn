@@ -44,6 +44,7 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/teste_atv.gd     :: os 10 ATVs montam (peças, pintura, câmbio x RAM dos rivais, C++ = GDScript); o ATV_10 anda
 %GODOT% --headless --path . -s res://tests/teste_atv_ar.gd  :: ATV no ar: inclinar, Flip, No_throttle, Roll_control, gravidade puxando (0x2129c0)
 %GODOT% --headless --path . -s res://tests/teste_atv_chao.gd :: ATV no chão: peso do piloto, empinar, endo, Bicycling (0x213c00, 0x214af8)
+%GODOT% --headless --path . -s res://tests/teste_atv_luzes.gd :: ATV: lanterna (ré fraca), farol dos 5 com lente, boca da fumaça na peça Exhaust, motor e abafador tremendo
 %GODOT% --headless --path . -s res://tests/teste_piloto_atv.gd :: piloto do ATV: origem da RAM, IK das mãos, espelho, inclinação, taxas, C++ = GDScript
 %GODOT% --headless --path . -s res://tests/teste_camera_ram.gd    :: câmera parada x RAM de 6 save states (4 buggies, 2 trucks)
 %GODOT% --headless --path . -s res://tests/teste_camera_piloto.gd :: câmera do piloto: freada, curva, FOV, borrão, mouse (números de projeto)

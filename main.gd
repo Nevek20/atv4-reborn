@@ -98,9 +98,10 @@ const TRUCKS := [
 # Desligado o que é de carro (volante, painel, motor, luzes, fumaça) e o
 # piloto (o do ATV é outro: etapa 3); sem som de motor gravado pro ATV
 const BASE_ATV := "res://data/vehicles/atv_base.xml"      # Setup/VehicleParams/AtV/ATV.xml
-# as nossas da cabine e o piloto (etapa 1c) ficam desligados no ATV
-const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos", "painel", "motor_treme",
-	"motor_anima", "luzes", "farol", "fumaca", "som_motor"]
+# as nossas da cabine do buggy ficam desligadas no ATV (lanterna, farol,
+# fumaça e motor tremendo valem: dez/2026, pedido do Matheus)
+const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos", "painel",
+	"motor_anima", "som_motor"]
 # ordem da lista do jogo (vehicles.xml FEOrder); o ATV_08 (Wildcat) é o
 # ATVCompMap_A (com para-lamas)
 const ATVS := [

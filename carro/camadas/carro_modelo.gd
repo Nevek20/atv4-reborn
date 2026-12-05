@@ -71,6 +71,33 @@ func _load_pecas_corpo(livery: Texture2D) -> void:
 		_materiais_corpo(mi, mesh, livery)
 		mi.position = model_offset
 		model_root.add_child(mi)
+		pecas_corpo[String(mi.name)] = mi
+
+
+## ATV (NOSSO, fumaça e escape tremendo): a boca do escape na peça
+## Body/Exhaust. O EXHAUST do jogo (o mesmo nos 10) fica na FRENTE do
+## abafador, onde ele encosta no cano que vem do motor; a boca é o anel mais
+## de trás da peça (o cano de saída, ~5 cm), virada pra trás. [ponto, direção]
+## no frame do jogo; [] sem a peça
+func boca_escape_peca() -> Array:
+	var mi: MeshInstance3D = pecas_corpo.get("Exhaust")
+	if mi == null or not (mi.mesh is ArrayMesh):
+		return []
+	var vs := PackedVector3Array()
+	for s in mi.mesh.get_surface_count():
+		vs.append_array(mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX])
+	if vs.is_empty():
+		return []
+	var z_min := INF
+	for v in vs:
+		z_min = minf(z_min, v.z)
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for v in vs:
+		if v.z < z_min + BOCA_ANEL:
+			lo = lo.min(v)
+			hi = hi.max(v)
+	return [Vector3((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5, z_min), Vector3(0.0, 0.0, -1.0)]
 
 
 ## materiais do modelo do jogo: pintura no "white", furo, vidro, cor do vértice
