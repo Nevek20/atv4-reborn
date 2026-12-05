@@ -3057,6 +3057,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Lasquinha da batida: a cor que mais aparece na pintura pronta
     (lascas.cor_dominante; a SandStorm dá amarelo).
   - teste_resgatadas; print_tela RESGATADA=SandStorm.
+- Peças da oficina do ATV (dez/2026, coisas escondidas). O catálogo
+  (componentes.xml, seção ATV) tem para-choque (BUMPER_ATV_ACMOD_01..04 e
+  DGMOD_01..04 = "Bumper 01..08" no texto do jogo), barra de luz
+  (LIGHTRIG_ATV_01..03, sem LARGE/SMALL), nerf bar (NERFBAR_ATV_NEW_01..08,
+  "NERFBAR 01..08") e 8 escapes (Exhaust_Level0..Prototype ->
+  Exhaust_ATV_01..08). O ATVCompMap põe todos no Body (cCompPlace_Body =
+  identidade). Nada disso aparecia: o gerar_buggies fazia raiz.find("AtV")
+  e a tag do catálogo é ATV.
+  - gerar_buggies: modelos_catalogo() acha a classe sem ligar pra
+    maiúscula; escapes e nerf bars em assets/carros/escapes e nerfbars
+    (pecas.json "escapes" e "nerfbars"); barras sem tamanho entram em todos
+    da classe.
+  - carro_modelo: acessório com ponto "Body" = origem do modelo; o escape e
+    o nerf bar do corpo seguem a peça escolhida (_caminho_peca_corpo). A
+    boca do escape (fumaça) e o tremer seguem o modelo novo.
+  - pecas.gd: slot Nerfbar (visual; na DefaultConfig o jogo escreve
+    NerfBar), rótulos com o número do jogo (Para-choque 1..8, Barra 1..3,
+    Nerf bar 1..8). Oficina, aba Upgrade: as 3 linhas novas no ATV.
+  - Só visuais (para-choque, barra, nerf bar): a conta da física é a mesma.
+    As light_64 da barra acendem no H junto com as da carenagem.
+  - No archive também tem 10 para-choques, 10 nerf bars e 3 escapes com
+    nome em crc (#...): versões antigas, formas parecidas com as do
+    catálogo (docs/assets.md). Ficaram de fora.
+  - teste_atv_pecas; print_tela PECAS=Bumper:BUMPER_ATV_DGMOD_02,
+    Lighting:LIGHTRIG_ATV_02,Nerfbar:NERFBAR_ATV_NEW_05,Exhaust:Exhaust_Level3a.
 
 ## Pista CL01 (nov/2026)
 

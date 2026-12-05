@@ -13,7 +13,10 @@ extends RefCounted
 ## de fábrica NOT_INSTALLED; o RallyCompMap (Storm, Chimera) não tem.
 ## Barra de luz (Lighting): igual, LIGHTING no ponto LIGHTRIG (teto); o
 ## catálogo tem as 8 em LARGE e SMALL e o carro só vê as do tamanho dele
-## (vehicles.xml LightRigCategory, pecas.json "luzes").
+## (vehicles.xml LightRigCategory, pecas.json "luzes"). ATV: para-choque,
+## barra de luz (3, sem tamanho) e nerf bar (Nerfbar; na DefaultConfig é
+## "NerfBar") no ponto Body; o escape (Exhaust) troca o modelo junto
+## (carro_modelo._caminho_peca_corpo).
 ## Shocks, GearRatios, BrakeBalanceController e GearboxType ficam pro Tune &
 ## Setup. NOSSO: a tela e salvar em user://oficina.json (chave
 ## "pecas" -> carro -> {slot: peça}); só o carro do jogador.
@@ -24,7 +27,7 @@ const SALVAS := "user://oficina.json"
 const COMPONENTES := "res://data/componentes.xml"   # catálogo de peças do jogo (xml 14882)
 const MATERIAIS := "res://data/materials_rx01.xml"
 const SLOTS := ["EngineInternals", "EngineManagement", "EngineHeader", "Exhaust", "IntakeKit",
-	"GearboxLevel", "Clutch", "Brake", "Suspension", "BodyMass", "Tire", "Alloy", "Bumper", "Lighting"]
+	"GearboxLevel", "Clutch", "Brake", "Suspension", "BodyMass", "Tire", "Alloy", "Bumper", "Lighting", "Nerfbar"]
 # Tune & Setup do jogo (TUNE_AND_SETUP: GEARBOX, SHOCKS, GEAR RATIOS, FINAL DRIVE;
 # o balanço de freio não aparece no menu de buggy/truck, fica o 0.5 do perfil)
 const AJUSTE_SLOTS := ["GearboxType", "Shocks"]
@@ -34,8 +37,8 @@ const NOMES := {"EngineInternals": "Motor (interno)", "EngineManagement": "Inje�
 	"EngineHeader": "Coletor", "Exhaust": "Escape", "IntakeKit": "Admissão",
 	"GearboxLevel": "Câmbio", "Clutch": "Embreagem", "Brake": "Freio",
 	"Suspension": "Suspensão", "BodyMass": "Peso", "Tire": "Pneu", "Alloy": "Aro",
-	"Bumper": "Para-choque", "Lighting": "Barra de luz"}
-const VISUAIS := ["Alloy", "Bumper", "Lighting"]   # só aparência: o "Tudo no máximo" não mexe
+	"Bumper": "Para-choque", "Lighting": "Barra de luz", "Nerfbar": "Nerf bar"}
+const VISUAIS := ["Alloy", "Bumper", "Lighting", "Nerfbar"]   # só aparência: o "Tudo no máximo" não mexe
 
 
 ## {slot: [peça, ...]} da classe, na ordem do XML; e {peça: {efeito: valor}}
@@ -97,7 +100,7 @@ static func _pneus(classe: String, out: Dictionary) -> void:
 			var n := x.get_node_name()
 			if n == classe:
 				dentro = true
-			elif dentro and n in ["Tire", "Alloy", "Bumper", "Lighting"]:
+			elif dentro and n in ["Tire", "Alloy", "Bumper", "Lighting", "Nerfbar"]:
 				no_tire = n == "Tire"
 				slot = n
 				lista = []
@@ -108,7 +111,7 @@ static func _pneus(classe: String, out: Dictionary) -> void:
 				out.efeitos[c] = {"atrito na terra": atrito.get(c, "?")} if no_tire else {}
 		elif t == XMLParser.NODE_ELEMENT_END:
 			var n := x.get_node_name()
-			if n in ["Tire", "Alloy", "Bumper", "Lighting"]:
+			if n in ["Tire", "Alloy", "Bumper", "Lighting", "Nerfbar"]:
 				slot = ""
 			elif n == classe and dentro:
 				break
@@ -140,6 +143,8 @@ static func fabrica(veh: String) -> Dictionary:
 		elif dentro and n == "DefaultConfig":
 			for i in x.get_attribute_count():
 				out.config[x.get_attribute_name(i)] = x.get_attribute_value(i)
+	if out.config.has("NerfBar"):          # ATV: o catálogo chama o slot de Nerfbar
+		out.config["Nerfbar"] = out.config.NerfBar
 	return out
 
 
@@ -155,6 +160,13 @@ static func ajuste_libera(gearbox_level: String) -> Dictionary:
 static func rotulo(peca: String) -> String:
 	if peca == "NOT_INSTALLED":
 		return "Nenhum"
+	# ATV: o jogo mostra Bumper 01..08 (ACMOD 1..4, DGMOD 5..8), Lightrig e NERFBAR
+	if peca.begins_with("BUMPER_ATV_"):
+		return "Para-choque %d" % (peca.get_slice("_", 3).to_int() + (4 if peca.contains("DGMOD") else 0))
+	if peca.begins_with("LIGHTRIG_ATV_"):
+		return "Barra %d" % peca.get_slice("_", 2).to_int()
+	if peca.begins_with("NERFBAR_"):
+		return "Nerf bar %d" % peca.get_slice("_", peca.get_slice_count("_") - 1).to_int()
 	if peca.begins_with("BUMPER_"):
 		return "Para-choque %d" % peca.get_slice("_", 1).to_int()
 	if peca.begins_with("LIGHTRIG_"):

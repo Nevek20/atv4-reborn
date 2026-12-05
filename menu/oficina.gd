@@ -681,6 +681,10 @@ func _abrir_upgrade() -> void:
 	if _upg.slots.has("Alloy"):
 		var ar: Dictionary = car.pecas.get("aros", {})
 		_upg.slots.Alloy = _upg.slots.Alloy.filter(func(p): return ar.has(p))
+	# nerf bar (ATV): só os que o gerar_buggies converteu (pecas.json "nerfbars")
+	if _upg.slots.has("Nerfbar"):
+		var nb: Dictionary = car.pecas.get("nerfbars", {})
+		_upg.slots.Nerfbar = _upg.slots.Nerfbar.filter(func(p): return nb.has(p))
 	if not mesmo:
 		_upg_esc = (car.pecas_escolhidas as Dictionary).duplicate()
 	for c in _lista_upg.get_children():
@@ -738,7 +742,7 @@ func _mostrar_upgrade() -> void:
 				txt.append("%s %s" % [k, fx[k]])
 			elif String(fx[k]) == "":
 				txt.append(k)
-		if slot in ["Bumper", "Lighting"] and p != "NOT_INSTALLED":
+		if slot in ["Bumper", "Lighting", "Nerfbar"] and p != "NOT_INSTALLED":
 			txt.append("só visual (no jogo não mexe na física)")
 		(linha.get_node("Efeito") as Label).text = ", ".join(txt)
 	# o que a física vai usar (0..1 entre _non_tuned e _fully_tuned)

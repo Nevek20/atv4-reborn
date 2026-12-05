@@ -57,7 +57,7 @@ func _load_pecas_corpo(livery: Texture2D) -> void:
 	for k: String in pc:
 		if not k.begins_with("Body/"):
 			continue
-		var path := asset_dir.path_join(pc[k])
+		var path := _caminho_peca_corpo(k.get_slice("/", 1), pc[k])
 		var mesh: Mesh = load(path) as Mesh if ResourceLoader.exists(path) else null
 		if mesh == null:
 			push_warning("sem %s: rode o tools/gerar_buggies.py" % path)
@@ -72,6 +72,20 @@ func _load_pecas_corpo(livery: Texture2D) -> void:
 		mi.position = model_offset
 		model_root.add_child(mi)
 		pecas_corpo[String(mi.name)] = mi
+
+
+## ATV: o escape e o nerf bar seguem a peça escolhida (oficina, Upgrade):
+## o modelo do catálogo (pecas.json "escapes" e "nerfbars"; Exhaust_Level3a
+## -> Exhaust_ATV_06, NERFBAR_ATV_NEW_0N). Sem escolha, o de fábrica
+const CORPO_TROCA := {"Exhaust": "escapes", "Nerfbar": "nerfbars"}
+
+
+func _caminho_peca_corpo(tipo: String, padrao: String) -> String:
+	var lista: Dictionary = pecas.get(CORPO_TROCA.get(tipo, ""), {})
+	var esc := String(pecas_escolhidas.get(tipo, ""))
+	if lista.has(esc):
+		return asset_dir.path_join(lista[esc]).simplify_path()
+	return asset_dir.path_join(padrao)
 
 
 ## ATV (NOSSO, fumaça e escape tremendo): a boca do escape na peça
@@ -134,7 +148,8 @@ func _materiais_corpo(mi: MeshInstance3D, mesh: Mesh, livery: Texture2D) -> void
 ## sem casco, sem massa): o modelo do jogo no ponto do .pts (matriz
 ## identidade), no frame do modelo como a carroceria; tools/gerar_buggies.py
 ## põe a lista e o ponto no pecas.json. De fábrica é NOT_INSTALLED; o
-## RallyCompMap (Storm, Chimera) não tem nenhum dos dois.
+## RallyCompMap (Storm, Chimera) não tem nenhum dos dois. ATV: o ponto é o
+## Body (cCompPlace_Body = identidade: a origem do modelo).
 ## Bumper: FrontBumper no BUMPER. Lighting: a barra de luz do teto
 ## (LIGHTING) no LIGHTRIG, do tamanho do carro (vehicles.xml LightRigCategory)
 const ACESSORIOS := {"Bumper": ["parachoques", "ponto_parachoque", "ParaChoque"],
@@ -144,7 +159,7 @@ const ACESSORIOS := {"Bumper": ["parachoques", "ponto_parachoque", "ParaChoque"]
 func tem_acessorio(slot: String) -> bool:
 	var a: Array = ACESSORIOS[slot]
 	var pt := String(pecas.get(a[1], ""))
-	return pt != "" and points.has(pt) and not (pecas.get(a[0], {}) as Dictionary).is_empty()
+	return pt != "" and (pt == "Body" or points.has(pt)) and not (pecas.get(a[0], {}) as Dictionary).is_empty()
 
 
 func tem_parachoque() -> bool:
@@ -186,7 +201,8 @@ func _load_acessorio(slot: String) -> MeshInstance3D:
 			m2.alpha_scissor_threshold = ALFA_CORTE
 		material_do_jogo(m2)
 		mi.set_surface_override_material(i, m2)
-	mi.position = model_offset + points[String(pecas[a[1]])]
+	var pt := String(pecas[a[1]])
+	mi.position = model_offset + (Vector3.ZERO if pt == "Body" else points[pt])
 	model_root.add_child(mi)
 	return mi
 

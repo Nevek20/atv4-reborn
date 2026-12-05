@@ -178,6 +178,10 @@ Arquivos, modelos e pintura
   (assets/carros/parachoques; RallyCompMap não tem). Barra de luz (Lighting)
   no LIGHTRIG, do tamanho do carro (assets/carros/luzes). As light_64 dos
   dois acendem no H (farol.gd; LAMPADAS_ATLAS só nos acessórios).
+  ATV: para-choque, barra (3, sem tamanho) e nerf bar (slot Nerfbar; na
+  DefaultConfig é NerfBar) no ponto Body; o escape troca o modelo com a
+  peça Exhaust (pecas.json escapes/nerfbars; teste_atv_pecas). Catálogo:
+  a tag da classe é ATV, a pasta AtV (achar sem ligar pra maiúscula).
 - Blocos: nunca pela posição no unpacked; data/arquivos.tsv dá caminho ->
   bloco. Corrida usa Models_4K. Pasta do carro = assets/carros/<id do jogo>
   (buggy_10 = Renegade), número do bloco no nome do arquivo, pecas.json é o

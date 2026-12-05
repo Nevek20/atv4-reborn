@@ -10,8 +10,10 @@ o `unpacked`). As texturas PNG vêm do `gob_tex2png.py` (pasta `texturas`).
 assets/carros/buggy_01..12   o número do jogo (BUGGY_NN): buggy_10 = Renegade, buggy_04 = Sphinx
 assets/carros/truck_01..12   trucks (TRUCK_NN), truck_bonus = Lazarus
 assets/carros/rodas          rodas de todos (o pecas.json aponta "../rodas/...")
-assets/carros/parachoques    para-choques compráveis, buggy e truck (pecas.json "parachoques" -> "../parachoques/...")
-assets/carros/luzes          barras de luz do teto, LARGE e SMALL (pecas.json "luzes" -> "../luzes/...")
+assets/carros/parachoques    para-choques compráveis, buggy, truck e ATV (pecas.json "parachoques" -> "../parachoques/...")
+assets/carros/luzes          barras de luz do teto, LARGE e SMALL; as 3 do ATV sem tamanho (pecas.json "luzes" -> "../luzes/...")
+assets/carros/escapes        ATV: os 8 escapes do catálogo (pecas.json "escapes", pela peça Exhaust)
+assets/carros/nerfbars       ATV: os 8 nerf bars (pecas.json "nerfbars")
 assets/hud                   HUD do jogo: texturas com alfa, hud.json (caixas, kerning, textos en/pt) (tools/hud_jogo.py)
 assets/piloto                piloto (tools/piloto.py)
 assets/pista/rx01            objetos e céu do RX01 (tools/rx01_objetos.py)
@@ -137,6 +139,12 @@ carro fantasma do replay: o jogo usa.
     pinturas prontas das carenagens 06 e 08 que nenhum XML cita.
   - Usadas (dez/2026) como "pinturas resgatadas" na oficina:
     tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas.
+  - Bumper, NerfBar e Exhaust com nome em crc (10, 10 e 3 sem par igual;
+    outros 6 escapes # são cópias byte a byte dos Exhaust_ATV_0N): versões
+    antigas das peças do catálogo, formas parecidas (alguns para-choques
+    diferentes: #5fde2e4a escada, #b8e072e6 só o aro). Não usados.
+  - Peças do catálogo (para-choque, barra, nerf bar, escape) usadas desde
+    dez/2026: assets/carros/parachoques, luzes, escapes, nerfbars.
 - **Motos** (as 10 usam CHASSIS_Bike_2Stroke, 4Stroke ou 08 + carenagem):
   #73f00a07 = **CHASSIS_Bike_01** e #eaf95bbd = **CHASSIS_Bike_02**, nomes
   que nenhum arquivo do jogo cita. Completos em todas as resoluções (500 a
