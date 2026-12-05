@@ -136,7 +136,9 @@ carro fantasma do replay: o jogo usa.
     FAIRING_ATV_04 (WolfTrekker até 0.03 da textura): são pinturas da
     carenagem 04.
   - Fury: Fairing/ATV_06_fury e ATV_08_fury (256, e a _ui em 512 do menu),
-    pinturas prontas das carenagens 06 e 08 que nenhum XML cita.
+    pinturas prontas das carenagens 06 e 08. Nenhum XML cita, mas o exe usa:
+    é a pintura do modo história (0x17cc90 monta <classe>_<NN>_fury pros 8
+    veículos com P2PStoryMode="TRUE"; o piloto vai de rider_fury).
   - Usadas (dez/2026) como "pinturas resgatadas" na oficina:
     tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas.
   - Bumper, NerfBar e Exhaust com nome em crc (10, 10 e 3 sem par igual;

@@ -802,6 +802,13 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   RIDER_NN_{BASE,DETAIL,PRIMARY,SECONDARY,WRINKLE}_<parte>, 12 roupas) e as
   cores do piloto; isso ainda não foi portado. O remake usa o
   rider_fury.bog (00970, roupa "Fury" pronta, 256x256).
+- Modo história (Fury): 0x17cc90, com DAT_007f4728+4 == 9 e (+8 == 13 P2P
+  ou DAT_007f5bf0+0x10 == 1), troca a textura de cada corredor: piloto =
+  /Characters/Textures/Template/rider_fury (0x5677f8), carenagem =
+  "/Vehicles/%s/Textures/Fairing/%s_%02d_fury" (0x567828; classe do
+  +0x1c, número = índice + 1) e passa a cor (1.0, 0.85, 0.35, 1.0) nas 3
+  entradas do veículo+0x78+0xb0 (0x3a10f0). Fora dele volta ao normal.
+  Só os 8 com P2PStoryMode="TRUE" no vehicles.xml têm a textura _fury.
 - Material em camadas (0x1a6300 escolhe a parte pelo nome, 0x1a69c8 monta):
   4 camadas da tabela 0x838a40 com textura RIDER_%02d_<camada>_<parte> e
   cor RGBA do perfil (perfil+8 → +0x20 + camada·0x10, gravada no +0x30 do

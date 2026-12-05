@@ -197,8 +197,9 @@ Arquivos, modelos e pintura
   (teste_pintura_jogo): mudou o gerar_pintura.juntar, muda nos dois. Logos e
   números: o gerar_pintura desenha todos em cada caixa (atlas) e o Godot só
   cola. Cores salvas só no carro do jogador; rivais no RX01 offline =
-  pintura de fábrica. Pinturas resgatadas (prontas do jogo que ele não usa:
-  SandStorm e WolfTrekker no Hawk, Fury no Baron e no Wildcat;
+  pintura de fábrica. Pinturas resgatadas (prontas do archive: SandStorm e
+  WolfTrekker no Hawk, cortadas; Fury no Baron e no Wildcat, que é a do
+  MODO HISTÓRIA, 0x17cc90, não abandonada;
   tools/pinturas_resgatadas.py, <carro>/resgatadas): cores_pintura
   "resgatada", sem cor, logo nem número; mexer em cor ou logo volta pra
   montada (teste_resgatadas).

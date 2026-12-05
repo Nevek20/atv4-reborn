@@ -3049,6 +3049,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (Generic/, carenagem do ATV_04, o Hawk, com o número 4 pintado) e Fury
   (Fairing/ATV_06_fury e ATV_08_fury, Baron e Wildcat; a _ui é a mesma em
   512, usamos ela). As caixas do UV batem com a pintura.png de cada um.
+  - CORREÇÃO (dez/2026, o Matheus perguntou se os chassis eram de cada
+    ATV): a Fury NÃO é abandonada. É a pintura do modo história: o
+    0x17cc90, com DAT_007f4728+4 == 9 e (+8 == 13, evento P2P, ou
+    DAT_007f5bf0+0x10 == 1), troca a carenagem de cada corredor por
+    "/Vehicles/<classe>/Textures/Fairing/<classe>_<NN>_fury" e o piloto
+    por rider_fury. Os 8 com P2PStoryMode="TRUE" no vehicles.xml (ATV 06 e
+    08, motos 05 e 07, buggies 08 e 09, trucks 07 e 08) são exatamente os 8
+    que têm a textura _fury. Quando o modo história entrar, ela vem de lá
+    sozinha. SandStorm e WolfTrekker continuam cortadas (o catálogo lista
+    como carenagem, o COMPOSITOR cita camadas que não existem).
   - tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas
     (caminho do archive -> png pelo arquivos.tsv); montar_assets roda.
   - Oficina, aba Pintura: linha "Pintura ◀ Montada / <nome> (resgatada) ▶"

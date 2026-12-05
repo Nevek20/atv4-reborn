@@ -10,7 +10,8 @@ como "pintura resgatada" no lugar da montada pelas camadas.
                              ATV_04 (Hawk; as 14 caixas do .bed batem)
     Fury                     Vehicles/AtV/Textures/Fairing/ATV_06_fury e
                              ATV_08_fury (Baron e Wildcat; a _ui é a mesma
-                             em 512, a do menu: usa ela)
+                             em 512, a do menu: usa ela). Não é abandonada:
+                             é a do modo história (0x17cc90)
 
 O caminho do archive vira o arquivo da pasta de texturas pelo
 data/arquivos.tsv (nunca pela posição no unpacked).
