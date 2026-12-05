@@ -180,6 +180,7 @@ const Melhorias := preload("res://melhorias.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
 const CameraPiloto := preload("res://camera/camera_piloto.gd")
 const CameraOrbita := preload("res://camera/camera_orbita.gd")
+const GuidaoLivre := preload("res://camera/guidao_livre.gd")
 const Farol := preload("res://carro/visual/farol.gd")
 const ObjetosRX01 := preload("res://pista/objetos_rx01.gd")
 const Ceu := preload("res://pista/ceu.gd")
@@ -571,10 +572,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		cam_piloto.mouse_botao(event.pressed and cam_mode == 4)
 		orbita.mouse_botao(event.pressed and cam_mode <= 1 and ORBITA)
+		guidao_livre.mouse_botao(event.pressed and _guidao_gira())
 	elif event is InputEventMouseMotion and cam_mode == 4:
 		cam_piloto.mouse_arrasto(event.relative)
+	elif event is InputEventMouseMotion and _guidao_gira():
+		guidao_livre.mouse_arrasto(event.relative)
 	elif event is InputEventMouseMotion and cam_mode <= 1:
 		orbita.mouse_arrasto(event.relative)
+
+
+## câmera do guidão do ATV com o olhar livre (NOSSO)
+func _guidao_gira() -> bool:
+	return cam_leve and cam_mode == 2 and GUIDAO_LIVRE
 
 
 func _troca_camera() -> void:
@@ -737,6 +746,15 @@ var _fp_compensa := 0.0                 # ATV: ângulo extra da câmera (rad, + 
 # as luvas nas manoplas (NOSSO)
 var GUIDAO_OLHA := Melhorias.ligada("guidao_olha")
 var LUVAS_GUIDAO := Melhorias.ligada("luvas_guidao")
+# e gira com o mouse (botão direito) ou o analógico direito até antes do corte
+# das luvas aparecer (NOSSO, camera/guidao_livre.gd)
+var GUIDAO_LIVRE := Melhorias.ligada("guidao_livre")
+var guidao_livre = GuidaoLivre.new()
+var _luvas := false                     # câmera do guidão com as luvas
+# a borda do corte das luvas entrou na tela mesmo assim (manobra: as mãos
+# saem do guidão e as pernas chegam a 16 cm da câmera): as luvas somem, como
+# o jogo esconde o piloto nessa câmera, e voltam com a borda a FOLGA da beira
+var _luvas_some := false
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
@@ -923,9 +941,14 @@ func _update_camera(delta: float) -> void:
 	# guidão do ATV o jogo não mostra o piloto (vídeo do Matheus); com
 	# "luvas_guidao" (NOSSO) aparecem só os antebraços e as mãos (malha_fp)
 	if car.piloto:
-		var luvas: bool = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null
-		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or luvas
-		car.piloto.so_fp(luvas)
+		_luvas = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null
+		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or _luvas
+		car.piloto.so_fp(_luvas)
+		if not _luvas:
+			car.luvas_olho = null
+			_luvas_some = false
+		elif _luvas_some:
+			car.piloto.malha_fp.visible = false
 		car.piloto.sem_cabeca = cam_mode == 4
 
 	# borrão da câmera do piloto: apaga em qualquer outra câmera (antes ficava
@@ -993,11 +1016,40 @@ func _update_camera(delta: float) -> void:
 		_fp_compensa += (a * car.FP_COMPENSA_ATV - _fp_compensa) * (1.0 - exp(-delta / car.FP_COMPENSA_SUAVE))
 		olha = _fp_compensa
 	var fwd := bb.z.rotated(bb.x, deg_to_rad(o.x) + olha)
+	var cima := bb.y
+	cam.fov = g.fov_deg(g.p.FOV)
+	var gl := Vector2.ZERO
+	var base := Transform3D(Basis.looking_at(fwd, bb.y), pos)
+	var cortes := PackedVector3Array()
+	var tv := tan(deg_to_rad(cam.fov * 0.5))
+	var tela := get_viewport().get_visible_rect().size
+	var aspecto := tela.x / maxf(tela.y, 1.0)
+	if _luvas:
+		# luvas: a câmera sem o olhar livre e sem a tremida, no frame do carro
+		# (o cotovelo vai pra fora da tela dela: piloto.antebraco_fixo)
+		var fl := Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(o.x) + olha)
+		car.luvas_olho = Transform3D(Basis.looking_at(fl, Vector3.UP), car.corpo(Vector3.ZERO) + g.pos_off)
+		var sk: Transform3D = car.piloto.skel.get_global_transform_interpolated()
+		for c in car.piloto.cortes_fp():
+			cortes.append(sk * c)
+	if _guidao_gira():
+		# olhar livre (NOSSO): para antes da borda do corte das luvas entrar
+		gl = guidao_livre.passo(delta, base, PackedVector3Array() if _luvas_some else cortes, tv, aspecto, cam.near)
+		var bl: Basis = GuidaoLivre.girar(base.basis, gl)
+		fwd = -bl.z
+		cima = bl.y
+	elif guidao_livre.livre != Vector2.ZERO:
+		guidao_livre.reiniciar()
+	if _luvas:
+		if _luvas_some:
+			_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, GuidaoLivre.FOLGA)
+		else:
+			_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, 0.0)
+		car.piloto.malha_fp.visible = not _luvas_some
 	fwd = GameCamera.CameraJitter.aplicar(fwd, g.jit.n)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.global_position = pos
-	cam.look_at(pos + fwd * 10.0, bb.y)
-	cam.fov = g.fov_deg(g.p.FOV)
+	cam.look_at(pos + fwd * 10.0, cima)
 
 
 ## tremida das câmeras presas no passo de 1/60 do jogo

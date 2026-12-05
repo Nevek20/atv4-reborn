@@ -408,6 +408,35 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       câmera de capacete que o Matheus mandou ("algo mais ou menos assim");
       virando, a luva vai junto com a manopla. maos_guidao e painel_moto:
       ver "Carro por dentro".
+    - Braços das luvas (dez/2026, "da pra ver o corte q tem no braço e ele
+      ficando oco"; tests/teste_braco_guidao.gd mede). O corte do cotovelo
+      da malha_fp ficava na tela parado em 9 de 12 poses (inclinando pra
+      frente ou virando: a câmera é presa no ATV e o piloto anda na frente
+      dela). O do lado direito nem tinha tampa (o laço não fechava): era o
+      "oco". Tentei e REPROVEI pela medida: braço inteiro (o ombro fica a
+      22 cm da câmera, corte e plano de perto na tela), antebraço esticado
+      pra trás do cotovelo (inclinando, aponta pra câmera) e antebraço numa
+      direção fixa do esqueleto (a borda do cotovelo puxa pelo osso do
+      braço, que seguia a pose).
+      Ficou (luvas_guidao, piloto.antebraco_fixo): depois do pose_atv, o
+      cotovelo vai pra uma direção fixa da câmera, 55° pro lado e 60° pra
+      baixo (fora da tela; a pose parada do jogo dá 54°, 49°), no ponto da
+      reta a um antebraço do pulso; a mão fica onde está e o braço vai junto
+      como na pose parada. Mexe no pose local (os ossos espelhados têm
+      escala -1 que o pose_atv não zera; o set_bone_global_pose degenerava
+      nela). Virando tudo a reta não alcança (a manopla vai 7 cm pra
+      frente) e o cotovelo fica no ponto mais perto, uns 8° fora da tela.
+      (55, 50), (55, 70), (65, 65) e (50, 75) deixaram corte na tela ou
+      menos olhar livre.
+      Olhar livre (guidao_livre, NOSSO, camera/guidao_livre.gd): mouse com o
+      botão direito ou analógico direito, gira em volta da câmera, e para
+      antes da borda do corte (piloto.cortes_fp, os vértices da borda com a
+      pele na mão) chegar a 3 cm da beira da tela. Pros lados vai até 100°
+      em toda pose; pra baixo 13° parado e ~1° virando tudo (a borda do
+      cotovelo fica a 7° da junta). Manobra que tira as mãos do guidão ou
+      joga as pernas na câmera (No Hander, Rodeo, Point Back, Cliffhanger):
+      o corte entra na tela parado e as luvas somem (como o jogo esconde o
+      piloto nessa câmera), voltando com a borda a 3 cm pra fora.
 
 ## Pista RX01
 

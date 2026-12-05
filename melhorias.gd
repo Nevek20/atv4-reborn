@@ -45,7 +45,8 @@ const LISTA := {
 	"orbita": "órbita da câmera de corrida pelo analógico direito / mouse",
 	"tremida_piloto": "a câmera do piloto (nossa) treme igual à do capô",
 	"guidao_olha": "ATV: a câmera do guidão olha um pouco pra baixo empinando e pra cima no endo",
-	"luvas_guidao": "ATV: na câmera do guidão aparecem os antebraços e as luvas nas manoplas (no jogo o piloto some)",
+	"luvas_guidao": "ATV: na câmera do guidão aparecem os antebraços e as luvas nas manoplas, com o cotovelo sempre fora da tela (no jogo o piloto some)",
+	"guidao_livre": "ATV: câmera do guidão gira com o mouse (botão direito) ou o analógico direito, até antes do corte das luvas aparecer (guidao_livre.gd)",
 	# pista
 	"ceu_hd": "texturas do céu ampliadas (Upscayl), se estiverem em assets/pista/<pista>/ceu/hd",
 	"chao_hd": "textura do chão ampliada (Upscayl), se estiver em assets/pista/terreno/hd",

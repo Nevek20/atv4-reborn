@@ -18,6 +18,10 @@ var root_pos := Vector3.ZERO      # osso ROOT na animação: vai em cima do ARSE
 # head encolhido) e ficam o corpo, os braços e as mãos no volante
 var sem_cabeca := false
 var malha_fp: MeshInstance3D       # o que aparece na primeira pessoa do ATV
+var _corte_pos := PackedVector3Array()   # borda do corte da malha_fp (cortes_fp)
+var _corte_bon := PackedInt32Array()
+var _corte_pes := PackedFloat32Array()
+var _skin_fp: Skin = null
 # primeira pessoa do ATV (NOSSO): estes ossos e os filhos entram na malha_fp
 # (o tronco e a cabeça ficam de fora: o olho fica em cima e atrás da cabeça e
 # eles tampavam a tela)
@@ -237,6 +241,7 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 		if ok:
 			idx_b.append_array([idx[3 * i], idx[3 * i + 1], idx[3 * i + 2]])
 	if idx_b.size() > 0:
+		_guardar_corte(pos, pes, ovb, idx, idx_b, skin)
 		var arr_b := arr.duplicate()
 		arr_b[Mesh.ARRAY_INDEX] = idx_b
 		_tampar(arr_b)
@@ -932,6 +937,7 @@ var _cp: Array = []               # [clipe][quadro][osso] Vector3
 var _cr: Array = []               # [clipe][quadro][osso] Quaternion
 var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, antebraço, palma]
 var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
+var _braco_rel: Array = []        # por mão: braço no frame do antebraço, pose parada (antebraco_fixo)
 # manobras (ATV_Stunts, assets/piloto/manobras_atv.json): quadros de cada
 # clipe; carro/piloto/manobra_anima.gd diz qual clipe, o tempo e a mistura
 var _mp: Array = []               # [clipe][quadro][osso] Vector3
@@ -978,7 +984,131 @@ func carregar_atv(dir: String) -> bool:
 	_carregar_manobras(dir)
 	_cpp_atv = _cpp != null and _cpp.configurar_atv(self)
 	pose_atv(0.0, 0.0, 0.0, 0.0, 0.0)
+	# braço em relação ao antebraço na pose parada (antebraco_fixo)
+	_braco_rel.clear()
+	for k in _braco_atv.size():
+		_braco_rel.append(skel.get_bone_global_pose(_braco_atv[k][1]).affine_inverse()
+			* skel.get_bone_global_pose(_braco_atv[k][0]))
 	return true
+
+
+## câmera do guidão com as luvas (luvas_guidao, NOSSO): o cotovelo vai pra
+## uma direção fixa da câmera, fora da tela (olho = câmera sem o olhar livre,
+## frame do esqueleto; lado e cima em rad, o lado com o sinal da mão na
+## tela), no ponto da reta a um antebraço do pulso; a mão fica onde está e o
+## braço vai junto como na pose parada (a borda do cotovelo puxa pelos dois).
+## O cotovelo da pose entra na tela quando o piloto se inclina pra frente ou
+## vira (o corte aparecia, "oco", Matheus dez/2026; tests/teste_braco_guidao.gd).
+## Depois do pose_atv
+func antebraco_fixo(olho: Transform3D, lado: float, cima: float) -> void:
+	for k in mini(_braco_atv.size(), _braco_rel.size()):
+		var sup: int = _braco_atv[k][0]
+		var inf: int = _braco_atv[k][1]
+		var mao := skel.get_bone_parent(_braco_atv[k][2])
+		var gi := skel.get_bone_global_pose(inf)
+		var gm := skel.get_bone_global_pose(mao)
+		var w := gm.origin
+		var ant := gi.origin - w
+		var l := ant.length()
+		var bx := olho.basis.orthonormalized()
+		var lw := bx.transposed() * (w - olho.origin)
+		var sx := signf(lw.x) if lw.x != 0.0 else 1.0
+		var a := (bx * Vector3(sx * tan(lado), -tan(cima), -1.0)).normalized()
+		# |olho + t a - w| = l: dos 2 pontos, o mais perto do cotovelo da pose
+		var ow := olho.origin - w
+		var bq := a.dot(ow)
+		var disc := bq * bq - (ow.length_squared() - l * l)
+		var e: Vector3
+		if disc >= 0.0:
+			var t1 := -bq - sqrt(disc)
+			var t2 := -bq + sqrt(disc)
+			var e1 := olho.origin + a * t1
+			var e2 := olho.origin + a * t2
+			e = e1 if t1 > 0.0 and e1.distance_to(gi.origin) < e2.distance_to(gi.origin) else e2
+		else:
+			# a reta não chega a um antebraço do pulso: o ponto dela mais perto
+			e = w + (olho.origin + a * maxf(-bq, 0.0) - w).normalized() * l
+		var q := Quaternion(ant / l, (e - w).normalized())
+		var gi2 := Transform3D(Basis(q) * gi.basis, e)
+		_pose_global(sup, gi2 * _braco_rel[k])
+		_pose_global(inf, gi2)
+		_pose_global(mao, gm)
+
+
+## vértices da borda que o corte da malha_fp abriu (cotovelo, quadril):
+## aresta de um triângulo só na malha_fp e de dois no corpo inteiro (a luva e
+## a manga têm bordas próprias, que não aparecem). Vértices na mesma posição
+## contam como um (costura de UV). Guarda posição, ossos e pesos pra pele na
+## mão (cortes_fp)
+func _guardar_corte(pos: PackedVector3Array, pes: PackedFloat32Array, ovb: PackedInt32Array,
+		idx: PackedInt32Array, idx_b: PackedInt32Array, skin: Skin) -> void:
+	var unico := {}
+	var can := PackedInt32Array()
+	can.resize(pos.size())
+	for i in pos.size():
+		var k := Vector3i((pos[i] * 10000.0).round())
+		if not unico.has(k):
+			unico[k] = i
+		can[i] = unico[k]
+	var contas: Array = []
+	for lista in [idx, idx_b]:
+		var c := {}
+		for t in lista.size() / 3:
+			for e in 3:
+				var a := can[lista[3 * t + e]]
+				var b := can[lista[3 * t + (e + 1) % 3]]
+				var k := Vector2i(mini(a, b), maxi(a, b))
+				c[k] = c.get(k, 0) + 1
+		contas.append(c)
+	var vs := {}
+	for k in contas[1]:
+		if contas[1][k] == 1 and contas[0].get(k, 0) > 1:
+			vs[k.x] = true
+			vs[k.y] = true
+	_corte_pos = PackedVector3Array()
+	_corte_bon = PackedInt32Array()
+	_corte_pes = PackedFloat32Array()
+	for i in vs:
+		_corte_pos.append(pos[i])
+		for j in 4:
+			_corte_bon.append(ovb[4 * i + j])
+			_corte_pes.append(pes[4 * i + j])
+	_skin_fp = skin
+
+
+## a borda do corte da malha_fp agora (frame do esqueleto): o olhar livre da
+## câmera do guidão para antes dela entrar na tela (camera/guidao_livre.gd)
+func cortes_fp() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if _skin_fp == null:
+		return out
+	var m := {}
+	out.resize(_corte_pos.size())
+	for i in _corte_pos.size():
+		var v := Vector3.ZERO
+		for j in 4:
+			var w := _corte_pes[4 * i + j]
+			if w <= 0.0:
+				continue
+			var b := _corte_bon[4 * i + j]
+			if not m.has(b):
+				m[b] = skel.get_bone_global_pose(b) * _skin_fp.get_bind_pose(b)
+			v += w * ((m[b] as Transform3D) * _corte_pos[i])
+		out[i] = v
+	return out
+
+
+## leva o osso pro global "alvo" girando o pose local (posição e rotação; a
+## escala do pose fica: os ossos espelhados têm escala -1 que o pose_atv não
+## mexe, e o set_bone_global_pose quebrava nela)
+func _pose_global(b: int, alvo: Transform3D) -> void:
+	var pai := skel.get_bone_parent(b)
+	var pg := skel.get_bone_global_pose(pai) if pai >= 0 else Transform3D.IDENTITY
+	var r := skel.get_bone_pose_rotation(b)
+	var lt := Transform3D(Basis(r) * Basis.from_scale(skel.get_bone_pose_scale(b)), skel.get_bone_pose_position(b))
+	var m := pg.affine_inverse() * (alvo * (pg * lt).affine_inverse()) * pg
+	skel.set_bone_pose_position(b, m * lt.origin)
+	skel.set_bone_pose_rotation(b, (m.basis.get_rotation_quaternion() * r).normalized())
 
 
 ## clipes das manobras (tools/piloto.py --so-manobras); sem o arquivo o

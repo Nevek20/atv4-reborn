@@ -472,6 +472,15 @@ var bici_btn_ant := false     # 0x72c
 # direção (+ = direita), r rolagem (y do eixo da direita), i inclinação, ar e
 # vel em 0..1 (carro_cabine._estado_piloto_atv)
 var piloto_atv := {"d": 0.0, "r": 0.0, "i": 0.0, "ar": 0.0, "vel": 0.0}
+# câmera do guidão com as luvas (NOSSO): o main põe a câmera sem o olhar
+# livre (frame do carro) e o cotovelo vai pra essa direção dela, fora da tela
+# (piloto.antebraco_fixo); null = pose do jogo
+var luvas_olho = null
+# pra fora e pra baixo, na câmera (tests/teste_braco_guidao.gd: 55, 60 deixa
+# a tela limpa em todas as poses e o maior olhar livre; a pose parada do jogo
+# põe o cotovelo em 54, 49)
+var COTOVELO_LADO := deg_to_rad(55.0)
+var COTOVELO_CIMA := deg_to_rad(60.0)
 var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
 

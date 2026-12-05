@@ -80,7 +80,7 @@ carro/               o carro
          luzes.gd, farol.gd lanterna de freio, ré e farol acesos (melhoria nossa)
          roda_borrao.gd   borrão de movimento nas rodas (melhoria nossa)
 camera/              game_camera.gd (câmera de corrida do exe), camera_jitter.gd (tremida),
-                     camera_piloto.gd e camera_orbita.gd (melhorias nossas)
+                     camera_piloto.gd, camera_orbita.gd e guidao_livre.gd (melhorias nossas)
 menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até ter a Garagem; a tela é nossa),
                      hud_jogo.gd (o HUD do jogo pelo HUD_CIRCUIT.xml), hud_basico.gd (NOSSO, só sem assets/hud),
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
@@ -259,7 +259,11 @@ Câmeras
   Por cima do guidão (NOSSO): guidao_olha (0.4 do bico com o chão),
   luvas_guidao (só antebraços e luvas), painel_moto (LCD pequeno sentado na
   caixa cinza do meio, a mesa; maior e "quadradão" foi reprovado),
-  maos_guidao (no jogo a mão vai atrás a 10/s).
+  maos_guidao (no jogo a mão vai atrás a 10/s). Luvas: cotovelo preso a
+  55°/60° da câmera (piloto.antebraco_fixo); guidao_livre gira até antes da
+  borda do corte entrar e, se ela entra parada (manobra), as luvas somem
+  (teste_braco_guidao). Braço inteiro, antebraço esticado e cotovelo fixo
+  no esqueleto foram reprovados pela medida.
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de

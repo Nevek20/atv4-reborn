@@ -173,11 +173,12 @@ func _process(_dt: float) -> bool:
 		main.hud.visible = false
 		if main.fps_label:
 			main.fps_label.visible = false
-	# LIVRE=lado,cima (graus): olhar livre da câmera do piloto (como o mouse; -60 = pra baixo)
+	# LIVRE=lado,cima (graus): olhar livre da câmera do piloto e da do guidão (como o mouse; -60 = pra baixo)
 	if frames >= 3 and OS.has_environment("LIVRE"):
 		var lv := OS.get_environment("LIVRE").split(",")
 		main.cam_piloto._mouse = true
 		main.cam_piloto._livre_alvo = Vector2(deg_to_rad(float(lv[0])), deg_to_rad(float(lv[1])))
+		main.guidao_livre.forcar(Vector2(deg_to_rad(float(lv[0])), deg_to_rad(float(lv[1]))))
 	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
 		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
 			"lean": float(OS.get_environment("INCLINA"))}
