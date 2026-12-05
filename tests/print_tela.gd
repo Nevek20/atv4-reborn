@@ -18,7 +18,9 @@ extends SceneTree
 ##   MEDIR=1                    imprime as medidas de cada canto em cada curso e
 ##                              salva <saida>_medidas.json (ver _medir/_estatico)
 ##   CORPO=0                    esconde a carroceria em todas as vistas
-##   CAM_MODO=3                 vista "jogo" com outra câmera do main (2 capô, 3 para-choque)
+##   CAM_MODO=3                 vista "jogo" com outra câmera do main (2 capô / guidão no ATV, 3 para-choque)
+##   HUD=0                      sem o texto de ajuda e o FPS (o HUD do jogo fica)
+##   ARFAR=30                   carro congelado com o bico 30° pra cima (- = pra baixo)
 ##   VIRA=1                     direção forçada (-1..1, + = esquerda) antes dos
 ##                              prints (só no print simples, sem VISTAS)
 ##   VOLANTE_COR=1              pinta o volante solto de vermelho (vista "volante")
@@ -167,6 +169,10 @@ func _process(_dt: float) -> bool:
 		return _process_multi()
 	if frames == 3 and OS.has_environment("CAM_MODO"):     # vista "jogo": 0 perto, 1 longe, 2 capô, 3 para-choque, 4 piloto
 		main.cam_mode = int(OS.get_environment("CAM_MODO"))
+	if frames == 3 and OS.get_environment("HUD") == "0":   # sem o texto de ajuda e o FPS (o HUD do jogo fica)
+		main.hud.visible = false
+		if main.fps_label:
+			main.fps_label.visible = false
 	# LIVRE=lado,cima (graus): olhar livre da câmera do piloto (como o mouse; -60 = pra baixo)
 	if frames >= 3 and OS.has_environment("LIVRE"):
 		var lv := OS.get_environment("LIVRE").split(",")
@@ -182,6 +188,17 @@ func _process(_dt: float) -> bool:
 			if t.nome == OS.get_environment("MANOBRA"):
 				main.car.manobra_anim.comecar(t)
 		main.car.manobras = null
+	# ARFAR=30: carro congelado com o bico 30° pra cima (empinando; - = endo),
+	# girando na origem, pra ver as câmeras presas (a do guidão olha, NOSSO)
+	if frames == 50 and OS.has_environment("ARFAR"):
+		var c = main.car
+		c.freeze = true
+		var xf: Transform3D = c.global_transform
+		var ang := deg_to_rad(float(OS.get_environment("ARFAR")))
+		xf.basis = Basis(xf.basis.x.normalized(), -ang) * xf.basis
+		c.global_transform = xf
+		c.reset_physics_interpolation()
+		print("ARFAR: bico y = %.3f" % c.global_transform.basis.z.normalized().y)
 	if frames == 90 and view != "jogo":
 		_camera(view)
 	if frames == 94:

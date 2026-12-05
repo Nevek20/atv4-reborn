@@ -74,6 +74,7 @@ carro/               o carro
          pintura.gd       pintura montada em tempo real (camadas do gerar_pintura + 3 cores; oficina)
          volantes.gd      volantes gerados, um estilo por carro (melhoria nossa)
          painel.gd        painel funcional (melhoria nossa)
+         painel_moto.gd   painel de moto no guidão do ATV (melhoria nossa)
          motor_treme.gd   motor e escape tremendo (melhoria nossa)
          motor_anima.gd   ventoinhas, polias e correia girando (melhoria nossa)
          luzes.gd, farol.gd lanterna de freio, ré e farol acesos (melhoria nossa)
@@ -250,11 +251,14 @@ Câmeras
   state só a câmera ativa atualiza.
 - Para-choque (On_Front): nada do carro aparece. Capô (On_Hood): o carro
   aparece, o piloto não.
-- ATV e moto (CameraSet "Light"): sem On_Hood; a do guidão saiu do V (V =
-  perto, longe, para-choque, piloto). A 1ª pessoa do ATV é NOSSA: meio das
-  manoplas ("fp" do main.ATVS), olho segue 35% da cabeça, só antebraços,
-  mãos e pernas, compensa 0.4 do empinar/endo. Pontilhado e braço inteiro
-  foram reprovados.
+- Orientation X > 0 OLHA PRA BAIXO (0x61e390 / 0x380be0); MaxSteerAngle e
+  NearClip o exe não passa pra câmera.
+- ATV e moto (CameraSet "Light"): sem On_Hood. V = perto, longe, guidão
+  (MountOnHandlebars fiel, piloto escondido como no vídeo), para-choque. A
+  nossa 1ª pessoa no ATV foi reprovada (fica só nos buggies e trucks).
+  Por cima do guidão (NOSSO): guidao_olha (0.4 do bico com o chão),
+  luvas_guidao (só antebraços e luvas), painel_moto (3 estilos, sentado na
+  mesa do guidão), maos_guidao (no jogo a mão vai atrás a 10/s).
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de

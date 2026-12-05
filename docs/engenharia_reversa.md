@@ -460,9 +460,25 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   MagMax 0.05, Decay 0.93, 4/44 m/s, amp 0.0124. No remake a velocidade é a
   do ponto ANTES do passo que achou o contato (o solver do Godot já tirou a
   aproximação). tests/teste_batida.gd.
-- Câmeras montadas (MountOnHood/Front): PosOffset no frame do modelo,
-  Orientation.X em graus, FOV fixo. MountOnFront fica dentro da carroceria
-  (não desenha o carro).
+- Câmeras montadas (MountOnHood/Front/Handlebars): PosOffset no frame do
+  modelo, Orientation.X em graus, FOV fixo. MountOnFront fica dentro da
+  carroceria (não desenha o carro).
+  - Construtor 0x38e580; componentes: 0x382f60 presa (modo 2 = veículo, 3
+    = piloto; 0x382f80), 0x382ff0 / 0x383020 posição = origem do modelo
+    (veículo+0xaa0) + matriz do corpo (corpo+0xb0) x PosOffset (getters
+    0x201de8 / 0x201df0), 0x380a88 orientação, 0x380348 tremida, 0x380810
+    FOV (câmera+0x50 = zoom; meia altura 0.375 / zoom).
+  - Orientação: matriz 0x61e390 com linhas (cy, 0, -sy), (sx·sy, cx,
+    sx·cy), (cx·sy, -sx, cx·cy) em graus, e o 0x380be0 compõe linha i =
+    o_i x linhas do veículo: a frente fica (0, -sen X, cos X) no frame do
+    veículo, X > 0 OLHA PRA BAIXO (guidão 7.5, capô dos buggies negativo).
+  - Registro do Mount* (0x38d358, dentro do CameraSet de 0xa30 bytes do
+    0x38ce58): +0 PosOffset, +0x10 Orientation, +0x20 FOV, +0x24
+    NearClip, +0x28 MaxSteerAngle. O construtor não passa o +0x24 nem o
+    +0x28 pra câmera: o MaxSteerAngle não é usado.
+  - Tipos de câmera (14837_Light.xml / _Heavy, leitor 0x37d648, 0x34 bytes
+    x 32 pelo 0x37d8e8): +0x8 mRenderRider, +0x10 mRenderPOV. O que o POV
+    faz não foi achado; no vídeo da do guidão o piloto não aparece.
 
 ## Peças (cCompPlace_<Position>)
 

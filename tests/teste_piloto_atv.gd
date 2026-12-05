@@ -83,6 +83,7 @@ func _physics_process(_dt: float) -> bool:
 	var cab := {}
 	for d in [1.0, -1.0]:
 		car.piloto_atv.d = d
+		car.steer = -d                # o guidão (maos_guidao) no mesmo lugar
 		var alvos: Array = car._alvos_maos_atv()
 		pil.pose_atv(d, 0.0, 0.0, 0.0, 0.0, alvos)
 		var er := _osso("right_palm").distance_to(alvos[0])
@@ -104,6 +105,21 @@ func _physics_process(_dt: float) -> bool:
 	if absf(cab[1.0].x + cab[-1.0].x) > 0.002 or absf(cab[1.0].z - cab[-1.0].z) > 0.002:
 		_falha("direção +1 e -1 não são espelhadas")
 	car.piloto_atv.d = 0.0
+	car.steer = 0.0
+	# mãos x guidão desenhado logo depois de virar tudo (d do piloto em 0.2):
+	# no jogo a mão fica pra trás; com maos_guidao (NOSSO) vai junto
+	car.steer = -1.0
+	var al_g: Array = car._alvos_maos_atv()
+	var gd = car.susp_vis.truck.get("Handlebar") if car.susp_vis and car.susp_vis.get("truck") else null
+	if gd:
+		var pg: Dictionary = car.susp_vis.pose_truck({"FL": 0.0, "FR": 0.0, "RL": 0.0, "RR": 0.0}, -car.direcao_vis() * car.P.vis_steer)
+		var xg: Transform3D = pg.Handlebar
+		var manopla: Vector3 = xg * car.points.HAND_RIGHT - (car.banco() - pil.root_pos)
+		var atraso: float = al_g[0].distance_to(manopla)
+		print("  virou tudo agora: palma direita a %.4f m da manopla do guidão desenhado" % atraso)
+		if car._tem("maos_guidao") and atraso > 1e-4:
+			_falha("maos_guidao: a mão não está na manopla do guidão desenhado")
+	car.steer = 0.0
 	# inclinação e ar
 	pil.pose_atv(0.0, 0.0, 0.0, 0.0, 0.0)
 	var c0 := _osso("head")

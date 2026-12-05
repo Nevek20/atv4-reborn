@@ -119,6 +119,18 @@ func _load_painel() -> void:
 		painel = null
 
 
+## ATV: painel de moto no guidão (NOSSO). Depois da suspensão visual (a
+## malha do guidão que ele segue)
+func _load_painel_moto() -> void:
+	if not (piloto and piloto.atv and _tem("painel_moto")):
+		return
+	painel_moto = preload("res://carro/visual/painel_moto.gd").new()
+	painel_moto.name = "PainelMoto"
+	if not painel_moto.montar(self):
+		painel_moto.free()
+		painel_moto = null
+
+
 func _load_sujeira() -> void:
 	if not SUJEIRA or not _tem("sujeira"):
 		return
@@ -201,6 +213,8 @@ func _process(delta: float) -> void:
 	if perf_on: _t = _pf("q: sujeira", _t)
 	if painel and not longe_vis:
 		painel.atualizar(delta)
+	if painel_moto and not longe_vis:
+		painel_moto.atualizar(delta)
 	if perf_on: _t = _pf("q: painel", _t)
 
 

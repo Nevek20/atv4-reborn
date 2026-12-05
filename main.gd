@@ -578,11 +578,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _troca_camera() -> void:
-	cam_mode = (cam_mode + 1) % 5
-	# ATV e moto: a do guidão do jogo (2) fica fora da volta (o Matheus,
-	# dez/2026: a nossa do piloto é a primeira pessoa deles)
-	if cam_leve and cam_mode == 2:
-		cam_mode = 3
+	# ATV e moto: perto, longe, guidão (a do jogo) e para-choque; a nossa do
+	# piloto (4) é só dos buggies e trucks (o Matheus, dez/2026: a primeira
+	# pessoa do ATV é a do guidão do jogo, melhorada)
+	cam_mode = (cam_mode + 1) % (4 if cam_leve else 5)
 	orbita.reiniciar()
 
 
@@ -730,11 +729,14 @@ const GameCamera := preload("res://camera/game_camera.gd")
 const CAM_XML := "res://data/cameras.xml"
 const CAM_NAMES := ["perto", "longe", "capô", "para-choque", "piloto"]
 # CameraSet Type="Light" (ATV, moto): no xml 14837 o On_Hood não é do
-# jogador e o Handlebars é (MountOnHandlebars, mRenderPOV 1). A do guidão
-# (quase não mostra o ATV) saiu da volta do V (o Matheus, dez/2026): a nossa
-# de primeira pessoa (4, pelo meio das manoplas, car.update_eye) fica no lugar
+# jogador e o Handlebars é (MountOnHandlebars, mRenderPOV 1): o 2 deles é a
+# do guidão (até dez/2026 ficava fora do V, com o sinal da inclinação trocado)
 var cam_leve := false
-var _fp_compensa := 0.0                 # primeira pessoa do ATV: ângulo extra (rad, + = olha pra baixo)
+var _fp_compensa := 0.0                 # ATV: ângulo extra da câmera (rad, + = olha pra baixo)
+# a do guidão olha um pouco pra baixo empinando e pra cima no endo, e mostra
+# as luvas nas manoplas (NOSSO)
+var GUIDAO_OLHA := Melhorias.ligada("guidao_olha")
+var LUVAS_GUIDAO := Melhorias.ligada("luvas_guidao")
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
@@ -746,8 +748,8 @@ var jit_acc := 0.0                        # passos de 1/60 das câmeras presas
 func _make_cameras() -> void:
 	var cs: String = frota_jogo()[veh_idx].cams
 	cam_leve = GameCamera.tipo_do_set(CAM_XML, cs) == "Light"
-	if cam_leve and cam_mode == 2:      # vinha do capô de um buggy: a do piloto
-		cam_mode = 4
+	if cam_leve and cam_mode == 4:      # vinha da do piloto de um buggy: a do guidão
+		cam_mode = 2
 	gcams = [
 		GameCamera.load_set(CAM_XML, cs, "FollowOrbitNear"),
 		GameCamera.load_set(CAM_XML, cs, "FollowOrbitFar"),
@@ -917,13 +919,14 @@ func _update_camera(delta: float) -> void:
 		if w.has("pivot"):
 			w.pivot.visible = cam_mode != 3
 	# mRenderRider (xml 14837): 0 em On_Hood e On_Front. Na nossa câmera do
-	# piloto ele aparece sem o capacete (braços e mãos no volante)
+	# piloto ele aparece sem o capacete (braços e mãos no volante). Na do
+	# guidão do ATV o jogo não mostra o piloto (vídeo do Matheus); com
+	# "luvas_guidao" (NOSSO) aparecem só os antebraços e as mãos (malha_fp)
 	if car.piloto:
-		car.piloto.visible = cam_mode <= 1 or cam_mode == 4
-		# primeira pessoa do ATV (NOSSO): só a malha_fp (o tronco tampava a tela)
-		var fp_atv: bool = cam_leve and cam_mode == 4 and car.piloto.malha_fp != null
-		car.piloto.so_fp(fp_atv)
-		car.piloto.sem_cabeca = cam_mode == 4 and not fp_atv
+		var luvas: bool = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null
+		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or luvas
+		car.piloto.so_fp(luvas)
+		car.piloto.sem_cabeca = cam_mode == 4
 
 	# borrão da câmera do piloto: apaga em qualquer outra câmera (antes ficava
 	# congelado na tela ao trocar de câmera em alta, Matheus nov/2026)
@@ -947,15 +950,7 @@ func _update_camera(delta: float) -> void:
 		cam.keep_aspect = Camera3D.KEEP_HEIGHT
 		var bx: Basis = car.get_global_transform_interpolated().basis.orthonormalized()
 		cam_piloto.passo_quadro(delta, bx.transposed() * car.linear_velocity, car.angular_velocity.dot(bx.y))
-		var incl: float = car.FP_PITCH
-		if cam_leve:
-			# ATV (NOSSO): empinou, olha mais pra baixo; bico pra baixo, mais
-			# pra cima (fração do ângulo do bico com o chão, suavizado)
-			var n: Vector3 = car.n_chao
-			var a := asin(clampf(bx.z.dot(n), -1.0, 1.0))
-			_fp_compensa += (a * car.FP_COMPENSA_ATV - _fp_compensa) * (1.0 - exp(-delta / car.FP_COMPENSA_SUAVE))
-			incl = tan(atan(incl) + _fp_compensa)
-		var fp: Transform3D = cam_piloto.transformada(bx, car.driver_eye(), incl)
+		var fp: Transform3D = cam_piloto.transformada(bx, car.driver_eye(), car.FP_PITCH)
 		if TREMIDA_PILOTO:
 			if jit_piloto == null:
 				jit_piloto = GameCamera.CameraJitter.carregar(CAM_XML, "MountOnHood")
@@ -972,10 +967,14 @@ func _update_camera(delta: float) -> void:
 	# teto da cabine (chapa a 3 cm) e tampava a tela; o que está a menos de
 	# 20 cm da câmera é sempre chapa dentro dela
 	cam.near = 0.2 if cam_mode == 2 else 0.1
-	# MountOnHood / MountOnFront / MountOnHandlebars: presa no carro, PosOffset
-	# no frame do modelo, Orientation.X = inclinação em graus, FOV = zoom fixo
-	# (o guidão tem NearClip 0.28 no XML; o MaxSteerAngle 0.05 dele ainda não
-	# foi lido no exe)
+	# MountOnHood / MountOnFront / MountOnHandlebars (construtor 0x38e580):
+	# presa no veículo (0x382f60 modo 2), PosOffset no frame do modelo
+	# (0x383020), Orientation em graus (0x380a88 / 0x61e390: a linha da
+	# frente fica (0, -sen X, cos X), X > 0 OLHA PRA BAIXO; até dez/2026 o
+	# sinal estava trocado), tremida (0x380348) e FOV = zoom fixo (0x380810).
+	# NearClip e MaxSteerAngle o exe lê do XML (0x38d358, +0x24 / +0x28) mas
+	# não passa pra câmera: o MaxSteerAngle não faz nada; o NearClip 0.28 do
+	# guidão fica (sem ele o corte é o 0.1 sem fonte)
 	var g = gcams[cam_mode]
 	if g.p.has("NearClip"):
 		cam.near = float(g.p.NearClip)
@@ -984,7 +983,16 @@ func _update_camera(delta: float) -> void:
 	var bb := xf.basis.orthonormalized()
 	var pos: Vector3 = xf * (car.corpo(Vector3.ZERO) + g.pos_off)
 	var o: Vector3 = g.p.get("orient", Vector3.ZERO)
-	var fwd := bb.z.rotated(bb.x, deg_to_rad(-o.x))
+	var olha := 0.0
+	if cam_leve and cam_mode == 2 and GUIDAO_OLHA:
+		# guidão do ATV (NOSSO, o Matheus pediu "pelo menos ver a estrada"):
+		# empinou, olha mais pra baixo; bico pra baixo (endo), mais pra cima.
+		# Fração do ângulo do bico com o chão, suavizada; a câmera fica no
+		# lugar do jogo, só gira
+		var a := asin(clampf(bb.z.dot(car.n_chao), -1.0, 1.0))
+		_fp_compensa += (a * car.FP_COMPENSA_ATV - _fp_compensa) * (1.0 - exp(-delta / car.FP_COMPENSA_SUAVE))
+		olha = _fp_compensa
+	var fwd := bb.z.rotated(bb.x, deg_to_rad(o.x) + olha)
 	fwd = GameCamera.CameraJitter.aplicar(fwd, g.jit.n)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.global_position = pos

@@ -84,6 +84,7 @@ func _ready() -> void:
 			spare_mesh = load(wheel_rear_file) as Mesh
 		susp_vis.build(self, points, points_rot, asset_dir, pecas.get("pecas", {}),
 			pecas.get("rally", false), ESTEPES_NOSSOS.get(chave(), pecas.get("estepe", [])), spare_mesh)
+	_load_painel_moto()           # ATV: preso na malha do guidão (susp_vis)
 	_load_sujeira()               # por último: precisa das rodas e das peças
 	_marca("suspensão+sujeira")
 

@@ -17,8 +17,10 @@ const LISTA := {
 	"volante_gira": "o volante gira com a direção (no jogo é parte da carroceria e fica parado)",
 	"volante_nosso": "volante gerado, um estilo por carro (volantes.gd), no lugar do do jogo",
 	"maos": "mãos do piloto presas no aro por IK (no jogo ficam na animação STEER_LEFT)",
+	"maos_guidao": "ATV: mãos no ângulo do guidão desenhado (no jogo seguem a direção do piloto, suavizada a 10/s, e ficam pra trás)",
 	"volante_treme": "volante tremendo com a vibração do controle",
 	"painel": "painel funcional: ponteiros, marcha e luz de troca (painel.gd)",
+	"painel_moto": "ATV: painel de moto no guidão, conta-giros, marcha e velocidade (painel_moto.gd)",
 	"motor_treme": "motor e escape tremendo (motor_treme.gd)",
 	"motor_anima": "ventoinhas, polias e correia girando (motor_anima.gd)",
 	"luzes": "lanterna de freio e luz de ré acesas (luzes.gd)",
@@ -42,6 +44,8 @@ const LISTA := {
 	# câmera (main.gd)
 	"orbita": "órbita da câmera de corrida pelo analógico direito / mouse",
 	"tremida_piloto": "a câmera do piloto (nossa) treme igual à do capô",
+	"guidao_olha": "ATV: a câmera do guidão olha um pouco pra baixo empinando e pra cima no endo",
+	"luvas_guidao": "ATV: na câmera do guidão aparecem os antebraços e as luvas nas manoplas (no jogo o piloto some)",
 	# pista
 	"ceu_hd": "texturas do céu ampliadas (Upscayl), se estiverem em assets/pista/<pista>/ceu/hd",
 	"chao_hd": "textura do chão ampliada (Upscayl), se estiver em assets/pista/terreno/hd",

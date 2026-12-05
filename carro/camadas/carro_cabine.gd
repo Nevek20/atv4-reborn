@@ -149,13 +149,18 @@ func _estado_piloto_atv(dt: float) -> void:
 
 ## 0x1a1650: as mãos vão no HAND_RIGHT (e no espelho dele) girado em volta
 ## do HANDLEBAR pelo eixo do guidão x direção do piloto x esterço máximo
-## (corpo+0x3bc; aqui o mesmo ângulo do guidão desenhado). Frame do esqueleto
+## (corpo+0x3bc; aqui o mesmo ângulo do guidão desenhado). Frame do esqueleto.
+## No jogo o guidão desenhado gira pela direção crua (P+0x44 = corpo+0x3c0,
+## 0x21df88 / 0x21def8) e as mãos pela do piloto, que vai atrás a 10/s: a mão
+## fica pra trás. "maos_guidao" (NOSSO, o Matheus pediu) põe as mãos no
+## ângulo do guidão desenhado (o braço continua na animação do jogo)
 func _alvos_maos_atv() -> Array:
 	if not points.has("HANDLEBAR") or not points.has("HAND_RIGHT"):
 		return []
 	var piv: Vector3 = points.HANDLEBAR
 	var eixo: Vector3 = (points_rot.get("HANDLEBAR", Basis()) as Basis).y.normalized()
-	var giro := Basis(eixo, piloto_atv.d * P.vis_steer)
+	var d: float = -direcao_vis() if _tem("maos_guidao") else piloto_atv.d
+	var giro := Basis(eixo, d * P.vis_steer)
 	var dd: Vector3 = points.HAND_RIGHT - piv
 	var origem: Vector3 = banco() - piloto.root_pos  # esqueleto -> frame do jogo
 	var dir: Vector3 = piv + giro * dd - origem

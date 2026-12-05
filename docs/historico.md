@@ -374,6 +374,40 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       quadril) ganha um leque do centro, uma cor só (UV de um ponto da
       borda), pesos = média da borda. Antes, com as 2 faces, a manga
       aparecia oca por dentro ("blocos pretos" da print).
+  - Quarta rodada (dez/2026): o Matheus achou a nossa primeira pessoa "bem
+    ruim" e quis a do guidão do jogo, fiel, melhorada por cima. Mandou um
+    vídeo da câmera do guidão no PS2 e 2 fotos de painel de moto.
+    - Sinal da inclinação estava TROCADO: o exe monta a orientação no
+      0x380a88 com a matriz 0x61e390 (linhas (cy, 0, -sy), (sx·sy, cx,
+      sx·cy), (cx·sy, -sx, cx·cy)) e o 0x380be0 compõe linha i = o_i x
+      linhas do veículo: a frente fica (0, -sen X, cos X), X > 0 OLHA PRA
+      BAIXO. Com o 7.5 do guidão pra baixo o guidão aparece embaixo como no
+      vídeo (antes olhava 7.5° pra cima e ele sumia). O capô dos buggies
+      (X negativo) agora olha um pouco pra cima, como no exe.
+    - Posição (0x382ff0 / 0x383020, getters 0x201de8 / 0x201df0) = origem
+      do modelo (veículo+0xaa0) + matriz do corpo x PosOffset, igual à
+      nossa. FOV = meia altura 0.375 / zoom (0x380810). NearClip (+0x24) e
+      MaxSteerAngle (+0x28) o 0x38d358 lê do XML mas o construtor 0x38e580
+      não passa pra câmera: o MaxSteerAngle não faz nada (o corte 0.28 fica,
+      sem ele seria o 0.1 sem fonte).
+    - Comparado com o vídeo: o guidão do jogo fica ~2° mais baixo e ~15%
+      maior. A geometria do exe é a nossa; provável proporção da captura (o
+      conta-giros do HUD sai esticado ~1.31). Não calibrado.
+    - Piloto: o xml 14837 diz mRenderRider 1 e mRenderPOV 1 no Handlebars,
+      mas no vídeo não aparece nada dele (manoplas pretas, sem luva): fica
+      escondido na do guidão.
+    - Volta do V do ATV: perto, longe, guidão, para-choque. A nossa
+      primeira pessoa (4) ficou só pros buggies e trucks; o código dela no
+      ATV (malha_fp, "fp" do main.ATVS, OLHO_SEGUE_CABECA) ficou parado.
+    - Melhorias NOSSAS por cima (melhorias.gd, cada uma desliga sozinha):
+      guidao_olha = a compensação da primeira pessoa (0.4 do ângulo do bico
+      com o chão, 0.15 s) girando a câmera do guidão no lugar do jogo:
+      empinando 30° fica 12° mais baixa e dá pra ver a pista; no endo -20°,
+      8° mais alta. luvas_guidao = só os antebraços e as luvas (a malha_fp
+      da primeira pessoa) aparecem nas pontas do guidão, como na foto de
+      câmera de capacete que o Matheus mandou ("algo mais ou menos assim");
+      virando, a luva vai junto com a manopla. maos_guidao e painel_moto:
+      ver "Carro por dentro".
 
 ## Pista RX01
 
@@ -1467,6 +1501,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   e a caixa preta vai até a chapa (o pote do jogo saía 12-13 cm dela).
   Auxiliares: o rótulo (TEMP °C, ÓLEO psi, VOLTS) caía em cima do C e do H
   embaixo; agora fica na metade de cima.
+
+- Painel de moto no guidão do ATV (NOSSO, "painel_moto", dez/2026; o
+  Matheus mandou 2 fotos de painel de moto, conta-giros de ponteiro com LCD
+  vermelho e um LCD azul, e depois a foto de uma câmera de capacete num
+  quadriciclo com um painelzinho LCD em cima da mesa do guidão). No jogo o
+  guidão do ATV não tem painel. carro/visual/painel_moto.gd: desenho
+  nosso, sem marca, 3 estilos na ordem dos ATVs (ESTILO; o PAINEL_MOTO
+  troca nos prints): analogico e digital (tela 17 x 8.5 cm) e compacto (14
+  x 7 cm, LCD cinza-esverdeado sem luz forte, conta-giros em barra no
+  alto: o rpm em número ficava ilegível na câmera do guidão). Dígitos de 7
+  segmentos com os apagados de leve, rpm até o limitador + 1000 (vermelho
+  no limitador), velocidade = |v pra frente| em km/h (a do HUD do PAL),
+  marcha, luz de troca no Change_up_rpm piscando no limitador. Preso na
+  malha do guidão (gira junto), sentado na mesa (ponto mais alto da malha a
+  menos de 6 cm do meio; os 10 ATVs usam a mesma), tela virada pro olho da
+  câmera do guidão. A 1ª versão ficava num pezinho acima da mesa (parecia
+  solta). Redesenha no máximo 30/s e só quando muda (SubViewport
+  UPDATE_ONCE). Rivais não têm (ia.gd).
+- Mãos do ATV no guidão (NOSSO, "maos_guidao", dez/2026; "hoje o guidão é
+  mais rápido que a mão"). No exe é assim mesmo: o guidão desenhado gira
+  pela direção crua (Handlebar 0x21df88: P+0x44 = 0x21def8 = corpo+0x3c0) e
+  o alvo das mãos (0x1a1650) pela direção do piloto, que vai atrás a 10/s
+  (0x186670). Virando tudo de uma vez, no primeiro passo a palma ficava
+  12.7 cm atrás da manopla. Agora o alvo do IK usa o ângulo do guidão
+  desenhado (0 cm, teste_piloto_atv); o braço continua na animação do jogo.
 
 ## Frota (trucks, bônus, extras)
 

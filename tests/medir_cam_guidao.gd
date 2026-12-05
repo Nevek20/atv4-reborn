@@ -28,11 +28,13 @@ func _process(_dt: float) -> bool:
 	var bb := xf.basis.orthonormalized()
 	var pos: Vector3 = xf * (car.corpo(Vector3.ZERO) + g.pos_off)
 	var o: Vector3 = g.p.get("orient", Vector3.ZERO)
-	var fwd := bb.z.rotated(bb.x, deg_to_rad(-o.x))
+	var fwd := bb.z.rotated(bb.x, deg_to_rad(o.x))     # X > 0 olha pra baixo (0x61e390)
 	var meia := rad_to_deg(atan(0.375 / float(g.p.FOV)))
 	print("câmera: pos_off %s, orient %s, FOV %.2f (meia altura %.1f°), frente %s" % [g.pos_off, o, g.p.FOV, meia, fwd])
 	var alvos: Array = car._alvos_maos_atv() if car.piloto else []
 	var pts := {}
+	if car.points.has("HANDLEBAR"):
+		pts["HANDLEBAR"] = xf * car.corpo(car.points.HANDLEBAR)
 	if car.piloto:
 		var sk: Skeleton3D = car.piloto.skel
 		for k in 2:
