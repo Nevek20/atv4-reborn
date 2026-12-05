@@ -257,8 +257,9 @@ Câmeras
   (MountOnHandlebars fiel, piloto escondido como no vídeo), para-choque. A
   nossa 1ª pessoa no ATV foi reprovada (fica só nos buggies e trucks).
   Por cima do guidão (NOSSO): guidao_olha (0.4 do bico com o chão),
-  luvas_guidao (só antebraços e luvas), painel_moto (3 estilos, sentado na
-  mesa do guidão), maos_guidao (no jogo a mão vai atrás a 10/s).
+  luvas_guidao (só antebraços e luvas), painel_moto (LCD pequeno sentado na
+  caixa cinza do meio, a mesa; maior e "quadradão" foi reprovado),
+  maos_guidao (no jogo a mão vai atrás a 10/s).
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de

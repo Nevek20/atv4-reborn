@@ -1502,23 +1502,27 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Auxiliares: o rótulo (TEMP °C, ÓLEO psi, VOLTS) caía em cima do C e do H
   embaixo; agora fica na metade de cima.
 
-- Painel de moto no guidão do ATV (NOSSO, "painel_moto", dez/2026; o
-  Matheus mandou 2 fotos de painel de moto, conta-giros de ponteiro com LCD
-  vermelho e um LCD azul, e depois a foto de uma câmera de capacete num
-  quadriciclo com um painelzinho LCD em cima da mesa do guidão). No jogo o
-  guidão do ATV não tem painel. carro/visual/painel_moto.gd: desenho
-  nosso, sem marca, 3 estilos na ordem dos ATVs (ESTILO; o PAINEL_MOTO
-  troca nos prints): analogico e digital (tela 17 x 8.5 cm) e compacto (14
-  x 7 cm, LCD cinza-esverdeado sem luz forte, conta-giros em barra no
-  alto: o rpm em número ficava ilegível na câmera do guidão). Dígitos de 7
-  segmentos com os apagados de leve, rpm até o limitador + 1000 (vermelho
-  no limitador), velocidade = |v pra frente| em km/h (a do HUD do PAL),
-  marcha, luz de troca no Change_up_rpm piscando no limitador. Preso na
-  malha do guidão (gira junto), sentado na mesa (ponto mais alto da malha a
-  menos de 6 cm do meio; os 10 ATVs usam a mesma), tela virada pro olho da
-  câmera do guidão. A 1ª versão ficava num pezinho acima da mesa (parecia
-  solta). Redesenha no máximo 30/s e só quando muda (SubViewport
-  UPDATE_ONCE). Rivais não têm (ia.gd).
+- Painel de moto no guidão do ATV (NOSSO, "painel_moto", dez/2026). No jogo
+  o guidão do ATV não tem painel.
+  - 1ª versão: 2 fotos de painel de moto do Matheus (conta-giros de
+    ponteiro com LCD vermelho, LCD azul) e depois uma câmera de capacete
+    num quadriciclo; fiz 3 estilos (analógico, digital, compacto) de 14 a
+    17 cm, com a tela num pezinho em cima do ponto mais alto do meio da
+    malha. REPROVADA: "bem quadradões" e "alguns flutuando"; o ponto mais
+    alto era o cabo atrás da mesa, não a mesa. Ele queria "bem mais embaixo
+    ali na caixa cinza" e "nada muito exagerado, já temos o velocímetro do
+    jogo".
+  - Agora (carro/visual/painel_moto.gd): um só, como o da foto, desenho
+    nosso sem marca. Caixinha preta de 11.5 x 5.6 cm com os cantos
+    arredondados (afina pra trás), 2 botões embaixo, LCD cinza-esverdeado
+    sem luz forte (9.5 x 3.9 cm): conta-giros em barra no alto (até o
+    limitador + 1000), velocidade grande (|v pra frente| em km/h, a do HUD
+    do PAL) e a marcha; dígitos de 7 segmentos com os apagados de leve.
+    Sentado na mesa do guidão (a caixa cinza de 11 cm do meio: face de cima
+    entre (±0.054, 1.042, 0.259) e (±0.054, 1.073, 0.314) na malha, a mesma
+    nos 10 ATVs), tela virada pro olho da câmera do guidão, preso na malha
+    (gira junto). Redesenha no máximo 30/s e só quando muda (SubViewport
+    UPDATE_ONCE). Rivais não têm (ia.gd).
 - Mãos do ATV no guidão (NOSSO, "maos_guidao", dez/2026; "hoje o guidão é
   mais rápido que a mão"). No exe é assim mesmo: o guidão desenhado gira
   pela direção crua (Handlebar 0x21df88: P+0x44 = 0x21def8 = corpo+0x3c0) e
