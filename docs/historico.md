@@ -3059,6 +3059,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     que têm a textura _fury. Quando o modo história entrar, ela vem de lá
     sozinha. SandStorm e WolfTrekker continuam cortadas (o catálogo lista
     como carenagem, o COMPOSITOR cita camadas que não existem).
+  - O Matheus aprovou (dez/2026): na oficina como "Fury (modo história)",
+    também nos buggies 08 e 09 (McKenzies, Viper) e trucks 07 e 08 (Herbst
+    Truggy e TT); as _ui batem com o desenho da pintura.png de cada um.
+    Quando o modo história existir: bônus liberado ao terminar ele.
+- Chassi do ATV (dez/2026, NOSSO chassi_escolha; o Matheus perguntou se os
+  chassis eram de cada ATV). Não são: os 10 só usam CHASSIS_ATV_01 (2
+  tempos: Misfit e Hawk) e 02 (4 tempos, os outros 8); os 03 a 08 nenhum
+  veículo, upgrade ou string do exe cita, não têm o modelo 5K da garagem e
+  o Body.pts é do formato antigo (sem a balança A_FRAME_FRONT/END). Rodas
+  no mesmo lugar (< 5 mm); ARSE até 26 cm diferente; motor e amortecedor
+  diferentes em cada um.
+  - gerar_buggies: chassis_atv() põe os 8 em assets/carros/chassis_atv
+    (peças do quadro pelo mapa + o Body.pts cru); pecas.json "chassis_atv"
+    (a chave "chassis" já era o nome do chassi de fábrica: não reusar).
+  - carro_dados._aplicar_chassi troca as peças do quadro; _pontos_chassi
+    põe os pontos dele por cima dos de fábrica, menos WHEEL_* e o que ele
+    não tem (A_FRAME_FRONT/END). O model_offset sai do Body de fábrica
+    (corpo_fabrica): sem isso as rodas e o CoM andavam 6.6 mm. Física
+    igual (teste_atv_chassi confere rodas e massa).
+  - pasta_carro(): pintura, camadas, resgatadas e lasquinha pela pasta do
+    carro, não mais model_path.get_base_dir() (o Body vem de chassis_atv/).
+  - Oficina, aba Upgrade: linha "Chassi (nosso)" com os 8; 03 a 08 com o
+    aviso "o jogo não usa esse chassi". Os CHASSIS_AI_* e o Mid ficaram de
+    fora: já têm escape e nerf bar na malha (iam duplicar).
+  - O piloto senta no ARSE do chassi (no 08 vai 26 cm pra trás).
   - tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas
     (caminho do archive -> png pelo arquivos.tsv); montar_assets roda.
   - Oficina, aba Pintura: linha "Pintura ◀ Montada / <nome> (resgatada) ▶"
@@ -3090,6 +3115,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - No archive também tem 10 para-choques, 10 nerf bars e 3 escapes com
     nome em crc (#...): versões antigas, formas parecidas com as do
     catálogo (docs/assets.md). Ficaram de fora.
+  - Escape: o modelo já segue o nível (o Matheus lembrou que no jogo muda
+    com a melhoria): Level0 -> 01, 1a/1b -> 02/03, 2a/2b -> 04/05, 3a/3b
+    -> 06/07, Prototype -> 08 (catálogo mInGameModelName).
   - teste_atv_pecas; print_tela PECAS=Bumper:BUMPER_ATV_DGMOD_02,
     Lighting:LIGHTRIG_ATV_02,Nerfbar:NERFBAR_ATV_NEW_05,Exhaust:Exhaust_Level3a.
 

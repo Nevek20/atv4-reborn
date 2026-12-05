@@ -154,7 +154,7 @@ static func cor_base(c) -> Color:
 			return cor_dominante(t.get_image())
 	if c.get("cores_pintura") and c.cores_pintura.get("base") is Color:
 		return c.cores_pintura.base       # oficina (carro/visual/pintura.gd)
-	var dir: String = c.model_path.get_base_dir() if c.model_path != "" else ""
+	var dir: String = c.pasta_carro()
 	var jp := dir.path_join(c.livery_file.get_basename() + ".json")
 	if dir != "" and FileAccess.file_exists(jp):
 		var j = JSON.parse_string(FileAccess.get_file_as_string(jp))

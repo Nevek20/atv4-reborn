@@ -277,7 +277,9 @@ func _mostrar_resgatada() -> void:
 	var lista := _resgatadas()
 	_linha_resg.visible = lista.size() > 1
 	var r := String(main.car.cores_pintura.get("resgatada", ""))
-	_nome_resg.text = "Montada (cores e logos)" if r == "" else "%s (resgatada)" % r
+	# a Fury é a pintura do modo história (0x17cc90), não abandonada; bônus
+	# travado até terminar o modo história quando ele existir (Pendente)
+	_nome_resg.text = "Montada (cores e logos)" if r == "" else "%s (%s)" % [r, "modo história" if r == "Fury" else "resgatada"]
 
 
 func _passo_resgatada(d: int) -> void:
@@ -685,6 +687,10 @@ func _abrir_upgrade() -> void:
 	if _upg.slots.has("Nerfbar"):
 		var nb: Dictionary = car.pecas.get("nerfbars", {})
 		_upg.slots.Nerfbar = _upg.slots.Nerfbar.filter(func(p): return nb.has(p))
+	# chassi (ATV, NOSSO): os que o gerar_buggies converteu (pecas.json "chassis_atv")
+	if _upg.slots.has("Chassis"):
+		var ch: Dictionary = car.pecas.get("chassis_atv", {}) if car._tem("chassi_escolha") else {}
+		_upg.slots.Chassis = _upg.slots.Chassis.filter(func(p): return ch.has(p))
 	if not mesmo:
 		_upg_esc = (car.pecas_escolhidas as Dictionary).duplicate()
 	for c in _lista_upg.get_children():
@@ -744,6 +750,8 @@ func _mostrar_upgrade() -> void:
 				txt.append(k)
 		if slot in ["Bumper", "Lighting", "Nerfbar"] and p != "NOT_INSTALLED":
 			txt.append("só visual (no jogo não mexe na física)")
+		if slot == "Chassis":
+			txt.append("melhoria nossa, só visual" + ("" if p in ["CHASSIS_ATV_01", "CHASSIS_ATV_02"] else "; o jogo não usa esse chassi"))
 		(linha.get_node("Efeito") as Label).text = ", ".join(txt)
 	# o que a física vai usar (0..1 entre _non_tuned e _fully_tuned)
 	var t: Dictionary = preload("res://carro/dados/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh, _upg_esc)

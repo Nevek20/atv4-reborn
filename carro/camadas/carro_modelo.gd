@@ -28,7 +28,7 @@ func _load_model() -> void:
 	# real juntando camadas (Base/Primary/Secondary/Detail + cores do XML).
 	# O gerar_pintura.py faz isso e salva pintura.png do lado do modelo.
 	var livery: Texture2D = null
-	var lp := model_path.get_base_dir().path_join(livery_file)
+	var lp := pasta_carro().path_join(livery_file)
 	if ResourceLoader.exists(lp):
 		livery = load(lp)
 	if not cores_pintura.is_empty() or piloto_escolhas.has("numero"):
@@ -38,6 +38,10 @@ func _load_model() -> void:
 	livery_atual = livery
 	_materiais_corpo(mi, mesh, livery)
 	var aabb := mesh.get_aabb()
+	# chassi trocado (ATV, NOSSO): a origem do carro sai da carroceria de
+	# fábrica, senão as rodas e o CoM andam uns mm (física igual à de fábrica)
+	if corpo_fabrica != "" and ResourceLoader.exists(corpo_fabrica):
+		aabb = (load(corpo_fabrica) as Mesh).get_aabb()
 	var c := aabb.get_center()
 	model_offset = Vector3(-c.x, -aabb.position.y + 0.12, -c.z)
 	mi.position = model_offset

@@ -19,6 +19,7 @@ func _load_pecas() -> void:
 		return
 	if not pecas.has("volante") and VOLANTE_SEM_MODELO.has(chave()):
 		pecas["volante"] = VOLANTE_SEM_MODELO[chave()]
+	_aplicar_chassi()
 	var pc: Dictionary = pecas.get("pecas", {})
 	if model_path == "" and pc.has("Body"):
 		model_path = asset_dir.path_join(pc.Body)
@@ -40,6 +41,40 @@ func _load_pecas() -> void:
 	if wheel_rear_file == "" and rd.has("RearWheel"):
 		wheel_rear_file = asset_dir.path_join(rd.RearWheel).simplify_path()
 
+
+## ATV (NOSSO, chassi_escolha): o chassi escolhido na oficina (Upgrade,
+## linha Chassi) troca as peças do quadro pelas dele (pecas.json "chassis_atv",
+## os 8 do catálogo; os 10 ATVs só usam o 01 e o 02) e os pontos dele entram
+## por cima dos de fábrica (_pontos_chassi)
+func _aplicar_chassi() -> void:
+	pontos_chassi = ""
+	corpo_fabrica = ""
+	var ch := String(pecas_escolhidas.get("Chassis", ""))
+	var lista: Dictionary = pecas.get("chassis_atv", {})
+	if not lista.has(ch) or not _tem("chassi_escolha"):
+		return
+	var pc: Dictionary = pecas.get("pecas", {})
+	if pc.has("Body"):
+		corpo_fabrica = asset_dir.path_join(pc.Body)
+	for pos: String in lista[ch].pecas:
+		pc[pos] = lista[ch].pecas[pos]
+	pontos_chassi = asset_dir.path_join(lista[ch].pontos).simplify_path()
+
+
+## pontos do chassi escolhido por cima dos de fábrica. As rodas (WHEEL_*,
+## física) ficam as de fábrica (nos 03 a 08 mudam menos de 5 mm), e o que o
+## chassi antigo não tem (A_FRAME_FRONT_* e A_FRAME_END_*, a balança da
+## frente do formato novo) também
+func _pontos_chassi(pts: Dictionary) -> void:
+	var rot_fab := points_rot
+	var novos := _load_points(pontos_chassi)
+	var rot_novos := points_rot
+	points_rot = rot_fab
+	for k: String in novos:
+		if k.begins_with("WHEEL_"):
+			continue
+		pts[k] = novos[k]
+		points_rot[k] = rot_novos.get(k, Basis())
 
 
 func _load_tuning() -> void:
@@ -345,6 +380,8 @@ func _load_physics() -> void:
 	# do Godot por corpo(): a esquerda do jogo (x < 0) vira +X. Sem ele, no chute.
 	wheels.clear()
 	var pts := _load_points(points_file)
+	if pontos_chassi != "":
+		_pontos_chassi(pts)
 	escape_jogo.clear()
 	if ESCAPE_NOSSO.has(vehicle_id):
 		for k in pts.keys():

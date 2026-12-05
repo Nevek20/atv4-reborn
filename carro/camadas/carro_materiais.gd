@@ -65,7 +65,7 @@ func pintar(cores: Dictionary) -> bool:
 
 func tem_camadas() -> bool:
 	if _pintura == null:
-		_pintura = preload("res://carro/visual/pintura.gd").carregar(model_path.get_base_dir(), livery_file)
+		_pintura = preload("res://carro/visual/pintura.gd").carregar(pasta_carro(), livery_file)
 	return _pintura != null and not _mats_pintura.is_empty()
 
 
@@ -73,7 +73,7 @@ func tem_camadas() -> bool:
 ## do jogo que ele não usa, sem camadas): nome -> caminho do png
 func pinturas_resgatadas() -> Dictionary:
 	var out := {}
-	var base := model_path.get_base_dir() if model_path != "" else asset_dir   # antes do _ready: a pasta do carro
+	var base := pasta_carro()
 	if base == "":
 		return out
 	var d := base.path_join("resgatadas")
@@ -105,7 +105,7 @@ func _textura_pintura(cores: Dictionary) -> ImageTexture:
 		if r:
 			return r
 	if _pintura == null:
-		_pintura = preload("res://carro/visual/pintura.gd").carregar(model_path.get_base_dir(), livery_file)
+		_pintura = preload("res://carro/visual/pintura.gd").carregar(pasta_carro(), livery_file)
 	if _pintura == null:
 		return null
 	# o número do piloto (perfil) vai nos quadros do número do carro

@@ -11,7 +11,9 @@ como "pintura resgatada" no lugar da montada pelas camadas.
     Fury                     Vehicles/AtV/Textures/Fairing/ATV_06_fury e
                              ATV_08_fury (Baron e Wildcat; a _ui é a mesma
                              em 512, a do menu: usa ela). Não é abandonada:
-                             é a do modo história (0x17cc90)
+                             é a do modo história (0x17cc90), dos 8 com
+                             P2PStoryMode="TRUE": também Buggy_08 e 09
+                             (McKenzies e Viper) e Truck_07 e 08
 
 O caminho do archive vira o arquivo da pasta de texturas pelo
 data/arquivos.tsv (nunca pela posição no unpacked).
@@ -30,6 +32,11 @@ RESGATADAS = {
                ("WolfTrekker", "Vehicles/AtV/Textures/Generic/WolfTrekker.bog")],
     "atv_06": [("Fury", "Vehicles/AtV/Textures/Fairing/ATV_06_fury_ui.bog")],
     "atv_08": [("Fury", "Vehicles/AtV/Textures/Fairing/ATV_08_fury_ui.bog")],
+    # os outros com P2PStoryMode="TRUE" (as motos ainda não entraram)
+    "buggy_08": [("Fury", "Vehicles/Buggy/Textures/Fairing/Buggy_08_fury_ui.bog")],
+    "buggy_09": [("Fury", "Vehicles/Buggy/Textures/Fairing/Buggy_09_fury_ui.bog")],
+    "truck_07": [("Fury", "Vehicles/Truck/Textures/Fairing/Truck_07_fury_ui.bog")],
+    "truck_08": [("Fury", "Vehicles/Truck/Textures/Fairing/Truck_08_fury_ui.bog")],
 }
 
 

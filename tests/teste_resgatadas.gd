@@ -2,8 +2,10 @@ extends SceneTree
 ## Pinturas resgatadas (dez/2026, ciclo das coisas escondidas do ATV): as
 ## prontas do jogo que ele não usa (tools/pinturas_resgatadas.py), na oficina
 ## no lugar da pintura montada. Confere:
-##  - quais carros têm: Hawk (ATV_04) SandStorm e WolfTrekker, Baron (ATV_06)
-##    e Wildcat (ATV_08) Fury; os outros nenhuma;
+##  - quais carros têm: Hawk (ATV_04) SandStorm e WolfTrekker; Fury (a do
+##    modo história, P2PStoryMode="TRUE") no Baron e Wildcat (ATV_06 e 08),
+##    McKenzies e Viper (BUGGY_08 e 09), Herbst Truggy e TT (TRUCK_07 e 08);
+##    os outros nenhuma;
 ##  - carregando com a resgatada, a carroceria usa a textura dela (pixel a
 ##    pixel) e o pintar({}) volta pra montada;
 ##  - a escolha salva e volta do user://oficina.json;
@@ -17,7 +19,8 @@ const Main := preload("res://main.gd")
 const P := preload("res://carro/visual/pintura.gd")
 const Lascas := preload("res://efeitos/lascas.gd")
 
-const ESPERADO := {"ATV_04": ["SandStorm", "WolfTrekker"], "ATV_06": ["Fury"], "ATV_08": ["Fury"]}
+const ESPERADO := {"ATV_04": ["SandStorm", "WolfTrekker"], "ATV_06": ["Fury"], "ATV_08": ["Fury"],
+	"BUGGY_08": ["Fury"], "BUGGY_09": ["Fury"], "TRUCK_07": ["Fury"], "TRUCK_08": ["Fury"]}
 
 const SALVAS := "user://oficina.json"
 
@@ -51,7 +54,7 @@ func _process(_dt: float) -> bool:
 	match etapa:
 		0:
 			# quem tem (só lê a pasta: não precisa montar o carro)
-			for v in Main.ATVS + [Main.frota()[9]]:
+			for v in Main.frota_jogo():
 				var c = Car.new()
 				Main.configurar(c, v)
 				var n: Array = c.pinturas_resgatadas().keys()

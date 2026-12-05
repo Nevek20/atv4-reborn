@@ -13,6 +13,8 @@ const MPH_G := 0.44694445     # mph do jogo (1609/3600)
 const DEG := 0.017453294
 
 var model_path := ""
+var pontos_chassi := ""       # ATV (NOSSO, chassi_escolha): pontos do chassi escolhido na oficina
+var corpo_fabrica := ""       # e o Body de fábrica: a origem do carro (model_offset) sai dele
 var data_files := ["res://data/vehicles/buggy_base.xml", "res://data/vehicles/buggy_10.xml"]
 # arquivo de pontos do modelo (POINT 1.00): posição das rodas no modelo do jogo
 var points_file := "res://data/vehicles/buggy_10_points.bin"
@@ -650,6 +652,12 @@ func _marca(etapa: String) -> void:
 
 
 ## parte ligada neste carro (melhoria NOSSA: também pelo melhorias.gd)
+## pasta do carro (pintura, camadas, resgatadas): a do pecas.json. Não é a
+## do model_path: com o chassi escolhido (ATV) o Body vem de chassis_atv/
+func pasta_carro() -> String:
+	return asset_dir if asset_dir != "" else model_path.get_base_dir()
+
+
 func _tem(nome: String) -> bool:
 	return melhorias and not (nome in desligadas) and Melhorias.ligada(nome)
 

@@ -182,6 +182,11 @@ Arquivos, modelos e pintura
   DefaultConfig é NerfBar) no ponto Body; o escape troca o modelo com a
   peça Exhaust (pecas.json escapes/nerfbars; teste_atv_pecas). Catálogo:
   a tag da classe é ATV, a pasta AtV (achar sem ligar pra maiúscula).
+  Chassi (NOSSO, chassi_escolha; teste_atv_chassi): os 8 CHASSIS_ATV
+  (o jogo só usa 01 = 2 tempos e 02 = 4 tempos). Troca as peças do quadro
+  e os pontos, menos WHEEL_* e A_FRAME_FRONT/END (fábrica); model_offset
+  pelo Body de fábrica: física idêntica. Pasta do carro = pasta_carro(),
+  nunca model_path.get_base_dir() (o Body pode vir de chassis_atv/).
 - Blocos: nunca pela posição no unpacked; data/arquivos.tsv dá caminho ->
   bloco. Corrida usa Models_4K. Pasta do carro = assets/carros/<id do jogo>
   (buggy_10 = Renegade), número do bloco no nome do arquivo, pecas.json é o
@@ -198,8 +203,8 @@ Arquivos, modelos e pintura
   números: o gerar_pintura desenha todos em cada caixa (atlas) e o Godot só
   cola. Cores salvas só no carro do jogador; rivais no RX01 offline =
   pintura de fábrica. Pinturas resgatadas (prontas do archive: SandStorm e
-  WolfTrekker no Hawk, cortadas; Fury no Baron e no Wildcat, que é a do
-  MODO HISTÓRIA, 0x17cc90, não abandonada;
+  WolfTrekker no Hawk, cortadas; Fury = a do MODO HISTÓRIA, 0x17cc90, nos
+  8 com P2PStoryMode: ATV 06/08, buggy 08/09, truck 07/08, motos 05/07;
   tools/pinturas_resgatadas.py, <carro>/resgatadas): cores_pintura
   "resgatada", sem cor, logo nem número; mexer em cor ou logo volta pra
   montada (teste_resgatadas).
@@ -431,6 +436,8 @@ jogadores (não amarrar nada novo a "um jogador só").
 
 Lista completa no fim do docs/historico.md. Os principais:
 - RX01: LOD das árvores (na fase dos mapas). Fechado no resto.
+- Fury (modo história): quando o modo história existir, vira bônus
+  liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.
 - Pausa: Game options (vai ter vídeo, áudio e controle: só quando essas
   configurações existirem), Photographer; Records e Race Finished.
 - IA: LOD com os modelos 2K/1K/500 do jogo.

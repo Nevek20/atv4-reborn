@@ -174,6 +174,7 @@ python tools/pinturas_resgatadas.py <dados>/texturas   :: pinturas prontas que o
 %GODOT% --headless --path . -s res://tests/teste_pintura_jogo.gd   :: pintura montada no Godot = pintura.png (24 carros), C++ = GDScript
 %GODOT% --headless --path . -s res://tests/teste_resgatadas.gd    :: pinturas resgatadas: quais carros, textura na carroceria, salvar, lasquinha, oficina
 %GODOT% --headless --path . -s res://tests/teste_atv_pecas.gd      :: peças do ATV: para-choque, barra de luz, nerf bar e escape do catálogo, no ponto Body, farol, oficina
+%GODOT% --headless --path . -s res://tests/teste_atv_chassi.gd     :: chassi do ATV (NOSSO): os 8 no pecas.json, peças e pontos do escolhido, rodas e física de fábrica, oficina
 python tools/piloto_pintura.py <unpacked>   :: textura do piloto montada como o jogo + camadas (o tools/piloto.py já chama)
 %GODOT% --headless --path . -s res://tests/teste_piloto_pintura.gd   :: piloto montado no Godot = o do tool (padrão e o dos saves), C++ = GDScript
 %GODOT% --headless --path . -s res://tests/teste_upgrade.gd          :: peças compradas: conta de fábrica igual, Mosquito de fábrica x tudo no máximo (0-100)

@@ -368,6 +368,35 @@ def nerfbars(arqs, unpacked, pasta):
     return modelos_catalogo(arqs, unpacked, pasta, "Nerfbar", "NerfBar", "NERFBAR")
 
 
+# ATV (NOSSO, oficina "Chassi"): os chassis do catálogo CHASSIS_ATV_01..08
+# (os 10 ATVs só usam o 01, 2 tempos, e o 02, 4 tempos; 03 a 08 ficaram sem
+# dono). As peças do quadro pelo mapa (como o mapear) e o Body.pts cru. Os
+# CHASSIS_AI_* e o Mid já têm escape e nerf bar na malha: ficam de fora
+def chassis_atv(arqs, unpacked, pasta, mapa):
+    """{chassis: {"pecas": {posição: bloco}, "pontos": bloco}}"""
+    import xml.etree.ElementTree as ET
+    raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
+    c = _classe_cat(raiz, pasta)
+    sl = c.find("Chassis") if c is not None else None
+    out = {}
+    for e in (sl if sl is not None else []):
+        ch = e.get("mInGameModelName")
+        if not re.match(r"CHASSIS_ATV_\d\d$", ch):
+            continue
+        base = "Vehicles/%s/%s/Chassis/%s/" % (pasta, LOD, ch)
+        pts = bloco(arqs, base + "Body.pts")
+        pecas = {}
+        for tipo, model, pos, _ in mapa_high(unpacked, mapa):
+            if tipo != "Chassis":
+                continue
+            b = bloco(arqs, base + model + ".pingu")
+            if b is not None:
+                pecas[pos if pos not in pecas else pos + "/" + model] = b
+        if pts is not None and "Body" in pecas:
+            out[ch] = {"pecas": pecas, "pontos": pts}
+    return out
+
+
 def pingu(unpacked, tex, bloco_, out, split=()):
     cmd = [sys.executable, os.path.join(AQUI, "pingu2obj.py"),
            os.path.join(unpacked, "other", "%d_bloco.bin" % bloco_),
@@ -433,6 +462,18 @@ def main():
             os.makedirs(os.path.join(a.assets, d), exist_ok=True)
             for b in lista.values():
                 pingu(a.unpacked, a.texturas, b, os.path.join(a.assets, d))
+    # ATV: os 8 chassis (oficina "Chassi", NOSSO) numa pasta da frota
+    lista_ch = chassis_atv(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"], carros[0]["mapa"]) \
+        if a.classe == "atv" else {}
+    ch_dir = os.path.join(a.assets, "chassis_atv")
+    if lista_ch:
+        os.makedirs(ch_dir, exist_ok=True)
+        for ch in lista_ch.values():
+            for b in ch["pecas"].values():
+                pingu(a.unpacked, a.texturas, b, ch_dir)
+            with open(os.path.join(a.unpacked, "other", "%d_bloco.bin" % ch["pontos"]), "rb") as f, \
+                    open(os.path.join(ch_dir, "%d_pontos.bin" % ch["pontos"]), "wb") as g:
+                g.write(f.read())
     falhas_pintura = []
     dados = os.path.join(PROJ, "data", "vehicles")
     for c in carros:
@@ -491,6 +532,10 @@ def main():
                        if "Body/Exhaust" in c["pecas"] else {},
             "nerfbars": {k: "../nerfbars/%d_bloco.obj" % b for k, b in lista_nb.items()}
                         if "Body/Nerfbar" in c["pecas"] else {},
+            # ATV (NOSSO): peças do quadro e pontos de cada chassi do catálogo
+            "chassis_atv": {ch: {"pecas": {pos: "../chassis_atv/%d_bloco.obj" % b for pos, b in v["pecas"].items()},
+                             "pontos": "../chassis_atv/%d_pontos.bin" % v["pontos"]}
+                        for ch, v in lista_ch.items()},
             # RallyCompMap põe a roda em FrontLeftWheel (sem balança no meio).
             # Pela da frente: o ATV tem FrontLeftFrameWheel (balança, 0x220f08)
             # e RearLeftWheel (a de trás já é a do rally sem canto)

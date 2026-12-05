@@ -14,6 +14,7 @@ assets/carros/parachoques    para-choques compráveis, buggy, truck e ATV (pecas
 assets/carros/luzes          barras de luz do teto, LARGE e SMALL; as 3 do ATV sem tamanho (pecas.json "luzes" -> "../luzes/...")
 assets/carros/escapes        ATV: os 8 escapes do catálogo (pecas.json "escapes", pela peça Exhaust)
 assets/carros/nerfbars       ATV: os 8 nerf bars (pecas.json "nerfbars")
+assets/carros/chassis_atv    ATV: os 8 CHASSIS_ATV (peças do quadro + <bloco>_pontos.bin; pecas.json "chassis_atv")
 assets/hud                   HUD do jogo: texturas com alfa, hud.json (caixas, kerning, textos en/pt) (tools/hud_jogo.py)
 assets/piloto                piloto (tools/piloto.py)
 assets/pista/rx01            objetos e céu do RX01 (tools/rx01_objetos.py)
@@ -126,6 +127,11 @@ carro fantasma do replay: o jogo usa.
   ou 02 e as carenagens FAIRING_ATV_01..10, todas usadas):
   - CHASSIS_ATV_03 a 08: quadro, motor, guidão e suspensão completos (20
     arquivos cada no 4K), sem carenagem. Variações do quadro dos usados.
+    Abandonados mesmo (dez/2026): nenhum veículo, upgrade ou string do exe
+    cita; têm 4K, 2K, 1K e 500 mas não o 5K da garagem que o 01 e o 02
+    têm; o Body.pts é do formato antigo (sem A_FRAME_FRONT_* e
+    A_FRAME_END_*). Palpite: um por ATV de série, juntados depois em 01
+    (2 tempos) e 02 (4 tempos). Na oficina como "Chassi" (NOSSO).
   - CHASSIS_AI_2STROKE / AI_4STROKE e #9731c529 (crc de "CHASSIS_Mid"): os
     mesmos quadros com nerf bar, para-choque e escape já na malha.
   - Carenagens SandStorm e WolfTrekker: só pintura, sem modelo próprio. O
