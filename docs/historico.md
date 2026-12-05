@@ -437,6 +437,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       joga as pernas na câmera (No Hander, Rodeo, Point Back, Cliffhanger):
       o corte entra na tela parado e as luvas somem (como o jogo esconde o
       piloto nessa câmera), voltando com a borda a 3 cm pra fora.
+      APROVADO pelo Matheus ("agora sim, ficou MUITO bom", dez/2026).
 
 ## Pista RX01
 
