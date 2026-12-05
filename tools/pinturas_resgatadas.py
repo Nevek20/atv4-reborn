@@ -1,0 +1,74 @@
+"""
+pinturas_resgatadas.py
+======================
+Pinturas prontas que o jogo tem no archive e não usa (docs/assets.md,
+"coisas escondidas"): copia pra pasta do ATV que elas cabem, em
+assets/carros/<atv>/resgatadas/<Nome>.png. A oficina (aba Pintura) mostra
+como "pintura resgatada" no lugar da montada pelas camadas.
+
+    SandStorm e WolfTrekker  Vehicles/AtV/Textures/Generic: carenagem do
+                             ATV_04 (Hawk; as 14 caixas do .bed batem)
+    Fury                     Vehicles/AtV/Textures/Fairing/ATV_06_fury e
+                             ATV_08_fury (Baron e Wildcat; a _ui é a mesma
+                             em 512, a do menu: usa ela)
+
+O caminho do archive vira o arquivo da pasta de texturas pelo
+data/arquivos.tsv (nunca pela posição no unpacked).
+
+Uso:
+    python tools/pinturas_resgatadas.py <dados>/texturas
+"""
+import os
+import shutil
+import sys
+
+PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+RESGATADAS = {
+    "atv_04": [("SandStorm", "Vehicles/AtV/Textures/Generic/SandStorm.bog"),
+               ("WolfTrekker", "Vehicles/AtV/Textures/Generic/WolfTrekker.bog")],
+    "atv_06": [("Fury", "Vehicles/AtV/Textures/Fairing/ATV_06_fury_ui.bog")],
+    "atv_08": [("Fury", "Vehicles/AtV/Textures/Fairing/ATV_08_fury_ui.bog")],
+}
+
+
+def indice() -> dict:
+    """caminho do archive -> nome do png na pasta de texturas"""
+    out = {}
+    for ln in open(os.path.join(PROJ, "data", "arquivos.tsv"), encoding="utf-8"):
+        if ln.startswith("#"):
+            continue
+        c = ln.rstrip("\n").split("\t")
+        if len(c) >= 5 and c[4].startswith("gob/"):
+            out[c[0]] = os.path.splitext(os.path.basename(c[4]))[0] + ".png"
+    return out
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(__doc__)
+        sys.exit(1)
+    tex = sys.argv[1]
+    idx = indice()
+    n = 0
+    for carro, lista in RESGATADAS.items():
+        pasta = os.path.join(PROJ, "assets", "carros", carro)
+        if not os.path.isdir(pasta):
+            print("[!] %s: sem a pasta do carro (rodar o gerar_buggies --classe atv)" % carro)
+            continue
+        out = os.path.join(pasta, "resgatadas")
+        os.makedirs(out, exist_ok=True)
+        for nome, caminho in lista:
+            png = idx.get(caminho)
+            src = os.path.join(tex, png) if png else ""
+            if not png or not os.path.isfile(src):
+                print("[!] %s: falta %s (%s)" % (carro, caminho, png))
+                continue
+            shutil.copyfile(src, os.path.join(out, nome + ".png"))
+            n += 1
+            print("%s/resgatadas/%s.png <- %s" % (carro, nome, png))
+    print("[+] %d pinturas resgatadas" % n)
+
+
+if __name__ == "__main__":
+    main()
