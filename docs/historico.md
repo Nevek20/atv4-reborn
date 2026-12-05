@@ -3084,6 +3084,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     aviso "o jogo não usa esse chassi". Os CHASSIS_AI_* e o Mid ficaram de
     fora: já têm escape e nerf bar na malha (iam duplicar).
   - O piloto senta no ARSE do chassi (no 08 vai 26 cm pra trás).
+  - CORREÇÃO (o Matheus: "o pneu traseiro ta sem fisica"): nos 03 a 08 o
+    eixo de trás (Axle, Rear_Arm, coroa) foi modelado com a balança mais
+    levantada: o AXLE_ANCHOR fica 10 cm acima e 5 cm atrás do
+    WHEEL_REAR_* (mesmo raio em volta do ARM_PIVOT, 0.537 m). O
+    eixo_segue_roda põe o AXLE_ANCHOR na altura da física, mas a roda ia
+    presa no WHEEL_REAR_* girado junto e afundava 5 a 11 cm no chão. Agora
+    a roda vai no cubo DA MALHA: hl/hr = (WHEEL_REAR_*.x, AXLE_ANCHOR.y,
+    .z), GDScript e suspensao.cpp. Fábrica: muda 1 mm (erro de altura
+    0.001 -> 0). teste_atv_chassi confere a altura no curso todo.
   - tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas
     (caminho do archive -> png pelo arquivos.tsv); montar_assets roda.
   - Oficina, aba Pintura: linha "Pintura ◀ Montada / <nome> (resgatada) ▶"

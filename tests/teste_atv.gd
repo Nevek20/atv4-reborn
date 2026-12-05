@@ -303,8 +303,8 @@ func _physics_process(dt: float) -> bool:
 			if sv.nosso_eixo:
 				var ax: Dictionary = sv.truck.RearAxle
 				var px: Transform3D = sv.truck.RearAxle.mis[0].transform
-				erro_nosso = maxf(erro_nosso, (ax.rodas[0].pivot.position - px * ax.wl).length())
-				erro_nosso = maxf(erro_nosso, (ax.rodas[1].pivot.position - px * ax.wr).length())
+				erro_nosso = maxf(erro_nosso, (ax.rodas[0].pivot.position - px * ax.hl).length())
+				erro_nosso = maxf(erro_nosso, (ax.rodas[1].pivot.position - px * ax.hr).length())
 			for mi in a:
 				var d: Transform3D = mi.transform
 				maxd = maxf(maxd, (a[mi].origin - d.origin).length() + (a[mi].basis.x - d.basis.x).length()

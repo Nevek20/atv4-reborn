@@ -379,8 +379,16 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 	if not axle.is_empty() and pts.has("ARM_PIVOT") and pts.has("AXLE_ANCHOR") \
 			and pts.has("WHEEL_REAR_LEFT") and pts.has("WHEEL_REAR_RIGHT"):
 		var ap: Vector3 = pts["ARM_PIVOT"]
-		truck.RearAxle = {"mis": axle, "a0": Vector3(0.0, ap.y, ap.z), "ancora": pts["AXLE_ANCHOR"],
-			"wl": pts["WHEEL_REAR_LEFT"], "wr": pts["WHEEL_REAR_RIGHT"], "rodas": traseiras}
+		var an: Vector3 = pts["AXLE_ANCHOR"]
+		var wl: Vector3 = pts["WHEEL_REAR_LEFT"]
+		var wr: Vector3 = pts["WHEEL_REAR_RIGHT"]
+		# hl/hr (nosso_eixo): os cubos na ponta do eixo DA MALHA (altura e z
+		# do AXLE_ANCHOR). No chassi de fábrica = o WHEEL_REAR_* (1 mm); nos
+		# CHASSIS_ATV_03..08 (chassi_escolha) o eixo foi modelado 10 cm mais
+		# alto e a roda presa no WHEEL_REAR_* afundava no chão
+		truck.RearAxle = {"mis": axle, "a0": Vector3(0.0, ap.y, ap.z), "ancora": an,
+			"wl": wl, "wr": wr, "hl": Vector3(wl.x, an.y, an.z), "hr": Vector3(wr.x, an.y, an.z),
+			"rodas": traseiras}
 	var livre := _part(dir, pecas.get("RearFreeAxle", ""))
 	if livre and pts.has("WHEEL_REAR_LEFT") and pts.has("WHEEL_REAR_RIGHT"):
 		truck.RearFreeAxle = {"mi": livre, "rodas": traseiras,
@@ -902,5 +910,5 @@ func update(steer_angle: float) -> void:
 	# NOSSO (nosso_eixo): as rodas de trás presas na ponta do eixo
 	if nosso_eixo and p.has("RearAxle"):
 		var t: Dictionary = truck.RearAxle
-		t.rodas[0].pivot.position = off + p.RearAxle * t.wl
-		t.rodas[1].pivot.position = off + p.RearAxle * t.wr
+		t.rodas[0].pivot.position = off + p.RearAxle * t.hl
+		t.rodas[1].pivot.position = off + p.RearAxle * t.hr

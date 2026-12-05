@@ -42,7 +42,7 @@ class SuspensaoCpp : public RefCounted {
 	struct PecaTruck {
 		bool tem = false;
 		std::vector<ObjectID> mis;
-		Vector3 pivot, w, a0, ancora, wl, wr;
+		Vector3 pivot, w, a0, ancora, wl, wr, hl, hr;   // hl/hr: cubos na ponta do eixo (nosso_eixo)
 		Vector3 top, bottom, eixo;       // ATV: amortecedor e guidão
 		Vector3 centro;                  // ATV: centro da coroa (NOSSO: gira nele)
 		bool tem_no_piv = false;         // coroa: o nó fica no pivô (_coroa_pivo)

@@ -143,6 +143,23 @@ func _montado() -> void:
 	print("  rodas (física) iguais às de fábrica: %s; massa %.0f x %.0f" % [rodas_iguais, com.mass, fab.mass])
 	if not rodas_iguais or com.mass != fab.mass:
 		_falha("o chassi mexeu na física")
+	# roda de trás na ponta do eixo (nosso_eixo): na altura da física em todo
+	# o curso. O eixo do 06 é modelado 10 cm acima do WHEEL_REAR_* e a roda
+	# presa no WHEEL_REAR_* afundava (dez/2026, "pneu traseiro sem física")
+	for c in [fab, com]:
+		var sv = c.susp_vis
+		if sv == null or not sv.nosso_eixo:
+			_falha("sem o eixo de trás NOSSO")
+			continue
+		var ax: Dictionary = sv.truck.RearAxle
+		var pior := 0.0
+		for xs in [-0.15, -0.05, 0.0, 0.05, 0.15]:
+			var p: Dictionary = sv.pose_truck({"FL": 0.0, "FR": 0.0, "RL": xs, "RR": xs}, 0.0, false, true)
+			for h in [ax.hl, ax.hr]:
+				pior = maxf(pior, absf((p.RearAxle * h).y - (ax.wl.y + xs)))
+		print("  roda de trás x curso (%s): erro de altura %.4f m" % ["fábrica" if c == fab else CH, pior])
+		if pior > 0.002:
+			_falha("roda de trás fora da altura da física (%.3f m)" % pior)
 	print("  pintura: %d materiais, piloto %s, escape %s" % [com._mats_pintura.size(),
 		com.piloto != null, not com.boca_escape_peca().is_empty()])
 	if com._mats_pintura.is_empty() or not com.tem_camadas() or com.piloto == null:

@@ -207,6 +207,10 @@ bool SuspensaoCpp::configurar(Object *susp) {
 				p.wl = t["wl"];
 				p.wr = t["wr"];
 			}
+			if (t.has("hl")) {
+				p.hl = t["hl"];
+				p.hr = t["hr"];
+			}
 			if (t.has("rodas")) {
 				Array rs = t["rodas"];
 				for (int64_t i = 0; i < rs.size(); i++) {
@@ -473,7 +477,7 @@ bool SuspensaoCpp::update(double steer) {
 	}
 	// NOSSO (nosso_eixo): as rodas de trás presas na ponta do eixo
 	if (nosso_eixo && axle.tem && axle.rodas.size() == 2) {
-		Vector3 ps[2] = { axle_xf.xform(axle.wl), axle_xf.xform(axle.wr) };
+		Vector3 ps[2] = { axle_xf.xform(axle.hl), axle_xf.xform(axle.hr) };
 		for (int i = 0; i < 2; i++) {
 			Node3D *pv = Object::cast_to<Node3D>(ObjectDB::get_instance(axle.rodas[i]));
 			if (pv != nullptr) {
