@@ -425,8 +425,9 @@ Frota
   COMEÇO do passo seguinte (|v| e casco já integrados, rodas do passo da
   força; no fim o quique do pouso virava queda); rivais caem também. Caído:
   controle zerado, 2 s e pede a reposição de sempre (treino livre: no
-  lugar, NOSSO). Não "afrouxar" limite no chute. Com CCD a batida rápida
-  corta |v| sem contato: quem derruba é a perda de |v|. Wobble = ciclo 3.
+  lugar, NOSSO, com a espera e a tela preta da corrida; teste_queda_livre).
+  Não "afrouxar" limite no chute. Com CCD a batida rápida corta |v| sem
+  contato: quem derruba é a perda de |v|. Wobble = ciclo 3.
 - Ragdoll (ragdoll.gd, teste_ragdoll): jogador sempre; rival só com < 2
   ativos (o contador conta o jogador), senão o corpo de 5 esferas + clipe
   Crash (teste_queda). Juntas = Generic6DOF do Godot com a faixa do jogo

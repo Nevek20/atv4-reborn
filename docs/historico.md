@@ -3285,8 +3285,11 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     Depois: na queda forçada do teste (plano, 20 m/s) a câmera fica na
     corda os 2 s e o piloto vai a 7.2 m no plano (antes até 4.2); print
     lado a lado com o vídeo 2 (0.4 / 1.0 / 1.8 s): perto de cima em 1 s,
-    longe em 1.8 s. Tela preta: na corrida já é a do jogo (fader); no
-    treino livre a reposição é no lugar, sem tela preta (NOSSO).
+    longe em 1.8 s. Tela preta: na corrida já é a do jogo (fader). No
+    treino livre (reposição no lugar, NOSSO) o Matheus pediu a mesma tela
+    preta: main._piloto_caido usa um repor_carro.gd com o fader (espera
+    0.3 s, preto 0.2 s, volta 0.2 s), teste_queda_livre. Os 2 vídeos estão
+    no atv4-dados/videos (atv_queda_1_feno, atv_queda_2_barreira).
 
 ## Pista CL01 (nov/2026)
 

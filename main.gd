@@ -185,6 +185,7 @@ const GuidaoLivre := preload("res://camera/guidao_livre.gd")
 const Farol := preload("res://carro/visual/farol.gd")
 const ObjetosRX01 := preload("res://pista/objetos_rx01.gd")
 const Ceu := preload("res://pista/ceu.gd")
+const ReporCarro := preload("res://pista/repor_carro.gd")
 
 var car  # instância de car.gd (sem tipo estático de propósito: métodos próprios do script)
 var cam: Camera3D
@@ -193,6 +194,7 @@ var fps_label: Label                     # contador de FPS (F2 liga e desliga); 
 var hud_basico                           # menu/hud_basico.gd: marcha e velocidade (NOSSO, sem assets/hud)
 var resultados                           # menu/resultados.gd: tela de resultados da corrida (PostRace.fex)
 var fader                                # menu/fader.gd: tela preta da reposição do jogador
+var repor_livre = null                   # pista/repor_carro.gd da queda no treino livre (com o fader)
 var _resultado_visto := false            # já mostrou nesta chegada
 var _resultado_t := 0.0                  # relógio da tabela (0x4c18e0: refaz a cada 2 s)
 var hud_jogo                             # menu/hud_jogo.gd: o HUD do jogo (HUD_CIRCUIT.xml)
@@ -369,13 +371,35 @@ func spawn_vehicle(i: int, pos: Vector3, yaw: float) -> void:
 
 ## o piloto está no chão há mais de 2 s (0x1833d8 -> 0x15bd28): na corrida
 ## a reposição do jogo (espera 0.3 s e a tela preta; sem efeito com uma
-## andando). No treino livre (NOSSO, o jogo não tem) repõe no lugar, como o R
+## andando). No treino livre (NOSSO, o jogo não tem) repõe no lugar, como o
+## R, mas com a mesma espera e tela preta da corrida (repor_carro.gd; o
+## Matheus pediu, dez/2026)
 func _piloto_caido() -> void:
 	if corrida and corrida.ia and corrida.ia.repor_jog:
 		corrida.ia.pedir_repor_jogador()
 		return
+	if repor_livre == null or repor_livre.car != car:
+		repor_livre = ReporCarro.new(car, _repor_no_lugar, func() -> Array: return [], Callable(), fader)
+	repor_livre.pedir()
+
+
+## treino livre: de pé no mesmo lugar (NOSSO)
+func _repor_no_lugar() -> void:
 	var p: Vector3 = car.global_position
 	car.reset_to(Vector3(p.x, terrain.height_at(p.x, p.z) + 1.5, p.z), car.global_rotation.y)
+
+
+## reposição da queda no treino livre (0x15c0e8 no passo, como o ia.gd faz
+## com a da corrida); a corrida começando derruba a do treino
+func _physics_process(dt: float) -> void:
+	if repor_livre == null:
+		return
+	if (corrida and corrida.ia and corrida.ia.repor_jog) or repor_livre.car != car:
+		repor_livre.terminar()
+		repor_livre = null
+		return
+	if repor_livre.estado != 0:
+		repor_livre.passo(dt)
 
 
 ## luz e névoa da pista (PORTA, nov/2026; docs Luz e névoa): o leitor do
