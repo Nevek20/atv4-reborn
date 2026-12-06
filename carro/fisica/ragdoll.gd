@@ -36,6 +36,15 @@ extends Node3D
 ## pé girado só na guinada do tronco (piloto.comecar_post).
 
 const XML := "res://data/ragdoll.xml"
+const Melhorias := preload("res://melhorias.gd")
+const Musculos := preload("res://carro/fisica/ragdoll_musculos.gd")
+const PROTEGE := "ragdoll_protege"
+## NOSSO (ragdoll_protege): ombro aberto como o de gente (o do jogo só sobe e
+## desce de lado, [-70, 20]): dobradiça, pra frente/trás e torção (graus)
+const OMBRO_X := 110.0
+const OMBRO_Y := 80.0
+const OMBRO_Z := 130.0                            # torção: o cotovelo do jogo dobra pra frente, pra mão subir na cabeça o braço gira ~120
+const COTOVELO := 145.0                           # gente dobra ~145 (o jogo: 110); com 110 a mão não chega na cabeça
 const IMPACTO := Vector3(1.2, 0.8333333, 1.2)   # mRagdollImpactFactor (root.xml DefaultValues)
 const IMPACTO_GIRO := 1.0                        # mRagdollAngularImpact
 const ROLAMENTO := 5.0                           # mRagdollRoll
@@ -70,6 +79,7 @@ var _mat: Array = []            # PhysicsMaterial de cada membro (atrito por pas
 var _inv_i := PackedFloat32Array()
 var _jr: Array = []             # juntas: {rid, a, b, ra, rb (local do Godot), lo, hi (X do Godot, rad)}
 var _molas: Array = []          # {j, v, x, alvo}
+var musculos = null             # ragdoll_musculos.gd (NOSSO, melhoria ragdoll_protege)
 var _rng := RandomNumberGenerator.new()
 var piloto = null               # carro/piloto/piloto.gd
 var _sk_rel := Transform3D()    # esqueleto no frame do nó do piloto
@@ -228,6 +238,8 @@ func comecar(p, v: Vector3, w: Vector3, carro: PhysicsBody3D, semente: int) -> b
 		membros.append(rb)
 		_inv_i.append(1.0 / (0.4 * m.massa * m.raio * m.raio))
 	_juntas(ms, d.juntas)
+	if Melhorias.ligada(PROTEGE):
+		musculos = Musculos.new(self)
 	for j in MOLAS:
 		_molas.append({"j": j, "v": 0.0, "x": 1.0, "alvo": 1.0})
 	if _rng.randf() < SORTE_COTOVELO:
@@ -288,17 +300,29 @@ func _juntas(ms: Array, js: Array) -> void:
 		ps.joint_make_generic_6dof(rid, (membros[a] as RigidBody3D).get_rid(), fa, (membros[b] as RigidBody3D).get_rid(), fb)
 		ps.joint_disable_collisions_between_bodies(rid, true)
 		var lado := 2.0 * asin(clampf(float(j.folga) * 0.5, 0.0, 1.0))
+		var lado_z := lado
 		var lo := -deg_to_rad(float(j.frente))
 		var hi := deg_to_rad(float(j.tras))
 		var cone: bool = float(j.frente) <= CONE_MAX
+		var ombro := a == 0 and (b == 2 or b == 4)
+		var cotovelo := (a == 2 and b == 3) or (a == 4 and b == 5)
+		if ombro and Melhorias.ligada(PROTEGE):
+			lo = -deg_to_rad(OMBRO_X)
+			hi = deg_to_rad(OMBRO_X)
+			lado = deg_to_rad(OMBRO_Y)
+			lado_z = deg_to_rad(OMBRO_Z)
+		elif cotovelo and Melhorias.ligada(PROTEGE):
+			lo = -deg_to_rad(COTOVELO) if lo < -0.01 else lo
+			hi = deg_to_rad(COTOVELO) if hi > 0.01 else hi
 		for ax in 3:
 			ps.generic_6dof_joint_set_flag(rid, ax, PhysicsServer3D.G6DOF_JOINT_FLAG_ENABLE_LINEAR_LIMIT, true)
 			ps.generic_6dof_joint_set_param(rid, ax, PhysicsServer3D.G6DOF_JOINT_LINEAR_LOWER_LIMIT, 0.0)
 			ps.generic_6dof_joint_set_param(rid, ax, PhysicsServer3D.G6DOF_JOINT_LINEAR_UPPER_LIMIT, 0.0)
 			ps.generic_6dof_joint_set_flag(rid, ax, PhysicsServer3D.G6DOF_JOINT_FLAG_ENABLE_ANGULAR_LIMIT, ax != 0 or cone)
-			ps.generic_6dof_joint_set_param(rid, ax, PhysicsServer3D.G6DOF_JOINT_ANGULAR_LOWER_LIMIT, lo if ax == 0 else -lado)
-			ps.generic_6dof_joint_set_param(rid, ax, PhysicsServer3D.G6DOF_JOINT_ANGULAR_UPPER_LIMIT, hi if ax == 0 else lado)
-		_jr.append({"rid": rid, "a": a, "b": b, "ra": fa.origin, "rb": fb.origin, "lo": lo, "hi": hi})
+			var lx := lado if ax == 1 else lado_z
+			ps.generic_6dof_joint_set_param(rid, ax, PhysicsServer3D.G6DOF_JOINT_ANGULAR_LOWER_LIMIT, lo if ax == 0 else -lx)
+			ps.generic_6dof_joint_set_param(rid, ax, PhysicsServer3D.G6DOF_JOINT_ANGULAR_UPPER_LIMIT, hi if ax == 0 else lx)
+		_jr.append({"rid": rid, "a": a, "b": b, "ra": fa.origin, "rb": fb.origin, "lo": lo, "hi": hi, "y": lado, "z": lado_z, "bas": bas})
 
 
 ## ângulo de agora da junta k = o do 6DOF (euler X de B^-1 A) = o do jogo
@@ -329,9 +353,13 @@ func passo(dt: float) -> void:
 	# 0x19a180: rolamento no tronco (torque 5 x contatos x giro x dt)
 	membros[0].angular_velocity = w0 - w0 * (ROLAMENTO * float(contatos()) * dt * dt * _inv_i[0])
 	_limites_atrito()
+	if musculos:
+		musculos.passo(dt)
 	# molas dos cotovelos e joelhos (0x19a9c8 -> 0x250448: cone x valor): a
-	# distância máxima do cone x valor = meia abertura 2 asin(x sen(meia / 2))
-	for mo in _molas:
+	# distância máxima do cone x valor = meia abertura 2 asin(x sen(meia / 2)).
+	# Com os músculos (NOSSO) as molas não entram: travar o cotovelo no meio
+	# brigava com a pose de proteção
+	for mo in (_molas if musculos == null else []):
 		if mo.alvo < mo.x:
 			mo.v += MOLA * (mo.x - mo.alvo) * dt
 			mo.x -= mo.v * dt

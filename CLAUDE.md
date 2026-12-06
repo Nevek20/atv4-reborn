@@ -442,6 +442,11 @@ Frota
   Atrito do membro 2.0 (0x2515e4) com rough, deslizando > 0.1 m/s x 0.2
   (0x24ea18), quique 0.2, eixos até 60 m/s e 10 rad/s (0x24c658). O 0.2 da
   descrição padrão fazia escorregar 50 m: não usar.
+- Piloto se protege (NOSSO, ragdoll_protege, ragdoll_musculos.gd,
+  teste_ragdoll_protege): servo nos 3 ângulos da junta do 6DOF (giro mais
+  curto prendia no batente; mola dura tremia; o motor do 6DOF não existe no
+  GodotPhysics), teto de força de gente. Ombro e cotovelo abertos só com a
+  melhoria. Parou: estica e solta (encolhido não entrava o Post_Crash).
 
 ## Pendente / ideias
 

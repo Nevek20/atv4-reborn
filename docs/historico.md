@@ -3323,6 +3323,38 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     então a órbita NÃO copia a direção da câmera anterior (0x386908 só
     copia com ele != 0). Sem RAM do começo da queda não dá pra fechar a
     direção de entrada: pedido ao Matheus um save state logo depois de cair.
+  - Piloto se protege (dez/2026, melhoria NOSSA ragdoll_protege, o Matheus
+    pediu "rigidez de gente, posição fetal, braço na cabeça, estilo
+    Euphoria"; escolheu: abrir o ombro só com a melhoria, "Proteção"
+    (rolando se protege, parou solta e entra o Post_Crash), "firme mas
+    solto" e todos, jogador e rivais). carro/fisica/ragdoll_musculos.gd.
+    Pose: pescoço 40 (queixo no peito), quadril -65, joelho 95; braços por
+    IK de 2 ossos (mão atrás e em cima da cabeça, cotovelo na frente do
+    rosto). Com a faixa do jogo a mão não chega: ombro aberto pra [-110,
+    110] / 80 / 130 de torção e cotovelo 145 (gente; jogo 110), só com a
+    melhoria. Parado no teste: mão a 1 cm do alvo.
+    O que deu errado no caminho: (1) mola explícita no giro mais curto: o
+    braço cruzava o limite da junta e ficava preso no batente (ombro 115
+    graus do alvo); virou controle nos 3 ângulos da própria junta (euler
+    XYZ de Fb^-1 Fa, eixos do calculateAngleInfo), o caminho fica dentro da
+    faixa. (2) mola dura a 50 Hz com a inércia da cadeia toda tremia (253
+    vai-e-volta). (3) o motor do 6DOF (G6DOF_JOINT_FLAG_ENABLE_MOTOR) não
+    faz nada no GodotPhysics (testado: nem gira). Ficou um servo nosso:
+    por eixo quer a velocidade 12 x erro e põe o torque que levaria a
+    velocidade relativa até ela no passo (inércia de cada membro em volta
+    da junta, I + m d^2), só 0.35 dessa correção por passo (1 tremia), teto
+    de força de gente (pescoço 25, ombro 60, cotovelo 50, quadril 120,
+    joelho 90 N m). (4) encolhido ele parava de lado e o Post_Crash não
+    entrava (1 de 4): ao parar estica de leve 1.5 s (pernas quase retas,
+    braços do lado, força 0.35) e solta; ficou 4 de 4, igual ao jogo
+    nessas quedas. Reação 0.12 s, cansa depois de 2 s.
+    Números (teste_ragdoll_protege, 4 quedas no plano: 20, 15, 18 girando
+    e 12 m/s): mãos na cabeça 68% do tempo rolando, joelho 73, quadril
+    -47, pescoço 41; pancada ainda dobra até 140 graus; energia nunca
+    passa da entrada; vai-e-volta 12 a 21 (o jogo 5 a 17). A junta abre
+    até 0.2 m só no passo da pancada (1 passo; o jogo 0.08 a 0.12): corpo
+    firme leva mais pancada pra junta; teto de força menor não mudou isso.
+    teste_ragdoll agora roda com a melhoria desligada (é o jogo).
 
 ## Pista CL01 (nov/2026)
 
