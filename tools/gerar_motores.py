@@ -865,6 +865,10 @@ MOTORES.append(dict(
 # jogo). Virabrequim plano, ordem 1-2-4-3 (a dos 4 em linha da Honda), coletor
 # 4-1 num escape só (as duas têm um silencioso). Biela, comando e massas: NOSSO.
 AVANCO_MOTO = [(r, min(12 + max(r - 1000, 0) * 0.004, 36)) for r in range(0, 17000, 1000)]
+# queima: com a dos ATVs (2.0 / 0.85) o 4 em linha parava em ~71 hp por mais
+# vazão que desse; com 3.0 / 1.0 vai a ~96 (CBR). Vazão acima de ~2.2 DERRUBA a
+# potência (2.6 = 88 hp, 3.2 = 57, 5.6 = 18): vazão fixa e o resto pela energia
+QUEIMA_MOTO = dict(mte=3.0, mbe=1.0)
 
 
 def i4_moto(prim):
@@ -886,7 +890,7 @@ MOTORES.append(dict(
         centros=(104, 106),
         admissoes=[dict(fluxo=400, runner=150, runner_len=5.0, lenta=0.99, plenum=0.6, decay=0.5)],
         escapes=[dict(saida=900, prim_len=24, prim_fluxo=300, compr=40, vol=3.0, ir="minimal_muffling_02")],
-        avanco=AVANCO_MOTO, jitter=0.25, freq=40000, veiculo=atv(160))))
+        combustivel=QUEIMA_MOTO, avanco=AVANCO_MOTO, jitter=0.25, freq=40000, veiculo=atv(160))))
 
 # a10 Samurai 650: Kawasaki ZX-6R 636 de 2005 (636 cc, 68 x 43.8, 12.9:1, ~130 hp,
 # luz de troca ~15000). Lenta 1300: NOSSO (sem fonte)
@@ -901,7 +905,7 @@ MOTORES.append(dict(
         centros=(104, 105),
         admissoes=[dict(fluxo=420, runner=160, runner_len=4.5, lenta=0.99, plenum=0.6, decay=0.5)],
         escapes=[dict(saida=950, prim_len=22, prim_fluxo=320, compr=34, vol=2.5, ir="minimal_muffling_03")],
-        avanco=AVANCO_MOTO, jitter=0.2, freq=40000, veiculo=atv(155))))
+        combustivel=QUEIMA_MOTO, avanco=AVANCO_MOTO, jitter=0.2, freq=40000, veiculo=atv(155))))
 
 # Ajuste no dinamômetro sem tela (tools/engine_sim_dyno, engine-sim 85f7c3b):
 # k_fluxo escala cabeçote + admissão até a potência alvo, a placa da lenta
@@ -937,12 +941,12 @@ AJUSTE = {
     # de carro); lenta pela grade de placas (não é monotônica: aberta demais
     # também apaga). 2 tempos: vazão fixa em 1.8 (abaixo não pega) e a energia
     # da mistura acerta a potência (o 2 tempos perde mistura pelo escape)
-    "a01": dict(k_fluxo=3.6046, placa=0.99925),
+    "a01": dict(k_fluxo=3.4, placa=0.99931, energia=50.68),  # trava em ~33 hp com mais vazão
     "a02": dict(k_fluxo=1.8, placa=0.996065, energia=32.91),
     "a03": dict(k_fluxo=2.6485, placa=0.999125),
     "a04": dict(k_fluxo=1.8, placa=0.9965, energia=33.39),
     "a05": dict(k_fluxo=2.991, placa=0.99925),
-    "a06": dict(k_fluxo=2.8563, placa=0.99925),
+    "a06": dict(k_fluxo=2.969, placa=0.99925),
     "a07": dict(k_fluxo=2.8897, placa=0.99925),
     "a08": dict(k_fluxo=1.6375, placa=0.998815),
     "a09": dict(k_fluxo=1.623, placa=0.99869),

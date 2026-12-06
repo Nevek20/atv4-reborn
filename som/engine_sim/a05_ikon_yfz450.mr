@@ -1,7 +1,7 @@
 import "engine_sim.mr"
 
-// Scorpion 650 (ATV_09): Yamaha Raptor 660R [1 cil, 4T]
-// 660 cc, taxa 9.2:1, marcha lenta ~1400 rpm, corte 7500 rpm, alvo ~46 cv
+// Ikon 450 (ATV_05): Yamaha YFZ450 [1 cil, 4T]
+// 439 cc, taxa 11.9:1, marcha lenta ~1700 rpm, corte 11000 rpm, alvo ~44 cv
 // ordem de ignicao 1, intervalos 720 graus
 // gerado por tools/gerar_motores.py (mexer la e gerar de novo)
 
@@ -14,14 +14,14 @@ private node wires {
     output wire1: ignition_wire();
 }
 
-private node raptor_660_head {
+private node yfz450_head {
     input intake_camshaft;
     input exhaust_camshaft;
-    input chamber_volume: 80.5 * units.cc;
+    input chamber_volume: 40.3 * units.cc;
     input intake_runner_volume: 149.6 * units.cc;
-    input intake_runner_cross_section_area: 1.35 * units.inch * 1.35 * units.inch;
+    input intake_runner_cross_section_area: 1.3 * units.inch * 1.3 * units.inch;
     input exhaust_runner_volume: 50.0 * units.cc;
-    input exhaust_runner_cross_section_area: 1.2 * units.inch * 1.2 * units.inch;
+    input exhaust_runner_cross_section_area: 1.05 * units.inch * 1.05 * units.inch;
 
     input flow_attenuation: 1.0;
     input lift_scale: 1;
@@ -31,34 +31,34 @@ private node raptor_660_head {
     function intake_flow(50 * units.thou)
     intake_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 55 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 98 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 149 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 204 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 237 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 255 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 267 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 267 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 268 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 268 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 268 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 268 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 96 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 170 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 257 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 353 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 411 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 442 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 462 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 462 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 464 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 464 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 464 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 464 * flow_attenuation)
 
     function exhaust_flow(50 * units.thou)
     exhaust_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 29 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 57 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 89 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 127 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 155 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 176 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 186 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 194 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 195 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 195 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 195 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 195 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 50 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 98 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 154 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 218 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 267 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 302 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 320 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 334 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 335 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 335 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 335 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 335 * flow_attenuation)
 
     generic_cylinder_head head(
         chamber_volume: chamber_volume,
@@ -77,7 +77,7 @@ private node raptor_660_head {
     )
 }
 
-private node raptor_660_camshaft {
+private node yfz450_camshaft {
     input lobe_profile;
     input intake_lobe_profile: lobe_profile;
     input exhaust_lobe_profile: lobe_profile;
@@ -106,14 +106,14 @@ private node raptor_660_camshaft {
         .add_lobe(rot360 + intake_lobe_center + 0 * units.deg) // 1
 }
 
-public node raptor_660 {
+public node yfz450 {
     alias output __out: engine;
 
     engine engine(
-        name: "Yamaha Raptor 660R [1 cil, 4T]",
+        name: "Yamaha YFZ450 [1 cil, 4T]",
         starter_torque: 60 * units.lb_ft,
         starter_speed: 1200 * units.rpm,
-        redline: 7500 * units.rpm,
+        redline: 11000 * units.rpm,
         fuel: fuel(
             max_turbulence_effect: 2,
             max_burning_efficiency: 0.85
@@ -127,14 +127,14 @@ public node raptor_660 {
 
     wires wires()
 
-    label stroke(84 * units.mm)
-    label bore(100 * units.mm)
-    label rod_length(142 * units.mm)
-    label rod_mass(430 * units.g)
-    label compression_height(1 * units.inch)
-    label crank_mass(6.5 * units.kg)
-    label flywheel_mass(3 * units.kg)
-    label flywheel_radius(4 * units.inch)
+    label stroke(62 * units.mm)
+    label bore(95 * units.mm)
+    label rod_length(108 * units.mm)
+    label rod_mass(320 * units.g)
+    label compression_height(0.9 * units.inch)
+    label crank_mass(3.8 * units.kg)
+    label flywheel_mass(1.3 * units.kg)
+    label flywheel_radius(3.4 * units.inch)
 
     label crank_moment(
         disk_moment_of_inertia(mass: crank_mass, radius: stroke / 2)
@@ -163,7 +163,7 @@ public node raptor_660 {
         .add_rod_journal(rj0)
 
     piston_parameters piston_params(
-        mass: 370 * units.g,
+        mass: 260 * units.g,
         compression_height: compression_height,
         wrist_pin_position: 0.0,
         displacement: 0.0
@@ -180,27 +180,27 @@ public node raptor_660 {
     )
 
     intake intake0(
-        plenum_volume: 0.8 * units.L,
+        plenum_volume: 0.5 * units.L,
         plenum_cross_section_area: 20.0 * units.cm2,
-        intake_flow_rate: k_carb(470.67),
-        runner_flow_rate: k_carb(219.105),
-        runner_length: 8.5 * units.inch,
+        intake_flow_rate: k_carb(717.84),
+        runner_flow_rate: k_carb(329.01),
+        runner_length: 6.5 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.99869, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.99925, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
     exhaust_system_parameters es_params0(
-        outlet_flow_rate: k_carb(900),
-        primary_tube_length: 28 * units.inch,
-        primary_flow_rate: k_carb(460),
+        outlet_flow_rate: k_carb(800),
+        primary_tube_length: 30 * units.inch,
+        primary_flow_rate: k_carb(400),
         velocity_decay: 1.0
     )
     exhaust_system exhaust0(
         es_params0,
         audio_volume: 3,
-        length: 34 * units.inch,
-        impulse_response: ir_lib.default_0
+        length: 32 * units.inch,
+        impulse_response: ir_lib.real_engine_1
     )
 
     cylinder_bank_parameters bank_params(
@@ -217,10 +217,10 @@ public node raptor_660 {
             intake: intake0,
             exhaust_system: exhaust0,
             ignition_wire: wires.wire1,
-            primary_length: 28 * units.inch
+            primary_length: 30 * units.inch
         )
         .set_cylinder_head(
-            raptor_660_head(
+            yfz450_head(
                 intake_camshaft: camshaft.intake_cam_0,
                 exhaust_camshaft: camshaft.exhaust_cam_0,
                 flip_display: false)
@@ -232,26 +232,26 @@ public node raptor_660 {
     engine.add_crankshaft(c0)
 
     harmonic_cam_lobe intake_lobe(
-        duration_at_50_thou: 222 * units.deg,
-        gamma: 1,
-        lift: 360 * units.thou,
+        duration_at_50_thou: 240 * units.deg,
+        gamma: 1.1,
+        lift: 390 * units.thou,
         steps: 100
     )
 
     harmonic_cam_lobe exhaust_lobe(
-        duration_at_50_thou: 226 * units.deg,
-        gamma: 1,
-        lift: 350 * units.thou,
+        duration_at_50_thou: 236 * units.deg,
+        gamma: 1.1,
+        lift: 340 * units.thou,
         steps: 100
     )
 
-    raptor_660_camshaft camshaft(
+    yfz450_camshaft camshaft(
         lobe_profile: "N/A",
 
         intake_lobe_profile: intake_lobe,
         exhaust_lobe_profile: exhaust_lobe,
-        intake_lobe_center: 110 * units.deg,
-        exhaust_lobe_center: 112 * units.deg,
+        intake_lobe_center: 102 * units.deg,
+        exhaust_lobe_center: 106 * units.deg,
         base_radius: 0.5 * units.inch
     )
 
@@ -273,7 +273,7 @@ public node raptor_660 {
 
     ignition_module ignition_module(
         timing_curve: timing_curve,
-        rev_limit: 7700 * units.rpm,
+        rev_limit: 11200 * units.rpm,
         limiter_duration: 0.08)
     ignition_module
             .connect_wire(wires.wire1, 0 * units.deg)
@@ -281,19 +281,19 @@ public node raptor_660 {
     engine.add_ignition_module(ignition_module)
 }
 
-private node raptor_660_buggy {
+private node yfz450_buggy {
     alias output __out:
         vehicle(
             mass: 240 * units.kg,
             drag_coefficient: 0.6,
             cross_sectional_area: (45 * units.inch) * (45 * units.inch),
-            diff_ratio: 7.18,
+            diff_ratio: 10.53,
             tire_radius: 11 * units.inch,
             rolling_resistance: 150 * units.N
         );
 }
 
-private node raptor_660_transmission {
+private node yfz450_transmission {
     alias output __out:
         transmission(
             max_clutch_torque: 60 * units.lb_ft
@@ -307,9 +307,9 @@ private node raptor_660_transmission {
 
 public node main {
     run(
-        engine: raptor_660(),
-        transmission: raptor_660_transmission(),
-        vehicle: raptor_660_buggy()
+        engine: yfz450(),
+        transmission: yfz450_transmission(),
+        vehicle: yfz450_buggy()
     )
 }
 
