@@ -3,6 +3,9 @@
     python tools/montar_assets.py                       -> dados em ../atv4-dados
     python tools/montar_assets.py C:\\caminho\\atv4-dados
     python tools/montar_assets.py --so carros pista     -> só essas etapas
+    python tools/montar_assets.py --so loops            -> só os motores (o clone
+        pode ter só a pasta loops: git clone --filter=blob:none --sparse ... e
+        git sparse-checkout set loops, ~170 MB em vez de ~3 GB)
 
 Roda os tools na ordem certa: texturas (se a pasta <dados>/texturas não
 existir, ~4 min), carros (buggy, truck, ATV), sons, efeitos, piloto, HUD,
@@ -69,8 +72,12 @@ def main():
     ap.add_argument("dados", nargs="?", default=os.path.join(os.path.dirname(RAIZ), "atv4-dados"))
     ap.add_argument("--so", nargs="*", help="só estas etapas: texturas carros sons efeitos piloto hud pista loops")
     a = ap.parse_args()
-    if not os.path.isdir(os.path.join(a.dados, "unpacked")):
+    # só os loops: basta a pasta loops (clone parcial: git sparse-checkout set loops)
+    so_loops = a.so == ["loops"]
+    if not so_loops and not os.path.isdir(os.path.join(a.dados, "unpacked")):
         sys.exit("[!] não achei %s/unpacked (clone o atv4-dados ou passe o caminho)" % a.dados)
+    if so_loops and not os.path.isdir(os.path.join(a.dados, "loops")):
+        sys.exit("[!] não achei %s/loops (clone o atv4-dados ou passe o caminho)" % a.dados)
     os.makedirs(SAIDA, exist_ok=True)
     ruins = []
     for nome, cmd, so_se in etapas(a.dados):

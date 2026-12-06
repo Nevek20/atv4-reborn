@@ -222,6 +222,10 @@ python tools/ajustar_motores.py a01=3.6       ::   vazão já achada, só a lent
 python tools/gravar_loops.py [08 11]          :: loops de 2 s on/off a cada 500 rpm -> som/loops (ATV começa logo abaixo da lenta)
 ::   os .wav não vão pro git do projeto: copie a pasta do motor pro atv4-dados/loops/<motor>/ e suba lá
 ::   (o info.csv fica no projeto); o montar_assets.py --so loops traz de volta
+::   só os loops, sem os 3 GB do atv4-dados (clone parcial, ~170 MB, do lado do projeto):
+::     git clone --filter=blob:none --sparse https://github.com/Nevek20/atv4-dados.git
+::     cd atv4-dados && git sparse-checkout set loops
+::   depois: python tools/montar_assets.py --so loops (e git pull no atv4-dados quando mudar)
 
 :: caçar coisas no exe
 python re/exe_util.py SCES_546.88 str NOME | jal 0xENDERECO | words 0xEND 32
