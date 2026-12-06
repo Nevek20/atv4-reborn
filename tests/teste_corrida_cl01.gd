@@ -8,7 +8,8 @@ extends SceneTree
 ##  - na largada todo mundo está na reta (s < 0, a 1ª volta inteira pela
 ##    frente: progresso perto de -(mFirstLapLength) desde a linha da volta);
 ##  - no máximo 1 reposição nos primeiros 15 s (a reta não é "fora da pista";
-##    o da ponta do grid abre no modo 0 e sai uma vez: pendente);
+##    o da ponta do grid abre no modo 0 e sai uma vez: pendente); reposição
+##    por queda do piloto não conta (imprime as quedas);
 ##  - todos fecham a 1ª volta (passam o checkpoint tipo 4: voltas_corrida 1,
 ##    0x4d1598) e a volta da largada não vira melhor volta;
 ##  - alguém pega o Holeshot (a caixa da 1ª curva) e ganha os 1000.
@@ -24,6 +25,8 @@ var q := 0
 var falhas := 0
 var eu := {}
 var repostos_cedo := 0
+var quedas_cedo := 0                 # piloto caiu (0x201f30): reposição que não é "fora da pista"
+var quedas := 0
 
 
 func _initialize() -> void:
@@ -34,6 +37,13 @@ func _initialize() -> void:
 	Main.pista_atual = "cl01"
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+
+
+## piloto caiu (ATV): a reposição vem 2 s depois e não conta como "fora da pista"
+func _caiu(_m: int) -> void:
+	quedas += 1
+	if c and c.t < 15.0:
+		quedas_cedo += 1
 
 
 func _falha(m: String) -> void:
@@ -88,6 +98,9 @@ func _physics_process(dt: float) -> bool:
 			eu = {"nome": "Você", "car": main.car, "r": ia.jogador, "desvio": 0.0,
 				"desvio0": 0.0, "prog0": ia.jogador.prog, "skill": 1.0, "preso": 0.0,
 				"re": 0.0, "capotado": 0.0, "repostos": 0, "res": 0}
+			for x in ia.rivais:
+				x.car.caiu.connect(_caiu)
+			main.car.caiu.connect(_caiu)
 			fase = 2
 			q = 0
 		2:
@@ -110,7 +123,8 @@ func _physics_process(dt: float) -> bool:
 						_falha("%s não fechou a 1ª volta em %.0f s" % [x.nome, c.t])
 					if int(x.vigia.voltas_corrida) == 1 and float(x.melhor) >= 0.0:
 						_falha("%s: a volta da largada virou melhor volta" % x.nome)
-				print("repostos nos primeiros 15 s: %d; jogador volta %d" % [repostos_cedo, int(ia.vigia_jogador.voltas_corrida)])
+				print("repostos nos primeiros 15 s: %d (%d por queda); quedas na corrida %d; jogador volta %d" % [
+					repostos_cedo, quedas_cedo, quedas, int(ia.vigia_jogador.voltas_corrida)])
 				# Holeshot (0x546d08 / 0x523338): o 1º na caixa da 1ª curva pega
 				# +1000 (Prestige do ATV) no combo; os outros só o aviso
 				var quem: String = c.holeshot_de
@@ -127,8 +141,8 @@ func _physics_process(dt: float) -> bool:
 				# (fração da faixa) olhando o anel, que alarga (link 1 +14, link 0
 				# +24 m), sai da borda da reta (+9.3) e é reposto uma vez. Pendente:
 				# conferir os alvos da largada com a RAM (re/ia_alvo_ram.py)
-				if repostos_cedo > 1:
-					_falha("rivais repostos na largada: %d (a reta virou fora da pista?)" % repostos_cedo)
+				if repostos_cedo - quedas_cedo > 1:
+					_falha("rivais repostos na largada: %d (a reta virou fora da pista?)" % (repostos_cedo - quedas_cedo))
 				fase = 9
 		9:
 			if c:

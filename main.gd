@@ -362,17 +362,16 @@ func spawn_vehicle(i: int, pos: Vector3, yaw: float) -> void:
 	if gt != "":
 		car.manual = gt.ends_with("Manual")
 	car.reset_to(pos, yaw)
-	car.caiu.connect(_piloto_caiu)
+	car.repor_queda.connect(_piloto_caido)
 	gcams.clear()
 	cam_ready = false
 
 
-## o piloto caiu (pousou no meio da manobra, 0x159978 motivo 3). PROVISÓRIO
-## (NOSSO) até a queda do piloto ser portada (próximo item do ATV): na
-## corrida pede a reposição do jogo (espera 0.3 s e a tela preta); no treino
-## livre repõe no lugar (o R)
-func _piloto_caiu(_motivo: int) -> void:
-	if corrida and corrida.estado == corrida.CORRENDO and corrida.ia and corrida.ia.repor_jog:
+## o piloto está no chão há mais de 2 s (0x1833d8 -> 0x15bd28): na corrida
+## a reposição do jogo (espera 0.3 s e a tela preta; sem efeito com uma
+## andando). No treino livre (NOSSO, o jogo não tem) repõe no lugar, como o R
+func _piloto_caido() -> void:
+	if corrida and corrida.ia and corrida.ia.repor_jog:
 		corrida.ia.pedir_repor_jogador()
 		return
 	var p: Vector3 = car.global_position
@@ -942,8 +941,10 @@ func _update_camera(delta: float) -> void:
 	# guidão do ATV o jogo não mostra o piloto (vídeo do Matheus); com
 	# "luvas_guidao" (NOSSO) aparecem só os antebraços e as mãos (malha_fp)
 	if car.piloto:
-		_luvas = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null
-		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or _luvas
+		# piloto jogado (queda): fora do carro, aparece em todas as câmeras
+		var caido: bool = car.get("piloto_corpo") != null
+		_luvas = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null and not caido
+		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or _luvas or caido
 		car.piloto.so_fp(_luvas)
 		if not _luvas:
 			car.luvas_olho = null

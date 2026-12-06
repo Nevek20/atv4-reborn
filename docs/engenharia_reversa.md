@@ -2323,6 +2323,71 @@ JSON "interativos"). tests/teste_quebra.gd.
   manobra (pose no TrickFrame, 0x1a2d70) pela fração 0x1ab7c0; 0x201f30
   derruba pelo FallOffAngle (o ATV não tem): entram com a queda do piloto.
 
+## Queda do piloto (dez/2026; porta em carro/fisica/queda.gd e carro_atv.gd)
+- 0x201f30(dt, veículo): do update 0x2017a8 quando (veículo+0xa6c)+0x8c ->
+  +0x18 != 0 (ATV, moto; senão 0x205270), logo depois do 0x201e38. Espera
+  veículo+0xb64 -= dt (> 0 sai; só o 0x2056e0 arma, chamado só pelo
+  0x353868 com 0.1 s, o empurrão da IA no estado 3 do 0x352f30).
+  Sai com piloto+0x2b8 == 0 (piloto = corredor+0xf4) ou corpo+0x5ac != 0.
+  Contato = corpo+0x7a0 + corpo+0x860 x 0x40 (-1 = nenhum); outro =
+  registro+0x34 = o VEÍCULO (tipo +0x68 == 2; RAM atv_cl01_largada:
+  veículo+0x68 = 2 nos 8, corpo+0x68 = 0xDEADBEEF). No ar = corpo+0x4e4 > 0. Pouso =
+  (não no ar e veículo+0xad8 > 0.2) ou (contato e veículo+0xadc > 0.2);
+  depois +0xad8 = corpo+0x4e4 e +0xadc = corpo+0x3d0. Perda = veículo+0xb18
+  (|v| anterior) - corpo+0xe0; limite 10, 15 com corpo+0x380 == 0.
+  Ordem: +0xac4 > 17.88 -> 2. Carro: cima . n < -0.707 -> ponto no frame
+  do corpo (linhas +0xb0/+0xc0/+0xd0) com y > 0.3, |x| < 0.5, |z| < 0.5
+  -> 2, senão geral; cima . n >= -0.707: sem pouso geral, pouso com cima.y
+  >= 0.5 sai, senão 2. Geral: com contato |frente.y| > 0.85 -> conta o
+  tempo vertical; cima.y < 0 -> 1. Com contato OU sem estar no ar:
+  corpo+0x4ec == 0 e |direita.y| > 0.884 -> 1. Pouso: sem roda no chão
+  (corpo+0x8a8) e sem contato sai; normal = registro+0x10 (sem roda) ou
+  corpo+0x3f0; atrito = média do registro do material (veículo+0xd0 +
+  idx x 0x60, idx em veículo+0xa88) das rodas no chão (corpo+0x898), ou o
+  material do contato (+0x30); |corpo+0x6c0| > 0.785 e |corpo+0x410| > (1 -
+  atrito) x 13.41 + 22.35 -> 2; cima . normal < 0.73 -> 2; |corpo+0x418|
+  > 13.41 e |frente . normal| > 0.74 -> 2; |corpo+0xa0| > 8 -> 2; perda >
+  limite -> 2. Sem pouso: no ar e perda > 2 com outro 0 ou não carro -> 2;
+  perda > limite -> 2. Tempo vertical (veículo+0xa74): soma dt, > 0.1 ->
+  2; sem, desce dt até 0. Por fim o FallOffAngle da manobra (piloto+0x2dc
+  -> +0x2c, campos +0x1c ângulo e +0x20 tempo; 0 no ATV) -> 1. Motivo vai
+  pro 0x159978(corredor, motivo, 1).
+- 0x201e38: veículo+0xac4 = registro+0 x f; f = 1 com frente . n < 0, senão
+  0.75 x frente . n; com cima . n >= 0, f x= 1 - cima . n. Sem contato 0.
+- 0x159978(corredor, motivo, x): só com (corredor+0xc4)+0x28 != 2 (ou
+  motivo 5), corredor+0x14c == 0 e piloto+0x2b8 != 0; com x != 0 e o modo
+  do controle ((corredor+0x108)+8, 0x395148: 1 humano +0xc, 2 IA +0x10,
+  3 +0x18, 4 +0x14, 5 +0x1c) == 4 não cai. RAM atv_cl01_largada: jogador
+  modo 1, os 7 rivais modo 2. Chama 0x203e88(veículo: +0xb24 = 1, +0xacc =
+  1 (vibração), 0x15c090, +0xa78 = 0) e 0x183320(piloto: +0x2b8 = 0,
+  0x184dd8(0, +0x2cc), 0x1ab760 a manobra acaba, câmeras 0x3901c0 trocam o
+  alvo pro piloto). Online: PLAYER_CRASH_%d "%s crashed" (0x562828).
+- 0x158a18 (corredor): com piloto+0x2b8 == 0 zera o controle [0] freio,
+  [1] acelerador, [2] direção, [3] inclinação.
+- 0x1834f8 / 0x1833d8 (piloto caído): +0x2e0 += dt; > 2.0
+  (mCrashTimeBoredomThreshold) com corredor+0x70 != 0 e corredor+4 == 0 ->
+  0x15bd28(-1, corredor, 0, 0, 0) a cada quadro. Volta 0x183268: +0x2e0 =
+  0, +0x2b8 = 1, câmeras 0x390230.
+- Nó do crash 0x195760: pra trás se (matriz do piloto +0x20 = frente) .
+  (velocidade do corpo do piloto) < 0: Crash_Backward (0x569c38) senão
+  Crash_Forward (0x569c28), entrada da fila com mistura 0.2; depois
+  *_Finish (0x569c60 / 0x569c48) com 0.2. Corpo piloto+0x60 ligado
+  (0x23f8f8), posição += +0x50, 0x195bc0 monta 5 esferas raio 0.2
+  (0x3e4ccccd) nos ossos +0x270, +0x570, +0x170, +0x70 e a média de +0xb70
+  / +0xa70 da pose (ROOT, cabeça, antebraços, pés); velocidade +0x20 =
+  (x 1.2, y x 0.8333 + 3, z x 1.2); giro +0x30 = linha +0x40 (direita) x
+  4 (pra trás -4); IK desligado 0x19f550(ik, 0).
+- 0x19a528 (ciclo 2): |v|² < 0.5, |giro|² < 0.3 e no chão: tronco . normal
+  > 0.7 Post_Crash_On_Back, < -0.7 On_Front; ragdoll desliga 0x251a10.
+- Ragdoll (ciclo 2): Setup/Ragdoll.xml (xml/14865_root.xml) 10 Limb + 9
+  Joint, leitor 0x251108; root.xml DefaultValues mRagdollImpactFactor 1.2,
+  AngularImpact 1.0, Roll 5.0, JointSpring 5.0, mDetachImpulseThrow 5.0,
+  Tip 1.0, mCollisionThreshold_FB 3, LR_Soft 3, LR_Hard 10 (wobble).
+- Clipes (ATV_Riding, AnimationSet Crash, GENERIC/CRASH, HighDetail
+  other/00292..00297): CRASH_FORWARD 0.667 s, _FINISH 0.333, CRASH_BACKWARD
+  0.667, _FINISH 0.333, POST_CRASH_ON_FRONT / ON_BACK 1.167 (tools/piloto.py
+  queda()).
+
 ## Telas do menu (.fex) e resultados
 
 - .fex (UI_PS2): 00 00 03 00 + bloco raiz; bloco = f0 0d ab cd, tamanho

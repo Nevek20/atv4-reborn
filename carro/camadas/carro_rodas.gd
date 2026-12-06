@@ -246,6 +246,7 @@ func _rodas_gd(dt: float, space: PhysicsDirectSpaceState3D, up: Vector3) -> void
 func _batida_passo() -> void:
 	batida = 0.0
 	contato_som = {}
+	contato_forte = {}
 	contatos = 0
 	var st := PhysicsServer3D.body_get_direct_state(get_rid())
 	if st:
@@ -254,6 +255,7 @@ func _batida_passo() -> void:
 		for i in st.get_contact_count():
 			var vp := _v_antes + _w_antes.cross(st.get_contact_local_position(i) - com)
 			batida = maxf(batida, absf(vp.dot(st.get_contact_local_normal(i))))
+			_contato_forte(st, i, com, vp)
 			if _contato_mundo(st, i, true):
 				var vn := absf(vp.dot(st.get_contact_local_normal(i)))
 				if contato_som.is_empty() or vn > contato_som.vn:
@@ -272,9 +274,36 @@ func _batida_passo() -> void:
 		batida = maxf(batida, _contato_carro.vn)
 		if contato_som.is_empty() or _contato_carro.vn > contato_som.vn:
 			contato_som = _contato_carro
+		if contato_forte.is_empty() or _contato_carro.vn > contato_forte.vn:
+			contato_forte = _contato_carro
 		_contato_carro = {}
 	_v_antes = linear_velocity
 	_w_antes = angular_velocity
+
+
+
+## 0x215248: guarda o contato do casco (esferas e rodas de lado, a lista
+## corpo+0x1f0) mais forte pela velocidade na normal. outro = o objeto batido
+## (cerca, fardo); chão, relevo e parede fixa = null (+0x34 = 0 no jogo)
+func _contato_forte(st: PhysicsDirectBodyState3D, i: int, com: Vector3, vp: Vector3) -> void:
+	var dono := shape_find_owner(st.get_contact_local_shape(i))
+	var no = shape_owner_get_owner(dono) if dono >= 0 else null
+	if no == null:
+		return
+	var nome := String(no.name)
+	if not (nome.begins_with("Casco") or nome.begins_with("Roda")):
+		return
+	var p := st.get_contact_local_position(i)
+	var n := st.get_contact_local_normal(i)
+	if n.dot(com - p) < 0.0:
+		n = -n
+	var vn := absf(vp.dot(n))
+	if not contato_forte.is_empty() and vn <= contato_forte.vn:
+		return
+	var outro = st.get_contact_collider_object(i)
+	if outro is StaticBody3D and String(outro.name) != "Cerca":
+		outro = null
+	contato_forte = {"vn": vn, "n": n, "r": p - com, "outro": outro, "carro": false}
 
 
 

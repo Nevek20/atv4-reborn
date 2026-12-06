@@ -49,6 +49,7 @@ func _ready() -> void:
 	_load_physics()
 	if String(vehicle_id).begins_with("ATV"):
 		manobras = Manobras.new("ATV")
+		queda = Queda.new()
 	_load_acessorios()            # depois da física: para-choque e barra de luz (BUMPER, LIGHTRIG)
 	_load_piloto()                # depois da física: precisa do ponto ARSE
 	_marca("física+piloto")
@@ -103,7 +104,9 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	_w_antes = Vector3.ZERO
 	air_time = 0.0                  # teleporte começa outro voo (Flip, Lean_back)
 	air_lat_state = 0
-	piloto_no_carro = true          # reposto: o piloto em cima de novo
+	_piloto_volta()                 # reposto: o piloto em cima de novo (0x183268)
+	if queda:
+		queda.zerar()
 	if manobras:
 		manobras.zerar()            # 0x1ab530
 	if manobra_anim:
@@ -172,6 +175,12 @@ func _physics_process(dt: float) -> void:
 	var _t := Time.get_ticks_usec() if perf_on else 0
 	_resistencia_angular(dt)
 	_batida_passo()
+	# 0x2017a8 -> 0x201f30: a queda do piloto, logo depois da física do jogo.
+	# Aqui = o passo anterior já integrado: |v| e contatos do casco depois do
+	# passo do Godot, rodas e tempo no ar ainda do passo que deu a força (no
+	# fim do passo a força da mola só entrava no seguinte e o quique do pouso
+	# virava "bateu no ar")
+	_queda_passo(dt)
 	if perf_on: _t = _pf("batida", _t)
 	# ---- comandos
 	var thr_raw := 0.0
@@ -244,6 +253,13 @@ func _physics_process(dt: float) -> void:
 		if manobras.passo(dt, manobra_pedido, no_ar, piloto_no_carro, contatos > 0):
 			cair(Manobras.QUEDA_MANOBRA)
 
+	# 0x158a18: piloto no chão (piloto+0x2b8 = 0) zera freio, acelerador,
+	# direção e inclinação do controle
+	if not piloto_no_carro:
+		thr_raw = 0.0
+		brk_raw = 0.0
+		st_raw = 0.0
+		lean_raw = 0.0
 	if largada_presa:
 		brk_raw = 0.0           # o freio do jogador não conta (engataria a ré)
 		emb_btn = 1.0

@@ -464,7 +464,15 @@ var bici := false             # 0x730
 # manobras do piloto (só ATV; carro/fisica/manobras.gd = piloto+0x2dc e o leitor de
 # botões 0x396f00) e o piloto em cima (piloto+0x2b8 / veículo+0xa78)
 const Manobras := preload("res://carro/fisica/manobras.gd")
-signal caiu(motivo: int)      # 0x159978: o piloto caiu (3 = pousou no meio da manobra)
+signal caiu(motivo: int)      # 0x159978: o piloto caiu (1 tombou, 2 batida / pouso, 3 manobra)
+# 0x1833d8: caído há mais de mCrashTimeBoredomThreshold (2 s) pede a reposição
+# (0x15bd28) a cada passo; quem repõe é o main (jogador) ou a IA (rivais)
+signal repor_queda
+const Queda := preload("res://carro/fisica/queda.gd")
+var queda = null              # carro/fisica/queda.gd (0x201f30), só ATV
+var caido_t := 0.0            # piloto+0x2e0: tempo no chão
+var motivo_queda := 0
+var piloto_corpo: RigidBody3D = null   # piloto+0x60: o corpo do piloto jogado
 var manobras = null
 var manobra_anim = null       # carro/piloto/manobra_anima.gd: o piloto animando a manobra (nó 0x191de8)
 var piloto_no_carro := true
@@ -543,6 +551,10 @@ var fantasma := false         # veículo+0xb28 = 0: sem batida com outro carro (
 # o contato com o mundo fixo mais forte do passo, pro som da batida (0x36e7a8):
 # {vn, r (ponto - centro), mat}; vazio sem contato
 var contato_som := {}
+# o contato mais forte do casco no passo (registro corpo+0x7a0 + corpo+0x860
+# x 0x40, o que a queda do piloto lê): {vn, n (saindo do que foi batido),
+# r (ponto - centro), outro (null = chão e parede), carro}; vazio sem contato
+var contato_forte := {}
 var batida_max := 0.0         # testes
 var _v_antes := Vector3.ZERO
 var _w_antes := Vector3.ZERO
@@ -609,11 +621,11 @@ var _contato_carro := {}      # batida com outro carro neste passo (carro/fisica
 var outros_carros: Array = []  # RIDs dos outros carros: as rodas não pisam neles (batida_carros.separar)
 
 
-## batida com outro carro: entra no som (patch Vehicle) e na tremida da
-## câmera do próximo _batida_passo
-func contato_carro(vn: float, r: Vector3) -> void:
+## batida com outro carro: entra no som (patch Vehicle), na tremida da
+## câmera e na queda do piloto do próximo _batida_passo (n saindo do outro)
+func contato_carro(vn: float, r: Vector3, n := Vector3.UP, outro = null) -> void:
 	if _contato_carro.is_empty() or vn > _contato_carro.vn:
-		_contato_carro = {"vn": vn, "r": r, "mat": false}
+		_contato_carro = {"vn": vn, "r": r, "mat": false, "n": n, "outro": outro, "carro": true}
 # largada da corrida (pista/corrida.gd): o jogador acelera com o carro preso
 # (embreagem aberta, freio ignorado: segurar o freio parado engataria a ré).
 # É a espera 0x205210 (veículo+0xb38 = 1, corpo+0x5ac = 1)

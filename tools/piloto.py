@@ -373,18 +373,57 @@ def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
     print("[+] manobras do ATV: %d clipes (%s)" % (len(dur), out_dados))
 
 
+QUEDA = ["CRASH_FORWARD", "CRASH_FORWARD_FINISH", "CRASH_BACKWARD", "CRASH_BACKWARD_FINISH",
+         "POST_CRASH_ON_FRONT", "POST_CRASH_ON_BACK"]
+
+
+def queda(ler, out_assets, out_dados="data/queda.json"):
+    """Clipes da queda do piloto (AnimationSet Crash do ATV_Riding.xml,
+    pasta HighDetail/Generic/Crash; mesmo hash do ATV_Stunts). Nó do crash
+    0x195760: Crash_Forward / Crash_Backward e depois o *_Finish; deitado
+    (0x19a528): Post_Front / Post_Back. data/queda.json (no git): duração e
+    eventos; assets/piloto/queda.json: os quadros (carro/piloto/piloto.gd)."""
+    import zlib
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tsv = {}
+    for ln in open(os.path.join(raiz, "data", "arquivos.tsv"), encoding="latin-1"):
+        if "HighDetail/Generic/Crash/#" in ln:
+            p = ln.rstrip("\n").split("\t")
+            tsv[p[0].split("#")[1]] = p[4]
+    dur, quadros = {}, {}
+    for nm in QUEDA:
+        h = "%08x" % ((zlib.crc32((nm + ".bac").lower().encode()) ^ 0xFFFFFFFF) & 0xFFFFFFFE)
+        if h not in tsv:
+            print("[!] queda: clipe %s (#%s) não achado" % (nm, h))
+            continue
+        bruto = ler(tsv[h])
+        b = ler_bac(bruto)
+        dur[nm] = {"arquivo": tsv[h], "dur": round(b["dur"], 6), "quadros": len(b["tempos"]),
+                   "eventos": eventos_bac(bruto)}
+        quadros[nm] = b
+    json.dump({"fonte": "tools/piloto.py queda: HighDetail/Generic/Crash (Crash do ATV_Riding.xml)",
+               "clipes": dur}, open(os.path.join(raiz, out_dados), "w"), indent=1, sort_keys=True)
+    if out_assets:
+        os.makedirs(out_assets, exist_ok=True)
+        json.dump({"fonte": "tools/piloto.py queda", "clipes": quadros},
+                  open(os.path.join(out_assets, "queda.json"), "w"), separators=(",", ":"))
+    print("[+] queda do piloto: %d clipes (%s)" % (len(dur), out_dados))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
     ap.add_argument("--out", default="assets/piloto")
     ap.add_argument("--so-manobras", action="store_true",
-                    help="só os clipes das manobras do ATV (data/ e assets/piloto/)")
+                    help="só os clipes das manobras e da queda do ATV (data/ e assets/piloto/)")
     a = ap.parse_args()
     ler = lambda p: open(os.path.join(a.unpacked, p), "rb").read()
     if a.so_manobras:
         manobras_atv(ler, a.out)
+        queda(ler, a.out)
         return
     manobras_atv(ler, a.out)
+    queda(ler, a.out)
     nomes, pais, espelho = ler_skl(ler(SKL))
     m = ler_srd(ler(SRD))
     anim = ler_bac(ler(BAC))

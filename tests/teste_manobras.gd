@@ -18,7 +18,7 @@ extends SceneTree
 ##     frente = Frontflip 2500, 1 só flip pra frente por pulo;
 ##  7. estados de chão do ATV (0x524318) e o Wheelie somando 150/s;
 ##  8. piloto caiu: o combo se perde e o gerente para 5 s;
-##  9. o ATV de verdade (física) caindo de 12 m no RX01: Nac-Nac solto no ar
+##  9. o ATV de verdade (física) caindo de 8 m no RX01: Nac-Nac solto no ar
 ##     termina e soma; segurando até o chão o piloto cai.
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd
 
@@ -412,6 +412,11 @@ func _queda() -> void:
 
 
 # ------------------------------------------------------------------ 9. ATV de verdade
+## 8 m: pousa reto a 12.5 m/s em 4 passos, sem queda. De 12 m o batente
+## corta 16 m/s num passo e o 0x201f30 derruba (pouso perdendo > 15)
+const ALTURA := 8.0
+
+
 func _soltar(altura: float) -> void:
 	var p: Vector2 = Main.SPAWN_XZ
 	var h: float = terrain.height_at(p.x, p.y) + altura
@@ -430,7 +435,7 @@ func _physics_process(_dt: float) -> bool:
 	if fase == "":
 		if n < 5:
 			return false
-		_soltar(12.0)
+		_soltar(ALTURA)
 		fase = "solta"
 		return false
 	tr.passo(DT, car)
@@ -444,10 +449,10 @@ func _physics_process(_dt: float) -> bool:
 		car.test_input = nac if n >= 10 and n < 15 else nada
 		if n == 150:
 			var f := eventos.filter(func(x): return x.tipo == Truques.TRUQUE and x.nome == "Nac_Nac")
-			print("  ATV caindo de 12 m, Nac-Nac solto: %s, quedas %d, piloto %s" % [f, quedas, car.piloto_no_carro])
+			print("  ATV caindo de %.0f m, Nac-Nac solto: %s, quedas %d, piloto %s" % [ALTURA, f, quedas, car.piloto_no_carro])
 			if f.is_empty() or quedas != 0 or not car.piloto_no_carro:
 				_falha("Nac-Nac no ar soma e pousa sem cair")
-			_soltar(12.0)
+			_soltar(ALTURA)
 			fase = "segura"
 	elif fase == "segura":
 		car.test_input = nac if n >= 10 else nada

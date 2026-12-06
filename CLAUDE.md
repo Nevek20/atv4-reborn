@@ -419,8 +419,15 @@ Frota
 - Manobras (manobras.gd + truques.gd, teste_manobras, teste_manobra_anima):
   porta do exe (botões, controlador, pontos com desgaste 0.8^n, giro,
   SafeFrame). Não "afrouxar" janela, SafeFrame ou desgaste no chute. Pousou
-  fora = queda (reposição PROVISÓRIA até a queda do piloto). Pose em
-  piloto.gd E piloto.cpp.
+  fora = queda motivo 3. Pose em piloto.gd E piloto.cpp.
+- Queda do piloto (queda.gd = 0x201f30, teste_queda): só ATV e moto, no
+  COMEÇO do passo seguinte (|v| e casco já integrados, rodas do passo da
+  força; no fim o quique do pouso virava queda); rivais caem também. Caído:
+  controle zerado, piloto num corpo de 5 esferas com o clipe Crash, 2 s e
+  pede a reposição de sempre (treino livre: no lugar, NOSSO). Não "afrouxar"
+  limite no chute. Com CCD a batida rápida corta |v| sem contato: quem
+  derruba é a perda de |v|. Ragdoll, Post_Crash e a câmera no piloto =
+  ciclo 2; wobble = ciclo 3.
 
 ## Pendente / ideias
 

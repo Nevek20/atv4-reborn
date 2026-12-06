@@ -431,7 +431,11 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 		_estado_piloto_atv(dt)
 		if manobra_anim:
 			manobra_anim.passo(dt, manobras)
-		if not longe_vis:
+		if piloto_corpo:
+			# no chão (nó do crash): o clipe da queda, sem IK
+			piloto.pose_queda(dt)
+			piloto.rabo_passo(dt, piloto_corpo.linear_velocity.length())
+		elif not longe_vis:
 			var e := piloto_atv
 			piloto.pose_atv(e.d, e.r, e.i, e.ar, e.vel, _alvos_maos_atv(),
 				manobra_anim.pose() if manobra_anim else [])
@@ -449,7 +453,7 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 	# alavanca volta sozinha com a mão fora do guidão (manobra)
 	if acelerador and piloto and not longe_vis:
 		var mb: Array = manobra_anim.pose() if manobra_anim else []
-		var na_mao: bool = mb.size() < 9 or float(mb[7]) >= 0.5
+		var na_mao: bool = piloto_corpo == null and (mb.size() < 9 or float(mb[7]) >= 0.5)
 		acelerador.passo(dt, throttle if na_mao else 0.0)
 		if na_mao:
 			var sk_inv: Transform3D = piloto.skel.global_transform.affine_inverse()

@@ -216,12 +216,126 @@ func _botoes_manobra(d: PackedFloat32Array) -> PackedFloat32Array:
 
 
 ## 0x159978 (o veículo 0x203e88 e o piloto 0x183320): o piloto sai do carro
-## (piloto+0x2b8 = 0, veículo+0xa78 = 0) e a manobra acaba (0x1ab760). Quem
-## repõe: o main (provisório até a queda do piloto ser portada)
+## (piloto+0x2b8 = 0, veículo+0xa78 = 0), a manobra acaba (0x1ab760) e ele é
+## jogado (nó do crash 0x195760). Vale pro jogador e pros rivais (o controle
+## da IA é o modo 2; só o modo 4 não cai pela física). Depois de 2 s no chão
+## pede a reposição (repor_queda)
 func cair(motivo: int) -> void:
 	if not piloto_no_carro:
 		return
 	piloto_no_carro = false
+	caido_t = 0.0
+	motivo_queda = motivo
+	if QUEDA_LOG:
+		var o = contato_forte.get("outro")
+		print("queda: %s motivo %d (%s) a %.1f m/s, quadro %d, contato %s" % [name, motivo,
+			queda.ultimo if queda and motivo != 3 else "manobra", linear_velocity.length(),
+			Engine.get_physics_frames(), (str(o.get_path()) if is_instance_valid(o) else "chão") if not contato_forte.is_empty() else "-"])
 	if manobras:
 		manobras.terminar()
+	_jogar_piloto()
 	caiu.emit(motivo)
+
+
+
+static var QUEDA_LOG: bool = OS.has_environment("QUEDA_LOG")   # imprime cada queda (quem, motivo, regra)
+const CAIDO_REPOR := 2.0         # mCrashTimeBoredomThreshold (root.xml DefaultValues)
+## o corpo do piloto jogado (piloto+0x60): 5 esferas de 0.2 m (0x195bc0).
+## A massa é a soma dos 10 membros do Ragdoll.xml (Torso 20, Head 4, braços
+## 2 x (5 + 2.5), pernas 2 x (5 + 4.5)); o atrito e o quique são os do Godot
+## (NOSSO até o ragdoll, ciclo 2)
+const PILOTO_MASSA := 58.0
+const PILOTO_RAIO := 0.2
+const PILOTO_V_LADO := 1.2       # 0x195760: velocidade x (1.2, 0.8333, 1.2) + 3 pra cima
+const PILOTO_V_CIMA := 0.8333333
+const PILOTO_PULO := 3.0
+const PILOTO_GIRO := 4.0         # rad/s no eixo da direita: + caindo pra frente, - pra trás
+
+
+## 0x201f30 a cada passo (só ATV) e o relógio do piloto no chão (0x1833d8)
+func _queda_passo(dt: float) -> void:
+	if queda == null:
+		return
+	var m: int = queda.passo(dt, self)
+	if m > 0:
+		cair(m)
+	elif not piloto_no_carro:
+		caido_t += dt
+		if caido_t > CAIDO_REPOR:
+			repor_queda.emit()
+
+
+
+## 0x195760: o piloto sai do banco num corpo próprio, com a velocidade do
+## ponto dele no carro (x 1.2 no plano, x 0.8333 + 3 m/s pra cima) girando
+## 4 rad/s pra frente (ou pra trás, se ia de ré em relação ao corpo dele)
+func _jogar_piloto() -> void:
+	if piloto == null or not piloto.atv or piloto_corpo != null or get_parent() == null:
+		return
+	var pts: PackedVector3Array = piloto.pontos_queda()
+	if pts.is_empty():
+		return
+	var centro := Vector3.ZERO
+	for p in pts:
+		centro += p
+	centro /= pts.size()
+	var b := global_transform.basis.orthonormalized()
+	var com := global_transform * center_of_mass
+	var vp := linear_velocity + angular_velocity.cross(centro - com)
+	var tras := b.z.dot(vp) < 0.0
+	var vis_g: Transform3D = piloto.global_transform
+	var corpo := RigidBody3D.new()
+	corpo.name = "PilotoCaido"
+	corpo.mass = PILOTO_MASSA
+	corpo.collision_layer = 0
+	corpo.collision_mask = 1
+	corpo.continuous_cd = true
+	get_parent().add_child(corpo)
+	corpo.global_transform = Transform3D(b, centro)
+	for p in pts:
+		var cs := CollisionShape3D.new()
+		var sp := SphereShape3D.new()
+		sp.radius = PILOTO_RAIO
+		cs.shape = sp
+		corpo.add_child(cs)
+		cs.position = corpo.global_transform.affine_inverse() * p
+	var vis := Node3D.new()
+	vis.name = "Visual"
+	corpo.add_child(vis)
+	vis.transform = corpo.global_transform.affine_inverse() * vis_g
+	piloto.get_parent().remove_child(piloto)
+	vis.add_child(piloto)
+	piloto.transform = Transform3D.IDENTITY
+	corpo.add_collision_exception_with(self)
+	corpo.linear_velocity = Vector3(vp.x * PILOTO_V_LADO, vp.y * PILOTO_V_CIMA + PILOTO_PULO, vp.z * PILOTO_V_LADO)
+	corpo.angular_velocity = b.x * (-PILOTO_GIRO if tras else PILOTO_GIRO)
+	corpo.reset_physics_interpolation()
+	piloto.comecar_queda(tras)
+	piloto_corpo = corpo
+
+
+
+## 0x183268: o piloto de volta no banco (reposição)
+func _piloto_volta() -> void:
+	piloto_no_carro = true
+	caido_t = 0.0
+	motivo_queda = 0
+	if piloto_corpo == null:
+		return
+	if piloto and is_instance_valid(piloto) and model_root:
+		piloto.get_parent().remove_child(piloto)
+		model_root.add_child(piloto)
+		piloto.transform = Transform3D(Basis(), model_offset + banco() - piloto.root_pos)
+		piloto.terminar_queda()
+		piloto.reset_physics_interpolation()
+	if is_instance_valid(piloto_corpo):
+		piloto_corpo.queue_free()
+	piloto_corpo = null
+
+
+
+## sai da cena com o piloto no chão: o corpo jogado vai junto
+func _exit_tree() -> void:
+	if piloto_corpo and is_instance_valid(piloto_corpo):
+		piloto_corpo.queue_free()
+	piloto_corpo = null

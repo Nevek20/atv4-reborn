@@ -542,6 +542,8 @@ func criar() -> void:
 		# número do rival (AIPlayers.xml Number): costas do piloto e quadros do carro
 		c.piloto_escolhas = {"numero": "%02d" % (int(pl.numero) % 100)}
 		main.add_child(c)
+		# rival de ATV: piloto no chão há 2 s pede a reposição (0x1833d8)
+		c.repor_queda.connect(_rival_caido.bind(c))
 		# carro com carro só pelas esferas do VehicleVehicle (batida_carros.gd)
 		batidas.separar(c, main.car)
 		for y in rivais:
@@ -1134,6 +1136,15 @@ func pedir_repor_jogador() -> void:
 		repor_jog.pedir()
 
 
+## piloto do rival no chão há mais de 2 s (0x1833d8 -> 0x15bd28(-1, corredor,
+## 0, 0, 0)): o pedido de sempre, sem forçar
+func _rival_caido(c) -> void:
+	for x in rivais:
+		if x.car == c and x.has("repor"):
+			x.repor.pedir()
+			return
+
+
 ## os carros da corrida (o jogador e os rivais)
 func _todos_carros() -> Array:
 	var l: Array = [main.car]
@@ -1167,8 +1178,10 @@ func _preso_jogador(dt: float) -> void:
 		_ar_jog = 0.0
 	else:
 		_ar_jog += dt
+	# veículo+0xa78: só com o piloto em cima (no chão quem repõe é a queda)
 	var preso: bool = car.grounded < rodas and car.linear_velocity.length() < PRESO_JOG_V \
-		and car.angular_velocity.length() < PRESO_JOG_GIRO and _ar_jog < PRESO_JOG_AR
+		and car.angular_velocity.length() < PRESO_JOG_GIRO and _ar_jog < PRESO_JOG_AR \
+		and bool(car.get("piloto_no_carro"))
 	if preso:
 		_preso_jog_t += dt
 		if _preso_jog_t > PRESO_JOG_T:

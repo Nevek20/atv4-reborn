@@ -3130,6 +3130,77 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_atv_pecas; print_tela PECAS=Bumper:BUMPER_ATV_DGMOD_02,
     Lighting:LIGHTRIG_ATV_02,Nerfbar:NERFBAR_ATV_NEW_05,Exhaust:Exhaust_Level3a.
 
+- Queda do piloto, ciclo 1 (dez/2026, o Matheus pediu "a queda do piloto";
+  plano de 3 ciclos: 1 lógica fiel + piloto jogado, 2 ragdoll + Post_Crash,
+  3 wobble nas batidas fracas). Mapa no engenharia_reversa ("Queda do
+  piloto").
+  - Regra (carro/fisica/queda.gd = 0x201f30 + 0x201e38), no COMEÇO do
+    passo seguinte do carro (o update 0x2017a8 vem logo depois da física do
+    jogo: |v| e contatos do casco já integrados, rodas e tempo no ar do
+    passo que deu a força). Só ATV e moto; buggy e truck nunca caem (0x205270).
+    Motivo 1: de cabeça pra baixo encostando, ou de lado (|direita.y| >
+    0.884) encostando ou no chão (no ar pode rolar). Motivo 2: força da
+    batida > 17.88 (velocidade na normal x 1 de frente, x 0.75 frente.n de
+    trás, x (1 - cima.n) vindo de baixo), carro em cima do banco, pousou
+    num carro virado, pousando (mais de 0.2 s no ar): derrapando de lado
+    rápido, cima.n < 0.73, de bico a mais de 30 mph, girando > 8 rad/s ou
+    perdendo > 10 m/s num passo (15 sem acelerar); no ar perdendo > 2 m/s
+    batendo em algo que não é carro; em pé no bico/rabo encostando > 0.1 s.
+    O 3 (manobra) já existia.
+  - Depois (0x159978 -> 0x203e88 / 0x183320): piloto+0x2b8 = 0, a manobra
+    acaba, o controle zera freio, acelerador, direção e inclinação
+    (0x158a18). Rivais caem também (controle modo 2; só o modo 4 não cai
+    pela física; conferido na RAM do atv_cl01_largada: jogador 1, rivais 2).
+    2 s no chão (mCrashTimeBoredomThreshold) pede a reposição de sempre
+    (0x15bd28 sem forçar) a cada passo: na corrida a do jogo (0.3 s + tela
+    preta), no treino livre (NOSSO) repõe no lugar. O PROVISÓRIO do
+    main._piloto_caiu saiu. O preso do jogador (0x2017a8) agora exige o
+    piloto em cima (veículo+0xa78), como no jogo.
+  - Piloto jogado (0x195760 / 0x195bc0): um corpo com 5 esferas de 0.2 m
+    (ROOT, cabeça, antebraços, meio dos pés da pose de agora), velocidade
+    do ponto dele no carro x (1.2, 0.8333, 1.2) + 3 m/s pra cima, girando
+    4 rad/s pra frente (pra trás se frente.v < 0). Clipe Crash_Forward /
+    Backward (misturando 0.2 s) e o *_Finish; depois fica no último quadro
+    até o ciclo 2. tools/piloto.py grava data/queda.json (durações, no git)
+    e assets/piloto/queda.json (quadros). NOSSO até o ragdoll: massa 58 kg
+    (soma do Ragdoll.xml), atrito e quique do Godot, o corpo não empurra os
+    carros (camada 0).
+  - Registro do contato do casco (car.contato_forte = corpo+0x7a0): agora
+    com a normal, o ponto e o outro objeto (contato_carro recebe a normal
+    do batida_carros). Achado: com o CCD do Godot uma batida rápida corta a
+    velocidade num passo SEM contato (ele aparece no seguinte, com a
+    velocidade já cortada); a perda de |v| derruba no mesmo passo (motivo 2
+    igual), então a força só pesa nas batidas sem CCD.
+  - Ordem (achado testando): no fim do passo a força da mola do passo N só
+    entra no passo do Godot depois, então o corte de |v| do pouso aparecia
+    no N+1, quando as rodas já tinham quicado (0 rodas): a regra "no ar
+    perdendo > 2 m/s" derrubava. Solto de 8 m no RX01 (12.5 m/s, o jogo não
+    derruba: perda < 15 sem acelerar) o ATV caía "batendo no ar"; na CL01
+    com 8 ATVs da IA eram 4 quedas na 1ª volta, 3 delas assim. No começo do
+    passo: 8 m não cai, 12 m cai por "pousou perdendo 16 m/s" (o batente
+    corta num passo, o jogo também derruba) e a CL01 fica com 1 queda (o
+    Rival7 de lado batendo no Rival4 a 16 m/s no bolo da largada).
+  - Tipo do outro objeto (registro+0x34 -> +0x68 == 2): é o VEÍCULO, não o
+    corpo (RAM atv_cl01_largada: veículo+0x68 = 2 nos 8; corpo+0x68 =
+    0xDEADBEEF). Bloco da pista (TrackBlox) não é carro: no ar perdendo > 2
+    m/s nele derruba.
+  - Fica de fora: a espera +0xb64 (0x2056e0, 0.1 s), armada só pelo
+    0x353868 = um empurrão da IA no estado 3 do 0x352f30 (não portado), o
+    FallOffAngle (0 nas manobras do ATV), a vibração do controle na queda
+    (+0xacc; o ATV não tem volante), a mensagem "%s crashed" (só online) e
+    a câmera indo pro piloto (0x3901c0: o jogo troca o alvo da câmera pro
+    corpo do piloto; aqui segue no ATV, fica pro ciclo 2 com o vídeo).
+  - tests/teste_queda.gd (passo fixo 50): a conta da força e do carro por
+    cima com contatos montados; no plano parado e caindo reto não cai; de
+    lado e capotado motivo 1; pousando com o bico 75° pra baixo motivo 2 (a
+    55° de 4 m o controle no ar endireita até 35° e não cai); parede a 28
+    m/s motivo 2; caído: acelerador 0, velocidade e giro do corpo = a
+    conta, clipe andando, reposição pedida 2.00 s depois, piloto de volta
+    no banco no reset (com a pose de antes da queda: uma queda logo depois
+    começava da pose de caído); buggy de lado não cai. teste_manobras solta
+    de 8 m (de 12 m o pouso derruba, fiel). teste_corrida_cl01: reposição
+    por queda não conta como "fora da pista" e imprime as quedas.
+
 ## Pista CL01 (nov/2026)
 
 - O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos

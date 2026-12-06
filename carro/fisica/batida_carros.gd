@@ -213,9 +213,10 @@ func _par(a: RigidBody3D, b: RigidBody3D, dt: float) -> bool:
 		return mexeu
 	var pf: Vector3 = forte_c[0]
 	var nf: Vector3 = forte_c[1]
-	for par in [[a, pf - ca], [b, pf - cb]]:
+	# normal saindo do outro (corpo+0x7a0 +0x10, negada no 2º; queda 0x201f30)
+	for par in [[a, pf - ca, nf, b], [b, pf - cb, -nf, a]]:
 		if par[0].has_method("contato_carro"):
-			par[0].contato_carro(forte, par[1])
+			par[0].contato_carro(forte, par[1], par[2], par[3])
 	# 0x1529d0: lasquinhas só do mais rápido, normal saindo do outro,
 	# velocidade relativa
 	if va.length() >= vb.length():

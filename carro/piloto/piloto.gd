@@ -984,6 +984,7 @@ func carregar_atv(dir: String) -> bool:
 	_vol = false
 	atv = true
 	_carregar_manobras(dir)
+	_carregar_queda(dir)
 	_cpp_atv = _cpp != null and _cpp.configurar_atv(self)
 	pose_atv(0.0, 0.0, 0.0, 0.0, 0.0)
 	# braço em relação ao antebraço na pose parada (antebraco_fixo)
@@ -1416,3 +1417,136 @@ func _ik_mao(ossos: Array, alvo: Vector3, peso := 1.0) -> void:
 	if peso < 1.0:                  # entrando / saindo (0.05 s, 0x194bb0)
 		_lr[sup] = (antes[0] as Quaternion).slerp(_lr[sup], peso)
 		_lr[inf] = (antes[1] as Quaternion).slerp(_lr[inf], peso)
+
+
+# ---- queda (nó do crash 0x195760; o ragdoll e o Post_Crash ficam pro ciclo 2)
+const QUEDA_ARQUIVO := "queda.json"  # tools/piloto.py (Generic/Crash do ATV_Riding)
+const QUEDA_MISTURA := 0.2           # as 2 entradas da fila (0x193d68): 0.2 s
+var _qp: Array = []                  # [clipe][quadro][osso] Vector3
+var _qr: Array = []
+var _qt: Array = []
+var _qid := {}
+var _q_ini: Array = []               # pose de quando caiu (de onde mistura)
+var _q_a := -1                       # Crash_Forward / Crash_Backward
+var _q_b := -1                       # o *_Finish
+var queda_t := -1.0                  # tempo desde a queda (< 0 = em cima do carro)
+
+
+func _carregar_queda(dir: String) -> void:
+	_qp.clear()
+	_qr.clear()
+	_qt.clear()
+	_qid.clear()
+	var arq := dir.path_join(QUEDA_ARQUIVO)
+	if not FileAccess.file_exists(arq):
+		return
+	var d = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	if not d is Dictionary:
+		return
+	for nm in d.clipes:
+		var c: Dictionary = d.clipes[nm]
+		var ps: Array = []
+		var rs: Array = []
+		for qd in c.quadros:
+			var p: Array = []
+			var r: Array = []
+			for o in qd:
+				p.append(Vector3(o[0], o[1], o[2]))
+				r.append(Quaternion(o[3], o[4], o[5], o[6]).normalized())
+			ps.append(p)
+			rs.append(r)
+		_qid[nm] = _qp.size()
+		_qp.append(ps)
+		_qr.append(rs)
+		_qt.append(PackedFloat32Array(c.tempos))
+
+
+func _clipe_queda(c: int, t: float) -> Array:
+	var tt: PackedFloat32Array = _qt[c]
+	var nq := tt.size()
+	var k := 0
+	while k < nq - 2 and tt[k + 1] <= t:
+		k += 1
+	var f := 0.0
+	if nq > 1 and tt[k + 1] > tt[k]:
+		f = clampf((t - tt[k]) / (tt[k + 1] - tt[k]), 0.0, 1.0)
+	var k1 := mini(k + 1, nq - 1)
+	var op: Array = []
+	var orr: Array = []
+	op.resize(_pais.size())
+	orr.resize(_pais.size())
+	for b in _pais.size():
+		op[b] = (_qp[c][k][b] as Vector3).lerp(_qp[c][k1][b], f)
+		orr[b] = (_qr[c][k][b] as Quaternion).slerp(_qr[c][k1][b], f)
+	return [op, orr]
+
+
+func _dur_queda(c: int) -> float:
+	var tt: PackedFloat32Array = _qt[c]
+	return tt[tt.size() - 1] if tt.size() > 0 else 0.0
+
+
+## 0x195bc0: as 5 esferas do corpo do piloto (raio 0.2) nos ossos da pose de
+## agora: ROOT, cabeça, os 2 antebraços e o meio dos pés (no mundo)
+func pontos_queda() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if skel == null:
+		return out
+	var g := skel.global_transform
+	for nm in ["ROOT", "head", "right_lower_arm", "left_lower_arm"]:
+		var b := skel.find_bone(nm)
+		if b >= 0:
+			out.append(g * skel.get_bone_global_pose(b).origin)
+	var pe_e := skel.find_bone("left_foot")
+	var pe_d := skel.find_bone("right_foot")
+	if pe_e >= 0 and pe_d >= 0:
+		out.append(g * ((skel.get_bone_global_pose(pe_e).origin + skel.get_bone_global_pose(pe_d).origin) * 0.5))
+	return out
+
+
+## 0x195760: caiu. Pra trás (frente . velocidade < 0) Crash_Backward, senão
+## Crash_Forward, misturando 0.2 s da pose de agora; depois o *_Finish (0.2
+## s). Sem IK nas mãos (0x19f550(ik, 0))
+func comecar_queda(tras: bool) -> bool:
+	var a := "CRASH_BACKWARD" if tras else "CRASH_FORWARD"
+	if not (_qid.has(a) and _qid.has(a + "_FINISH")) or _lp.is_empty():
+		return false
+	_q_a = int(_qid[a])
+	_q_b = int(_qid[a + "_FINISH"])
+	_q_ini = [(_lp as Array).duplicate(), (_lr as Array).duplicate()]
+	queda_t = 0.0
+	return true
+
+
+## anda o clipe da queda e põe a pose
+func pose_queda(dt: float) -> void:
+	if skel == null or queda_t < 0.0 or _q_a < 0:
+		return
+	queda_t += dt
+	var da := _dur_queda(_q_a)
+	var out: Array
+	if queda_t < da:
+		out = _mistura_atv(_q_ini, _clipe_queda(_q_a, queda_t), minf(queda_t / QUEDA_MISTURA, 1.0))
+	else:
+		var t2 := minf(queda_t - da, _dur_queda(_q_b))
+		out = _mistura_atv(_clipe_queda(_q_a, da), _clipe_queda(_q_b, t2), minf((queda_t - da) / QUEDA_MISTURA, 1.0))
+	_lp = (out[0] as Array).duplicate()
+	_lr = (out[1] as Array).duplicate()
+	for b in skel.get_bone_count():
+		skel.set_bone_pose_position(b, _lp[b])
+		skel.set_bone_pose_rotation(b, _lr[b])
+
+
+## de volta no carro (reposto): a pose de antes da queda (montado) até o
+## próximo quadro de pose, senão uma queda logo depois começaria da pose de caído
+func terminar_queda() -> void:
+	if _q_ini.size() == 2 and skel:
+		_lp = (_q_ini[0] as Array).duplicate()
+		_lr = (_q_ini[1] as Array).duplicate()
+		for b in mini(skel.get_bone_count(), _lp.size()):
+			skel.set_bone_pose_position(b, _lp[b])
+			skel.set_bone_pose_rotation(b, _lr[b])
+	queda_t = -1.0
+	_q_a = -1
+	_q_b = -1
+	_q_ini = []
