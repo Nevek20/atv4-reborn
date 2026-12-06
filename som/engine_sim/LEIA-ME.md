@@ -70,7 +70,7 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 | Wickeedo 500 | Polaris Predator 500 | 499 | 1 | 46 | 45 @ 9000 | 1600 | 1609 |
 | Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 6000 | 1400 | 1421 |
 | Scorpion 650 | Honda CBR600F4i (4 em linha, energia 52.19) | 599 | 1-2-4-3 | 110 | 109 @ 14000 | 1250 | 1226 |
-| Samurai 650 | Kawasaki ZX-6R 636 (4 em linha, energia 53.39) | 636 | 1-2-4-3 | 130 | 128 @ 15000 | 1300 | LENTA_A10 |
+| Samurai 650 | Kawasaki ZX-6R 636 (4 em linha, energia 53.39) | 636 | 1-2-4-3 | 130 | 128 @ 15000 | 1300 | 1296 |
 
 - **Monocilíndrico pede vazão alta:** o cabeçote do gerador é de carro (k_fluxo
   1.6 a 3.6 nos ATVs) e o escape de 1 cilindro foi aberto como o do TRX520 do

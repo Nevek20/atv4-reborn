@@ -34,34 +34,34 @@ private node zx6r_636_head {
     function intake_flow(50 * units.thou)
     intake_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 32 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 57 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 87 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 119 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 138 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 149 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 155 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 155 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 156 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 156 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 156 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 156 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 43 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 76 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 115 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 158 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 183 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 198 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 206 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 206 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 207 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 207 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 207 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 207 * flow_attenuation)
 
     function exhaust_flow(50 * units.thou)
     exhaust_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 18 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 35 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 54 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 77 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 94 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 107 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 113 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 118 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 118 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 118 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 118 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 118 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 24 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 46 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 72 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 102 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 125 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 142 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 150 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 156 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 157 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 157 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 157 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 157 * flow_attenuation)
 
     generic_cylinder_head head(
         chamber_volume: chamber_volume,
@@ -124,6 +124,7 @@ public node zx6r_636 {
         starter_speed: 1200 * units.rpm,
         redline: 15000 * units.rpm,
         fuel: fuel(
+            energy_density: 53.39 * units.kJ / units.g,
             max_turbulence_effect: 3,
             max_burning_efficiency: 1
         ),
@@ -197,11 +198,11 @@ public node zx6r_636 {
     intake intake0(
         plenum_volume: 0.6 * units.L,
         plenum_cross_section_area: 20.0 * units.cm2,
-        intake_flow_rate: k_carb(690.144),
-        runner_flow_rate: k_carb(262.912),
+        intake_flow_rate: k_carb(915.6),
+        runner_flow_rate: k_carb(348.8),
         runner_length: 4.5 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.997935, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.998375, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
