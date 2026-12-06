@@ -442,6 +442,16 @@ Frota
   Atrito do membro 2.0 (0x2515e4) com rough, deslizando > 0.1 m/s x 0.2
   (0x24ea18), quique 0.2, eixos até 60 m/s e 10 rad/s (0x24c658). O 0.2 da
   descrição padrão fazia escorregar 50 m: não usar.
+  Rede do chão (NOSSO, _rede_chao, teste_ragdoll_chao): o Godot move com
+  o giro do solver (o jogo limita antes de mover) e o HeightMapShape3D
+  prende esfera com o centro embaixo: o membro volta pra cima. Desfazer o
+  giro depois do passo foi reprovado (abria as juntas).
+  Membro bate em todo veículo, o próprio também (0x154cf0, par de tipos
+  (9, 1); teste_ragdoll_carro): só o membro leva o impulso (o carro não
+  enxerga a camada dele), contato por cima (normal y < -0.9) de fora, quem
+  começa dentro do casco sai pelo empurrão do jogo (sem o pulo do Godot),
+  atrito com o veículo 0.2 (NOSSO; com o 2.0 grudava). Teste do músculo
+  tira o ATV do caminho na queda.
 - Piloto se protege (NOSSO, ragdoll_protege, ragdoll_musculos.gd,
   teste_ragdoll_protege): servo nos 3 ângulos da junta do 6DOF (giro mais
   curto prendia no batente; mola dura tremia; o motor do 6DOF não existe no

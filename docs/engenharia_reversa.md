@@ -2432,6 +2432,19 @@ JSON "interativos"). tests/teste_quebra.gd.
 - Contatos 0x24d490: do mundo (0x154cf0) com corpo do outro lado ganham
   tipo 0x10e1 (só o membro leva o impulso; normal.y < -0.9 ignora); entre
   membros 0x4d2 (os 2 levam). Chão = sem corpo (+0xc = 0).
+- Ragdoll x veículos: o 2º laço do 0x154cf0 passa por todo corpo
+  dinâmico registrado no mundo, sem pular o próprio veículo. O veículo
+  registra o corpo dele (+0x9f0, criado pelo 0x14a9b0 com tipo 0x11 ou 1)
+  pelo 0x1fe280 -> 0x13e0b0. Tabela de tratadores por par de tipos no
+  0x253d98 (índice 0x108f38: tabela+4 de [a] + b x 8); RAM do caindo.p2s:
+  membro tipo 9, veículo tipo 1, o par (9, 1) tem tratador (0x1513c0), o
+  (9, 9) não. Porta: ragdoll.gd _achar_carros / _carros_passo /
+  _empurra_casco.
+- Ordem do passo do corpo (0x24fd30): impulsos dos contatos (0x24f318 ->
+  0x24ea18) -> limite 0x24fa60 / 0x24c658 (v em [-60, 60], giro em [-10,
+  10] por eixo) -> move 0x24fae8 / 0x24ca08. O Godot move com a
+  velocidade do solver (sem o limite no meio): ver a rede do chão
+  (ragdoll._rede_chao, docs/historico.md).
 - Contato 0x24ea18: vn pela normal +0x30; quique = menor +0xbc dos 2;
   alvo = max(-e vn, viés) com viés (0x24f318) = (fundo +0x40 - 0.005) /
   (5 dt) até 20; impulso = (alvo - vn) / massa efetiva. Atrito: só com

@@ -3376,6 +3376,53 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (tombou, pousou girando) sai junto com o ATV. As duas ligadas, queda
     forçada: 5.0 / 10.6 / 14.1 / 14.8 m. O corpo de 5 esferas (rival sem
     ragdoll, 0x195760) ficou como o jogo.
+  - Membro no chão e colisão com o veículo (dez/2026, o Matheus: "qnd
+    bate, as vezes os braços ou as pernas entram pra dentro do chão" e "não
+    existe colisão entre o veiculo e o ragdoll").
+    Chão: o HeightMapShape3D do Godot é uma superfície de triângulos; esfera
+    com o centro do lado de baixo é empurrada pra BAIXO e o membro fica
+    preso (o resto puxando pela junta). Causa: no jogo o limite do giro (10
+    rad/s) vale DEPOIS dos impulsos e antes de mover (0x24fa60 -> 0x24c658);
+    o Godot move com o que sai do solver (a canela batendo a 20 m/s saía a
+    45 a 57 rad/s e girava pra dentro do relevo num passo). Tentado e
+    reprovado pela medida: desfazer depois do passo o giro além do limite
+    (juntas abrindo 0.26 m contra 0.09, 24 vai-e-volta contra 13). Ficou a
+    rede do chão (NOSSO, diferença do Godot; ragdoll._rede_chao): membro com
+    o centro de uma esfera abaixo do relevo volta pra cima pela normal
+    (diferença finita de 0.25 m) e perde a velocidade pra dentro. O relevo
+    não tem caverna. teste_ragdoll_chao (4 quedas a 25 m/s no RX01, sem as
+    melhorias): sem a rede o centro fica abaixo até 10 passos seguidos (31
+    no total), esfera até 0.174 m; com ela até 2 seguidos (6), 0.138 m, mão
+    ou pé desenhado até 0.132 m. No diagnóstico com mais pontos (a cada 6
+    links, 12 / 18 / 25 m/s) o antebraço chegava a 0.45 m e a mão desenhada
+    a 0.28 m (16 passos) sem a rede; com ela 0.13 / 0.12.
+    Veículo: no jogo o ragdoll bate em todo corpo dinâmico do mundo
+    (0x154cf0, 2º laço, sem pular o próprio veículo; o veículo registra o
+    corpo +0x9f0 pelo 0x1fe280 -> 0x13e0b0). RAM do caindo.p2s: membro tipo
+    9, veículo tipo 1; a tabela de tratadores do 0x253d98 (índice 0x108f38)
+    tem o par (9, 1) (0x1513c0) e não tem (9, 9). Contato 0x10e1: só o
+    membro leva o impulso; normal pro membro com y < -0.9 (o veículo por
+    cima) o 0x24ea18 ignora; atrito = o menor dos 2. Antes aqui o membro
+    tinha exceção com o próprio ATV e atravessava os outros.
+    Porta (ragdoll._achar_carros / _carros_passo / _empurra_casco): casco =
+    as esferas do VehicleWorld.hsc; membro na camada que o carro não
+    enxerga (o rival não sente: muda 0.002 m/s); contato por cima = exceção
+    do membro com aquele carro no passo (o Godot não ignora contato por
+    contato). O piloto sentado começa DENTRO do casco do próprio ATV
+    (tronco 0.25 m, coxas 0.24, canelas 0.21): o Godot corrige 0.8 x o
+    fundo num passo (o tronco pulava 0.2 m); esses membros ficam fora do
+    contato do Godot até sair e levam o empurrão do jogo, (fundo - 0.005) /
+    (5 dt) até 20 m/s. Atrito do lado do veículo 0.2 (NOSSO, sem RAM: a
+    descrição padrão de corpo 0x240a00 [8]); com o 2.0 rough do membro o
+    piloto ficava grudado no ATV andando. teste_ragdoll_carro: 7 membros
+    dentro no começo, todos fora em 0.70 s, pulo a mais 0.04 m; contra o
+    rival parado de lado toca, entra até 0.058 m e não atravessa; ATV solto
+    em cima do piloto: 16 passos com o contato por cima de fora, chão até
+    0.031 m.
+    Efeito no teste_ragdoll_protege: o piloto sai a 1.2 x a velocidade e
+    tropeçava no guidão do próprio ATV (mãos na cabeça 41%); o teste agora
+    tira o ATV do caminho na hora da queda (o teste é do músculo): 78%
+    (antes 76%).
 
 ## Pista CL01 (nov/2026)
 

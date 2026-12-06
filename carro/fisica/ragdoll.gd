@@ -64,6 +64,14 @@ const DESLIZA := 0.1                             # 0x24ea18: deslizando acima di
 const DESLIZA_FATOR := 0.2
 const V_MAX := 60.0                              # 0x24c658: cada eixo da velocidade antes de integrar
 const W_MAX := 10.0                              # cada eixo do giro (rad/s)
+const REDE_E := 0.25                             # rede do chão (NOSSO): meio passo da normal do relevo (m)
+const ATRITO_VEICULO := 0.2                      # NOSSO: o lado do veículo no contato (sem RAM; 0.2 = descrição padrão de corpo 0x240a00 [8])
+const CASCO_BAIXO := -0.9                        # 0x24ea18: contato 0x10e1 com normal.y < -0.9 é ignorado
+const VIES_FOLGA := 0.005                        # 0x24f318: viés do contato = (fundo - 0.005) / (5 dt), até 20 m/s
+const VIES_PASSOS := 5.0
+const VIES_MAX := 20.0
+const FOLGA_CASCO := 0.1                         # olha o contato um pouco antes (o passo do Godot vem depois)
+const CARRO_PERTO := 6.0                         # carro mais longe que isso do tronco nem confere (m)
 
 ## membro -> osso do piloto (ordem do Ragdoll.xml)
 const OSSOS := ["ROOT", "head", "right_upper_arm", "right_lower_arm", "left_upper_arm",
@@ -72,6 +80,7 @@ const MOLAS := [2, 4, 6, 8]                      # juntas: cotovelo D, cotovelo 
 const M := Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1))   # espelho do carro
 
 static var ativos := 0                           # DAT_0054d650
+static var rede_chao := true                     # testes: false mostra o membro preso sem a rede
 static var _xml: Dictionary = {}
 
 var membros: Array = []         # RigidBody3D
@@ -94,6 +103,8 @@ var erro := 0.0                 # testes: maior distância entre os 2 lados de u
 var post := ""                  # clipe do Post_Crash ("" = ainda no ragdoll)
 var terrain = null
 var _contado := false
+var _carros: Array = []         # {no, cascos: [CollisionShape3D], graca, ex: Array[bool] por membro}
+var _veiculos: Dictionary = {}  # id do objeto -> true (os carros de _carros)
 
 
 static func dados() -> Dictionary:
@@ -230,14 +241,13 @@ func comecar(p, v: Vector3, w: Vector3, carro: PhysicsBody3D, semente: int) -> b
 			_esfera(rb, M * (e.pos as Vector3), e.raio)
 		add_child(rb)
 		rb.global_transform = t
-		if carro:
-			rb.add_collision_exception_with(carro)
 		rb.linear_velocity = v * IMPACTO
 		rb.angular_velocity = w * IMPACTO_GIRO if i == 0 else Vector3.ZERO
 		rb.reset_physics_interpolation()
 		membros.append(rb)
 		_inv_i.append(1.0 / (0.4 * m.massa * m.raio * m.raio))
 	_juntas(ms, d.juntas)
+	_achar_carros(carro)
 	if Melhorias.ligada(PROTEGE):
 		musculos = Musculos.new(self)
 	for j in MOLAS:
@@ -353,6 +363,8 @@ func passo(dt: float) -> void:
 	# 0x19a180: rolamento no tronco (torque 5 x contatos x giro x dt)
 	membros[0].angular_velocity = w0 - w0 * (ROLAMENTO * float(contatos()) * dt * dt * _inv_i[0])
 	_limites_atrito()
+	_rede_chao()
+	_carros_passo(dt)
 	if musculos:
 		musculos.passo(dt)
 	# molas dos cotovelos e joelhos (0x19a9c8 -> 0x250448: cone x valor): a
@@ -382,12 +394,21 @@ func passo(dt: float) -> void:
 
 
 ## 0x24c658: antes de integrar, cada eixo da velocidade fica em [-60, 60] e
-## do giro em [-10, 10]. 0x24ea18: o atrito do contato é min(atrito x impulso
-## normal, o que para o deslize) e, deslizando a mais de 0.1 m/s no ponto de
-## contato, x 0.2 (abaixo de 0.01 nada). Contra o chão (sem corpo do outro
-## lado) vale o do membro (2.0, deslizando 0.4): no Godot o par usaria o
-## menor dos 2 (o terreno tem 1.0), o rough faz valer o do membro. NOSSO: a escolha é por membro, pelo ponto mais rápido dos
-## contatos do passo anterior (no jogo é por contato, dentro do solver).
+## do giro em [-10, 10]. No jogo o limite vale DEPOIS dos impulsos do contato
+## e antes de mover (0x24fd30: 0x24f318 impulsos -> 0x24fa60 / 0x24c658
+## limite -> 0x24fae8 / 0x24ca08 move); o Godot move com o que sai do solver
+## (a canela batendo a 20 m/s saía a 45 a 57 rad/s). Desfazer depois do passo
+## o giro além do limite foi testado e reprovado pela medida: as juntas
+## abriam 0.26 m (0.09 sem) e 24 vai-e-volta (13); a rede do chão resolve o
+## membro preso no relevo sem isso.
+## 0x24ea18: o atrito do contato é min(atrito x impulso normal, o que para o
+## deslize) e, deslizando a mais de 0.1 m/s no ponto de contato, x 0.2
+## (abaixo de 0.01 nada). Contra o chão (sem corpo do outro lado) vale o do
+## membro (2.0, deslizando 0.4): no Godot o par usaria o menor dos 2 (o
+## terreno tem 1.0), o rough faz valer o do membro. Contra um corpo vale o
+## MENOR dos 2: membro encostando num veículo fica com min(2.0,
+## ATRITO_VEICULO) sem o rough. NOSSO: a escolha é por membro, pelos contatos
+## do passo anterior (no jogo é por contato, dentro do solver).
 func _limites_atrito() -> void:
 	for i in membros.size():
 		var rb: RigidBody3D = membros[i]
@@ -401,15 +422,191 @@ func _limites_atrito() -> void:
 			rb.angular_velocity = wc
 		var st := PhysicsServer3D.body_get_direct_state(rb.get_rid())
 		var vt := 0.0
+		var no_carro := false
 		if st:
 			for k in st.get_contact_count():
 				var rel := st.get_contact_local_velocity_at_position(k) - st.get_contact_collider_velocity_at_position(k)
 				var n := st.get_contact_local_normal(k)
 				vt = maxf(vt, (rel - n * rel.dot(n)).length())
-		var f := ATRITO * DESLIZA_FATOR if vt > DESLIZA else ATRITO
+				if _veiculos.has(st.get_contact_collider_id(k)):
+					no_carro = true
+		var f := minf(ATRITO, ATRITO_VEICULO) if no_carro else ATRITO
+		if vt > DESLIZA:
+			f *= DESLIZA_FATOR
 		var pm: PhysicsMaterial = _mat[i]
 		if pm.friction != f:
 			pm.friction = f
+		if pm.rough == no_carro:
+			pm.rough = not no_carro
+
+
+## O ragdoll bate nos veículos (0x154cf0, 2º laço: todo corpo dinâmico
+## registrado no mundo, sem pular o próprio; o 0x1fe280 registra o corpo do
+## veículo +0x9f0 pelo 0x13e0b0). Contato tipo 0x10e1 (0x24d490): só o membro
+## leva o impulso (aqui: camada 0, o carro não enxerga o membro) e com a
+## normal pro membro de y < -0.9 (o veículo por cima, empurrando pra baixo)
+## o 0x24ea18 ignora. Aqui: casco do carro = as esferas do VehicleWorld.hsc;
+## o membro com algum contato assim fica sem colidir com aquele carro no
+## passo (o Godot não ignora contato por contato).
+## O piloto sentado começa dentro do casco do PRÓPRIO ATV (tronco 0.25 m,
+## coxas 0.24, canelas 0.21). O contato do jogo empurra pra fora pelo viés
+## (fundo - 0.005) / (5 dt), até 20 m/s (2.5 m/s com 0.25 m); o do Godot
+## corrige 0.8 x o fundo num passo (o tronco pulava 0.2 m). Então esses
+## membros ficam fora do contato do Godot até sair e o empurrão é a conta do
+## 0x24ea18 (_empurra_casco).
+func _achar_carros(proprio: PhysicsBody3D) -> void:
+	_carros.clear()
+	_veiculos.clear()
+	var pai := get_parent()
+	if pai == null:
+		return
+	for no in pai.get_children():
+		if not (no is RigidBody3D and "wheels" in no):
+			continue
+		var cascos: Array = []
+		for c in no.get_children():
+			if c is CollisionShape3D and str(c.name).begins_with("Casco") and c.shape is SphereShape3D:
+				cascos.append(c)
+		if cascos.is_empty():
+			continue
+		var ex: Array = []
+		var graca: Array = []
+		for rb in membros:
+			var dentro: bool = no == proprio and _fundo_casco(rb, no, cascos, 0.0)[0] > 0.0
+			ex.append(dentro)
+			graca.append(dentro)
+			if dentro:
+				(rb as RigidBody3D).add_collision_exception_with(no)
+		_carros.append({"no": no, "cascos": cascos, "ex": ex, "graca": graca})
+		_veiculos[no.get_instance_id()] = true
+
+
+## [maior fundo membro x casco (m, negativo = longe), algum contato com o
+## carro por cima (normal pro membro y < -0.9)] contando até FOLGA_CASCO
+func _fundo_casco(rb: RigidBody3D, no: Node3D, cascos: Array, folga: float) -> Array:
+	var fundo := -INF
+	var baixo := false
+	var tm := rb.global_transform
+	var tc := no.global_transform
+	for c in rb.get_children():
+		if not c is CollisionShape3D:
+			continue
+		var cp: Vector3 = tm * (c as CollisionShape3D).position
+		var r: float = ((c as CollisionShape3D).shape as SphereShape3D).radius
+		for k in cascos:
+			var ck: Vector3 = tc * (k as CollisionShape3D).position
+			var dd := cp.distance_to(ck)
+			var f: float = r + ((k as CollisionShape3D).shape as SphereShape3D).radius - dd
+			fundo = maxf(fundo, f)
+			if f > -folga and dd > 1e-4 and (cp.y - ck.y) / dd < CASCO_BAIXO:
+				baixo = true
+	return [fundo, baixo]
+
+
+func _carros_passo(dt: float) -> void:
+	var tronco: Vector3 = membros[0].global_position
+	for cd in _carros:
+		var no = cd.no
+		if not is_instance_valid(no):
+			continue
+		var perto: bool = (no as Node3D).global_position.distance_to(tronco) < CARRO_PERTO
+		for i in membros.size():
+			var rb: RigidBody3D = membros[i]
+			var quer := false
+			if perto or cd.ex[i]:
+				var fb := _fundo_casco(rb, no, cd.cascos, FOLGA_CASCO)
+				cd.graca[i] = cd.graca[i] and fb[0] > 0.0
+				if cd.graca[i]:
+					_empurra_casco(i, no, cd.cascos, dt)
+				quer = cd.graca[i] or fb[1]
+			if quer != cd.ex[i]:
+				if quer:
+					rb.add_collision_exception_with(no)
+				else:
+					rb.remove_collision_exception_with(no)
+				cd.ex[i] = quer
+
+
+## 0x24ea18 num membro que começou dentro do casco: um passe por contato
+## (esfera x esfera do casco), só o membro leva o impulso (0x10e1), normal
+## pro membro com y < -0.9 ignorada; alvo = max(-quique x vn, viés), viés =
+## (fundo - 0.005) / (5 dt) até 20; impulso = (alvo - vn) / massa efetiva.
+## O atrito do contato fica de fora (o membro sai em poucos passos).
+func _empurra_casco(i: int, no: RigidBody3D, cascos: Array, dt: float) -> void:
+	var rb: RigidBody3D = membros[i]
+	var tm := rb.global_transform
+	var tc := no.global_transform
+	var x := tm.origin
+	var inv_m := 1.0 / rb.mass
+	var inv_i: float = _inv_i[i]
+	for c in rb.get_children():
+		if not c is CollisionShape3D:
+			continue
+		var cp: Vector3 = tm * (c as CollisionShape3D).position
+		var r: float = ((c as CollisionShape3D).shape as SphereShape3D).radius
+		for k in cascos:
+			var ck: Vector3 = tc * (k as CollisionShape3D).position
+			var dd := cp.distance_to(ck)
+			var fundo: float = r + ((k as CollisionShape3D).shape as SphereShape3D).radius - dd
+			if fundo <= 0.0 or dd < 1e-4:
+				continue
+			var n := (cp - ck) / dd
+			if n.y < CASCO_BAIXO:
+				continue
+			var pc := cp - n * r                          # ponto do contato
+			var rc := pc - x
+			var vp := rb.linear_velocity + rb.angular_velocity.cross(rc)
+			var vo := no.linear_velocity + no.angular_velocity.cross(pc - tc.origin)
+			var vn := (vp - vo).dot(n)
+			var alvo := maxf(-QUIQUE * vn, minf((fundo - VIES_FOLGA) / (VIES_PASSOS * dt), VIES_MAX))
+			if alvo <= vn:
+				continue
+			var rn := rc.cross(n)
+			var j := (alvo - vn) / (inv_m + rn.dot(rn) * inv_i)
+			rb.linear_velocity += n * (j * inv_m)
+			rb.angular_velocity += rn * (j * inv_i)
+
+
+## NOSSO (diferença do Godot): o HeightMapShape3D é uma superfície de
+## triângulos; esfera com o centro do lado de baixo é empurrada pra BAIXO e o
+## membro fica preso no relevo (o resto do corpo puxando pela junta). No jogo
+## o giro fica em 10 rad/s antes de mover; no Godot a canela batendo a 20 m/s
+## sai a 45 a 57 rad/s e gira pra dentro do relevo num passo (tests/
+## teste_ragdoll_chao, 4 quedas a 25 m/s no RX01: sem a rede o centro fica
+## abaixo até 10 passos seguidos, com ela até 2).
+## Aqui o membro com o centro de uma esfera abaixo do relevo volta pra cima
+## (encostando, sem a velocidade pra dentro do chão). O relevo não tem caverna:
+## abaixo dele nunca é lugar de membro.
+func _rede_chao() -> void:
+	if terrain == null or not rede_chao:
+		return
+	for i in membros.size():
+		var rb: RigidBody3D = membros[i]
+		var t := rb.global_transform
+		var sobe := 0.0
+		var n := Vector3.UP
+		for c in rb.get_children():
+			if not c is CollisionShape3D:
+				continue
+			var cp: Vector3 = t * (c as CollisionShape3D).position
+			var h: float = terrain.height_at(cp.x, cp.z)
+			if cp.y > h:
+				continue
+			var e := REDE_E
+			var nc := Vector3(terrain.height_at(cp.x - e, cp.z) - terrain.height_at(cp.x + e, cp.z), 2.0 * e,
+				terrain.height_at(cp.x, cp.z - e) - terrain.height_at(cp.x, cp.z + e)).normalized()
+			var dist := (cp - Vector3(cp.x, h, cp.z)).dot(nc)
+			var r: float = ((c as CollisionShape3D).shape as SphereShape3D).radius
+			if dist < 0.0 and r - dist > sobe:
+				sobe = r - dist
+				n = nc
+		if sobe <= 0.0:
+			continue
+		t.origin += n * sobe
+		rb.global_transform = t
+		var vn := rb.linear_velocity.dot(n)
+		if vn < 0.0:
+			rb.linear_velocity -= n * vn
 
 
 func _post_crash(x: Vector3, b: Basis, v: Vector3, w: Vector3) -> bool:

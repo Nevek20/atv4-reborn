@@ -15,6 +15,9 @@ extends SceneTree
 ##    mesmas quedas: 0.08 a 0.12; o corpo firme leva mais pancada pra junta);
 ##  - ombro e cotovelo abertos (como gente) só com a melhoria; desligada
 ##    (MODO_FIEL) volta a faixa e as molas do jogo, sem músculo.
+## O ATV sai 6 m pro lado e para na hora da queda: o teste é do músculo
+## (o piloto sai a 1.2 x a velocidade e tropeçava no guidão; piloto x ATV é o
+## teste_ragdoll_carro).
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll_protege.gd
 
 const Car := preload("res://carro/car.gd")
@@ -85,6 +88,11 @@ func _physics_process(dt: float) -> bool:
 		if t >= 1.5:
 			car.cair(2)
 			t_queda = t
+			# o ATV sai do caminho e para: o piloto (1.2 x a velocidade) tropeçava
+			# no guidão e o ATV seguindo atropelava (piloto x ATV: teste_ragdoll_carro)
+			car.global_position += Vector3(6.0, 0.0, 0.0)
+			car.linear_velocity = Vector3.ZERO
+			car.angular_velocity = Vector3.ZERO
 			var rg = car.ragdoll
 			if rg == null:
 				_falha("sem ragdoll")
