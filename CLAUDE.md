@@ -364,7 +364,10 @@ Efeitos e som (FECHADOS pelo Matheus: só reabrir com prova nova)
   corte DO CARRO (P.lim_on -> motor_som.jogo_corte: 8000 buggy e truck, 9000
   ATV, 11000 ATV de 2 tempos). 2 tempos = cada cilindro vira um par de 4
   tempos a 360° (o engine-sim só tem 4 tempos). Curva de ignição do .mr com
-  amostra a cada 1000 rpm (espaçada errado dava buraco de torque).
+  amostra a cada 1000 rpm (espaçada errado dava buraco de torque). ATV =
+  o modelo real que o jogo copia (tabela confirmada pelo Matheus no
+  som_motor.md), não "um da classe"; Scorpion e Samurai = 4 em linha de
+  moto (CBR600F4i, ZX-6R 636) com a potência de verdade.
 - Som 3D de rival: novo_player(dono, ancora, false) e o dono solta no
   _exit_tree (nunca tree_exiting por voz). Tocador 3D com area_mask 0.
 - Som e texto do HUD andam no máximo ~75/s (PASSO_SOM, PASSO_HUD). Não

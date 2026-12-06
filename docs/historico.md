@@ -4440,6 +4440,17 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     motor apaga também): o ajuste varre a grade de placas.
   - gravar_loops começa no passo logo abaixo da lenta do .mr (ATV 1000-1500;
     buggies e trucks seguem em 1000).
+  - REPROVADO (Matheus: "vc pelo menos pesquisou exatamente qual ATV é?"): a
+    1ª versão escolheu o ATV de verdade só pela classe. Refeito pelo modelo
+    (prints 3/4 de frente sem piloto; o jogo não tem marca e na web ninguém
+    liga nome a modelo). O Matheus achou Hawk = Banshee, Wildcat = DS650,
+    Wickeedo = Predator 500, Baron = TRX450R, Ikon = YFZ450 e confirmou o
+    resto: Nomad = TRX250EX (a frente dos EX), Misfit = TRX250R, Warthog =
+    Warrior/Raptor 350 (mesmo motor). Scorpion e Samurai são criação deles e
+    o som deles no jogo é diferente de todo o resto: 4 em linha de moto
+    (Scorpion CBR600F4i, Samurai ZX-6R 636), com a potência de verdade (só o
+    som). Ikon e Baron só trocaram de lugar (o YFZ gravado foi pro a05 com o
+    alvo dele; o TRX450R reajustado pros 45 hp do Baron e gravado de novo).
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).

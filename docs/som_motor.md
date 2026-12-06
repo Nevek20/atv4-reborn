@@ -75,24 +75,38 @@ desligadas neles.
 ## Motor por ATV (dez/2026)
 
 Cilindrada e tempo (2 ou 4) = LongName do data/vehicles.xml (dado do jogo:
-"250cc 4 Stroke", "350cc 2 Stroke"...); o motor de verdade da mesma classe é
-escolha nossa, com medidas de fonte. Os 2 bônus não dizem a cilindrada no
-LongName (o nome da frota diz 650). HP = o de fábrica do jogo (Drive_torque x
-250 com as peças de fábrica); massa = a do jogo + 80 kg de piloto no .mr.
+"250cc 4 Stroke", "350cc 2 Stroke"...). O ATV de verdade = o que o modelo do
+jogo copia, pela frente de cada um (prints 3/4 de frente sem piloto); o jogo
+não tem marca em lugar nenhum e na web não tem fonte ligando nome a modelo
+(só fã dizendo que dá pra reconhecer Banshee, 450R, YFZ e DS650 [23]). O
+Matheus achou 5 e confirmou o resto (dez/2026). Scorpion e Samurai são
+criação deles e o som deles no jogo é diferente de todo o resto: motor de
+moto esportiva, 4 em linha (escolha do Matheus). HP = o de fábrica do jogo
+(Drive_torque x 250 com as peças de fábrica), menos nas 2 motos (potência de
+verdade: é só o som, a física continua a do jogo); massa = a do jogo + 80 kg
+de piloto no .mr.
 
-| ATV | LongName | HP / kg | Motor | Medidas (fonte) | Faixa (estimada) |
+| ATV | LongName | HP / kg | Motor (por que) | Medidas (fonte) | Faixa |
 |---|---|---|---|---|---|
-| Nomad 250 (01) | 250cc 4 Stroke - Amateur | 36 / 170 | Yamaha Raptor 250, SOHC 2 válvulas | 74 x 58, 249 cc [13] | 1600-10000 |
-| Misfit 250 (02) | 250cc 2 Stroke - Amateur | 34 / 165 | Honda TRX250R, 2 tempos | 66 x 72, 246 cc [14] | 1500-9500 |
-| Warthog 350 (03) | 350cc 4 Stroke - Amateur | 39 / 175 | Yamaha Raptor 350 / Warrior, a ar | 83 x 64.5, 348 cc [15] | 1500-8500 |
-| Hawk 350 (04) | 350cc 2 Stroke - Amateur | 37 / 170 | Yamaha Banshee, 2 cilindros 2 tempos | 64 x 54, 347 cc [16] | 1500-9500 |
-| Ikon 450 (05) | 450cc 4 Stroke - Pro | 44 / 158 | Honda TRX450R, Unicam 4 válvulas | 96 x 62, 449 cc [17] | 1700-10500 |
-| Baron 450 (06) | 450cc 4 Stroke - Pro | 45 / 160 | Yamaha YFZ450, DOHC 5 válvulas | 95 x 62, 439 cc [18] | 1700-11000 |
-| Wickeedo 500 (07) | 500cc 4 Stroke - Pro | 46 / 162 | KTM 525 XC | 95 x 72, 510 cc [19] | 1600-9500 |
-| Wildcat 650 (08) | 650cc 4 Stroke - Pro | 49 / 170 | Bombardier DS650 (Rotax) | 100 x 83, 653 cc [20] | 1400-8000 |
-| Scorpion 650 (09) | Bonus - Pro | 46 / 160 | Yamaha Raptor 660R, SOHC 5 válvulas | 100 x 84, 660 cc [21] | 1400-7500 |
-| Samurai 650 (10) | Bonus - Pro | 53 / 155 | Kawasaki KFX700, V2 90° (nome japonês) | 82 x 66, 697 cc [22] | 1300-8500 |
+| Nomad 250 (01) | 250cc 4 Stroke - Amateur | 36 / 170 | Honda TRX250EX Sportrax, OHV 2 válvulas, a ar (2 faróis retangulares com a grade no meio, a cara dos EX) | 68.5 x 62.2, 229 cc, 9.2:1 [13] | 1400 (NOSSO) - 8750 [13] |
+| Misfit 250 (02) | 250cc 2 Stroke - Amateur | 34 / 165 | Honda TRX250R, 2 tempos (Matheus) | 66 x 72, 246 cc [14] | 1500-9500 (estimada) |
+| Warthog 350 (03) | 350cc 4 Stroke - Amateur | 39 / 175 | Yamaha Warrior 350 / Raptor 350, a ar (o único 350 4 tempos esportivo; o motor é o mesmo nos dois) | 83 x 64.5, 348 cc [15] | 1500-8500 (estimada) |
+| Hawk 350 (04) | 350cc 2 Stroke - Amateur | 37 / 170 | Yamaha Banshee, 2 cilindros 2 tempos (Matheus; grade com 2 faróis redondos) | 64 x 54, 347 cc [16] | 1500-9500 (estimada) |
+| Ikon 450 (05) | 450cc 4 Stroke - Pro | 44 / 160 | Yamaha YFZ450, DOHC 5 válvulas (Matheus; 2 faróis embaixo do bico) | 95 x 62, 439 cc [18] | 1700-11000 (estimada) |
+| Baron 450 (06) | 450cc 4 Stroke - Pro | 45 / 158 | Honda TRX450R, Unicam 4 válvulas (Matheus) | 96 x 62, 449 cc [17] | 1700-10500 (estimada) |
+| Wickeedo 500 (07) | 500cc 4 Stroke - Pro | 46 / 165 | Polaris Predator 500, DOHC 4 válvulas a água (Matheus) | 99.2 x 64.6, 499 cc, 10.8:1 [19] | 1600-9000 [19] |
+| Wildcat 650 (08) | 650cc 4 Stroke - Pro | 49 / 170 | Bombardier DS650 (Rotax) (Matheus) | 100 x 83, 653 cc [20] | 1400-8000 (estimada) |
+| Scorpion 650 (09) | Bonus - Pro | 110 / 160 | Honda CBR600F4i, 4 em linha (moto) | 67 x 42.5, 599 cc, 12:1, 110 hp a 12500 [21] | 1250-14200 [21] |
+| Samurai 650 (10) | Bonus - Pro | 130 / 155 | Kawasaki ZX-6R 636 (2005), 4 em linha (moto) | 68 x 43.8, 636 cc, 12.9:1, ~130 hp [22] | 1300 (NOSSO) - 15000 [22] |
 
+- **Antes (reprovado pelo Matheus):** a 1ª versão escolheu o motor só pela
+  classe (Raptor 250, KTM 525, Raptor 660R, KFX700 e o TRX450R / YFZ450
+  trocados), sem olhar o modelo. Ikon e Baron só trocaram de lugar: o YFZ450
+  gravado foi pro a05 (44 hp, o alvo do Ikon); o TRX450R foi reajustado pros
+  45 hp do Baron e gravado de novo.
+- **4 em linha das motos (NOSSO):** virabrequim plano (moentes 0/180/180/0),
+  ordem 1-2-4-3 (a dos 4 em linha da Honda), coletor 4-1 num escape só (as
+  duas têm um silencioso). Biela, comando e massas sem fonte.
 - **Corte do jogo por carro:** o atv_base.xml tem lenta 1000 e limitador
   9000 (buggy e truck: 8000), e o atv_02/atv_04 (os 2 tempos) sobem pra
   11000. O tocador estica do 1000 até o corte DO CARRO (car.P.lim_on ->
@@ -105,8 +119,9 @@ LongName (o nome da frota diz 650). HP = o de fábrica do jogo (Drive_torque x
   escolha nossa, não achei a fonte; é o comum nos 2 tempos de 2 cilindros),
   2 escapes e 2 carburadores como o de verdade. Comando com muito cruzamento
   faz o papel das janelas.
-- Faixa: lenta de ATV ~1300-1700; o corte de cada um é estimativa (não achei
-  o limitador de fábrica de nenhum).
+- Faixa: lenta de ATV ~1300-1700. Corte com fonte só no TRX250EX (8750,
+  Honda), no Predator (~9000, manual de serviço) e nas 2 motos; o resto é
+  estimativa (não achei o limitador de fábrica).
 
 ## Gravação (Matheus)
 
@@ -131,16 +146,17 @@ LongName (o nome da frota diz 650). HP = o de fábrica do jogo (Drive_torque x
 10. Subaru EJ25 (limitador 6500, ordem 1-3-2-4): https://thinktuning.com/subaru-ej25-engine/
 11. Lancia Delta S4: https://en.wikipedia.org/wiki/Lancia_Delta_S4
 12. engine-sim: https://github.com/ange-yaghi/engine-sim
-13. Yamaha Raptor 250 (74 x 58, 249 cc): https://www.totalmotorcycle.com/ATV-Quad/2013ATVmodels/2013-Yamaha-Raptor250?d=1
+13. Honda TRX250EX (229 cc, 68.5 x 62.2, 9.2:1, OHV): https://hondanews.com/en-US/powersports/releases/release-949ca084c8a63df9e7b455004c34c5d2-2004-honda-sportrax-250ex-specifications ; limitador 8750: https://hondanews.com/en-US/powersports/releases/release-0f0fccfc85773f5f028a7e004c34c010-2007-honda-trx250ex-features-benefits
 14. Honda TRX250R (2 tempos, 66 x 72, 246 cc): https://en.wikipedia.org/wiki/Honda_TRX250R
-15. Yamaha Raptor 350 (83 x 64.5, 348 cc, ar, SOHC): https://www.atv.com/specs/yamaha/sport/2011/raptor/350.html
+15. Yamaha Raptor 350 (83 x 64.5, 348 cc, ar, SOHC): https://www.atv.com/specs/yamaha/sport/2011/raptor/350.html ; Warrior 350 (o mesmo motor): https://www.webbikeworld.com/yamaha-warrior-350-specs-hp-weight-and-top-speed
 16. Yamaha Banshee 350 (2 cilindros 2 tempos, 64 x 54, 347 cc): https://redo-parts.com/blogs/banshee-parts-reference/banshee-engine-displacement
 17. Honda TRX450R (96 x 62, 12:1, Unicam): https://hondanews.com/en-US/releases/release-b2203e435d7d58c8124276004c34c00d-2007-honda-trx450r-trx450er-specifications
-18. Yamaha YFZ450 (439 cc, 95 x 62, DOHC 5 válvulas): https://off-road.com/atv/tech/2004-yamaha-yfz450-specs-30497.html
-19. KTM 525 XC ATV (95 x 72, 510 cc): https://bikez.com/motorcycles/ktm_525_xc_atv_2010.php
+18. Yamaha YFZ450 (439 cc, 95 x 62, DOHC 5 válvulas, 2 faróis): https://off-road.com/atv/tech/2004-yamaha-yfz450-specs-30497.html
+19. Polaris Predator 500 (99.2 x 64.6, 499 cc, 10.8:1, DOHC): https://webbikeworld.com/polaris-predator-500-specs-hp-weight-and-top-speed ; lenta 1600 e limite ~9000 do manual de serviço 2003 (trecho da busca, a página bloqueia leitura automática): https://manualmachine.com/polaris/predator2003/20593129-service-manual
 20. Bombardier DS650 (Rotax 100 x 83): https://cdn-fastly.atv.com/specs/bombardier/sport/2005/ds/650/detail.html
-21. Yamaha Raptor 660R (100 x 84, 660 cc, 5 válvulas): https://www.atv.com/specs/yamaha/sport/2005/raptor/660r-special-edition.html
-22. Kawasaki KFX700 (V2 90°, 82 x 66, 697 cc): https://atvriders.com/atvmodels/kawasaki2007kfx700atvspecifications.html
+21. Honda CBR600F4i (67 x 42.5, 12:1, 110 hp a 12500): https://hondanews.com/en-US/powersports/releases/release-c0ffa21a5a82175a475247004c34c53d-2004-honda-cbr600f4i-specifications ; corte 14200: https://en.wikipedia.org/wiki/Honda_CBR600F ; lenta 1250: https://maintenanceschedule.com/honda-cbr600f4i-maintenance-schedule/
+22. Kawasaki ZX-6R 636 2005 (636 cc, ~130 hp, luz de troca ~15000; a página diz 68.9 de diâmetro, que não fecha 636 cc: o 68 x 43.8 é o das outras): https://www.motorcyclespecs.co.za/model/kawasaki/kawasaki_zx6r%2005.htm ; 12.9:1: https://www.totalmotorcycle.com/photos/2005models/2005models-Kawasaki-Ninja-ZX-6R
+23. Fãs reconhecendo os modelos: https://www.bansheehq.com/forums/topic/68860-atv-off-road-fury-4/ e https://www.ebay.com/itm/314397882867
 
 ## Tocador no Godot (motor_som.gd)
 
