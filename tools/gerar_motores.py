@@ -949,7 +949,7 @@ AJUSTE = {
     "a06": dict(k_fluxo=2.969, placa=0.99925),
     "a07": dict(k_fluxo=2.8897, placa=0.99925),
     "a08": dict(k_fluxo=1.6375, placa=0.998815),
-    "a09": dict(k_fluxo=1.623, placa=0.99869),
+    "a09": dict(k_fluxo=2.18, placa=0.99856, energia=52.19),  # vazão acima de ~2.2 derruba a potência
     "a10": dict(k_fluxo=1.6432, placa=0.997935),
 }
 

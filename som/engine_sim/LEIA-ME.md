@@ -55,22 +55,22 @@ fábrica do truck, pneu de 17".
 
 ### ATVs (a01 a a10)
 
-Cilindrada e tempo do LongName do jogo + um ATV de verdade da classe
-(docs/som_motor.md, ATVs). Massa do .mr = a do jogo + 80 kg de piloto, pneu
-de 11", ~110 km/h no corte.
+Cilindrada e tempo do LongName do jogo + o ATV de verdade que o modelo copia
+(docs/som_motor.md, ATVs; Scorpion e Samurai = moto, potência de verdade).
+Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 
 | ATV | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
 |---|---|---|---|---|---|---|---|
-| Nomad 250 | Yamaha Raptor 250 | 249 | 1 | 36 | 35 @ 10000 | 1600 | 1548 |
+| Nomad 250 | Honda TRX250EX (energia 50.68) | 229 | 1 | 36 | 36 @ 8500 | 1400 | 1403 |
 | Misfit 250 | Honda TRX250R (2 tempos: 2 x 4 tempos a 360°) | 493 | 1-2 | 34 | 35 @ 7500 | 1500 | 1498 |
-| Warthog 350 | Yamaha Raptor 350 | 349 | 1 | 39 | 39 @ 8500 | 1500 | 1539 |
+| Warthog 350 | Yamaha Warrior / Raptor 350 | 349 | 1 | 39 | 39 @ 8500 | 1500 | 1539 |
 | Hawk 350 | Yamaha Banshee (2 tempos: 4 x 4 tempos a 180°) | 695 | 1-3-4-2 | 37 | 36 @ 8500 | 1500 | 1495 |
-| Ikon 450 | Honda TRX450R | 449 | 1 | 44 | 43 @ 10000 | 1700 | 1665 |
-| Baron 450 | Yamaha YFZ450 | 439 | 1 | 45 | 44 @ 10500 | 1700 | 1735 |
-| Wickeedo 500 | KTM 525 XC | 510 | 1 | 46 | 47 @ 8000 | 1600 | 1573 |
+| Ikon 450 | Yamaha YFZ450 | 439 | 1 | 44 | 44 @ 10500 | 1700 | 1735 |
+| Baron 450 | Honda TRX450R | 449 | 1 | 45 | 45 @ 10000 | 1700 | 1714 |
+| Wickeedo 500 | Polaris Predator 500 | 499 | 1 | 46 | 45 @ 9000 | 1600 | 1609 |
 | Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 6000 | 1400 | 1421 |
-| Scorpion 650 | Yamaha Raptor 660R | 660 | 1 | 46 | 45 @ 5500 | 1400 | 1414 |
-| Samurai 650 | Kawasaki KFX700 V2 90° | 697 | 1-2 | 53 | 54 @ 7500 | 1300 | 1290 |
+| Scorpion 650 | Honda CBR600F4i (4 em linha, energia 52.19) | 599 | 1-2-4-3 | 110 | 109 @ 14000 | 1250 | 1226 |
+| Samurai 650 | Kawasaki ZX-6R 636 (4 em linha, energia 53.39) | 636 | 1-2-4-3 | 130 | 128 @ 15000 | 1300 | LENTA_A10 |
 
 - **Monocilíndrico pede vazão alta:** o cabeçote do gerador é de carro (k_fluxo
   1.6 a 3.6 nos ATVs) e o escape de 1 cilindro foi aberto como o do TRX520 do
@@ -85,6 +85,14 @@ de 11", ~110 km/h no corte.
   2/3 do torque em 4500 e 7500.
 - **Partida 60 lb.ft a 1200 rpm:** com 25 a 500 os de taxa alta não pegavam e
   o dinamômetro media só o atrito (torque negativo reto em todo rpm).
+- **TRX250EX trava em ~33 hp:** mais vazão não passa disso (OHV 2 válvulas,
+  corte 8750; o de verdade tem ~18 hp e o jogo pede 36): vazão 3.4 e a energia
+  da mistura acerta (50.68, ~1.05x).
+- **4 em linha de moto:** com a queima dos ATVs (2.0 / 0.85) parava em ~71 hp
+  por mais vazão que desse; com 3.0 / 1.0 vai a ~96 (CBR) e ~106 (ZX). Vazão
+  acima de ~2.2 DERRUBA a potência (CBR: 2.6 = 88 hp, 3.2 = 57, 5.6 = 18).
+  Duto maior não pega, comando maior perde. Vazão fixa em 2.18 e o resto pela
+  energia (~1.1x). Simulação a 40000 Hz (80000 dá o mesmo).
 - **Lenta x placa não é monotônica** nos monocilíndricos (aberta demais o
   motor apaga também): o ajuste varre placas de 0.9995 a 0.985 de 0.0005 em
   0.0005 e refina em volta da melhor.
