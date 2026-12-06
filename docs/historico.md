@@ -3261,6 +3261,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     ciclo 3 = wobble.
   - tests/teste_ragdoll.gd (passo fixo 50); teste_queda agora testa a
     reserva (rival com 2 ragdolls no chão).
+  - Câmera presa no ATV (dez/2026, 2 vídeos do Matheus a 60 fps + caindo.p2s).
+    O Matheus: "a câmera vai se afastando e subindo um pouco, depois vem a
+    tela preta". Nos vídeos ela fica perto do ATV e só gira pra mirar o
+    piloto, que voa e fica pequeno (perto e de cima em ~1 s, longe em ~1.8 s).
+    A nossa seguia o piloto: de 4.2 m caía pra 3.2 m e descia.
+    Causa no exe: o descolar/recolar (0x384ef8) mede tudo pelo VEÍCULO do
+    alvo (alvo+0x2b0 -> +0xf0 -> +0x9d4: posição +0x70, rodas no chão
+    +0x8a8), não pelo alvo. Na RAM do caindo.p2s a câmera da queda
+    (componente 0x139acd0) está no estado 2 (presa), relógio 0, corda 4.1188
+    m, e o ponto preso fica a 4.119 m do ATV + h (h = 1.76, a mesma da
+    conta). Os 2.66 m acima do tronco que não batiam eram isso: a câmera
+    está presa no ATV, não no piloto. O amortecimento em Y (0x383cf8)
+    também usa o vy do veículo (+0x94) e dobra a taxa de ré (0x2040b8).
+    Portado: game_camera lê veic_pos, veic_vy e veic_rodas (sem eles, o
+    alvo, como antes: câmera normal igual). Câmera da queda entra presa
+    (prender(): corda = o offset até o ATV na entrada). O que faz ela pular
+    na troca não achei: os componentes só reiniciam na 1ª vez ou com alvo
+    novo (0x38a2d0; reset de cada um no slot 0x14 da vtable: corda 0x384ef0
+    zera o estado, Y 0x384120 copia a posição da câmera, órbita 0x386908
+    copia a direção da câmera anterior). Entrar presa é o que a RAM e os 2
+    vídeos mostram.
+    Depois: na queda forçada do teste (plano, 20 m/s) a câmera fica na
+    corda os 2 s e o piloto vai a 7.2 m no plano (antes até 4.2); print
+    lado a lado com o vídeo 2 (0.4 / 1.0 / 1.8 s): perto de cima em 1 s,
+    longe em 1.8 s. Tela preta: na corrida já é a do jogo (fader); no
+    treino livre a reposição é no lugar, sem tela preta (NOSSO).
 
 ## Pista CL01 (nov/2026)
 

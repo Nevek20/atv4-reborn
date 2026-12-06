@@ -935,6 +935,7 @@ func _update_camera(delta: float) -> void:
 		if cam_queda == null:
 			cam_queda = GameCamera.load_set(CAM_XML, frota_jogo()[veh_idx].cams, "FollowOrbitNear")
 			cam_queda.reset(sq, terrain)
+			cam_queda.prender()
 		cam_queda.update(delta, sq, terrain)
 		_mostrar_carro()
 		cam.near = 0.1

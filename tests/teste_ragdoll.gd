@@ -15,7 +15,8 @@ extends SceneTree
 ##  - câmera da queda: FollowOrbitNear do Hawk no corpo do piloto com os
 ##    números do caindo.p2s (RAM: zoom 0.4161, 3.67 m no plano, 9 graus da
 ##    coluna), 1.34 s depois do reset; altura pela velocidade do ATV
-##    (0x383418), a da RAM (2.66) só aparece.
+##    (0x383418); a corda da RAM (0x384ef8) presa no ATV + h; na queda do
+##    Hawk a câmera fica presa no ATV 2 s e o piloto vai pra longe (vídeos).
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll.gd
 
 const Car := preload("res://carro/car.gd")
@@ -42,6 +43,10 @@ var _rel_ant: Array = []
 var _inc_ant: Array = []
 var en_max := 0.0
 var cams := ""
+var gq = null                    # câmera da queda (presa na corda do ATV)
+var gq_corda := 0.0             # quanto a câmera presa passou da corda (m)
+var gq_estado_ok := true
+var gq_longe := 0.0             # maior distância no plano câmera -> tronco
 
 
 func _initialize() -> void:
@@ -126,6 +131,9 @@ func _physics_process(dt: float) -> bool:
 						_falha("junta %d começa a %.0f graus, fora de [%.0f, %.0f]" % [k, a, rad_to_deg(jr.lo), rad_to_deg(jr.hi)])
 				print("  cotovelos e joelhos no começo:%s graus (jogo: [0, 110] / [-110, 0] / [10, 100])" % angs)
 				en0 = _energia(rg)
+				gq = GameCamera.load_set("res://data/cameras.xml", cams, "FollowOrbitNear")
+				gq.reset(car.camera_queda(), Plano.new())
+				gq.prender()
 				fase = 1
 		1:
 			var rg = car.ragdoll
@@ -133,6 +141,8 @@ func _physics_process(dt: float) -> bool:
 				_falha("ragdoll sumiu")
 				return _fim()
 			var dq := t - t_queda
+			if dq <= 2.0:
+				_camera_passo(dt)
 			if rg.ligado:
 				var e: float = rg.erro
 				if dq > 0.2:
@@ -152,6 +162,11 @@ func _physics_process(dt: float) -> bool:
 				print("  membro mais rápido %.1f m/s (entrou a %.1f); energia máxima %.0f J (entrou com %.0f)" % [v_max, v0, en_max, en0])
 				print("  Post_Crash: %s em %.2f s, tronco a %.2f m do chão, %.1f m da queda" % [rg.post if rg.post != "" else "nenhum",
 					t_post, tr.y, Vector2(tr.x, tr.z).distance_to(Vector2(car.global_position.x, car.global_position.z))])
+				print("  câmera da queda: presa na corda do ATV (%.2f m) nos 2 s: %s, passou da corda %.3f m; piloto a até %.2f m no plano (a órbita sozinha: 3 a 4.5)" % [gq.ra_tether, gq_estado_ok, gq_corda, gq_longe])
+				if not gq_estado_ok or gq_corda > 0.01:
+					_falha("câmera da queda solta da corda do ATV")
+				if gq_longe < 5.0:
+					_falha("câmera da queda seguindo o piloto (até %.2f m; no jogo ela fica no ATV)" % gq_longe)
 				# o esqueleto segue só a rotação dos membros: folga na junta não
 				# separa o desenho, só torce um pouco o membro
 				if vai_volta > 25:
@@ -199,6 +214,21 @@ func _physics_process(dt: float) -> bool:
 				_camera()
 				return _fim()
 	return false
+
+
+## câmera da queda num passo: a corda (0x384ef8) presa no ATV + h
+func _camera_passo(dt: float) -> void:
+	var sq: Dictionary = car.camera_queda()
+	if sq.is_empty():
+		return
+	gq.update(dt, sq, Plano.new())
+	if gq.ra_state != 2:
+		gq_estado_ok = false
+	var h: float = gq.pos_off.y + (gq.p.MAX_Y_OFFSET - gq.pos_off.y) * clampf((float(sq.spd_alt) - gq.p.MAX_Y_SPEED_MIN) / (gq.p.MAX_Y_SPEED_MAX - gq.p.MAX_Y_SPEED_MIN), 0.0, 1.0)
+	var anc: Vector3 = (sq.veic_pos as Vector3) + Vector3.UP * h
+	gq_corda = maxf(gq_corda, gq.ra_held.distance_to(anc) - gq.ra_tether)
+	var tp: Vector3 = sq.tp
+	gq_longe = maxf(gq_longe, Vector2(gq.pos.x - tp.x, gq.pos.z - tp.z).length())
 
 
 ## vai-e-volta das juntas (giro relativo > 10 graus num passo e no seguinte
@@ -287,13 +317,23 @@ func _camera() -> void:
 	var cf := Vector2(-col.x, -col.z).normalized()
 	var ang := rad_to_deg(acos(clampf(plano.normalized().dot(cf), -1.0, 1.0)))
 	# altura (0x383418) pela velocidade do ATV (12.29 m/s na RAM): 1.6 + 1.4 x
-	# (12.29 - 1) / 99 = 1.76; a RAM tem 2.66 (o Y da câmera vem do salto de
-	# antes, 1.86 s sem chão: um save só não mostra), então ela só aparece
+	# (12.29 - 1) / 99 = 1.76 = a da RAM (componente +0x20). Os 2.66 acima do
+	# tronco da RAM são da corda (0x384ef8): a câmera está presa no ATV + h,
+	# não no piloto (aqui sem o ATV só a órbita: só a conta é conferida)
 	var alt: float = g.pos_off.y + (3.0 - g.pos_off.y) * (12.288 - 1.0) / 99.0
-	print("câmera da queda (1.34 s): zoom %.4f (RAM 0.4161), %.2f m no plano (3.67), %.2f m acima (RAM 2.66, conta do exe %.2f), %.0f graus da coluna (9)" % [
+	print("câmera da queda (1.34 s): zoom %.4f (RAM 0.4161), %.2f m no plano (3.67), %.2f m acima (conta do exe %.2f), %.0f graus da coluna (9)" % [
 		g.zoom, plano.length(), off.y, alt, ang])
 	if absf(g.zoom - 0.4161) > 0.02 or absf(plano.length() - 3.67) > 0.6 or absf(off.y - alt) > 0.1 or ang > 20.0:
 		_falha("câmera da queda longe da RAM")
+	# corda na RAM (componente 0x139acd0 da câmera 0x139aa10): estado 2,
+	# relógio 0, corda 4.1188; o ponto preso a exatamente a corda do ATV
+	# (corpo+0x70) + h: a âncora é o veículo
+	var atv := Vector3(783.434, 5.091, 2334.99)
+	var preso := Vector3(783.769, 6.92, 2330.885)
+	var d := preso.distance_to(atv + Vector3.UP * 1.76)
+	print("  corda do caindo.p2s: preso a %.3f m do ATV + h (corda 4.119)" % d)
+	if absf(d - 4.1188) > 0.005:
+		_falha("corda da RAM não bate com a âncora no ATV")
 
 
 class Plano:

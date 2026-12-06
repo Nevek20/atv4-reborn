@@ -372,7 +372,8 @@ func _exit_tree() -> void:
 ## do piloto (piloto+0x60 = tronco do ragdoll, 0x19a180). Frente = a coluna
 ## do tronco (linha +0x50) e a velocidade do corpo fica a da entrada: na RAM
 ## o zoom 0.4161 = |v . coluna| de 26.85 m/s e a câmera está a 9 graus da
-## coluna. Vazio com o piloto em cima
+## coluna. A corda, a altura e o amortecimento em Y usam o VEÍCULO do alvo
+## (o ATV: posição, vy e rodas no chão). Vazio com o piloto em cima
 func camera_queda() -> Dictionary:
 	var t: Transform3D
 	var v: Vector3
@@ -394,4 +395,6 @@ func camera_queda() -> Dictionary:
 	var cima := Vector3.UP if absf(fr.dot(Vector3.UP)) < 0.999 else Vector3.BACK
 	return {"tp": t.origin, "basis": Basis.looking_at(-fr, cima), "vel": v, "v_f": v.dot(fr),
 		"speed": v.length(), "chao": 0.0, "batida": 0.0, "air_time": 0.0, "grounded": n,
-		"ground_n": Vector3.UP, "spd_alt": linear_velocity.length(), "vel_tp": vt}
+		"ground_n": Vector3.UP, "spd_alt": linear_velocity.length(), "vel_tp": vt,
+		"veic_pos": get_global_transform_interpolated() * center_of_mass,
+		"veic_vy": linear_velocity.y, "veic_rodas": grounded}

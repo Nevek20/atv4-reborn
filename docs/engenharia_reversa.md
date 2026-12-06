@@ -418,13 +418,27 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   0x385238 (−dir.y·DOWN_INCLINE, DECAY, taxa máx) → órbita 0x386950
   (direção = frente puxada pra velocidade por MaxCourseFollowAmount;
   SlerpRate e no máx SlerpMaxAngle graus por passo; distância por mph) →
-  descolar/recolar 0x384ef8 (MAX_POS_CHANGE 1, BEGIN 2 s, REATTACH 2 s) →
+  descolar/recolar 0x384ef8 (MAX_POS_CHANGE 1, BEGIN 2 s, REATTACH 2 s;
+  offset, âncora e relógio pelo VEÍCULO do alvo: alvo+0x2b0 -> +0xf0 ->
+  +0x9d4, posição +0x70, rodas no chão +0x8a8; âncora = veículo + h do
+  componente de altura +0x20; componente: [5..7] parâmetros, [8] offset
+  anterior, [0xc] ponto preso, [0x10] corda, [0x11] relógio, [0x12] estado)
+  →
   altura mínima do chão 0x384c80 (1.45 m, taxa 30) → mira 0x37f2f8
   (LOOK_OFFSET; y da mira some com mph/LOOK_MAX_SPEED) → tremida 0x380418
   (camera_jitter.gd, abaixo) → zoom 0x3806a0 (FOV_MIN/MAX_ZOOM por mph,
   fração dt).
 - Final 0x387320: pos = ant + min(taxa·dt,1)·(nova + dir·0.2 − ant), taxa
-  10 subindo 5/s até 40.
+  10 subindo 5/s até 40 (uma por eixo, +0x100..0x108).
+- Amortecimento Y 0x383cf8: "subindo" = vy do VEÍCULO do alvo (corpo+0x94)
+  > 1; em ré (0x2040b8) a taxa dobra (não portado na câmera normal).
+- Componentes: lista ligada, vtable no +8 (update slot 0x24, reset slot
+  0x14). Reset 0x38e0c0 -> 0x3872e8 -> 0x38a2d0: os resets só rodam na 1ª
+  vez ou com alvo novo; corda 0x384ef0 (estado 0), Y 0x384120 (copia a
+  posição da câmera), órbita 0x386908 (direção da câmera anterior), altura
+  0x3833e0, descida 0x385230. vtables: órbita 0x5b4778, descida 0x5b47f8,
+  corda 0x5b4838, chão 0x5b48b8, Y 0x5b4a78, offset 0x5b4bf8, altura
+  0x5b4c38, zoom 0x5b4db8, tremida 0x5b4fb8, mira 0x5b5188.
 - Projeção 0x390a80 / 0x64f0a0: meia-largura 0.5/zoom, meia-altura
   0.375/zoom (4:3). Zoom menor = mais aberto.
 - Tremida (vtable 0x5b4fb8: update 0x380418, aplica 0x380170; construtor
@@ -2408,6 +2422,9 @@ JSON "interativos"). tests/teste_quebra.gd.
   sen((F + B) / 4): ângulo em [-Backward, Forward].
 - Passo 0x19a180: corpo do piloto (+0x60) = tronco; rolamento no tronco
   (torque -= 5 x contatos x giro x dt), as 4 molas, Post_Crash 0x19a528.
+- Câmera da queda presa no ATV: no caindo.p2s a corda dela (0x139acd0)
+  está no estado 2, relógio 0, corda 4.1188 m, ponto preso a 4.119 m do
+  ATV + 1.76 (os 2.66 acima do tronco vêm disso).
 - Câmera da queda: entrada 15 do controle (0x139ae50 -> 0x139aa10,
   FollowOrbitNear) mirando o corpo do piloto; zoom pela velocidade velha do
   corpo (+0x20, a da entrada) na coluna do tronco (linha +0x50): 0.4161 =

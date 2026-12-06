@@ -435,7 +435,9 @@ Frota
   vai PRESO no membro (posição e rotação, no _process interpolado); a
   pose do começo vem do esqueleto (o _lp/_lr não tem o IK). Câmera da queda:
   FollowOrbitNear no tronco, zoom pela velocidade da entrada, ALTURA pela
-  velocidade do ATV (0x383418, spd_alt).
+  velocidade do ATV (0x383418, spd_alt) e PRESA NA CORDA DO ATV (0x384ef8
+  mede pelo veículo do alvo: veic_pos/veic_vy/veic_rodas): fica no ATV e
+  o piloto voa pra longe (RAM + 2 vídeos). Não "seguir o piloto".
 
 ## Pendente / ideias
 
