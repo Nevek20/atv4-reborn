@@ -3210,17 +3210,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (1.2, 0.8333, 1.2) e só o tronco com o giro dele (car._v_prev /
     _w_prev = corpo+0x00 / +0x10). Membros nos ossos da pose de agora: o
     tronco vai na linha ROOT -> pescoço (pela rotação do ROOT o piloto
-    sentado abria 0.7 m nas juntas) e cada membro guarda a diferença da
-    rotação do osso (_off), então o esqueleto segue só a ROTAÇÃO dos
-    membros (folga na junta não separa o desenho).
-  - Juntas do jogo (2 hastes, centro e cone como distância máxima) num
-    resolvedor NOSSO: projeção de posição (8 voltas, folga PROJ_MIN 0.02)
-    e depois impulsos (20 voltas, BETA 0.8). Só impulso abria 0.5 a 1.4 m
-    rolando no chão (o contato do Godot e o giro rápido); CCD e atrito não
-    mudavam nada. Sem a folga da projeção o corpo zumbia parado (|giro|²
-    0.77 > 0.3) e o Post_Crash nunca entrava; com 0.02 assenta em ~3 s.
-    Medido (teste_ragdoll): erro máximo 0.13 m rolando, 0.02 no fim,
-    energia nunca passa da entrada (8772 x 8731 J, +0.5%).
+    sentado abria 0.7 m nas juntas).
+  - 1ª versão (reprovada pelo Matheus com 3 prints: "braços e pernas
+    atravessam o chão, flicando q nem doido"): juntas num resolvedor NOSSO
+    (projeção de posição + impulsos) e o esqueleto só pela ROTAÇÃO dos
+    membros. Medido (tests/_diag, cair a 20 m/s no plano / de bico de 3 m):
+    105 / 146 vai-e-volta > 10 graus num passo, 70 / 127 saltos > 25 graus
+    (até 238), pé desenhado até 0.49 / 0.68 m dentro do chão. 3 causas:
+    1) o _lp/_lr do piloto não tem o IK das mãos e do polegar: o desenho
+       saía 0.2 a 0.35 m fora dos membros já no 1º passo (comecar_ragdoll
+       lê a pose do esqueleto);
+    2) só pela rotação a corrente soma a diferença do esqueleto pro XML (o
+       joelho do piloto fica 8 cm abaixo do do XML): agora cada osso
+       mapeado vai PRESO no membro dele (rotação e origem do começo no
+       frame do membro), no _process pelo transform interpolado;
+    3) o resolvedor NOSSO brigava com o contato do Godot (a projeção
+       teleportava membro pra dentro do chão). Agora cada junta é um
+       Generic6DOF do Godot (resolvido junto com o contato): posição
+       presa, X = eixo da junta com a faixa do jogo, Y e Z até 2 asin(folga
+       / 2) (as hastes). O 6DOF mede o X de B^-1 A: com o sinal trocado os
+       joelhos dobravam pra trás (conferido na pose de pilotar: joelho 82
+       graus dentro de [10, 100], cotovelos 55 dentro de [0, 110]).
+    Depois: 7 / 17 vai-e-volta, esfera no chão até 0.08 / 0.09 m, pé
+    desenhado até 0.08 / 0.09 m em 2 passos, juntas separando até 0.07 m,
+    energia +1.2% (6DOF macio), Post_Crash sozinho em 3.0 / 2.5 s. O quadril
+    da pose de pilotar (120 graus) passa do limite do jogo (70): a coxa
+    estala no 1º passo, como no jogo.
   - Molas dos cotovelos e joelhos (sorteio < 0.4 / < 0.2 trava, o cone
     fecha em 0.7 s), rolamento no tronco (5 x contatos), Post_Crash
     (0x19a528): parado de costas ou de bruços entra o clipe POST_CRASH_ON_*

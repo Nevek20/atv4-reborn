@@ -3,9 +3,11 @@ extends SceneTree
 ##  - Hawk no plano a 20 m/s, queda forçada: 10 membros do Ragdoll.xml
 ##    (58 kg), todos com a velocidade do veículo do passo anterior x (1.2,
 ##    0.8333, 1.2) e só o tronco com o giro dele (0x196298 / 0x251800);
-##  - as juntas seguram (erro das restrições depois de 0.2 s), ninguém
-##    dispara (energia nunca passa da entrada), para e entra o Post_Crash de
-##    costas ou de bruços (0x19a528) com o piloto no chão;
+##  - joelhos e cotovelos da pose de pilotar dentro da faixa do jogo (o
+##    sinal das juntas); as juntas seguram (distância entre os 2 lados
+##    depois de 0.2 s), ninguém dispara (energia nunca passa da entrada),
+##    nada tremendo (vai-e-volta), afundando ou desenhado dentro do chão;
+##    para e entra o Post_Crash de costas ou de bruços (0x19a528);
 ##  - molas: semente que trava os cotovelos -> cone deles chega a 0 em ~0.7 s;
 ##  - rivais: com o jogador no chão (1 ragdoll), o 1º rival cai no ragdoll e
 ##    os outros 2 no nó do crash (0x196200: contador de todos < 2); o
@@ -33,6 +35,11 @@ var v_max := 0.0
 var v0 := 0.0
 var t_post := -1.0
 var en0 := 0.0
+var vai_volta := 0
+var afunda := 0.0
+var desenho_min := 9.0
+var _rel_ant: Array = []
+var _inc_ant: Array = []
 var en_max := 0.0
 var cams := ""
 
@@ -66,18 +73,6 @@ func _initialize() -> void:
 func _falha(msg: String) -> void:
 	falhas += 1
 	print("  FALHA: " + msg)
-
-
-## maior erro das restrições das juntas agora (distância - máximo)
-func _erro(rg) -> float:
-	var e := 0.0
-	for c in rg._cons:
-		var a: RigidBody3D = rg.membros[c.a]
-		var b: RigidBody3D = rg.membros[c.b]
-		var pa: Vector3 = a.global_transform * (c.ra as Vector3)
-		var pb: Vector3 = b.global_transform * (c.rb as Vector3)
-		e = maxf(e, pa.distance_to(pb) - float(c.L))
-	return e
 
 
 func _physics_process(dt: float) -> bool:
@@ -120,6 +115,16 @@ func _physics_process(dt: float) -> bool:
 				if not ok_v:
 					_falha("velocidade de entrada dos membros")
 				v0 = ve.length()
+				# sinal das juntas: joelhos e cotovelos da pose de pilotar dentro da
+				# faixa do jogo [-Fwd, Back] (com o sinal trocado dobravam pra trás)
+				var angs := ""
+				for k in [2, 4, 6, 8]:
+					var a := rad_to_deg(rg.angulo(k))
+					var jr: Dictionary = rg._jr[k]
+					angs += " %.0f" % a
+					if a < rad_to_deg(jr.lo) - 1.0 or a > rad_to_deg(jr.hi) + 1.0:
+						_falha("junta %d começa a %.0f graus, fora de [%.0f, %.0f]" % [k, a, rad_to_deg(jr.lo), rad_to_deg(jr.hi)])
+				print("  cotovelos e joelhos no começo:%s graus (jogo: [0, 110] / [-110, 0] / [10, 100])" % angs)
 				en0 = _energia(rg)
 				fase = 1
 		1:
@@ -137,16 +142,24 @@ func _physics_process(dt: float) -> bool:
 					v_max = maxf(v_max, m.linear_velocity.length())
 				# energia: nunca passa da entrada (a junta NOSSA não pode pôr)
 				en_max = maxf(en_max, _energia(rg))
+				_tremida(rg)
 			elif t_post < 0.0:
 				t_post = dq
 			if dq >= 5.0:
 				var tr: Vector3 = rg.membros[0].global_position
 				print("  juntas: erro máximo %.3f m depois de 0.2 s, no fim %.3f m" % [erro_max, erro_fim])
+				print("  tremida: %d vai-e-volta > 10 graus num passo; esfera no chão até %.3f m; mão/pé desenhado no mínimo a %.3f m do chão" % [vai_volta, afunda, desenho_min])
 				print("  membro mais rápido %.1f m/s (entrou a %.1f); energia máxima %.0f J (entrou com %.0f)" % [v_max, v0, en_max, en0])
 				print("  Post_Crash: %s em %.2f s, tronco a %.2f m do chão, %.1f m da queda" % [rg.post if rg.post != "" else "nenhum",
 					t_post, tr.y, Vector2(tr.x, tr.z).distance_to(Vector2(car.global_position.x, car.global_position.z))])
 				# o esqueleto segue só a rotação dos membros: folga na junta não
 				# separa o desenho, só torce um pouco o membro
+				if vai_volta > 25:
+					_falha("membros tremendo (%d vai-e-volta; antes do 6DOF eram 105)" % vai_volta)
+				if afunda > 0.12:
+					_falha("membro afundando %.3f m no chão" % afunda)
+				if desenho_min < -0.12:
+					_falha("mão/pé desenhado %.3f m dentro do chão" % desenho_min)
 				if erro_max > 0.15:
 					_falha("junta abrindo %.3f m" % erro_max)
 				if en_max > en0 * 1.02:
@@ -186,6 +199,37 @@ func _physics_process(dt: float) -> bool:
 				_camera()
 				return _fim()
 	return false
+
+
+## vai-e-volta das juntas (giro relativo > 10 graus num passo e no seguinte
+## pro outro lado), esfera mais funda no chão (y = 0) e mão/pé desenhado
+func _tremida(rg) -> void:
+	var d: Dictionary = rg.dados()
+	var rel: Array = []
+	var inc: Array = []
+	for j in d.juntas:
+		var a: RigidBody3D = rg.membros[j.a]
+		var b: RigidBody3D = rg.membros[j.b]
+		rel.append(a.global_transform.basis.orthonormalized().inverse() * b.global_transform.basis.orthonormalized())
+	if not _rel_ant.is_empty():
+		for k in rel.size():
+			var q: Quaternion = ((_rel_ant[k] as Basis).inverse() * (rel[k] as Basis)).get_rotation_quaternion()
+			var ang := rad_to_deg(q.get_angle())
+			var iv: Vector3 = (_rel_ant[k] as Basis) * (q.get_axis() * ang) if ang > 1e-3 else Vector3.ZERO
+			inc.append(iv)
+			if not _inc_ant.is_empty() and ang > 10.0 and (_inc_ant[k] as Vector3).length() > 10.0 and iv.dot(_inc_ant[k]) < 0.0:
+				vai_volta += 1
+	_rel_ant = rel
+	_inc_ant = inc
+	for m in rg.membros:
+		var rb: RigidBody3D = m
+		for c in rb.get_children():
+			if c is CollisionShape3D:
+				afunda = maxf(afunda, c.shape.radius - (rb.global_transform * c.position).y)
+	rg.pose()
+	var sk: Skeleton3D = car.piloto.skel
+	for nm in ["left_hand", "right_hand", "left_foot", "right_foot"]:
+		desenho_min = minf(desenho_min, (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(nm)).origin).y)
 
 
 ## energia do ragdoll (movimento + giro + altura)

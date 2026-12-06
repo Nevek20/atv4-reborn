@@ -429,9 +429,11 @@ Frota
   corta |v| sem contato: quem derruba é a perda de |v|. Wobble = ciclo 3.
 - Ragdoll (ragdoll.gd, teste_ragdoll): jogador sempre; rival só com < 2
   ativos (o contador conta o jogador), senão o corpo de 5 esferas + clipe
-  Crash (teste_queda). Juntas do XML num resolvedor NOSSO; a folga
-  PROJ_MIN 0.02 é o que deixa assentar (sem ela zumbia e o Post_Crash não
-  entrava). Esqueleto segue só a rotação dos membros. Câmera da queda:
+  Crash (teste_queda). Juntas = Generic6DOF do Godot com a faixa do jogo
+  (o 6DOF mede B^-1 A: sinal trocado dobra o joelho pra trás). Resolvedor
+  próprio de junta foi reprovado (tremia e afundava). Cada osso mapeado
+  vai PRESO no membro (posição e rotação, no _process interpolado); a
+  pose do começo vem do esqueleto (o _lp/_lr não tem o IK). Câmera da queda:
   FollowOrbitNear no tronco, zoom pela velocidade da entrada, ALTURA pela
   velocidade do ATV (0x383418, spd_alt).
 

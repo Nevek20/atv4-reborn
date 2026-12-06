@@ -1525,6 +1525,12 @@ func comecar_queda(tras: bool) -> bool:
 ## caiu no ragdoll (carro/fisica/ragdoll.gd): guarda a pose montada pra
 ## volta; sem clipe, os ossos vêm dos membros (pose_membros)
 func comecar_ragdoll() -> void:
+	# a pose de agora do esqueleto (com o IK das mãos e do polegar, que não
+	# passa pelo _lp/_lr): sem isso o desenho do ragdoll saía 0.2 a 0.35 m
+	# fora dos membros já no 1º passo
+	for b in skel.get_bone_count():
+		_lp[b] = skel.get_bone_pose_position(b)
+		_lr[b] = skel.get_bone_pose_rotation(b)
 	_q_ini = [(_lp as Array).duplicate(), (_lr as Array).duplicate()]
 	queda_t = 0.0
 	_q_a = -1
@@ -1532,10 +1538,10 @@ func comecar_ragdoll() -> void:
 	_q_post = -1
 
 
-## ragdoll: os ossos mapeados tomam a rotação do membro (espaço do esqueleto),
-## a posição segue a hierarquia (comprimentos do piloto). mapa = osso ->
-## membro (-1 = fica a rotação local de antes); o membro 0 (ROOT) fica
-func pose_membros(mapa: PackedInt32Array, rots: Array) -> void:
+## ragdoll: os ossos mapeados tomam a rotação e a origem do membro (espaço
+## do esqueleto); os outros seguem o pai. mapa = osso -> membro (-1 = fica a
+## pose local de antes); o membro 0 (ROOT) fica
+func pose_membros(mapa: PackedInt32Array, rots: Array, origens: Array) -> void:
 	if skel == null or _lp.is_empty():
 		return
 	var n := skel.get_bone_count()
@@ -1547,12 +1553,15 @@ func pose_membros(mapa: PackedInt32Array, rots: Array) -> void:
 		var gb: Transform3D = t if p < 0 else (g[p] as Transform3D) * t
 		var i := mapa[b]
 		if i > 0:
-			var want: Basis = rots[i]
-			var pb: Basis = Basis() if p < 0 else (g[p] as Transform3D).basis
-			var q := (pb.inverse() * want).get_rotation_quaternion()
+			var want := Transform3D(rots[i] as Basis, origens[i] as Vector3)
+			var pt: Transform3D = Transform3D() if p < 0 else (g[p] as Transform3D)
+			var loc := pt.affine_inverse() * want
+			var q := loc.basis.get_rotation_quaternion()
 			_lr[b] = q
+			_lp[b] = loc.origin
 			skel.set_bone_pose_rotation(b, q)
-			gb.basis = want
+			skel.set_bone_pose_position(b, loc.origin)
+			gb = want
 		g[b] = gb
 
 

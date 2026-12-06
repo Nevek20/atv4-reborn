@@ -2383,7 +2383,10 @@ JSON "interativos"). tests/teste_quebra.gd.
   Joint, leitor 0x251108; root.xml DefaultValues mRagdollImpactFactor 1.2,
   AngularImpact 1.0, Roll 5.0, JointSpring 5.0, mDetachImpulseThrow 5.0,
   Tip 1.0, mCollisionThreshold_FB 3, LR_Soft 3, LR_Hard 10 (wobble).
-  Porta: carro/fisica/ragdoll.gd (data/ragdoll.xml = a cópia do XML).
+  Porta: carro/fisica/ragdoll.gd (data/ragdoll.xml = a cópia do XML),
+  cada junta um Generic6DOF do Godot: posição presa (o centro), X = eixo
+  com a faixa [-Fwd, Back] (o 6DOF mede B^-1 A; o espelho do local
+  inverte de novo), Y e Z até 2 asin(SidewaysSlack / 2) (as hastes).
 - Quem cai no ragdoll (nó 0x196298; save caindo.p2s, 1.34 s depois da
   queda): o jogador sempre; rival só se 0x196200 deixar = menos de 2
   ragdolls ativos no contador DAT_0054d650 (conta TODOS, o do jogador

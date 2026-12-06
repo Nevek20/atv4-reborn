@@ -432,10 +432,9 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 		if manobra_anim:
 			manobra_anim.passo(dt, manobras)
 		if ragdoll:
-			# no chão (ragdoll): os ossos pelos membros; parado, o Post_Crash
-			if ragdoll.ligado:
-				ragdoll.pose()
-			else:
+			# no chão (ragdoll): os ossos pelos membros (ragdoll._process);
+			# parado, o Post_Crash
+			if not ragdoll.ligado:
 				piloto.pose_queda(dt)
 			piloto.rabo_passo(dt, ragdoll.membros[0].linear_velocity.length() if not ragdoll.membros.is_empty() else 0.0)
 		elif piloto_corpo:
