@@ -186,7 +186,9 @@ Arquivos, modelos e pintura
   Chassi (NOSSO, chassi_escolha; teste_atv_chassi): os 8 CHASSIS_ATV
   (o jogo só usa 01 = 2 tempos e 02 = 4 tempos). Troca as peças do quadro
   e os pontos, menos WHEEL_* e A_FRAME_FRONT/END (fábrica); model_offset
-  pelo Body de fábrica: física idêntica. Roda de trás no cubo da malha
+  pelo Body de fábrica: física idêntica. ARSE = o de fábrica (o banco é a
+  carenagem do ATV; no do chassi o piloto ia pra trás), o do chassi vira
+  ARSE_CHASSI (só o motor tremendo). Roda de trás no cubo da malha
   do eixo (hl/hr, altura do AXLE_ANCHOR). Pasta do carro = pasta_carro(),
   nunca model_path.get_base_dir() (o Body pode vir de chassis_atv/).
 - Blocos: nunca pela posição no unpacked; data/arquivos.tsv dá caminho ->

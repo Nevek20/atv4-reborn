@@ -3084,6 +3084,14 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     aviso "o jogo não usa esse chassi". Os CHASSIS_AI_* e o Mid ficaram de
     fora: já têm escape e nerf bar na malha (iam duplicar).
   - O piloto senta no ARSE do chassi (no 08 vai 26 cm pra trás).
+    REPROVADO (dez/2026, o Matheus com print: "pq o personagem ta tão pra
+    tras?"): o banco que aparece é a carenagem do ATV (pecas_corpo), que
+    não troca com o chassi. No ARSE do 06 (18 cm atrás e 3 cm abaixo do de
+    fábrica) o piloto sentava em cima do para-lama de trás, de braço
+    esticado (mão a 0.94 m do ARSE contra 0.75). Agora o ARSE fica o de
+    fábrica em todos os chassis e o do chassi vira ARSE_CHASSI, só pra
+    caixa do motor tremendo (cofre_atv: o motor é o do chassi).
+    teste_atv_chassi confere os dois.
   - CORREÇÃO (o Matheus: "o pneu traseiro ta sem fisica"): nos 03 a 08 o
     eixo de trás (Axle, Rear_Arm, coroa) foi modelado com a balança mais
     levantada: o AXLE_ANCHOR fica 10 cm acima e 5 cm atrás do

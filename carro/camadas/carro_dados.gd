@@ -64,7 +64,11 @@ func _aplicar_chassi() -> void:
 ## pontos do chassi escolhido por cima dos de fábrica. As rodas (WHEEL_*,
 ## física) ficam as de fábrica (nos 03 a 08 mudam menos de 5 mm), e o que o
 ## chassi antigo não tem (A_FRAME_FRONT_* e A_FRAME_END_*, a balança da
-## frente do formato novo) também
+## frente do formato novo) também. O ARSE fica o de fábrica: o banco é a
+## carenagem do ATV, que não troca com o chassi (no ARSE do 06 o piloto ia
+## 18 cm pra trás, em cima do para-lama, de braço esticado; o Matheus: "pq o
+## personagem ta tão pra tras?"). O do chassi vira ARSE_CHASSI: marca o motor
+## dele (motor_treme.cofre_atv)
 func _pontos_chassi(pts: Dictionary) -> void:
 	var rot_fab := points_rot
 	var novos := _load_points(pontos_chassi)
@@ -72,6 +76,9 @@ func _pontos_chassi(pts: Dictionary) -> void:
 	points_rot = rot_fab
 	for k: String in novos:
 		if k.begins_with("WHEEL_"):
+			continue
+		if k == "ARSE" and pts.has("ARSE"):
+			pts["ARSE_CHASSI"] = novos[k]
 			continue
 		pts[k] = novos[k]
 		points_rot[k] = rot_novos.get(k, Basis())

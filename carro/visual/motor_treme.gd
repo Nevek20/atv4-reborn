@@ -323,7 +323,7 @@ func _instancia(nome: String, m: ArrayMesh, mats: Array, cor: Color) -> MeshInst
 ## escape: encosta no EXHAUST do jogo). O abafador é a peça Body/Exhaust
 ## (prender_escape)
 static func cofre_atv(pontos: Dictionary) -> Array:
-	var a: Vector3 = pontos["ARSE"]
+	var a: Vector3 = pontos.get("ARSE_CHASSI", pontos["ARSE"])   # chassi trocado: o motor é o dele
 	return [Vector3(-0.25, 0.2, a.z + 0.15), Vector3(0.25, a.y - 0.3, a.z + 0.85)]
 
 

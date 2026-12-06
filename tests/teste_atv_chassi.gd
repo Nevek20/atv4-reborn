@@ -6,7 +6,8 @@ extends SceneTree
 ##  1) pecas.json dos 10 ATVs: os 8 chassis (peças do quadro + pontos);
 ##     buggy e truck sem; oficina: linha "Chassi" só no ATV, com os 8;
 ##  2) Hawk (fábrica 01) com o chassi 06: o Body, o guidão e as balanças são
-##     os do 06; o ARSE e o EXHAUST os do 06; as rodas (WHEEL_*, física) e a
+##     os do 06; o EXHAUST o do 06; o ARSE o de fábrica (o banco é a carenagem
+##     do ATV; o do 06 vira ARSE_CHASSI, o motor); as rodas (WHEEL_*, física) e a
 ##     balança da frente (A_FRAME_FRONT_*, o 06 não tem) as de fábrica: a
 ##     física das rodas é a mesma; a pintura (pasta do carro) continua;
 ##     piloto e escape montados;
@@ -128,9 +129,13 @@ func _montado() -> void:
 		_falha("o guidão não é o do chassi escolhido")
 	var p06: Dictionary = com._load_points(dir.path_join(ch.pontos).simplify_path())
 	com._load_points(com.points_file)              # devolve o points_rot (só leitura no teste)
-	print("  ARSE: fábrica %s, chassi 06 %s, montado %s" % [fab.points.ARSE, p06.ARSE, com.points.ARSE])
-	if not com.points.ARSE.is_equal_approx(p06.ARSE) or com.points.ARSE.is_equal_approx(fab.points.ARSE):
-		_falha("ARSE não é o do chassi 06")
+	print("  ARSE: fábrica %s, chassi 06 %s, montado %s (motor %s)" % [fab.points.ARSE, p06.ARSE, com.points.ARSE,
+		com.points.get("ARSE_CHASSI")])
+	# o banco é a carenagem do ATV (não troca): o piloto fica no ARSE de fábrica
+	if not com.points.ARSE.is_equal_approx(fab.points.ARSE):
+		_falha("ARSE não é o de fábrica (o piloto sai do banco)")
+	if not (com.points.get("ARSE_CHASSI", Vector3.INF) as Vector3).is_equal_approx(p06.ARSE):
+		_falha("ARSE_CHASSI não é o do chassi 06 (motor tremendo)")
 	for k in ["WHEEL_FRONT_LEFT", "WHEEL_REAR_RIGHT", "A_FRAME_FRONT_LEFT", "A_FRAME_END_FRONT_RIGHT"]:
 		if not com.points.has(k) or not com.points[k].is_equal_approx(fab.points[k]):
 			_falha("%s devia ser o de fábrica" % k)
