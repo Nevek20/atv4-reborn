@@ -263,15 +263,33 @@ func _queda_passo(dt: float) -> void:
 		caido_t += dt
 		if caido_t > CAIDO_REPOR:
 			repor_queda.emit()
+	if ragdoll:
+		ragdoll.passo(dt)
 
+
+
+## 0x196298: o jogador cai no ragdoll; rival só se houver menos de 2
+## (0x196200). Senão o nó do crash (0x195760, abaixo)
+func _jogar_piloto() -> void:
+	if piloto == null or not piloto.atv or piloto_corpo != null or ragdoll != null or get_parent() == null:
+		return
+	quedas_n += 1
+	if Ragdoll.pode(rival_ia):
+		var rg = Ragdoll.new()
+		rg.name = "Ragdoll" + name
+		rg.terrain = terrain
+		get_parent().add_child(rg)
+		if rg.comecar(piloto, _v_prev, _w_prev, self, hash(name) + quedas_n):
+			ragdoll = rg
+			return
+		rg.queue_free()
+	_jogar_corpo()
 
 
 ## 0x195760: o piloto sai do banco num corpo próprio, com a velocidade do
 ## ponto dele no carro (x 1.2 no plano, x 0.8333 + 3 m/s pra cima) girando
 ## 4 rad/s pra frente (ou pra trás, se ia de ré em relação ao corpo dele)
-func _jogar_piloto() -> void:
-	if piloto == null or not piloto.atv or piloto_corpo != null or get_parent() == null:
-		return
+func _jogar_corpo() -> void:
 	var pts: PackedVector3Array = piloto.pontos_queda()
 	if pts.is_empty():
 		return
@@ -320,7 +338,7 @@ func _piloto_volta() -> void:
 	piloto_no_carro = true
 	caido_t = 0.0
 	motivo_queda = 0
-	if piloto_corpo == null:
+	if piloto_corpo == null and ragdoll == null:
 		return
 	if piloto and is_instance_valid(piloto) and model_root:
 		piloto.get_parent().remove_child(piloto)
@@ -331,6 +349,10 @@ func _piloto_volta() -> void:
 	if is_instance_valid(piloto_corpo):
 		piloto_corpo.queue_free()
 	piloto_corpo = null
+	if is_instance_valid(ragdoll):
+		ragdoll.parar()
+		ragdoll.queue_free()
+	ragdoll = null
 
 
 
@@ -339,3 +361,37 @@ func _exit_tree() -> void:
 	if piloto_corpo and is_instance_valid(piloto_corpo):
 		piloto_corpo.queue_free()
 	piloto_corpo = null
+	if ragdoll and is_instance_valid(ragdoll):
+		ragdoll.parar()
+		ragdoll.queue_free()
+	ragdoll = null
+
+
+## alvo da câmera da queda (main.gd): o controle de câmeras troca pra
+## entrada 15 (0x139ae50 no caindo.p2s), uma FollowOrbitNear mirando o corpo
+## do piloto (piloto+0x60 = tronco do ragdoll, 0x19a180). Frente = a coluna
+## do tronco (linha +0x50) e a velocidade do corpo fica a da entrada: na RAM
+## o zoom 0.4161 = |v . coluna| de 26.85 m/s e a câmera está a 9 graus da
+## coluna. Vazio com o piloto em cima
+func camera_queda() -> Dictionary:
+	var t: Transform3D
+	var v: Vector3
+	var vt: Vector3
+	var n := 0
+	if ragdoll and not ragdoll.membros.is_empty():
+		t = ragdoll.tronco()
+		v = ragdoll.v_corpo
+		vt = ragdoll.membros[0].linear_velocity
+		n = ragdoll.contatos()
+	elif piloto_corpo:
+		t = piloto_corpo.get_global_transform_interpolated()
+		v = piloto_corpo.linear_velocity
+		vt = v
+		n = piloto_corpo.get_contact_count()
+	else:
+		return {}
+	var fr := t.basis.orthonormalized().y
+	var cima := Vector3.UP if absf(fr.dot(Vector3.UP)) < 0.999 else Vector3.BACK
+	return {"tp": t.origin, "basis": Basis.looking_at(-fr, cima), "vel": v, "v_f": v.dot(fr),
+		"speed": v.length(), "chao": 0.0, "batida": 0.0, "air_time": 0.0, "grounded": n,
+		"ground_n": Vector3.UP, "spd_alt": linear_velocity.length(), "vel_tp": vt}

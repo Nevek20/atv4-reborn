@@ -761,6 +761,7 @@ var cam_ready := false
 var TREMIDA_PILOTO := Melhorias.ligada("tremida_piloto")
 var jit_piloto
 var jit_acc := 0.0                        # passos de 1/60 das câmeras presas
+var cam_queda = null                      # FollowOrbitNear no corpo do piloto caído (entrada 15)
 
 
 func _make_cameras() -> void:
@@ -906,21 +907,45 @@ func reset_camera() -> void:
 	cam_ready = true
 
 
+## tudo do carro e o piloto à vista (introdução e câmera da queda)
+func _mostrar_carro() -> void:
+	car.model_root.visible = true
+	if car.susp_vis:
+		car.susp_vis.visible = true
+	for w in car.wheels:
+		if w.has("pivot"):
+			w.pivot.visible = true
+	if car.piloto:
+		car.piloto.visible = true
+		car.piloto.sem_cabeca = false
+		car.piloto.so_fp(false)
+
+
 func _update_camera(delta: float) -> void:
 	if not cam_ready:
 		reset_camera()
 	if corrida and corrida.camera_intro(cam):
-		car.model_root.visible = true
-		if car.susp_vis:
-			car.susp_vis.visible = true
-		for w in car.wheels:
-			if w.has("pivot"):
-				w.pivot.visible = true
-		if car.piloto:
-			car.piloto.visible = true
-			car.piloto.sem_cabeca = false
-			car.piloto.so_fp(false)
+		_mostrar_carro()
 		return
+	# piloto no chão: a câmera da queda (0x3901c0 / 0x390298) no corpo dele;
+	# de volta no carro, a normal ativada de novo (0x390350: reset)
+	var sq: Dictionary = car.camera_queda() if car.has_method("camera_queda") else {}
+	if not sq.is_empty():
+		sq.ground_n = ground_normal(sq.tp.x, sq.tp.z)
+		if cam_queda == null:
+			cam_queda = GameCamera.load_set(CAM_XML, frota_jogo()[veh_idx].cams, "FollowOrbitNear")
+			cam_queda.reset(sq, terrain)
+		cam_queda.update(delta, sq, terrain)
+		_mostrar_carro()
+		cam.near = 0.1
+		cam_queda.apply(cam, sq.tp)
+		return
+	if cam_queda != null:
+		cam_queda = null
+		var s0 := cam_state()
+		for g in gcams:
+			if not g.mount:
+				g.reset(s0, terrain)
 	var s := cam_state(_algum_passo(delta))
 	# as câmeras de órbita rodam sempre (como no jogo, trocar não dá tranco)
 	for i in 2:
@@ -942,7 +967,7 @@ func _update_camera(delta: float) -> void:
 	# "luvas_guidao" (NOSSO) aparecem só os antebraços e as mãos (malha_fp)
 	if car.piloto:
 		# piloto jogado (queda): fora do carro, aparece em todas as câmeras
-		var caido: bool = car.get("piloto_corpo") != null
+		var caido: bool = car.has_method("piloto_fora") and car.piloto_fora()
 		_luvas = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null and not caido
 		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or _luvas or caido
 		car.piloto.so_fp(_luvas)

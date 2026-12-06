@@ -277,6 +277,8 @@ func _batida_passo() -> void:
 		if contato_forte.is_empty() or _contato_carro.vn > contato_forte.vn:
 			contato_forte = _contato_carro
 		_contato_carro = {}
+	_v_prev = _v_antes
+	_w_prev = _w_antes
 	_v_antes = linear_velocity
 	_w_antes = angular_velocity
 

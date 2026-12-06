@@ -65,6 +65,7 @@ carro/               o carro
         pecas.gd          peças compradas (upgrades.xml por classe; oficina, aba Upgrade)
   fisica/batida_carros.gd carro com carro (esferas do VehicleVehicle.hsc, lasquinha e som)
          manobras.gd      manobras do ATV (leitor de botões, controlador do piloto, pontos)
+         queda.gd, ragdoll.gd queda do piloto (regra do exe) e o ragdoll do Ragdoll.xml (Post_Crash)
   piloto/piloto.gd        piloto do jogo no ARSE, braços pela direção (STEER_LEFT) e mãos no aro
          rabo.gd          rabo de cavalo da piloto balançando (corrente de partículas do jogo)
          manobra_anima.gd animação das manobras (nó 0x191de8)
@@ -423,11 +424,16 @@ Frota
 - Queda do piloto (queda.gd = 0x201f30, teste_queda): só ATV e moto, no
   COMEÇO do passo seguinte (|v| e casco já integrados, rodas do passo da
   força; no fim o quique do pouso virava queda); rivais caem também. Caído:
-  controle zerado, piloto num corpo de 5 esferas com o clipe Crash, 2 s e
-  pede a reposição de sempre (treino livre: no lugar, NOSSO). Não "afrouxar"
-  limite no chute. Com CCD a batida rápida corta |v| sem contato: quem
-  derruba é a perda de |v|. Ragdoll, Post_Crash e a câmera no piloto =
-  ciclo 2; wobble = ciclo 3.
+  controle zerado, 2 s e pede a reposição de sempre (treino livre: no
+  lugar, NOSSO). Não "afrouxar" limite no chute. Com CCD a batida rápida
+  corta |v| sem contato: quem derruba é a perda de |v|. Wobble = ciclo 3.
+- Ragdoll (ragdoll.gd, teste_ragdoll): jogador sempre; rival só com < 2
+  ativos (o contador conta o jogador), senão o corpo de 5 esferas + clipe
+  Crash (teste_queda). Juntas do XML num resolvedor NOSSO; a folga
+  PROJ_MIN 0.02 é o que deixa assentar (sem ela zumbia e o Post_Crash não
+  entrava). Esqueleto segue só a rotação dos membros. Câmera da queda:
+  FollowOrbitNear no tronco, zoom pela velocidade da entrada, ALTURA pela
+  velocidade do ATV (0x383418, spd_alt).
 
 ## Pendente / ideias
 

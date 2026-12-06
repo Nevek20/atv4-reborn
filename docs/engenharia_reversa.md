@@ -2383,7 +2383,34 @@ JSON "interativos"). tests/teste_quebra.gd.
   Joint, leitor 0x251108; root.xml DefaultValues mRagdollImpactFactor 1.2,
   AngularImpact 1.0, Roll 5.0, JointSpring 5.0, mDetachImpulseThrow 5.0,
   Tip 1.0, mCollisionThreshold_FB 3, LR_Soft 3, LR_Hard 10 (wobble).
-- Clipes (ATV_Riding, AnimationSet Crash, GENERIC/CRASH, HighDetail
+  Porta: carro/fisica/ragdoll.gd (data/ragdoll.xml = a cópia do XML).
+- Quem cai no ragdoll (nó 0x196298; save caindo.p2s, 1.34 s depois da
+  queda): o jogador sempre; rival só se 0x196200 deixar = menos de 2
+  ragdolls ativos no contador DAT_0054d650 (conta TODOS, o do jogador
+  também). Senão o nó do crash 0x195760 (a reserva do ciclo 1).
+- Entrada (0x251800): todos os membros com a velocidade do corpo do
+  VEÍCULO do passo anterior (+0x00) x (1.2, 0.8333, 1.2); só o tronco com
+  o giro dele (+0x10).
+- Começo 0x196370: membros nos ossos da pose de agora (rotação do osso,
+  base identidade); 4 molas (cotovelos e joelhos) com alvo 1 e valor 1;
+  sorteio < 0.4 trava os cotovelos (alvo 0), < 0.2 os joelhos. Mola
+  0x19a9c8 / 0x19a9b0 (JointSpring 5): v += 5 (x - alvo) dt; x -= v dt;
+  o cone da junta vezes x (0x250448).
+- Membro 0x2504c0: NumSpheres esferas de Start a End (1 = no Start) +
+  as Sphere extras, inércia de esfera do LimbRadius (0.4 m r²).
+- Junta 0x24ff20 (h = Width / 2, Pos no Limb1): 2 hastes (folga
+  SidewaysSlack x h) em Pos ± eixo x h, centro (0.005), cone se Forward
+  <= 150: raio 10h, direção = perpendicular (eixo x z, ou x y se
+  eixo.z > 0.1) girada (Forward - Backward) / 2 no eixo, máximo 2r
+  sen((F + B) / 4): ângulo em [-Backward, Forward].
+- Passo 0x19a180: corpo do piloto (+0x60) = tronco; rolamento no tronco
+  (torque -= 5 x contatos x giro x dt), as 4 molas, Post_Crash 0x19a528.
+- Câmera da queda: entrada 15 do controle (0x139ae50 -> 0x139aa10,
+  FollowOrbitNear) mirando o corpo do piloto; zoom pela velocidade velha do
+  corpo (+0x20, a da entrada) na coluna do tronco (linha +0x50): 0.4161 =
+  60 mph. A altura 0x383418 lê a velocidade do VEÍCULO do alvo (alvo+0x2b0
+  -> +0xf0 -> corpo+0x9d4 -> +0xe0, m/s; x 3 de ré, 0x2040b8): na queda é
+  a do ATV (12.29 m/s no save). AnimationSet Crash, GENERIC/CRASH, HighDetail
   other/00292..00297): CRASH_FORWARD 0.667 s, _FINISH 0.333, CRASH_BACKWARD
   0.667, _FINISH 0.333, POST_CRASH_ON_FRONT / ON_BACK 1.167 (tools/piloto.py
   queda()).

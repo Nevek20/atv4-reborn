@@ -1419,7 +1419,7 @@ func _ik_mao(ossos: Array, alvo: Vector3, peso := 1.0) -> void:
 		_lr[inf] = (antes[1] as Quaternion).slerp(_lr[inf], peso)
 
 
-# ---- queda (nó do crash 0x195760; o ragdoll e o Post_Crash ficam pro ciclo 2)
+# ---- queda (nó do crash 0x195760, ragdoll 0x196298 e Post_Crash 0x19a528)
 const QUEDA_ARQUIVO := "queda.json"  # tools/piloto.py (Generic/Crash do ATV_Riding)
 const QUEDA_MISTURA := 0.2           # as 2 entradas da fila (0x193d68): 0.2 s
 var _qp: Array = []                  # [clipe][quadro][osso] Vector3
@@ -1430,6 +1430,10 @@ var _q_ini: Array = []               # pose de quando caiu (de onde mistura)
 var _q_a := -1                       # Crash_Forward / Crash_Backward
 var _q_b := -1                       # o *_Finish
 var queda_t := -1.0                  # tempo desde a queda (< 0 = em cima do carro)
+var _q_post := -1                    # POST_CRASH_ON_BACK / _ON_FRONT
+var _post_t := 0.0
+var _post_mix := 0.5
+var _post_ini: Array = []
 
 
 func _carregar_queda(dir: String) -> void:
@@ -1518,9 +1522,107 @@ func comecar_queda(tras: bool) -> bool:
 	return true
 
 
+## caiu no ragdoll (carro/fisica/ragdoll.gd): guarda a pose montada pra
+## volta; sem clipe, os ossos vêm dos membros (pose_membros)
+func comecar_ragdoll() -> void:
+	_q_ini = [(_lp as Array).duplicate(), (_lr as Array).duplicate()]
+	queda_t = 0.0
+	_q_a = -1
+	_q_b = -1
+	_q_post = -1
+
+
+## ragdoll: os ossos mapeados tomam a rotação do membro (espaço do esqueleto),
+## a posição segue a hierarquia (comprimentos do piloto). mapa = osso ->
+## membro (-1 = fica a rotação local de antes); o membro 0 (ROOT) fica
+func pose_membros(mapa: PackedInt32Array, rots: Array) -> void:
+	if skel == null or _lp.is_empty():
+		return
+	var n := skel.get_bone_count()
+	var g: Array = []
+	g.resize(n)
+	for b in n:
+		var p := _pais[b]
+		var t := Transform3D(Basis(_lr[b] as Quaternion), _lp[b])
+		var gb: Transform3D = t if p < 0 else (g[p] as Transform3D) * t
+		var i := mapa[b]
+		if i > 0:
+			var want: Basis = rots[i]
+			var pb: Basis = Basis() if p < 0 else (g[p] as Transform3D).basis
+			var q := (pb.inverse() * want).get_rotation_quaternion()
+			_lr[b] = q
+			skel.set_bone_pose_rotation(b, q)
+			gb.basis = want
+		g[b] = gb
+
+
+func _global_de(lp: Array, lr: Array, b: int) -> Transform3D:
+	var t := Transform3D(Basis(lr[b] as Quaternion), lp[b])
+	var p := _pais[b]
+	while p >= 0:
+		t = Transform3D(Basis(lr[p] as Quaternion), lp[p]) * t
+		p = _pais[p]
+	return t
+
+
+## 0x19a528: parou no chão. O clipe Post_Crash misturando da pose do ragdoll
+## (0x195090, 0.5 s). O nó vai pro chão em pé (o clipe é com o esqueleto em
+## pé): o ROOT do clipe no ROOT de agora, girando só em volta do y pra coluna
+## dele cair na coluna de agora (NOSSO: o jogo põe o corpo do piloto, não
+## achamos a conta)
+func comecar_post(nome: String, mistura: float) -> void:
+	if skel == null or not _qid.has(nome):
+		return
+	var c := int(_qid[nome])
+	var f0 := _clipe_queda(c, 0.0)
+	var r := skel.find_bone("ROOT")
+	if r < 0:
+		return
+	var g_ag := skel.global_transform
+	var w_ag := g_ag * _global_de(_lp, _lr, r)
+	var rc := _global_de(f0[0], f0[1], r)
+	var esp := Basis.from_scale(Vector3(-1, 1, 1))
+	var a := esp * rc.basis.y
+	var bv := w_ag.basis.y
+	a.y = 0.0
+	bv.y = 0.0
+	var yaw := 0.0
+	if a.length() > 1e-4 and bv.length() > 1e-4:
+		yaw = atan2(a.cross(bv).y, a.dot(bv))
+	var gb := Basis(Vector3.UP, yaw) * esp
+	var gp := Transform3D(gb, w_ag.origin - gb * rc.origin)
+	global_transform = gp * skel.transform.affine_inverse()
+	# a pose de agora no esqueleto novo: só o ROOT muda (o resto é local)
+	var ini_p: Array = (_lp as Array).duplicate()
+	var ini_r: Array = (_lr as Array).duplicate()
+	var pai := _pais[r]
+	var gpai := _global_de(_lp, _lr, pai) if pai >= 0 else Transform3D()
+	var loc := gpai.affine_inverse() * (gp.affine_inverse() * w_ag)
+	ini_p[r] = loc.origin
+	ini_r[r] = loc.basis.get_rotation_quaternion()
+	_post_ini = [ini_p, ini_r]
+	_q_post = c
+	_post_t = 0.0
+	_post_mix = mistura
+	pose_queda(0.0)
+
+
 ## anda o clipe da queda e põe a pose
 func pose_queda(dt: float) -> void:
-	if skel == null or queda_t < 0.0 or _q_a < 0:
+	if skel == null or queda_t < 0.0:
+		return
+	if _q_post >= 0:
+		queda_t += dt
+		_post_t += dt
+		var po := _mistura_atv(_post_ini, _clipe_queda(_q_post, minf(_post_t, _dur_queda(_q_post))),
+			minf(_post_t / maxf(_post_mix, 1e-3), 1.0))
+		_lp = (po[0] as Array).duplicate()
+		_lr = (po[1] as Array).duplicate()
+		for b in skel.get_bone_count():
+			skel.set_bone_pose_position(b, _lp[b])
+			skel.set_bone_pose_rotation(b, _lr[b])
+		return
+	if _q_a < 0:
 		return
 	queda_t += dt
 	var da := _dur_queda(_q_a)
@@ -1550,3 +1652,5 @@ func terminar_queda() -> void:
 	_q_a = -1
 	_q_b = -1
 	_q_ini = []
+	_q_post = -1
+	_post_ini = []

@@ -3201,6 +3201,52 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     de 8 m (de 12 m o pouso derruba, fiel). teste_corrida_cl01: reposição
     por queda não conta como "fora da pista" e imprime as quedas.
 
+- Queda do piloto, ciclo 2 (dez/2026, o Matheus mandou o caindo.p2s: ele
+  caindo de bico depois de um salto na CL01, 1.34 s depois da queda).
+  Mapa no engenharia_reversa ("Queda do piloto").
+  - Ragdoll (carro/fisica/ragdoll.gd): os 10 membros e 9 juntas do
+    Ragdoll.xml (data/ragdoll.xml), 58 kg, um RigidBody3D por membro com as
+    esferas do jogo. Entra com a velocidade do veículo do passo anterior x
+    (1.2, 0.8333, 1.2) e só o tronco com o giro dele (car._v_prev /
+    _w_prev = corpo+0x00 / +0x10). Membros nos ossos da pose de agora: o
+    tronco vai na linha ROOT -> pescoço (pela rotação do ROOT o piloto
+    sentado abria 0.7 m nas juntas) e cada membro guarda a diferença da
+    rotação do osso (_off), então o esqueleto segue só a ROTAÇÃO dos
+    membros (folga na junta não separa o desenho).
+  - Juntas do jogo (2 hastes, centro e cone como distância máxima) num
+    resolvedor NOSSO: projeção de posição (8 voltas, folga PROJ_MIN 0.02)
+    e depois impulsos (20 voltas, BETA 0.8). Só impulso abria 0.5 a 1.4 m
+    rolando no chão (o contato do Godot e o giro rápido); CCD e atrito não
+    mudavam nada. Sem a folga da projeção o corpo zumbia parado (|giro|²
+    0.77 > 0.3) e o Post_Crash nunca entrava; com 0.02 assenta em ~3 s.
+    Medido (teste_ragdoll): erro máximo 0.13 m rolando, 0.02 no fim,
+    energia nunca passa da entrada (8772 x 8731 J, +0.5%).
+  - Molas dos cotovelos e joelhos (sorteio < 0.4 / < 0.2 trava, o cone
+    fecha em 0.7 s), rolamento no tronco (5 x contatos), Post_Crash
+    (0x19a528): parado de costas ou de bruços entra o clipe POST_CRASH_ON_*
+    misturando 0.5 s; o piloto fica em pé na direção do tronco (NOSSO: o
+    jogo pega a pose do ragdoll; aqui o nó gira só na guinada e o ROOT
+    mistura da pose de agora pro clipe).
+  - Rival: ragdoll só com menos de 2 ativos (0x196200; o contador conta o
+    jogador também), senão o corpo de 5 esferas do ciclo 1 (que virou a
+    reserva, como no jogo). Repondo, o contador sai na hora (parar()).
+  - Câmera da queda (main.gd): FollowOrbitNear do carro mirando o tronco,
+    frente = coluna, velocidade = a da entrada (zoom 0.4161 = 60 mph na
+    RAM, conferido). Achado no exe: a altura (0x383418) usa a velocidade do
+    VEÍCULO do alvo (o ATV, 12.29 m/s no save), não a do piloto: game_camera
+    lê spd_alt. A RAM tem 2.66 m acima e a conta dá 1.76: o resto deve ser
+    o Y da câmera vindo do salto (o ATV 1.86 s sem chão), que um save só
+    não mostra; o teste confere a conta e só imprime a RAM. Chão da CL01
+    embaixo dos dois conferido: plano (3.92 x 4.00). Achado na print: entre
+    os passos de 1/60 a câmera volta o alvo vel x acc, e na queda o vel é o
+    velho da entrada (~24 m/s) com o piloto quase parado: com quadro lento
+    ela chegava a 0.5 m do piloto. Agora volta pela velocidade de verdade
+    do tronco (vel_tp); na print fica a 3.5 m no plano (RAM 3.67).
+  - Pendente: o x 3 de ré da altura (0x2040b8) não está na câmera normal;
+    ciclo 3 = wobble.
+  - tests/teste_ragdoll.gd (passo fixo 50); teste_queda agora testa a
+    reserva (rival com 2 ragdolls no chão).
+
 ## Pista CL01 (nov/2026)
 
 - O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos

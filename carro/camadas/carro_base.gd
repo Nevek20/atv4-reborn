@@ -472,7 +472,11 @@ const Queda := preload("res://carro/fisica/queda.gd")
 var queda = null              # carro/fisica/queda.gd (0x201f30), só ATV
 var caido_t := 0.0            # piloto+0x2e0: tempo no chão
 var motivo_queda := 0
-var piloto_corpo: RigidBody3D = null   # piloto+0x60: o corpo do piloto jogado
+var piloto_corpo: RigidBody3D = null   # piloto+0x60: o corpo do piloto jogado (nó do crash, 0x195760)
+const Ragdoll := preload("res://carro/fisica/ragdoll.gd")
+var ragdoll = null            # carro/fisica/ragdoll.gd: o piloto caído no ragdoll (0x196298)
+var rival_ia := false         # pista/ia.gd: rival (ragdoll só com menos de 2 ativos, 0x196200)
+var quedas_n := 0             # semente do sorteio do ragdoll (fixa por carro e queda)
 var manobras = null
 var manobra_anim = null       # carro/piloto/manobra_anima.gd: o piloto animando a manobra (nó 0x191de8)
 var piloto_no_carro := true
@@ -558,6 +562,8 @@ var contato_forte := {}
 var batida_max := 0.0         # testes
 var _v_antes := Vector3.ZERO
 var _w_antes := Vector3.ZERO
+var _v_prev := Vector3.ZERO   # corpo+0x00 / +0x10: velocidade e giro no começo do último passo
+var _w_prev := Vector3.ZERO
 
 # melhoria nossa: o volante treme (as mãos vão junto pela IK). No jogo ele não
 # treme; a força vem do que o jogo usa pra sacudir o CONTROLE e pro som:
@@ -732,3 +738,7 @@ func forward() -> Vector3:
 static func _sinal(x: float) -> float:
 	return -1.0 if x < 0.0 else 1.0
 
+
+## o piloto está fora do carro (corpo do crash ou ragdoll)
+func piloto_fora() -> bool:
+	return piloto_corpo != null or ragdoll != null

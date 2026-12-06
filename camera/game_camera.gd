@@ -177,10 +177,12 @@ func update(delta: float, s: Dictionary, terrain) -> void:
 		# este passo foi `acc` s antes deste quadro: o carro estava lá atrás.
 		# Sem isso, num quadro com 2 passos (60 Hz quase nunca bate certinho
 		# com o 1/60) os dois usam o carro de agora e a câmera vai e volta
+		# (vel_tp: a velocidade de verdade do alvo quando o vel é outra coisa,
+		# na queda a velha do corpo do piloto)
 		var sp := s
 		if acc > 0.0:
 			sp = s.duplicate()
-			sp.tp = s.tp - s.vel * acc
+			sp.tp = s.tp - s.get("vel_tp", s.vel) * acc
 		_step(STEP, sp, terrain)
 		_co = pos - sp.tp
 
@@ -216,9 +218,12 @@ func _step(dt: float, s: Dictionary, terrain) -> void:
 	var prev := pos
 
 	# 0x383418 altura: POS_OFFSET.y -> MAX_Y_OFFSET conforme a velocidade (m/s)
+	# do VEÍCULO do alvo (alvo+0x2b0 -> corpo+0xe0): na queda é a do ATV, não
+	# a do piloto (spd_alt, carro_atv.camera_queda)
 	var h: float = pos_off.y
 	if p.MAX_Y_SPEED_MAX != p.MAX_Y_SPEED_MIN:
-		h += (p.MAX_Y_OFFSET - pos_off.y) * _c01((spd - p.MAX_Y_SPEED_MIN) / (p.MAX_Y_SPEED_MAX - p.MAX_Y_SPEED_MIN))
+		var sa: float = s.get("spd_alt", spd)
+		h += (p.MAX_Y_OFFSET - pos_off.y) * _c01((sa - p.MAX_Y_SPEED_MIN) / (p.MAX_Y_SPEED_MAX - p.MAX_Y_SPEED_MIN))
 
 	# 0x383588 offset no frame do carro, só com a guinada (up do mundo)
 	# lado = +X do carro no Godot (esquerda); pos_off já está no frame do Godot

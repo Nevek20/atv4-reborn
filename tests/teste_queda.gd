@@ -18,11 +18,14 @@ extends SceneTree
 ##    rad/s, o clipe Crash andando, a reposição pedida 2 s depois e o piloto
 ##    de volta no banco no reset;
 ##  - buggy (Renegade) de lado: buggy não tem queda.
+## O Hawk aqui é um rival com 2 ragdolls já no chão (0x196200): cai no nó do
+## crash (o corpo de 5 esferas). O ragdoll tem o teste_ragdoll.
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_queda.gd
 
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 const Queda := preload("res://carro/fisica/queda.gd")
+const Ragdoll := preload("res://carro/fisica/ragdoll.gd")
 
 var car
 var buggy
@@ -69,9 +72,11 @@ func _initialize() -> void:
 		if x.id == "ATV_04":
 			car = Car.new()
 			Main.configurar(car, x)
+			car.rival_ia = true
 		elif x.id == "BUGGY_10":
 			buggy = Car.new()
 			Main.configurar(buggy, x)
+	Ragdoll.ativos = Ragdoll.MAX_RIVAIS
 	root.add_child(car)
 	root.add_child(buggy)
 	car.caiu.connect(_caiu)

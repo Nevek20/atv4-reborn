@@ -102,6 +102,8 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	pos_ant = pos
 	_v_antes = Vector3.ZERO         # o contato do lugar antigo não vira batida
 	_w_antes = Vector3.ZERO
+	_v_prev = Vector3.ZERO
+	_w_prev = Vector3.ZERO
 	air_time = 0.0                  # teleporte começa outro voo (Flip, Lean_back)
 	air_lat_state = 0
 	_piloto_volta()                 # reposto: o piloto em cima de novo (0x183268)
