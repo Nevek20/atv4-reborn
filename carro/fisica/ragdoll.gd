@@ -28,8 +28,9 @@ extends Node3D
 ##    senão o nó do crash (corpo de 5 esferas + clipe Crash, ciclo 1).
 ## NOSSO: as juntas viram Generic6DOF do Godot (o solver dele resolve junta e
 ## contato juntos; o nosso de antes, projeção + impulsos, brigava com o
-## contato: 70 a 127 saltos de mais de 25 graus num passo por queda); o atrito
-## e o contato com o chão são os do Godot. O esqueleto segue os membros só
+## contato: 70 a 127 saltos de mais de 25 graus num passo por queda); o
+## contato com o chão é o do Godot, com o atrito e o quique do jogo
+## (_limites_atrito: 2.0, deslizando 0.4, quique 0.2, 0x2515e4 / 0x24ea18). O esqueleto segue os membros só
 ## pela rotação dos ossos mapeados (os comprimentos ficam os do piloto), no
 ## _process com o transform interpolado. No Post_Crash o nó do piloto fica em
 ## pé girado só na guinada do tronco (piloto.comecar_post).
@@ -48,6 +49,12 @@ const POST_ALTURA := 0.23
 const POST_COS := 0.7
 const POST_MISTURA := 0.5                        # 0x195090(0.5, ...)
 const MAX_RIVAIS := 2                            # 0x196200: DAT_0054d650 < 2
+const ATRITO := 2.0                              # 0x2515e4: o leitor do XML grava 2.0 no +0xd8 (corpo+0xb8) de todo membro
+const QUIQUE := 0.2                              # 0x240a00: descrição padrão do corpo [9] -> +0xbc
+const DESLIZA := 0.1                             # 0x24ea18: deslizando acima disso o atrito vale x 0.2
+const DESLIZA_FATOR := 0.2
+const V_MAX := 60.0                              # 0x24c658: cada eixo da velocidade antes de integrar
+const W_MAX := 10.0                              # cada eixo do giro (rad/s)
 
 ## membro -> osso do piloto (ordem do Ragdoll.xml)
 const OSSOS := ["ROOT", "head", "right_upper_arm", "right_lower_arm", "left_upper_arm",
@@ -59,6 +66,7 @@ static var ativos := 0                           # DAT_0054d650
 static var _xml: Dictionary = {}
 
 var membros: Array = []         # RigidBody3D
+var _mat: Array = []            # PhysicsMaterial de cada membro (atrito por passo)
 var _inv_i := PackedFloat32Array()
 var _jr: Array = []             # juntas: {rid, a, b, ra, rb (local do Godot), lo, hi (X do Godot, rad)}
 var _molas: Array = []          # {j, v, x, alvo}
@@ -198,6 +206,12 @@ func comecar(p, v: Vector3, w: Vector3, carro: PhysicsBody3D, semente: int) -> b
 		rb.continuous_cd = true
 		rb.contact_monitor = true
 		rb.max_contacts_reported = 4
+		var pm := PhysicsMaterial.new()
+		pm.friction = ATRITO
+		pm.rough = true      # contra o chão vale o do membro (no Godot seria o menor: o terreno tem 1.0)
+		pm.bounce = QUIQUE
+		rb.physics_material_override = pm
+		_mat.append(pm)
 		var n: int = maxi(int(m.n), 1)
 		for k in n:
 			var q: Vector3 = m.ini if n < 2 else (m.ini as Vector3).lerp(m.fim, float(k) / float(n - 1))
@@ -314,6 +328,7 @@ func passo(dt: float) -> void:
 		return
 	# 0x19a180: rolamento no tronco (torque 5 x contatos x giro x dt)
 	membros[0].angular_velocity = w0 - w0 * (ROLAMENTO * float(contatos()) * dt * dt * _inv_i[0])
+	_limites_atrito()
 	# molas dos cotovelos e joelhos (0x19a9c8 -> 0x250448: cone x valor): a
 	# distância máxima do cone x valor = meia abertura 2 asin(x sen(meia / 2))
 	for mo in _molas:
@@ -336,6 +351,37 @@ func passo(dt: float) -> void:
 		var pa: Vector3 = (membros[jr.a] as RigidBody3D).global_transform * (jr.ra as Vector3)
 		var pb: Vector3 = (membros[jr.b] as RigidBody3D).global_transform * (jr.rb as Vector3)
 		erro = maxf(erro, pa.distance_to(pb))
+
+
+## 0x24c658: antes de integrar, cada eixo da velocidade fica em [-60, 60] e
+## do giro em [-10, 10]. 0x24ea18: o atrito do contato é min(atrito x impulso
+## normal, o que para o deslize) e, deslizando a mais de 0.1 m/s no ponto de
+## contato, x 0.2 (abaixo de 0.01 nada). Contra o chão (sem corpo do outro
+## lado) vale o do membro (2.0, deslizando 0.4): no Godot o par usaria o
+## menor dos 2 (o terreno tem 1.0), o rough faz valer o do membro. NOSSO: a escolha é por membro, pelo ponto mais rápido dos
+## contatos do passo anterior (no jogo é por contato, dentro do solver).
+func _limites_atrito() -> void:
+	for i in membros.size():
+		var rb: RigidBody3D = membros[i]
+		var v := rb.linear_velocity
+		var w := rb.angular_velocity
+		var vc := v.clamp(Vector3.ONE * -V_MAX, Vector3.ONE * V_MAX)
+		var wc := w.clamp(Vector3.ONE * -W_MAX, Vector3.ONE * W_MAX)
+		if vc != v:
+			rb.linear_velocity = vc
+		if wc != w:
+			rb.angular_velocity = wc
+		var st := PhysicsServer3D.body_get_direct_state(rb.get_rid())
+		var vt := 0.0
+		if st:
+			for k in st.get_contact_count():
+				var rel := st.get_contact_local_velocity_at_position(k) - st.get_contact_collider_velocity_at_position(k)
+				var n := st.get_contact_local_normal(k)
+				vt = maxf(vt, (rel - n * rel.dot(n)).length())
+		var f := ATRITO * DESLIZA_FATOR if vt > DESLIZA else ATRITO
+		var pm: PhysicsMaterial = _mat[i]
+		if pm.friction != f:
+			pm.friction = f
 
 
 func _post_crash(x: Vector3, b: Basis, v: Vector3, w: Vector3) -> bool:

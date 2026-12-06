@@ -2415,6 +2415,28 @@ JSON "interativos"). tests/teste_quebra.gd.
   o cone da junta vezes x (0x250448).
 - Membro 0x2504c0: NumSpheres esferas de Start a End (1 = no Start) +
   as Sphere extras, inércia de esfera do LimbRadius (0.4 m r²).
+- Corpo rígido do ragdoll (no membro +0x20): descrição padrão 0x240a00
+  ([1] massa 1, [2] tipo 1, [3] raio 1, [4] 1, [5] 1, [6] 0.1 -> +0xb0,
+  [7] 0.1 -> +0xb4, [8] 0.2 -> +0xb8 atrito, [9] 0.2 -> +0xbc quique);
+  construtor 0x23eb88 (+0x74 [0], +0x78 massa, +0x80..0xa0 inércia,
+  +0xc0 1/massa). O leitor do XML (0x2515e4) grava 2.0 no membro +0xd8
+  (corpo+0xb8): atrito 2.0 em todos. Campos do corpo no passo: +0x20 v,
+  +0x30 giro, +0x40 posição, +0x60..0x80 rotação, +0x100..0x120 inércia
+  inversa no mundo.
+- Passo do ragdoll 0x24fd30: 0x24f318 (guarda o estado, integra pra
+  prever 0x24c658 / 0x24ca08, colide 0x24e9c0 -> 0x24d490, volta o
+  estado, um passe por contato 0x24ea18, juntas pela vtable) -> integra
+  de verdade (0x24fa60 / 0x24fae8, flag 1), zera forças 0x24d260.
+  0x24c658: cada eixo de v em [-60, 60] e do giro em [-10, 10] antes de
+  somar força x 1/massa x dt (sem amortecimento).
+- Contatos 0x24d490: do mundo (0x154cf0) com corpo do outro lado ganham
+  tipo 0x10e1 (só o membro leva o impulso; normal.y < -0.9 ignora); entre
+  membros 0x4d2 (os 2 levam). Chão = sem corpo (+0xc = 0).
+- Contato 0x24ea18: vn pela normal +0x30; quique = menor +0xbc dos 2;
+  alvo = max(-e vn, viés) com viés (0x24f318) = (fundo +0x40 - 0.005) /
+  (5 dt) até 20; impulso = (alvo - vn) / massa efetiva. Atrito: só com
+  deslize > 0.01 m/s; min(menor +0xb8 x impulso, deslize / massa efetiva
+  tangente), x 0.2 se o deslize > 0.1 (assembly 0x24f094..0x24f0c4).
 - Junta 0x24ff20 (h = Width / 2, Pos no Limb1): 2 hastes (folga
   SidewaysSlack x h) em Pos ± eixo x h, centro (0.005), cone se Forward
   <= 150: raio 10h, direção = perpendicular (eixo x z, ou x y se
@@ -2422,6 +2444,10 @@ JSON "interativos"). tests/teste_quebra.gd.
   sen((F + B) / 4): ângulo em [-Backward, Forward].
 - Passo 0x19a180: corpo do piloto (+0x60) = tronco; rolamento no tronco
   (torque -= 5 x contatos x giro x dt), as 4 molas, Post_Crash 0x19a528.
+- Ativação da câmera da queda 0x3901c0 -> 0x390298: reset da nova
+  (vtable +0x14) com (alvo, 0): sem câmera anterior a órbita 0x386908 não
+  copia o +0x40 dela (só copia se o 3º argumento != 0). Volta 0x390350
+  igual.
 - Câmera da queda presa no ATV: no caindo.p2s a corda dela (0x139acd0)
   está no estado 2, relógio 0, corda 4.1188 m, ponto preso a 4.119 m do
   ATV + 1.76 (os 2.66 acima do tronco vêm disso).

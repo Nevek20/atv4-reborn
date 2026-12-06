@@ -7,7 +7,10 @@ extends SceneTree
 ##    sinal das juntas); as juntas seguram (distância entre os 2 lados
 ##    depois de 0.2 s), ninguém dispara (energia nunca passa da entrada),
 ##    nada tremendo (vai-e-volta), afundando ou desenhado dentro do chão;
-##    para e entra o Post_Crash de costas ou de bruços (0x19a528);
+##    para e entra o Post_Crash de costas ou de bruços (0x19a528) ou fica
+##    apoiado fora da regra (de lado ou num braço: o jogo também não entra);
+##    atrito do membro 2.0 (0x2515e4), deslizando x 0.2 (0x24ea18);
+##  - 2ª queda a 15 m/s: entra o Post_Crash e o clipe anda;
 ##  - molas: semente que trava os cotovelos -> cone deles chega a 0 em ~0.7 s;
 ##  - rivais: com o jogador no chão (1 ragdoll), o 1º rival cai no ragdoll e
 ##    os outros 2 no nó do crash (0x196200: contador de todos < 2); o
@@ -47,6 +50,9 @@ var gq = null                    # câmera da queda (presa na corda do ATV)
 var gq_corda := 0.0             # quanto a câmera presa passou da corda (m)
 var gq_estado_ok := true
 var gq_longe := 0.0             # maior distância no plano câmera -> tronco
+const VELS := [20.0, 15.0]      # a 20 confere tudo; a 15 só o Post_Crash e o clipe
+var rodada := 0
+var x_queda := Vector3.ZERO
 
 
 func _initialize() -> void:
@@ -89,7 +95,7 @@ func _physics_process(dt: float) -> bool:
 		0:
 			# assenta 1 s e anda a 20 m/s
 			if t >= 1.0 and t - dt < 1.0:
-				car.linear_velocity = Vector3(0.0, 0.0, 20.0)
+				car.linear_velocity = Vector3(0.0, 0.0, VELS[rodada])
 				car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 0.0}
 			if t >= 1.5:
 				var vp: Vector3 = car._v_prev
@@ -97,6 +103,11 @@ func _physics_process(dt: float) -> bool:
 				car.cair(2)
 				t_queda = t
 				var rg = car.ragdoll
+				if rg != null and rodada > 0:
+					x_queda = rg.membros[0].global_position
+					t_post = -1.0
+					fase = 1
+					return false
 				print("queda a %.1f m/s (passo anterior):" % vp.length())
 				if rg == null:
 					_falha("jogador sem ragdoll")
@@ -104,6 +115,7 @@ func _physics_process(dt: float) -> bool:
 				var massa := 0.0
 				for m in rg.membros:
 					massa += m.mass
+				x_queda = rg.membros[0].global_position
 				print("  %d membros, %.1f kg, piloto no nó do ragdoll: %s" % [rg.membros.size(), massa, car.piloto.get_parent() == rg])
 				if rg.membros.size() != 10 or absf(massa - 58.0) > 0.01:
 					_falha("membros %d massa %.1f (10, 58)" % [rg.membros.size(), massa])
@@ -141,6 +153,8 @@ func _physics_process(dt: float) -> bool:
 				_falha("ragdoll sumiu")
 				return _fim()
 			var dq := t - t_queda
+			if rodada > 0:
+				return _rodada2(rg, dq)
 			if dq <= 2.0:
 				_camera_passo(dt)
 			if rg.ligado:
@@ -160,8 +174,9 @@ func _physics_process(dt: float) -> bool:
 				print("  juntas: erro máximo %.3f m depois de 0.2 s, no fim %.3f m" % [erro_max, erro_fim])
 				print("  tremida: %d vai-e-volta > 10 graus num passo; esfera no chão até %.3f m; mão/pé desenhado no mínimo a %.3f m do chão" % [vai_volta, afunda, desenho_min])
 				print("  membro mais rápido %.1f m/s (entrou a %.1f); energia máxima %.0f J (entrou com %.0f)" % [v_max, v0, en_max, en0])
-				print("  Post_Crash: %s em %.2f s, tronco a %.2f m do chão, %.1f m da queda" % [rg.post if rg.post != "" else "nenhum",
-					t_post, tr.y, Vector2(tr.x, tr.z).distance_to(Vector2(car.global_position.x, car.global_position.z))])
+				print("  Post_Crash: %s em %.2f s, tronco a %.2f m do chão, %.1f m do ATV, %.1f m do ponto da queda (vídeos: 15 a 20)" % [rg.post if rg.post != "" else "nenhum",
+					t_post, tr.y, Vector2(tr.x, tr.z).distance_to(Vector2(car.global_position.x, car.global_position.z)),
+					Vector2(tr.x, tr.z).distance_to(Vector2(x_queda.x, x_queda.z))])
 				print("  câmera da queda: presa na corda do ATV (%.2f m) nos 2 s: %s, passou da corda %.3f m; piloto a até %.2f m no plano (a órbita sozinha: 3 a 4.5)" % [gq.ra_tether, gq_estado_ok, gq_corda, gq_longe])
 				if not gq_estado_ok or gq_corda > 0.01:
 					_falha("câmera da queda solta da corda do ATV")
@@ -180,19 +195,26 @@ func _physics_process(dt: float) -> bool:
 				if en_max > en0 * 1.02:
 					_falha("o ragdoll ganhou energia: %.0f J (entrou com %.0f)" % [en_max, en0])
 				if rg.post == "" or t_post < 0.0:
-					_falha("não entrou o Post_Crash")
+					# 0x19a528: parado de lado ou apoiado num braço o jogo não
+					# entra (fica no ragdoll até a reposição)
+					var m0: RigidBody3D = rg.membros[0]
+					var f: float = m0.global_transform.basis.orthonormalized().z.y
+					var parado: bool = m0.linear_velocity.length_squared() < Ragdoll.POST_V2 and m0.angular_velocity.length_squared() < Ragdoll.POST_W2
+					print("  sem Post_Crash: parado %s, frente . n %.2f (precisa > %.1f), tronco a %.3f m (< %.2f)" % [parado, f, Ragdoll.POST_COS, tr.y, Ragdoll.POST_ALTURA])
+					if not parado or (absf(f) > Ragdoll.POST_COS and tr.y < Ragdoll.POST_ALTURA):
+						_falha("não entrou o Post_Crash")
+				elif car.piloto.queda_t <= 0.0:
+					_falha("clipe do Post_Crash parado")
 				if tr.y > 0.4:
 					_falha("tronco no ar (%.2f m)" % tr.y)
-				if car.piloto.queda_t <= 0.0:
-					_falha("clipe do Post_Crash parado")
 				# volta: o piloto no banco, o contador zera
 				car.reset_to(Vector3(0.0, 0.8, 0.0), 0.0)
 				print("  reposto: piloto no banco %s, ragdoll %s, ativos %d" % [car.piloto.get_parent() == car.model_root,
 					car.ragdoll, Ragdoll.ativos])
 				if car.ragdoll != null or car.piloto.get_parent() != car.model_root or not car.piloto_no_carro:
 					_falha("piloto não voltou")
-				_molas()
-				fase = 2
+				rodada = 1
+				fase = 0
 				t = 0.0
 		2:
 			# 3 rivais caindo com o jogador no chão de novo
@@ -217,6 +239,26 @@ func _physics_process(dt: float) -> bool:
 
 
 ## câmera da queda num passo: a corda (0x384ef8) presa no ATV + h
+## 2ª queda (15 m/s): entra o Post_Crash e o clipe anda; depois molas e rivais
+func _rodada2(rg, dq: float) -> bool:
+	if not rg.ligado and t_post < 0.0:
+		t_post = dq
+	if dq < 5.0:
+		return false
+	var tr: Vector3 = rg.membros[0].global_position
+	print("  queda a 15 m/s: Post_Crash %s em %.2f s, %.1f m do ponto da queda" % [rg.post if rg.post != "" else "nenhum", t_post,
+		Vector2(tr.x, tr.z).distance_to(Vector2(x_queda.x, x_queda.z))])
+	if rg.post == "" or t_post < 0.0:
+		_falha("não entrou o Post_Crash a 15 m/s")
+	elif car.piloto.queda_t <= 0.0:
+		_falha("clipe do Post_Crash parado")
+	car.reset_to(Vector3(0.0, 0.8, 0.0), 0.0)
+	_molas()
+	fase = 2
+	t = 0.0
+	return false
+
+
 func _camera_passo(dt: float) -> void:
 	var sq: Dictionary = car.camera_queda()
 	if sq.is_empty():

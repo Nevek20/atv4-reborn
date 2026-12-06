@@ -439,6 +439,9 @@ Frota
   velocidade do ATV (0x383418, spd_alt) e PRESA NA CORDA DO ATV (0x384ef8
   mede pelo veículo do alvo: veic_pos/veic_vy/veic_rodas): fica no ATV e
   o piloto voa pra longe (RAM + 2 vídeos). Não "seguir o piloto".
+  Atrito do membro 2.0 (0x2515e4) com rough, deslizando > 0.1 m/s x 0.2
+  (0x24ea18), quique 0.2, eixos até 60 m/s e 10 rad/s (0x24c658). O 0.2 da
+  descrição padrão fazia escorregar 50 m: não usar.
 
 ## Pendente / ideias
 

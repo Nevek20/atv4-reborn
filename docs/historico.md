@@ -3280,7 +3280,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     na troca não achei: os componentes só reiniciam na 1ª vez ou com alvo
     novo (0x38a2d0; reset de cada um no slot 0x14 da vtable: corda 0x384ef0
     zera o estado, Y 0x384120 copia a posição da câmera, órbita 0x386908
-    copia a direção da câmera anterior). Entrar presa é o que a RAM e os 2
+    copia a direção da câmera anterior só se ela vier; na queda não vem,
+    ver o atrito do ragdoll abaixo). Entrar presa é o que a RAM e os 2
     vídeos mostram.
     Depois: na queda forçada do teste (plano, 20 m/s) a câmera fica na
     corda os 2 s e o piloto vai a 7.2 m no plano (antes até 4.2); print
@@ -3290,6 +3291,38 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     preta: main._piloto_caido usa um repor_carro.gd com o fader (espera
     0.3 s, preto 0.2 s, volta 0.2 s), teste_queda_livre. Os 2 vídeos estão
     no atv4-dados/videos (atv_queda_1_feno, atv_queda_2_barreira).
+  - Atrito do ragdoll (dez/2026, o Matheus escolheu "piloto voando" e
+    "câmera da queda" pra melhorar). Os membros usavam o atrito padrão do
+    Godot (1.0, sem fonte). No exe: o membro (0x2504c0) monta o corpo pela
+    descrição padrão 0x240a00 (atrito 0.2, quique 0.2) e, depois de ler o
+    XML, o 0x2515e4 grava 2.0 no atrito de TODO membro (+0xd8 = corpo+0xb8).
+    O contato (0x24ea18, um passe por contato no 0x24f318): quique = o
+    menor dos 2 corpos, alvo max(-e vn, (fundo - 0.005) / (5 dt) até 20);
+    atrito = min(atrito x impulso normal, o que para o deslize), x 0.2 se
+    desliza a mais de 0.1 m/s, nada abaixo de 0.01 (conferido no assembly).
+    Chão = sem corpo do outro lado (0x24d490): vale o do membro, 2.0 e 0.4
+    deslizando. O integrador (0x24c658) limita cada eixo da velocidade a
+    60 e do giro a 10 rad/s. Sem amortecimento (o +0xb0/+0xb4 = 0.1 não é
+    lido no passo).
+    Tentativa 1 (lendo só a descrição padrão, 0.2 e 0.04 deslizando): o
+    piloto escorregou 50 m como no gelo, não bate com os vídeos (15 a 20
+    m). Foi isso que fez achar o 2.0 do leitor.
+    Portado (ragdoll.gd): PhysicsMaterial por membro, atrito 2.0 com rough
+    (no Godot o par usa o menor e o terreno tem 1.0; o rough faz valer o do
+    membro), quique 0.2 (soma com o 0 do chão), atrito x 0.2 por membro
+    quando o ponto de contato mais rápido do passo anterior desliza a mais
+    de 0.1 m/s (NOSSO: no jogo é por contato, dentro do solver), e os
+    limites 60 / 10. Números: teste_ragdoll (plano, 20 m/s) o tronco vai a
+    15.8 m do ponto da queda (vídeos 15 a 20) e para em ~2 s; RX01 reta 20
+    m/s: 20.6 m em 1.8 s (antes 18.9) e agora ele ROLA no impacto em vez de
+    arrastar deitado. A 20 m/s no plano ele para apoiado num braço (frente
+    . n -0.65, tronco a 0.23 m): a regra do 0x19a528 não deixa o Post_Crash,
+    no jogo também fica no ragdoll até a reposição. O teste confere a regra
+    e faz uma 2ª queda a 15 m/s (entra de costas em 2.0 s, 19 m) pro clipe.
+    Câmera: o exe ativa a câmera da queda (0x390298) com o 3º argumento 0,
+    então a órbita NÃO copia a direção da câmera anterior (0x386908 só
+    copia com ele != 0). Sem RAM do começo da queda não dá pra fechar a
+    direção de entrada: pedido ao Matheus um save state logo depois de cair.
 
 ## Pista CL01 (nov/2026)
 
