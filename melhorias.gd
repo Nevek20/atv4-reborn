@@ -47,6 +47,7 @@ const LISTA := {
 	"so_derrapando": "loop do pneu só derrapando (no jogo toca rolando reto também)",
 	# piloto caído (ragdoll.gd)
 	"ragdoll_protege": "piloto caindo se protege: músculos nas juntas, posição fetal e braços na cabeça enquanto rola, estica e solta quando para; ombro e cotovelo abertos como os de gente (ragdoll_musculos.gd)",
+	"ragdoll_batida": "piloto jogado pela força da batida: o jogo joga com a velocidade de antes x 1.2 sempre; aqui batida fraca joga pouco, o ATV parando = o jogo (carro_atv._entrada_piloto)",
 	# câmera (main.gd)
 	"orbita": "órbita da câmera de corrida pelo analógico direito / mouse",
 	"tremida_piloto": "a câmera do piloto (nossa) treme igual à do capô",

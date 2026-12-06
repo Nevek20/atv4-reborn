@@ -447,6 +447,11 @@ Frota
   curto prendia no batente; mola dura tremia; o motor do 6DOF não existe no
   GodotPhysics), teto de força de gente. Ombro e cotovelo abertos só com a
   melhoria. Parou: estica e solta (encolhido não entrava o Post_Crash).
+  Encostando no chão, membro solto não sobe > 1 m/s (duro quicava e ia
+  longe; ceder o músculo no baque perdia a pose).
+- Piloto pela força da batida (NOSSO, ragdoll_batida, teste_ragdoll_batida):
+  sai com lerp(v agora, v antes x 1.2, perda / 20 m/s). Perda absoluta, não
+  a fração (o ATV parando no meio-fio contava como forte).
 
 ## Pendente / ideias
 

@@ -20,7 +20,8 @@ extends SceneTree
 ##    coluna), 1.34 s depois do reset; altura pela velocidade do ATV
 ##    (0x383418); a corda da RAM (0x384ef8) presa no ATV + h; na queda do
 ##    Hawk a câmera fica presa no ATV 2 s e o piloto vai pra longe (vídeos).
-## Com a melhoria ragdoll_protege desligada (é o jogo; ela tem o teste dela).
+## Com as melhorias ragdoll_protege e ragdoll_batida desligadas (é o jogo;
+## elas têm os testes delas).
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll.gd
 
 const Car := preload("res://carro/car.gd")
@@ -58,9 +59,11 @@ var x_queda := Vector3.ZERO
 
 
 func _initialize() -> void:
-	# o ragdoll do jogo: sem os músculos NOSSOS (teste_ragdoll_protege)
+	# o ragdoll do jogo: sem os músculos e a força da batida NOSSOS
+	# (teste_ragdoll_protege, teste_ragdoll_batida)
 	var off := Melhorias.desligadas
 	off.append("ragdoll_protege")
+	off.append("ragdoll_batida")
 	Melhorias.desligadas = off
 	var chao := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

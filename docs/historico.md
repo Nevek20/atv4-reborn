@@ -3355,6 +3355,27 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     até 0.2 m só no passo da pancada (1 passo; o jogo 0.08 a 0.12): corpo
     firme leva mais pancada pra junta; teto de força menor não mudou isso.
     teste_ragdoll agora roda com a melhoria desligada (é o jogo).
+  - Piloto indo longe (dez/2026, o Matheus: "uma batidinha e ele voa pra
+    frente"). Medido (queda forçada no plano): o jogo vai 5.9 / 13.0 / 19.2
+    / 23.7 m a 6 / 10 / 15 / 20 m/s; com a proteção ia MAIS (até 32.5 a 20):
+    encolhido ele quicava como bola (0 contatos por ~1 s a 0.7 m do chão)
+    em vez de ficar no chão freando. Tentado e reprovado pela medida: freio
+    de rolamento (nada mudou: não era rolar), proteger só acima de 4 / 5
+    m/s (nada), músculo cedendo no baque (distância boa, mas a pose caiu:
+    mãos na cabeça 31 a 35%). Ficou (ragdoll_protege): encostando no chão,
+    membro que não está no chão não sobe mais que 1 m/s (gente absorve o
+    quique; segurar também o que está no chão afundava 0.15 m). Só a
+    proteção: 6.5 / 11.6 / 16.4 / 25.0 m, mãos na cabeça 77%.
+    Pedido 2, ele escolheu "pela força da batida" (melhoria NOSSA
+    ragdoll_batida, carro_atv._entrada_piloto): o jogo joga sempre com a
+    velocidade de antes da batida x 1.2. Aqui f = |v antes - v agora| / 20
+    m/s (o dobro da perda de um passo que já derruba, queda.PERDA): o piloto
+    sai com lerp(v agora, v antes x 1.2, f). Pela fração perdida não servia
+    (no meio-fio o ATV para e contava como forte). Fardo de 100 kg: a 17
+    m/s sai a 11.6 (jogo 16.4), a 24 a 20.4 (26.6). Queda sem batida
+    (tombou, pousou girando) sai junto com o ATV. As duas ligadas, queda
+    forçada: 5.0 / 10.6 / 14.1 / 14.8 m. O corpo de 5 esferas (rival sem
+    ragdoll, 0x195760) ficou como o jogo.
 
 ## Pista CL01 (nov/2026)
 

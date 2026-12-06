@@ -34,6 +34,7 @@ const SOLTA := 2.5            # força por s ao relaxar
 const CANSA_INI := 2.0        # s de esforço antes de cansar
 const CANSA_TAXA := 0.35      # força perdida por s cansando
 const CANSA_MIN := 0.35
+const QUIQUE_MAX := 1.0       # m/s pra cima encostando no chão (ver passo)
 const V_PROTEGE := 2.5        # m/s do tronco: acima disso se protege
 const W_PROTEGE := 3.0        # rad/s do tronco
 
@@ -71,6 +72,7 @@ var t := 0.0
 var esforco := 0.0            # s protegendo (cansaço)
 var protegendo := false
 var esticando := false
+
 var t_estica := 0.0
 var sempre := false           # testes: força toda o tempo todo (ver a pose)
 var _alvo: Array = []         # Basis: frame do Limb2 no frame do Limb1 (proteção)
@@ -196,6 +198,16 @@ func passo(dt: float) -> void:
 		forca = maxf(forca - SOLTA * dt, quer)
 	if forca <= 0.0:
 		return
+	# quique: o corpo duro batia no chão como bola e voltava pro ar (0
+	# contatos por ~1 s a 0.7 m, foi longe); gente absorve. Encostando, nenhum
+	# membro sobe mais rápido que QUIQUE_MAX, menos os que estão no chão (o
+	# contato tira esse de dentro do chão; segurar ele afundava)
+	if rg.contatos() > 0:
+		for m in rg.membros:
+			var rb: RigidBody3D = m
+			if rb.linear_velocity.y > QUIQUE_MAX and rb.get_contact_count() == 0:
+				rb.linear_velocity.y = QUIQUE_MAX
+	var ef := forca
 	for i in rg._jr.size():
 		var jr: Dictionary = rg._jr[i]
 		var a: RigidBody3D = rg.membros[jr.a]
@@ -216,7 +228,7 @@ func passo(dt: float) -> void:
 			var ax: Vector3 = ([ax0, ax1, ax2][k] as Vector3).normalized()
 			var vq := clampf(GANHO * (alvo[k] - e[k]), -RATE_MAX, RATE_MAX)
 			tq += ax * ((vq - ax.dot(dw)) * m * SUAVE / dt)
-		var mx: float = TETO[i] * forca
+		var mx: float = TETO[i] * ef
 		if tq.length() > mx:
 			tq *= mx / tq.length()
 		a.apply_torque(tq)

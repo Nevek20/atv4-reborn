@@ -238,6 +238,11 @@ func cair(motivo: int) -> void:
 
 
 
+const BATIDA := "ragdoll_batida"
+const BATIDA_FORTE := 20.0       # m/s perdidos: o dobro da perda num passo que derruba (queda.PERDA)
+var forca_batida := 1.0          # NOSSO: f da última queda (testes)
+var batida_antes := Vector3.ZERO  # testes: v antes e agora na última queda
+var batida_agora := Vector3.ZERO
 static var QUEDA_LOG: bool = OS.has_environment("QUEDA_LOG")   # imprime cada queda (quem, motivo, regra)
 const CAIDO_REPOR := 2.0         # mCrashTimeBoredomThreshold (root.xml DefaultValues)
 ## o corpo do piloto jogado (piloto+0x60): 5 esferas de 0.2 m (0x195bc0).
@@ -279,11 +284,30 @@ func _jogar_piloto() -> void:
 		rg.name = "Ragdoll" + name
 		rg.terrain = terrain
 		get_parent().add_child(rg)
-		if rg.comecar(piloto, _v_prev, _w_prev, self, hash(name) + quedas_n):
+		var ent := _entrada_piloto()
+		if rg.comecar(piloto, ent[0], ent[1], self, hash(name) + quedas_n):
 			ragdoll = rg
 			return
 		rg.queue_free()
 	_jogar_corpo()
+
+
+## velocidade e giro que vão pro ragdoll (ele multiplica por mRagdollImpactFactor).
+## O jogo (0x196298) passa os do passo anterior à batida, forte ou fraca.
+## NOSSO (ragdoll_batida, o Matheus pediu: "uma batidinha e ele voa pra
+## frente"): pela força da batida, f = velocidade que o ATV perdeu /
+## BATIDA_FORTE. Daí pra cima = o jogo; sem perder nada (tombou, pousou
+## girando) sai junto com o ATV, na velocidade de agora; no meio, mistura.
+## Pela fração perdida não servia: no meio-fio a 15 m/s o ATV para (perde
+## 11.5) e contava como batida forte.
+func _entrada_piloto() -> Array:
+	batida_antes = _v_prev
+	batida_agora = linear_velocity
+	forca_batida = 1.0
+	if not _tem(BATIDA):
+		return [_v_prev, _w_prev]
+	forca_batida = clampf((_v_prev - linear_velocity).length() / BATIDA_FORTE, 0.0, 1.0)
+	return [(linear_velocity / Ragdoll.IMPACTO).lerp(_v_prev, forca_batida), angular_velocity.lerp(_w_prev, forca_batida)]
 
 
 ## 0x195760: o piloto sai do banco num corpo próprio, com a velocidade do
