@@ -1,6 +1,6 @@
 # Motores no Engine Simulator
 
-Um `.mr` por buggy e por truck (t01..t13) pro Engine Simulator (ATG). Cada arquivo é independente,
+Um `.mr` por buggy, por truck (t01..t13) e por ATV (a01..a10) pro Engine Simulator (ATG). Cada arquivo é independente,
 no mesmo formato do exemplo do EJ25 (termina com `run(...)` e `main()`).
 
 **Usar:** copia o conteúdo do arquivo pro `assets/main.mr` do engine-sim e
@@ -52,6 +52,42 @@ fábrica do truck, pneu de 17".
 | Goliath | Chevy 572 big-block | 9367 | 1-8-4-3-6-5-7-2 | 698 | 708 @ 6500 | 750 | 763 |
 | Chimera | Mitsubishi 6G74 3.5 V6 60° (turbo de mentira) | 3497 | 1-2-3-4-5-6 | 695 | 689 @ 7000 | 850 | 909 |
 | Silverado (bônus) | Chevy 5.3 Vortec LM7 | 5327 | 1-8-7-2-6-5-4-3 | 288 | 294 @ 4000 | 650 | 625 |
+
+### ATVs (a01 a a10)
+
+Cilindrada e tempo do LongName do jogo + um ATV de verdade da classe
+(docs/som_motor.md, ATVs). Massa do .mr = a do jogo + 80 kg de piloto, pneu
+de 11", ~110 km/h no corte.
+
+| ATV | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
+|---|---|---|---|---|---|---|---|
+| Nomad 250 | Yamaha Raptor 250 | 249 | 1 | 36 | 35 @ 10000 | 1600 | 1548 |
+| Misfit 250 | Honda TRX250R (2 tempos: 2 x 4 tempos a 360°) | 493 | 1-2 | 34 | 35 @ 7500 | 1500 | 1498 |
+| Warthog 350 | Yamaha Raptor 350 | 349 | 1 | 39 | 39 @ 8500 | 1500 | 1539 |
+| Hawk 350 | Yamaha Banshee (2 tempos: 4 x 4 tempos a 180°) | 695 | 1-3-4-2 | 37 | 36 @ 8500 | 1500 | 1495 |
+| Ikon 450 | Honda TRX450R | 449 | 1 | 44 | 43 @ 10000 | 1700 | 1665 |
+| Baron 450 | Yamaha YFZ450 | 439 | 1 | 45 | 44 @ 10500 | 1700 | 1735 |
+| Wickeedo 500 | KTM 525 XC | 510 | 1 | 46 | 47 @ 8000 | 1600 | 1573 |
+| Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 6000 | 1400 | 1421 |
+| Scorpion 650 | Yamaha Raptor 660R | 660 | 1 | 46 | 45 @ 5500 | 1400 | 1414 |
+| Samurai 650 | Kawasaki KFX700 V2 90° | 697 | 1-2 | 53 | 54 @ 7500 | 1300 | 1290 |
+
+- **Monocilíndrico pede vazão alta:** o cabeçote do gerador é de carro (k_fluxo
+  1.6 a 3.6 nos ATVs) e o escape de 1 cilindro foi aberto como o do TRX520 do
+  engine-sim (saída ~650-950, primário ~300-480).
+- **2 tempos:** o engine-sim só tem 4 tempos. O cilindro de 2 tempos virou um
+  par de 4 tempos com a mesma medida a 360° (mesmo pulso e mesma vazão). Só
+  pegam com vazão alta (k_fluxo 1.8; com 1.0-1.4 não pegam); a potência
+  sai pela energia da mistura (~33 kJ/g, normal 48: o 2 tempos perde mistura
+  pelo escape). Medir com a placa 0.995 (com 0.998 às vezes não pega).
+- **Curva de ignição a cada 1000 rpm:** com amostras espaçadas errado (0,
+  1000, 3000, 6000, 12000) o function(1000 rpm) do engine-sim dava buracos de
+  2/3 do torque em 4500 e 7500.
+- **Partida 60 lb.ft a 1200 rpm:** com 25 a 500 os de taxa alta não pegavam e
+  o dinamômetro media só o atrito (torque negativo reto em todo rpm).
+- **Lenta x placa não é monotônica** nos monocilíndricos (aberta demais o
+  motor apaga também): o ajuste varre placas de 0.9995 a 0.985 de 0.0005 em
+  0.0005 e refina em volta da melhor.
 
 - **Panther (t06) é feito à mão:** o `t06_panther_gm_ls_custom.mr` é um LS
   com coletor custom que o Matheus achou (primários desiguais, pistão e biela

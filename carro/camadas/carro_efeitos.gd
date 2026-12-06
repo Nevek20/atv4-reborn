@@ -190,6 +190,7 @@ func _load_som() -> void:
 	som.name = "SomMotor"
 	if som_3d:
 		som.ancora = self
+	som.jogo_corte = P.lim_on
 	if som.carregar(dir):
 		add_child(som)
 	else:

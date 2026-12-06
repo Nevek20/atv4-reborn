@@ -8,7 +8,8 @@ atv4-dados/loops/<motor>/ (o info.csv fica no projeto). O
 tools/montar_assets.py --so loops copia de volta pro som/loops.
 
 Precisa do tools/engine_sim_dyno compilado (bash tools/engine_sim_dyno/preparar.sh,
-Linux). Pra cada motor: lenta.wav e, a cada 500 rpm de 1000 até o corte,
+Linux). Pra cada motor: lenta.wav e, a cada 500 rpm de 1000 (ATV: do passo
+logo abaixo da lenta) até o corte,
 on_RRRR.wav (acelerando, borboleta toda aberta) e off_RRRR.wav (soltando,
 borboleta fechada com o motor arrastado no mesmo rpm). O dinamômetro segura o
 rpm, então cada gravação é um rpm só.
@@ -28,6 +29,7 @@ import argparse
 import csv
 import glob
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -88,10 +90,22 @@ def wav16(nome, a):
         f.write(b"RIFF" + struct.pack("<I", len(corpo)) + corpo)
 
 
+def rpm_inicial(mr, passo):
+    """1º rpm gravado: o múltiplo do passo logo abaixo da lenta do .mr ("marcha
+    lenta ~N rpm" no cabeçalho), nunca abaixo de 1000. Buggies e trucks (lenta
+    650-1000) seguem em 1000; os ATVs (lenta 1300-1700) começam em 1000-1500
+    (abaixo da lenta um monocilíndrico com carga apaga)."""
+    with open(mr, encoding="utf-8") as f:
+        m = re.search(r"marcha lenta ~(\d+) rpm", f.read(2000))
+    if not m:
+        return 1000
+    return max(1000, int(m.group(1)) // passo * passo)
+
+
 def processar(mr, saida, passo):
     nome = os.path.splitext(os.path.basename(mr))[0]
     tmp = tempfile.mkdtemp(prefix="loops_")  # f32 crus, apagados no fim
-    r = subprocess.run([GRAVAR, mr, tmp, str(passo), "1000"], capture_output=True, text=True)
+    r = subprocess.run([GRAVAR, mr, tmp, str(passo), str(rpm_inicial(mr, passo))], capture_output=True, text=True)
     if r.returncode != 0:
         return nome, "ERRO: " + r.stdout[-500:]
     medido = {}

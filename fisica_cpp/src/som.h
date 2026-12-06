@@ -79,6 +79,7 @@ class MotorSomCpp : public RefCounted {
 	ObjectID som_id;
 	std::vector<Loop> on, off;
 	double lenta_real = 800.0, corte_real = 6000.0;
+	double jogo_corte = 8000.0;   // corte do jogo do carro (motor_som.jogo_corte)
 	double carga = 0.0, rpm = -1.0;
 
 	void camada(const std::vector<Loop> &lista, double r, double ganho) const;

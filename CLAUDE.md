@@ -358,6 +358,13 @@ Efeitos e som (FECHADOS pelo Matheus: só reabrir com prova nova)
   andando, poeira.cortar (também no reset_to), calar_som().
 - Som de pneu, suspensão, pouso e batida = do jogo (989snd); a mistura
   (SO_DERRAPANDO, GANHO_PNEU 0.6) é NOSSA.
+- Som do motor = NOSSO (Engine Simulator, docs/som_motor.md): um .mr por
+  carro no gerar_motores.py (NN buggy, tNN truck, aNN ATV), loops do
+  gravar_loops.py no atv4-dados/loops. Rpm do jogo esticado do 1000 até o
+  corte DO CARRO (P.lim_on -> motor_som.jogo_corte: 8000 buggy e truck, 9000
+  ATV, 11000 ATV de 2 tempos). 2 tempos = cada cilindro vira um par de 4
+  tempos a 360° (o engine-sim só tem 4 tempos). Curva de ignição do .mr com
+  amostra a cada 1000 rpm (espaçada errado dava buraco de torque).
 - Som 3D de rival: novo_player(dono, ancora, false) e o dono solta no
   _exit_tree (nunca tree_exiting por voz). Tocador 3D com area_mask 0.
 - Som e texto do HUD andam no máximo ~75/s (PASSO_SOM, PASSO_HUD). Não

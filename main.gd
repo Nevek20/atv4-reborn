@@ -96,12 +96,13 @@ const TRUCKS := [
 # --classe atv). Ficam fora do frota() (os testes da frota percorrem ela) até a
 # física e o piloto do ATV fecharem: o jogo (menu, V, câmera) usa frota_jogo().
 # Desligado o que é de carro (volante, painel, motor, luzes, fumaça) e o
-# piloto (o do ATV é outro: etapa 3); sem som de motor gravado pro ATV
+# piloto (o do ATV é outro: etapa 3)
 const BASE_ATV := "res://data/vehicles/atv_base.xml"      # Setup/VehicleParams/AtV/ATV.xml
 # as nossas da cabine do buggy ficam desligadas no ATV (lanterna, farol,
-# fumaça e motor tremendo valem: dez/2026, pedido do Matheus)
+# fumaça e motor tremendo valem: dez/2026, pedido do Matheus; o som do motor
+# também, um motor do Engine Simulator por ATV: docs/som_motor.md)
 const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos", "painel",
-	"motor_anima", "som_motor"]
+	"motor_anima"]
 # ordem da lista do jogo (vehicles.xml FEOrder); o ATV_08 (Wildcat) é o
 # ATVCompMap_A (com para-lamas)
 const ATVS := [

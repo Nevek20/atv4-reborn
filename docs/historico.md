@@ -4415,6 +4415,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   num loop limpo) e o gravar_som.gd ganhou SOM_PASTA (comparar variantes). O
   "buraco" de força em 5500-6500 no dinamômetro (Panther, Chimera, Punisher)
   é da medida, não do motor: o nível dos loops não cai ali.
+  ATVs (dez/2026, "o som dos ATVs, com crtz isso é o q falta", Matheus;
+  ele escolheu Engine Simulator e não os bancos do jogo, e os rivais com o
+  motor do próprio ATV em 3D como nos buggies e trucks). O jogo tem bancos
+  de motor por ATV (sound_database.xml: XFEngine ATV_01/02/03/06/08/09,
+  MY_ATV_*.bnk; rival = AI_ATV a ~11 kHz), mas o Matheus preferiu o mesmo
+  caminho dos carros. Motor = classe do LongName (cilindrada e 2/4 tempos) +
+  um ATV de verdade daquela classe (docs/som_motor.md, ATVs). No caminho:
+  - o atv_base.xml corta em 9000 e os 2 tempos (atv_02, atv_04) em 11000:
+    o tocador tinha 8000 fixo. Agora o corte vem do carro
+    (motor_som.jogo_corte = P.lim_on; som.cpp lê o mesmo).
+  - engine-sim só tem 4 tempos: cada cilindro de 2 tempos virou um par de 4
+    tempos com a mesma medida a 360° (mesmo pulso a cada volta, mesma
+    vazão). Os 2 tempos só pegam com vazão alta (k_fluxo ~1.8); a potência
+    sai pela energia da mistura (menor que 48: o 2 tempos perde mistura pelo
+    escape).
+  - curva de ignição com amostras espaçadas errado (0, 1000, 3000, 6000,
+    12000) dava buracos de torque de 2/3 em 4500 e 7500 no dinamômetro: o
+    function(1000 rpm) do engine-sim quer amostra a cada 1000.
+  - partida de 25 lb.ft a 500 rpm não pegava os de taxa alta (TRX450R 12:1)
+    e o dinamômetro media só o atrito (torque negativo reto): partida 60 a
+    1200 rpm.
+  - lenta x placa não é monotônica nos monocilíndricos (aberta demais o
+    motor apaga também): o ajuste varre a grade de placas.
+  - gravar_loops começa no passo logo abaixo da lenta do .mr (ATV 1000-1500;
+    buggies e trucks seguem em 1000).
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).

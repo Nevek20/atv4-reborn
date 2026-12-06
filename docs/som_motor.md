@@ -72,6 +72,42 @@ som/loops/tNN_* e o tocador acha pela id (o bônus pela entrada "som" do
 main.gd). O som do motor vale nos trucks mesmo com as outras melhorias
 desligadas neles.
 
+## Motor por ATV (dez/2026)
+
+Cilindrada e tempo (2 ou 4) = LongName do data/vehicles.xml (dado do jogo:
+"250cc 4 Stroke", "350cc 2 Stroke"...); o motor de verdade da mesma classe é
+escolha nossa, com medidas de fonte. Os 2 bônus não dizem a cilindrada no
+LongName (o nome da frota diz 650). HP = o de fábrica do jogo (Drive_torque x
+250 com as peças de fábrica); massa = a do jogo + 80 kg de piloto no .mr.
+
+| ATV | LongName | HP / kg | Motor | Medidas (fonte) | Faixa (estimada) |
+|---|---|---|---|---|---|
+| Nomad 250 (01) | 250cc 4 Stroke - Amateur | 36 / 170 | Yamaha Raptor 250, SOHC 2 válvulas | 74 x 58, 249 cc [13] | 1600-10000 |
+| Misfit 250 (02) | 250cc 2 Stroke - Amateur | 34 / 165 | Honda TRX250R, 2 tempos | 66 x 72, 246 cc [14] | 1500-9500 |
+| Warthog 350 (03) | 350cc 4 Stroke - Amateur | 39 / 175 | Yamaha Raptor 350 / Warrior, a ar | 83 x 64.5, 348 cc [15] | 1500-8500 |
+| Hawk 350 (04) | 350cc 2 Stroke - Amateur | 37 / 170 | Yamaha Banshee, 2 cilindros 2 tempos | 64 x 54, 347 cc [16] | 1500-9500 |
+| Ikon 450 (05) | 450cc 4 Stroke - Pro | 44 / 158 | Honda TRX450R, Unicam 4 válvulas | 96 x 62, 449 cc [17] | 1700-10500 |
+| Baron 450 (06) | 450cc 4 Stroke - Pro | 45 / 160 | Yamaha YFZ450, DOHC 5 válvulas | 95 x 62, 439 cc [18] | 1700-11000 |
+| Wickeedo 500 (07) | 500cc 4 Stroke - Pro | 46 / 162 | KTM 525 XC | 95 x 72, 510 cc [19] | 1600-9500 |
+| Wildcat 650 (08) | 650cc 4 Stroke - Pro | 49 / 170 | Bombardier DS650 (Rotax) | 100 x 83, 653 cc [20] | 1400-8000 |
+| Scorpion 650 (09) | Bonus - Pro | 46 / 160 | Yamaha Raptor 660R, SOHC 5 válvulas | 100 x 84, 660 cc [21] | 1400-7500 |
+| Samurai 650 (10) | Bonus - Pro | 53 / 155 | Kawasaki KFX700, V2 90° (nome japonês) | 82 x 66, 697 cc [22] | 1300-8500 |
+
+- **Corte do jogo por carro:** o atv_base.xml tem lenta 1000 e limitador
+  9000 (buggy e truck: 8000), e o atv_02/atv_04 (os 2 tempos) sobem pra
+  11000. O tocador estica do 1000 até o corte DO CARRO (car.P.lim_on ->
+  motor_som.jogo_corte).
+- **2 tempos (NOSSO, o jeito de fazer no engine-sim):** o engine-sim só tem 4
+  tempos. Um cilindro de 2 tempos dispara a cada volta e aspira o volume dele
+  a cada volta; 2 cilindros de 4 tempos com a MESMA medida no mesmo moente
+  (360°) fazem igual (mesmo pulso, mesma vazão). Misfit = 2 x 66 x 72; Hawk =
+  4 x 64 x 54 disparando a cada 180° (Banshee com virabrequim de 180°:
+  escolha nossa, não achei a fonte; é o comum nos 2 tempos de 2 cilindros),
+  2 escapes e 2 carburadores como o de verdade. Comando com muito cruzamento
+  faz o papel das janelas.
+- Faixa: lenta de ATV ~1300-1700; o corte de cada um é estimativa (não achei
+  o limitador de fábrica de nenhum).
+
 ## Gravação (Matheus)
 
 - Uma pasta por carro, `som/buggy_NN/`, com `on_<rpm>.ogg` (acelerando,
@@ -95,6 +131,16 @@ desligadas neles.
 10. Subaru EJ25 (limitador 6500, ordem 1-3-2-4): https://thinktuning.com/subaru-ej25-engine/
 11. Lancia Delta S4: https://en.wikipedia.org/wiki/Lancia_Delta_S4
 12. engine-sim: https://github.com/ange-yaghi/engine-sim
+13. Yamaha Raptor 250 (74 x 58, 249 cc): https://www.totalmotorcycle.com/ATV-Quad/2013ATVmodels/2013-Yamaha-Raptor250?d=1
+14. Honda TRX250R (2 tempos, 66 x 72, 246 cc): https://en.wikipedia.org/wiki/Honda_TRX250R
+15. Yamaha Raptor 350 (83 x 64.5, 348 cc, ar, SOHC): https://www.atv.com/specs/yamaha/sport/2011/raptor/350.html
+16. Yamaha Banshee 350 (2 cilindros 2 tempos, 64 x 54, 347 cc): https://redo-parts.com/blogs/banshee-parts-reference/banshee-engine-displacement
+17. Honda TRX450R (96 x 62, 12:1, Unicam): https://hondanews.com/en-US/releases/release-b2203e435d7d58c8124276004c34c00d-2007-honda-trx450r-trx450er-specifications
+18. Yamaha YFZ450 (439 cc, 95 x 62, DOHC 5 válvulas): https://off-road.com/atv/tech/2004-yamaha-yfz450-specs-30497.html
+19. KTM 525 XC ATV (95 x 72, 510 cc): https://bikez.com/motorcycles/ktm_525_xc_atv_2010.php
+20. Bombardier DS650 (Rotax 100 x 83): https://cdn-fastly.atv.com/specs/bombardier/sport/2005/ds/650/detail.html
+21. Yamaha Raptor 660R (100 x 84, 660 cc, 5 válvulas): https://www.atv.com/specs/yamaha/sport/2005/raptor/660r-special-edition.html
+22. Kawasaki KFX700 (V2 90°, 82 x 66, 697 cc): https://atvriders.com/atvmodels/kawasaki2007kfx700atvspecifications.html
 
 ## Tocador no Godot (motor_som.gd)
 
@@ -102,9 +148,11 @@ desligadas neles.
   dez/2026); `python tools/montar_assets.py --so loops` copia pra
   `som/loops`. O `info.csv` de cada motor fica no projeto, com o
   `info.csv.import` ("keep": sem ele o Godot importa como tradução).
-- Pasta pelo id: BUGGY_07 -> `som/loops/07_*`. Um AudioStreamPlayer por loop
+- Pasta pelo id: BUGGY_07 -> `som/loops/07_*`, TRUCK_07 -> `t07_*`, ATV_07 -> `a07_*`. Um AudioStreamPlayer por loop
   (sem posição 3D), só os que têm peso tocam (no máximo 4).
-- rpm real = lenta gravada + (rpm do jogo - 1000) / 7000 x (último on - lenta).
+- rpm real = lenta gravada + (rpm do jogo - 1000) / (corte do jogo - 1000) x
+  (último on - lenta). Corte do jogo = o limitador do XML do carro (8000
+  buggy e truck, 9000 ATV, 11000 ATV de 2 tempos).
 - Camada acelerando = on_RRRR; camada soltando = off_RRRR + lenta.wav (no rpm
   medido dela). Em cada uma, os 2 loops vizinhos do rpm real com pitch =
   rpm / rpm gravado e crossfade de potência constante.

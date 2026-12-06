@@ -3,8 +3,9 @@ extends Node
 ## motor pros 12 buggies; aqui cada buggy toca o motor dele, gravado no Engine
 ## Simulator (som/loops, docs/som_motor.md, som/engine_sim/LEIA-ME.md).
 ##
-## Opção (b): o rpm do jogo (lenta 1000, corte 8000, igual nos 12) vira o rpm
-## real do motor, esticado da lenta gravada até o último on_RRRR. Em cada
+## Opção (b): o rpm do jogo (lenta 1000, corte do carro: 8000 nos buggies e
+## trucks, 9000 nos ATVs de 4 tempos e 11000 nos de 2 tempos, Rev_limiter_engage
+## do XML) vira o rpm real do motor, esticado da lenta gravada até o último on_RRRR. Em cada
 ## camada (acelerando = on_RRRR, soltando = off_RRRR + lenta) tocam os 2 loops
 ## vizinhos do rpm real, com o tom corrigido (pitch = rpm / rpm gravado) e
 ## crossfade de potência constante. A mistura acelerando/soltando é a carga do
@@ -25,12 +26,13 @@ extends Node
 
 const PASSO_SOM := preload("res://som/som_jogo.gd").PASSO_SOM
 const JOGO_LENTA := 1000.0
-const JOGO_CORTE := 8000.0
+const JOGO_CORTE := 8000.0     # buggies e trucks; o carro passa o dele (jogo_corte)
 const K_RPM := 0.5
 const K_OFF := 0.5
 const PISO_DB := -12.0        # nenhum loop abaixo disso (lenta ainda se ouve)
 const VOLUME_DB := -4.0        # volume geral
 var ancora: Node3D = null      # rival da IA: loops 3D presos no carro (som_jogo.novo_player)
+var jogo_corte := JOGO_CORTE   # corte do jogo do carro (car.P.lim_on), antes do carregar
 const SUAVE := 0.03            # s, constante de tempo da carga (sem estalo)
 const RPM_SUAVE := 0.08        # s, constante de tempo do rpm do som
 const RUIDO_MAX := 20.0        # % de ruído acima disso o loop fica de fora
@@ -50,14 +52,16 @@ var _cpp: RefCounted = null    # atualizar em C++ (fisica_cpp/src/som.cpp, a mes
 
 
 ## pasta dos loops do carro pelo id do vehicles.xml: som/loops/NN_* nos
-## buggies, som/loops/tNN_* nos trucks (o bônus passa a pasta dele, car.som_pasta)
+## buggies, som/loops/tNN_* nos trucks, som/loops/aNN_* nos ATVs (o bônus
+## passa a pasta dele, car.som_pasta)
 static func pasta_do_carro(id: String) -> String:
 	var prefixo := ""
-	if id.begins_with("BUGGY_"):
-		prefixo = "%02d_" % id.trim_prefix("BUGGY_").to_int()
-	elif id.begins_with("TRUCK_"):
-		prefixo = "t%02d_" % id.trim_prefix("TRUCK_").to_int()
-	if prefixo == "" or prefixo.begins_with("00") or prefixo.begins_with("t00"):
+	for classe in [["BUGGY_", ""], ["TRUCK_", "t"], ["ATV_", "a"]]:
+		if id.begins_with(classe[0]):
+			var n := id.trim_prefix(classe[0]).to_int()
+			if n > 0:
+				prefixo = "%s%02d_" % [classe[1], n]
+	if prefixo == "":
 		return ""
 	for d in DirAccess.get_directories_at(PASTA):
 		if d.begins_with(prefixo):
@@ -183,7 +187,7 @@ func atualizar(rpm_jogo: float, carga: float, dt: float) -> void:
 	if _rpm < 0.0:
 		_rpm = rpm_jogo
 	_rpm += (rpm_jogo - _rpm) * (1.0 - exp(-dt / RPM_SUAVE))
-	r_real = lenta_real + (_rpm - JOGO_LENTA) / (JOGO_CORTE - JOGO_LENTA) * (corte_real - lenta_real)
+	r_real = lenta_real + (_rpm - JOGO_LENTA) / (jogo_corte - JOGO_LENTA) * (corte_real - lenta_real)
 	_camada(_on, r_real, sin(_carga * PI * 0.5))
 	_camada(_off, r_real, cos(_carga * PI * 0.5))
 

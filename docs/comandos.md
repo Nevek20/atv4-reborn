@@ -212,11 +212,14 @@ python re/hud_textos.py arquivo.p2s        :: refaz tests/ref_hud_textos.json (c
 %GODOT% --headless --path . -s res://tests/teste_numero.gd           :: número do perfil (oficina): carro e piloto repintam e salva; rivais com o do AIPlayers
 %GODOT% --headless --path . -s res://tests/medir_escapes.gd -- BUGGY_10 TRUCK_12   :: direção do cano no modelo x ponto EXHAUST (RAIO=0.5, VERTICES=1)
 
-:: motores do Engine Simulator (12 .mr) e dinamômetro sem tela (Linux)
+:: motores do Engine Simulator (NN buggy, tNN truck, aNN ATV) e dinamômetro sem tela (Linux)
 python tools/gerar_motores.py
 bash tools/engine_sim_dyno/preparar.sh
 tools/engine_sim_dyno/build/dyno som/engine_sim/08_mckenzies_gm_ls6.mr
-python tools/gravar_loops.py [08 11]          :: loops de 2 s on/off a cada 500 rpm -> som/loops
+python tools/ajustar_motores.py a05 a06       :: k_fluxo pela potência e placa pela lenta (RESULTADO -> AJUSTE do gerar_motores)
+python tools/ajustar_motores.py a02:1.8       ::   2 tempos: vazão fixa, energia pela potência (PLACA=0.995 na frente)
+python tools/ajustar_motores.py a01=3.6       ::   vazão já achada, só a lenta;  a05 --medir 2.85 = só a curva
+python tools/gravar_loops.py [08 11]          :: loops de 2 s on/off a cada 500 rpm -> som/loops (ATV começa logo abaixo da lenta)
 ::   os .wav não vão pro git do projeto: copie a pasta do motor pro atv4-dados/loops/<motor>/ e suba lá
 ::   (o info.csv fica no projeto); o montar_assets.py --so loops traz de volta
 

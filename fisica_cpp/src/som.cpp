@@ -265,7 +265,6 @@ bool SomPneuCpp::rodas_passo(double dt, double v, double spd, double side, doubl
 
 namespace {
 const double JOGO_LENTA = 1000.0;   // motor_som.gd
-const double JOGO_CORTE = 8000.0;
 const double SUAVE = 0.03;
 const double RPM_SUAVE = 0.08;
 const double PITCH_MIN = 0.5;
@@ -305,6 +304,7 @@ bool MotorSomCpp::configurar(Object *som) {
 	}
 	lenta_real = som->get("lenta_real");
 	corte_real = som->get("corte_real");
+	jogo_corte = som->get("jogo_corte");
 	carga = som->get("_carga");
 	rpm = som->get("_rpm");
 	ok = true;
@@ -381,7 +381,7 @@ bool MotorSomCpp::atualizar(double rpm_jogo, double carga_, double dt) {
 		rpm = rpm_jogo;
 	}
 	rpm += (rpm_jogo - rpm) * (1.0 - std::exp(-dt / RPM_SUAVE));
-	double r_real = lenta_real + (rpm - JOGO_LENTA) / (JOGO_CORTE - JOGO_LENTA) * (corte_real - lenta_real);
+	double r_real = lenta_real + (rpm - JOGO_LENTA) / (jogo_corte - JOGO_LENTA) * (corte_real - lenta_real);
 	camada(on, r_real, std::sin(carga * PI_ * 0.5));
 	camada(off, r_real, std::cos(carga * PI_ * 0.5));
 	som->set("r_real", r_real);
