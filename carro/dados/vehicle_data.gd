@@ -102,6 +102,22 @@ func marchas_atv() -> void:
 		r["a"]["Gear_%d_fully_tuned" % g] = str(2.0 * a * kg / (1.0 + kg))
 
 
+## ATV (atv_marchas): quanto do ajuste (0..1, centrado no 0.5 de fábrica) o
+## câmbio libera. NOSSO (Matheus dez/2026: o Protótipo vem dos desafios de
+## patrocinador, não da loja): de fábrica bloqueado, cada nível abre mais e o
+## Protótipo abre a faixa toda
+const FAIXA_ATV := {"Level0": 0.0, "Level1": 0.5, "Level2": 0.75, "Prototype": 1.0}
+
+
+static func faixa_atv(gearbox_level: String) -> float:
+	return float(FAIXA_ATV.get(gearbox_level.get_slice("_", 1), 0.0))
+
+
+## fração do ajuste presa na faixa que o câmbio libera
+static func prende_atv(v: float, faixa: float) -> float:
+	return clampf(v, 0.5 - faixa * 0.5, 0.5 + faixa * 0.5)
+
+
 static func _proporcao_buggy() -> PackedFloat32Array:
 	if _k_buggy.is_empty():
 		var b := _parse("res://data/vehicles/buggy_base.xml")
@@ -292,18 +308,22 @@ static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, t
 			if fx.has(c) and fx[c].has(effect):
 				return true
 		return false
+	var livre := cls == "ATV" and livre_atv
+	var faixa := faixa_atv(String(cfg.get("GearboxLevel", ""))) if livre else 1.0
 	var g := []
 	for i in range(1, 6):
-		g.append(gears.get("Gear%d" % i, 0.5))
+		var v: float = gears.get("Gear%d" % i, 0.5)
+		g.append(prende_atv(v, faixa) if livre else v)
 	var final: float = gears.get("FinalDrive", 0.5)
 	var final_custom := float(gears.get("FinalDrive", 0.5))
 	if not tem.call("CustomFinalDriveRatio") and tem.call("FinalDriveRatio"):
 		final = clampf(sum.call("FinalDriveRatio"), 0.0, 1.0)
-		# ATV com a melhoria: a final é contínua (aba Ajuste); sem ajuste no
-		# perfil fica a da peça (Standard 0.5 de fábrica)
-		if cls == "ATV" and livre_atv:
-			if final_perfil >= 0.0:
-				final = clampf(final_perfil, 0.0, 1.0)
+		# ATV com a melhoria: a final é contínua (aba Ajuste) na faixa que o
+		# câmbio libera; sem ajuste no perfil (ou câmbio de fábrica) fica a
+		# da peça (Standard 0.5 de fábrica)
+		if livre:
+			if final_perfil >= 0.0 and faixa > 0.0:
+				final = prende_atv(final_perfil, faixa)
 			final_custom = final
 	return {
 		"engine": sum.call("EngineDriveTorque"),

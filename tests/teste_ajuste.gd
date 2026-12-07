@@ -9,7 +9,9 @@ extends SceneTree
 ##    piora (4 trocas até 100 contra 1): é a física, não "sempre acelera mais"
 ## 3) ATV (melhoria nossa atv_marchas): marchas com a faixa do buggy em volta
 ##    da de fábrica (0.5 = a do XML, igual ao jogo), final custom no lugar da
-##    peça FinalDriveRatio; modo fiel: marchas fixas e a final da peça
+##    peça FinalDriveRatio; câmbio de fábrica bloqueia, Nível 1 / 2 /
+##    Protótipo abrem metade / 3/4 / a faixa toda; modo fiel: marchas fixas
+##    e a final da peça
 ## Uso: godot --headless --path . -s res://tests/teste_ajuste.gd
 
 const Main := preload("res://main.gd")
@@ -73,14 +75,21 @@ func _initialize() -> void:
 		if not (curta[g] > meio[g] * 1.15 and longa[g] < meio[g] * 0.85):
 			_falha("ATV: a marcha %d não ganhou faixa" % (g + 1))
 	var a_fab: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", {}, true)
-	var a_cur: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", marchas(1.0), true)
 	var a_fiel: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", marchas(1.0), false)
 	var a_peca: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", {"FinalDriveRatio": "FinalDriveRatio_TunedGP"}, false)
-	print("  ATV final: fábrica %.2f, custom 1.0 %.2f; modo fiel com custom 1.0 %.2f, peça TunedGP %.2f" % [a_fab.final, a_cur.final, a_fiel.final, a_peca.final])
-	if absf(a_fab.final - 0.5) > 1e-6 or absf(a_cur.final - 1.0) > 1e-6:
-		_falha("ATV: a final custom não entrou (ou a de fábrica mudou)")
+	print("  ATV final: fábrica %.2f; modo fiel com custom 1.0 %.2f, peça TunedGP %.2f" % [a_fab.final, a_fiel.final, a_peca.final])
+	if absf(a_fab.final - 0.5) > 1e-6:
+		_falha("ATV: a final de fábrica mudou")
 	if absf(a_fiel.final - 0.5) > 1e-6 or absf(a_peca.final) > 1e-6:
 		_falha("ATV modo fiel: a final tinha que ser a da peça")
+	# tudo no 1.0 (o mais curto) com cada câmbio: o que vale é o preso na faixa
+	for nv in [["Level0", 0.5], ["Level1", 0.75], ["Level2", 0.875], ["Prototype", 1.0]]:
+		var e := marchas(1.0)
+		e["GearboxLevel"] = "GearboxLevel_" + nv[0]
+		var a: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", e, true)
+		print("  ATV câmbio %s com tudo 1.0: marchas %.3f final %.3f" % [nv[0], a.gears[0], a.final])
+		if absf(a.gears[0] - nv[1]) > 1e-6 or absf(a.final - nv[1]) > 1e-6:
+			_falha("ATV câmbio %s: devia prender em %.3f" % nv)
 	# 2) chão plano
 	var chao := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

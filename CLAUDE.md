@@ -176,7 +176,9 @@ Arquivos, modelos e pintura
   final, Level3+ marchas). No ATV a final é peça (FinalDriveRatio), de
   fábrica 1.12 (o 1.02 da RAM é do perfil do Matheus). ATV ajustável
   como buggy = NOSSO (atv_marchas: faixa fully/non do buggy_base em volta
-  da de fábrica, final contínua no XML; modo fiel = peça da final).
+  da de fábrica, final contínua no XML; liberada pelo câmbio, FAIXA_ATV:
+  Level0 travado, L1 metade, L2 3/4, Protótipo tudo; modo fiel = peça da
+  final). Protótipo não se compra no jogo (desafio de patrocinador).
 - Para-choque só visual (mIsPhysical false) no ponto BUMPER do .pts
   (assets/carros/parachoques; RallyCompMap não tem). Barra de luz (Lighting)
   no LIGHTRIG, do tamanho do carro (assets/carros/luzes). As light_64 dos

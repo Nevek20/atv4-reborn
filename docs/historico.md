@@ -3694,6 +3694,10 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   gráficos (com chave "fiel x melhorado": poeira x 0.6, sem tonemap e névoa
   foram calibrados em prints do PS2) -> polimento. Música = do jogo, lida
   dos arquivos dele (licenciada, fora do git).
+- Carreira: peça Protótipo NÃO se compra. No jogo vem dos desafios de
+  patrocinador, que também liberam roupas e grana extra pra quem vence em
+  1º (o Matheus, dez/2026). Hoje a oficina vende tudo (provisório até ter
+  a carreira).
 - Multiplayer local (2 jogadores na mesma tela): o Matheus quer, é
   importante. Decidido cedo de propósito: câmera, HUD, som (ouvinte),
   fader, pausa e desempenho têm que aceitar 2 jogadores; código novo não
@@ -3834,12 +3838,18 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   buggies e trucks como melhoria nossa ("atv_marchas"): cada marcha ganha a
   proporção fully / non do buggy_base.xml (1.78, 2.04, 2.05, 1.82, 1.43)
   com a de fábrica no meio (0.5 = a do XML: física e rivais iguais de
-  fábrica; ATV_01 1ª 16.65 .. 23.1 .. 29.55), liberadas pelo câmbio
-  Protótipo como no buggy. A final é contínua na faixa do próprio XML
-  (0.96 .. 1.20) e sempre liberada (no jogo a peça da final não depende do
-  câmbio). Modo fiel: marchas fixas e a linha "Final" volta a ser a peça
-  (Curta+ / Curta / Média / Longa / Longa+; antes ela não aparecia em aba
-  nenhuma). teste_ajuste (parte 3).
+  fábrica; ATV_01 1ª 16.65 .. 23.1 .. 29.55). A final é contínua na
+  faixa do próprio XML (0.96 .. 1.20). Liberação pelo câmbio (o Matheus
+  corrigiu a 1ª versão, que pedia o Protótipo: "os itens protótipos n são
+  vendidos ... deixa os ajustes bloqueados se vc n tiver nenhuma peça de
+  melhoria, e coloca a peça protótipo pra poder alongar ou encurtar um
+  pouco mais"): vehicle_data.FAIXA_ATV = Level0 0 (travado), Level1 0.5,
+  Level2 0.75, Prototype 1.0 da faixa, sempre em volta da de fábrica
+  (Level1 vai de 0.25 a 0.75). Marchas e final juntas. Ajuste salvo fora
+  da faixa é preso nela (factory_tuning e oficina). Modo fiel: marchas
+  fixas e a linha "Final" volta a ser a peça (Curta+ / Curta / Média /
+  Longa / Longa+; antes ela não aparecia em aba nenhuma). teste_ajuste
+  (parte 3).
   Para-choque FEITO (nov/2026, slot Bumper na aba Upgrade): os 8 do
   catálogo (BUMPER_01..08_HEAVYCLASS_LARGE, Nenhum de fábrica; mesmos 8 pra
   buggy e truck, malhas da classe em Models_4K/Bumper/<peça>/FrontBumper).

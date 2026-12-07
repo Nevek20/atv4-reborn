@@ -16,6 +16,7 @@ const AREAS := {"Hood": "Capô", "Side": "Lateral", "Roof": "Teto", "Rear Wing":
 const LADO := 26                  # px de cada quadrinho da paleta
 const PP := preload("res://carro/piloto/piloto_pintura.gd")
 const Melhorias := preload("res://melhorias.gd")
+const VD := preload("res://carro/dados/vehicle_data.gd")
 const PECAS := {"roupa": "Roupa", "capacete": "Capacete", "oculos": "Óculos", "luva": "Luva", "bota": "Bota"}
 const CORES_PILOTO := {"base": "Base", "primary": "Primária", "secondary": "Secundária", "text": "Texto"}
 
@@ -880,6 +881,11 @@ func _abrir_ajuste() -> void:
 	_mostrar_ajuste()
 
 
+## ATV: quanto o câmbio escolhido libera (0 = bloqueado, 1 = a faixa toda)
+func _aj_faixa() -> float:
+	return VD.faixa_atv(_upg_peca("GearboxLevel"))
+
+
 ## ATV com a melhoria atv_marchas: marchas e final como nos buggies
 func _aj_livre_atv() -> bool:
 	return String(main.car.vehicle_id).begins_with("ATV") and Melhorias.ligada("atv_marchas")
@@ -889,7 +895,8 @@ func _aj_livre_atv() -> bool:
 func _aj_valor(chave: String) -> float:
 	var gt: Dictionary = _upg_esc.get("GearRatioTuning", {})
 	if gt.has(chave):
-		return float(gt[chave])
+		# ATV: o que vale é o preso na faixa do câmbio de agora (a física prende igual)
+		return VD.prende_atv(float(gt[chave]), _aj_faixa()) if _aj_livre_atv() else float(gt[chave])
 	if chave == "FinalDrive":
 		return float(_aj_fab.get("final_custom", 0.5))
 	return float(_aj_fab.gears[int(chave.substr(4)) - 1])
@@ -900,7 +907,9 @@ func _mostrar_ajuste() -> void:
 		return
 	var lib: Dictionary = PECAS_UPG.ajuste_libera(_upg_peca("GearboxLevel"))
 	if _aj_livre_atv():
-		lib.final = true                 # no jogo a final do ATV (peça) não depende do câmbio
+		# NOSSO: qualquer câmbio melhorado libera tudo; a faixa cresce com o nível
+		var livre: bool = _aj_faixa() > 0.0
+		lib = {"final": livre, "marchas": livre}
 	for linha in _lista_aj.get_children():
 		if not linha.has_meta("chave"):
 			continue
@@ -922,7 +931,10 @@ func _mostrar_ajuste() -> void:
 	var info: Array = []
 	if _aj_livre_atv():
 		info.append("ATV: marchas e final ajustáveis é melhoria nossa (no jogo as marchas são fixas e a final é Curta/Média/Longa).")
-	if not lib.marchas:
+		var fx := _aj_faixa()
+		info.append("Câmbio de fábrica: bloqueado. Nível 1: metade da faixa, Nível 2: três quartos, Protótipo: toda." if fx <= 0.0
+			else "Este câmbio deixa ajustar de %d%% a %d%%." % [roundi((0.5 - fx * 0.5) * 100.0), roundi((0.5 + fx * 0.5) * 100.0)])
+	elif not lib.marchas:
 		info.append("Pra ajustar as marchas precisa do câmbio %s%s." % ["Protótipo" if String(main.car.vehicle_id).begins_with("ATV") else "Nível 3 ou Protótipo", "" if lib.final else "; a final, Nível 2 ou mais"])
 	info.append("Marchas altas: mais aceleração (pistas curtas e travadas). Baixas: mais velocidade final (retas longas).")
 	info.append("Amortecedor mole: anda mais macio, menos estável em alta. Duro: mais seco, mais estável em alta.")
@@ -943,7 +955,10 @@ func _aj_passo(chave: String, d: int) -> void:
 			_upg_esc[chave] = lista[i]
 	else:
 		var gt: Dictionary = (_upg_esc.get("GearRatioTuning", {}) as Dictionary).duplicate()
-		gt[chave] = snappedf(clampf(_aj_valor(chave) + d * PECAS_UPG.PASSO_AJUSTE, 0.0, 1.0), 0.001)
+		var v := clampf(_aj_valor(chave) + d * PECAS_UPG.PASSO_AJUSTE, 0.0, 1.0)
+		if _aj_livre_atv():
+			v = VD.prende_atv(v, _aj_faixa())
+		gt[chave] = snappedf(v, 0.001)
 		_upg_esc["GearRatioTuning"] = gt
 	_mostrar_ajuste()
 
