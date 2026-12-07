@@ -106,6 +106,7 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	_w_prev = Vector3.ZERO
 	air_time = 0.0                  # teleporte começa outro voo (Flip, Lean_back)
 	air_lat_state = 0
+	_preload_zerar()                # 0x20bc98 -> 0x213408
 	_piloto_volta()                 # reposto: o piloto em cima de novo (0x183268)
 	if queda:
 		queda.zerar()
@@ -310,6 +311,10 @@ func _physics_process(dt: float) -> void:
 	# como tanh: 0.77 em 0.17 s, 0.95 em 0.3 s); voltando pro centro, taxa de
 	# descida; passando pro outro lado, taxa oposta. (Normalised_rate_vs_speed
 	# é 1 em todas as velocidades nos buggies.)
+	# 0x20c0d0: carregando o PreLoad (1 e 2) a direção crua x Build_up_steer_scale
+	# (1.0 em todos os ATVs do jogo)
+	if pl_estado == 1 or pl_estado == 2:
+		st_raw *= P.pl_dir
 	steer = move_toward(steer, st_raw, dt * _taxa_comando(steer, st_raw, P.st_up, P.st_down, P.st_opp, P.st_damp))
 	if direcao_direta:
 		steer = st_raw          # rivais: a IA escreve o suavizado também (save state com rivais)
@@ -371,6 +376,11 @@ func _physics_process(dt: float) -> void:
 	# 0x704 (0x20c278): aceleração pra frente no chão no passo da integração
 	acel_frente = (v - _v_passo).dot(fwd) / dt
 	_v_passo = v
+	# 0x20cc90 -> 0x213438 PreLoad: na fase dos pneus, antes da gravidade.
+	# Tempo no ar já deste passo (0x3d0), subida = frente do chão .y (0x404),
+	# |v| (0xe0), vy (0x94) e a inclinação crua (0x374)
+	if P.pl_on:
+		_preload(dt, 0.0 if grounded > 0 else air_time + dt, lean_cx, fwd.y, spd, v.y, ground_n)
 
 	# ---- motor e câmbio
 	var driven_g := rear_g if REAR_DRIVE else grounded
@@ -390,7 +400,7 @@ func _physics_process(dt: float) -> void:
 		flip_tras = 0           # 0x20d568: roda no chão zera os Flips
 		flip_frente = 0
 		air_lat_scale = 1.0
-		gravity_scale = 1.0
+		gravity_scale = pl_grav     # 0x20e160: x 0x6d8 do PreLoad (1 sem ele)
 		# 0x20cdd8: com roda no chão, empinar / endo e as escalas (o 0x790
 		# entra nos pneus logo depois)
 		if P.we_on:
@@ -425,6 +435,7 @@ func _physics_process(dt: float) -> void:
 		# puxando pra trás depois de um tempo no ar a gravidade cai (0.8 no ATV)
 		if air_time > P.lb_time and lean < 0.0:
 			gravity_scale *= (P.lb_scale - 1.0) * absf(lean) + 1.0
+		gravity_scale *= pl_grav    # PreLoad (0x6d8), por último como no 0x20e160
 		apply_torque(b.x * P.air_pitch_torque)
 		var wl := b.transposed() * angular_velocity
 		# guinada: só depois de um tempo no ar, proporcional à direção

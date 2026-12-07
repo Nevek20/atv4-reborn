@@ -108,6 +108,97 @@ func _peso_piloto(v: Vector3, fwd: Vector3, left: Vector3, n: Vector3) -> Vector
 
 
 
+## PreLoad (0x213438, chamado pelo 0x20cc90 na fase dos pneus, antes da
+## gravidade do 0x20e160; só com Enable, ATV e moto). Liberado (pl_ok) no chão
+## ou fora dele há no máximo In_air_grace_time, numa subida (frente do chão
+## .y > Sine_minimum_look_elevation_angle) e acima de Minimum_speed: puxar o
+## analógico (inclinação crua < mínimo guardado) arma (1), voltar dele passa
+## a empurrar (2) e, quando a inclinação desce do máximo pra frente (> 0),
+## solta (|mín| + máx) / 2 x Build_up_time_scale / tempo empurrando, entre 0
+## e 1. Fora do chão depois da graça, puxando, solta Compressed_suspension_
+## scale x |inclinação|. Soltou: Wait_time de espera e o 0x213820 (só com o
+## piloto em cima, 0x4e8): força solta x Force_vs_speed(mph) pra cima do chão
+## (0x3f0, kN) e gravidade x (1 + solta (Gravity_scale - 1)) até começar a
+## cair. pl_pendente = o 0x6f0 (a IA do jogo pede a carga por ele).
+func _preload(dt: float, t_ar: float, inc: float, sobe: float, spd: float, vy: float, n: Vector3) -> void:
+	var graca: float = P.pl_graca
+	pl_ok = t_ar <= graca and sobe > P.pl_sin and spd / MPH_G > P.pl_vmin
+	if t_ar > graca and vy <= 0.0:
+		pl_grav = 1.0
+	if pl_espera > 0.0:
+		pl_espera -= dt
+		return
+	pl_solta = 0.0
+	if not pl_ok and grounded > 0:
+		pl_estado = 0
+		pl_grav = 1.0
+		return
+	match pl_estado:
+		0:
+			pl_t = 0.0
+			if t_ar > graca:
+				return
+			if pl_ok:
+				if pl_pendente > 0.0:
+					pl_solta = minf(pl_pendente, 1.0)
+					pl_pendente = 0.0
+				elif inc < pl_min or inc == -1.0:
+					pl_min = inc        # o mínimo não zera ao desarmar (0x6e4): fiel
+					pl_estado = 1
+		1:
+			pl_t = 0.0
+			if t_ar <= graca:
+				if not pl_ok:
+					pl_estado = 0
+				elif inc <= pl_min:
+					pl_min = inc
+				else:
+					pl_max = pl_min
+					pl_estado = 2
+			else:
+				pl_solta = P.pl_comp * absf(inc)
+		2:
+			pl_t += dt
+			if t_ar > graca:
+				if inc < 0.0:
+					pl_solta = P.pl_comp * absf(inc)
+				else:
+					pl_estado = 0
+			elif pl_max < inc:
+				pl_max = inc
+			elif pl_max <= 0.0:
+				pl_t = 0.0
+				pl_min = inc
+				pl_estado = 1
+			else:
+				pl_solta = clampf((absf(pl_min) + pl_max) * 0.5 * (P.pl_tempo / pl_t), 0.0, 1.0)
+	if pl_solta > 0.0:
+		pl_espera = P.pl_espera
+		if piloto_no_carro:
+			var f: float = pl_solta * VehicleData.sample(pl_curva, spd / MPH_G) * float(pl_curva["scale"])
+			apply_central_force(n * f * 1000.0)
+			pl_grav = pl_solta * (P.pl_grav - 1.0) + 1.0
+		pl_t = 0.0
+		pl_min = 0.0
+		pl_max = 0.0
+		if t_ar > graca:
+			pl_solta = 0.0
+		pl_estado = 0
+
+
+## 0x213408: zera o PreLoad (reposição, 0x20bc98)
+func _preload_zerar() -> void:
+	pl_pendente = 0.0
+	pl_grav = 1.0
+	pl_estado = 0
+	pl_ok = false
+	pl_solta = 0.0
+	pl_t = 0.0
+	pl_min = 0.0
+	pl_max = 0.0
+	pl_espera = 0.0
+
+
 ## 0x214af8 Bicycling: botão apertado virando forte (|direção crua| >
 ## Steer_threshold) levanta o lado de dentro até Angle. Segura enquanto o
 ## botão está apertado, com menos de 3 rodas no chão depois de 0.5 s, e

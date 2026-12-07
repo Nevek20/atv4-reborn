@@ -67,6 +67,8 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/teste_luzes.gd         :: cor do vértice nos materiais e lanterna de freio e ré nos 25 (acende e apaga)
 CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: print com a câmera do main (2 capô / guidão no ATV, 3 para-choque)
 ::   HUD=0 sem o texto de ajuda e o FPS; ARFAR=30 carro congelado com o bico 30° pra cima (- = endo)
+::   PRELOAD=1,0.6 barra do PreLoad do HUD forçada no ATV (azul 0..1, pico vermelho 0..1; sem HUD=0)
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_preload.gd   :: PreLoad do ATV: máquina de estados do 0x213438, XML, barra do HUD e rampa de 12° com e sem o tapa
 ::   PAINEL_MOTO_FIXO=6200,57,3 painel de moto do ATV com rpm, km/h e marcha fixos
 :: DESLIGAR=barras_presas no print_tela: barras da traseira dos buggies girando com a balança como o jogo (soltas)
 :: DESLIGAR=haste_estica no print_tela: haste do amortecedor de trás dos buggies rígida como o jogo (solta e vara comprimindo)

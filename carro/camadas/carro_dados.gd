@@ -342,6 +342,17 @@ func _load_physics() -> void:
 	P.dwt_lat = d.f("Stability/DriverWeightTransfer", "Lateral_distance", 0.0)
 	P.dwt_vmax = d.f("Stability/DriverWeightTransfer", "Lateral_maximum_speed", 50.0)
 	P.dwt_long = d.f("Stability/DriverWeightTransfer", "Longitudinal_distance", 0.0)
+	# PreLoad (0x217148 lê, 0x213438 usa; buggy/truck: Enable false)
+	P.pl_on = d.f("PreLoad", "Enable", 0.0) != 0.0
+	P.pl_sin = d.f("PreLoad", "Sine_minimum_look_elevation_angle", 0.0871)
+	P.pl_vmin = d.f("PreLoad", "Minimum_speed", 20.0)
+	P.pl_tempo = d.f("PreLoad", "Build_up_time_scale", 0.048)
+	P.pl_dir = d.f("PreLoad", "Build_up_steer_scale", 1.0)
+	P.pl_comp = d.f("PreLoad", "Compressed_suspension_scale", 0.1)
+	P.pl_espera = d.f("PreLoad", "Wait_time", 0.3)
+	P.pl_grav = d.f("PreLoad", "Gravity_scale", 0.85)
+	P.pl_graca = d.f("PreLoad", "In_air_grace_time", 0.051)
+	pl_curva = d.curve("PreLoad/Force_vs_speed")
 	P.we_on = d.f("WheeliesAndEndos", "Enable", 0.0) != 0.0
 	P.we_thr = d.f("WheeliesAndEndos", "Wheelie_minimum_throttle", 0.2)
 	P.we_tail = d.f("WheeliesAndEndos", "Wheelie_tail_off_speed", 2.0)

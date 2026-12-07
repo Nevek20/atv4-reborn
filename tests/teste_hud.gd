@@ -222,8 +222,8 @@ func _initialize() -> void:
 		print("  %d rpm: ponteiro %.4f rad (RAM %.4f)" % [caso[0], -h.agulha, caso[1]])
 		if absf(-h.agulha - caso[1]) > 0.01:     # o save state pega o ponteiro andando (10 rad/s)
 			_falha("ponteiro em %d rpm" % caso[0])
-	print("  freio 0.20: %d blocos (RAM 3); velocidade %s (RAM 128)" % [h._barra_estado.y, h.valores.SPEED])
-	if h._barra_estado.y != 3 or h.valores.SPEED != 128:
+	print("  freio 0.20: %d blocos (RAM 3); velocidade %s (RAM 128)" % [h._barra_estado[1], h.valores.SPEED])
+	if h._barra_estado[1] != 3 or h.valores.SPEED != 128:
 		_falha("barra do freio ou velocidade")
 	# 4) kerning
 	var k: Dictionary = h.info.texturas.FONT_SMALL.kern

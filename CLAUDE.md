@@ -263,6 +263,12 @@ Física
   (teste_atv_ar). No
   chão: peso do piloto, empinar/endo, Bicycling (teste_atv_chao); o 0x790
   entra nos pneus do GDScript E do C++.
+- PreLoad (carro_atv._preload = 0x213438, teste_preload): subida > 5°,
+  > 20 mph, puxa e empurra o analógico -> força pra cima do chão e
+  gravidade 0.85 até cair. Solta quando a inclinação PARA de subir (no
+  teclado sempre cheio). Barra do HUD = 0x477fc0 (azul 2/s pelo 0x6d4,
+  vermelho segura 0.4 s). Só GDScript (o C++ lê o gravity_scale). IA do
+  jogo também usa (0x6f0 pelo marcador da rota): pendente.
 - Controles (o Matheus escolheu): Bicycling = L1 / LB. Teclado: Espaço
   embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling, V câmera.
   Manobras: controle = o original (direção + Triângulo / Bolinha / os dois;

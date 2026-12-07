@@ -603,7 +603,42 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   Flip_control +0xc94 Maximum_time, +0xc98 Pitch_input_lower_threshold,
   +0xc9c upper, +0xca0 Acceleration, +0xca4 Maximum_pitch_velocity;
   Lateral_control +0xca8..cb8; WheeliesAndEndos +0xe74 Enable, +0xe78..ec0
-  na ordem do XML; Bicycling +0xf98..fcc na ordem do XML.
+  na ordem do XML; Bicycling +0xf98..fcc na ordem do XML; PreLoad +0xccc
+  Enable, +0xcd0 Sine_minimum_look_elevation_angle, +0xcd4 Minimum_speed,
+  +0xcd8 Build_up_time_scale, +0xcdc Build_up_steer_scale, +0xce0
+  Compressed_suspension_scale, +0xce4 Wait_time, +0xce8 Gravity_scale,
+  +0xcec In_air_grace_time, +0xcf0 curva Force_vs_speed (mph -> kN).
+  - PreLoad (0x20cc90 -> 0x213438, fase dos pneus 0x20a0b0, antes do
+    0x20cd18 da gravidade; só com Enable). Veículo: 0x6d0 estado (0, 1
+    puxando, 2 empurrando), 0x6d4 liberado, 0x6d8 escala da gravidade,
+    0x6dc quanto soltou, 0x6e0 tempo empurrando, 0x6e4 mínimo, 0x6e8
+    máximo, 0x6ec espera, 0x6f0 carga pedida de fora (IA). 0x6d4 = tempo
+    no ar 0x3d0 <= +0xcec e frente do chão .y (0x404) > +0xcd0 e |v| mph >
+    +0xcd4. No ar depois da graça com vy (0x94) <= 0: 0x6d8 = 1. Espera >
+    0: desconta e volta. 0x6dc = 0. Sem 0x6d4 e com roda no chão (0x3c8):
+    estado 0, 0x6d8 = 1, volta. Estado 0 (0x6e0 = 0; só dentro da graça e
+    com 0x6d4): 0x6f0 > 0 solta min(0x6f0, 1) e zera; senão inclinação
+    crua (0x374) < 0x6e4 ou == -1 -> 0x6e4 = ela, estado 1. Estado 1
+    (0x6e0 = 0): na graça, sem 0x6d4 -> 0; <= 0x6e4 -> guarda; senão
+    0x6e8 = 0x6e4, estado 2; fora da graça solta +0xce0 x |incl|. Estado 2
+    (0x6e0 += dt): fora da graça, incl < 0 solta +0xce0 x |incl|, senão 0;
+    na graça, > 0x6e8 -> guarda; 0x6e8 <= 0 -> 0x6e0 = 0, 0x6e4 = incl,
+    estado 1; senão solta (|0x6e4| + 0x6e8) / 2 x +0xcd8 / 0x6e0, entre 0
+    e 1. Soltou: 0x6ec = +0xce4, 0x213820 (só com 0x4e8 = piloto em cima:
+    força 0x6dc x curva(mph) no 0x1a0 ao longo do 0x3f0, normal do chão;
+    0x6d8 = 0x6dc (+0xce8 - 1) + 1), zera 0x6e0/e4/e8, fora da graça 0x6dc
+    = 0, estado 0. 0x20e160 multiplica a gravidade pelo 0x6d8 por último.
+    0x20c0d0 (fase do motor): estado 1 ou 2 -> direção crua 0x36c x
+    +0xcdc. 0x213408 zera tudo (0x6d8 = 1); chamado na reposição 0x20bc98.
+  - HUD PRELOAD_BAR (0x477fc0, por quadro, por jogador: [azul, relógio,
+    pico]): 0x6dc > pico -> pico = ele, relógio 0; relógio > 0.4 -> pico =
+    max(0, pico - dt); relógio += dt; vermelho = 0x4898a8(pico) = int(pico
+    x mNumBlocks). Azul += dt x (0x6d4 ? 2 : -2), entre 0 e 1 -> 0x489968:
+    apagada = mInactiveColour (1 - azul) + mInactiveColour2 azul, x 128
+    preso em 255, repinta os blocos apagados. IA: 0x3502c8 -> 0x350460 (só
+    com o Enable do veículo): marcador no link (+0x44, carga em +4) -> a
+    0.2 s, 0.1 s e <= dt dele escreve 0x6f0 = carga; no passo seguinte
+    zera. Não portado ainda.
   - Entradas (corpo+0x368, 0x240f20 suaviza com 0x241220): direção
     0x36c/0x370, INCLINAÇÃO 0x374/0x378 (InputRates/Pitch; + = pra frente,
     - = pra trás), acelerador 0x37c/0x380, embreagem 0x384/0x388, freio

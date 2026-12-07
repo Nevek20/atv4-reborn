@@ -3439,6 +3439,30 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     tropeçava no guidão do próprio ATV (mãos na cabeça 41%); o teste agora
     tira o ATV do caminho na hora da queda (o teste é do músculo): 78%
     (antes 76%).
+- PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem
+  uma barrinha q n sei oq é (fica ali junto com o velocimetro) mas qnd vc
+  ta numa subida ela enche azul, e qnd vc clica pra baixo e pra cima numa
+  rampa ela fica vermelha". É o PreLoad do XML (Enable só no ATV; buggy e
+  truck false), lido no 0x217148 (params+0xccc..0xcf0) e usado no 0x213438
+  (chamado pelo 0x20cc90 na fase dos pneus, antes da gravidade). Mapa no
+  engenharia_reversa (PreLoad). Resumo: na subida (frente do chão .y >
+  0.0871 = sen 5°), acima de 20 mph e no chão (ou fora há no máximo 0.051
+  s) o 0x6d4 liga (o azul). Puxar o analógico arma, empurrar e parar de
+  subir solta (|mín| + máx) / 2 x 0.048 / tempo empurrando, preso em 1: no
+  teclado (vai direto a +1) é sempre cheio no 2º passo; no analógico vale a
+  rapidez. Soltou: força x Force_vs_speed (ForceScale 45.6 a 51.5 por ATV)
+  pra cima do chão e gravidade x 0.85 até começar a cair; espera 0.3 s.
+  Sem o piloto em cima (0x4e8) solta mas não empurra. O HUD (0x477fc0):
+  vermelho = int(pico x 10) blocos, o pico segura 0.4 s e desce 1/s; o
+  resto da barra vai do cinza (0.3) pro azul (0.5, 0.5, 2.0) com um nível
+  que sobe e desce 2/s pelo 0x6d4 (0x489968). Entradas 0..39 da
+  hud_tpage_bar, 4 por bloco, no arco da esquerda do conta-giros.
+  Só GDScript (carro_atv._preload): o C++ lê o gravity_scale do corpo.
+  Numa rampa de 12° de teste o tapa no fim sobe 2.3 m a mais (5.7 -> 7.9
+  m, a 81 mph). tests/teste_preload.gd; print_tela com PRELOAD=azul,pico.
+  Fica pendente: a IA do jogo também usa (0x350460 escreve a carga
+  pendente 0x6f0 a partir de um marcador no link da rota, +0x44 -> +4); o
+  remake ainda não lê esse marcador do AIT.
 
 ## Pista CL01 (nov/2026)
 
@@ -3694,6 +3718,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   gráficos (com chave "fiel x melhorado": poeira x 0.6, sem tonemap e névoa
   foram calibrados em prints do PS2) -> polimento. Música = do jogo, lida
   dos arquivos dele (licenciada, fora do git).
+- IA usando o PreLoad (0x350460): o link da rota tem um marcador (+0x44,
+  carga em +4); a 0.2 s, 0.1 s e 1 passo dele a IA pede a carga pelo
+  0x6f0. Falta achar o marcador no AIT (rx01_corrida.py) e ligar no ia.gd.
 - Carreira: peça Protótipo NÃO se compra. No jogo vem dos desafios de
   patrocinador, que também liberam roupas e grana extra pra quem vence em
   1º (o Matheus, dez/2026). Hoje a oficina vende tudo (provisório até ter
@@ -3913,7 +3940,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Barras (0x489ad0 / 0x489ee0 / 0x4898a8): blocos = int(pedal suavizado
     x 16) (RAM: freio 0.20 -> 3); cores do XML x 128 (acelerador 0,128,0;
     freio 255,0,0; apagado 38,38,38, iguais na RAM). PRELOAD_BAR não existe
-    nos buggies (RAM: objeto liberado).
+    nos buggies (RAM: objeto liberado); no ATV sim (dez/2026, ver PreLoad
+    na seção ATVs).
   - Ordem: fixos (mStatic 1: molduras, caixas, rótulos) antes, números,
     ponteiro e barras por cima.
 - Janela: o layout é montado num 4:3 da altura da janela (o PAL é 4:3 e

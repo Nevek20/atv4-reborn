@@ -46,7 +46,12 @@ extends Control
 ## +0x380 / +0x390); cores do XML (mActiveColour / mInactiveColour) x 128
 ## (verde 0,128,0; vermelho 255,0,0; apagado 38,38,38, como na RAM), alfa da
 ## paleta. PRELOAD_BAR: não existe nos buggies (a RAM tem o quadro mas o
-## objeto foi liberado).
+## objeto foi liberado). No ATV (0x477fc0, por quadro): o vermelho (ativa) =
+## int(pico x 10) blocos; o pico pega o 0x6dc (quanto o PreLoad soltou),
+## segura 0.4 s e desce 1/s. O resto da barra (0x489968) = mistura da
+## apagada com a mInactiveColour2 (azul) por um nível que sobe 2/s com o
+## 0x6d4 (subida liberada) e desce 2/s sem ele. Entradas 0..39 da paleta,
+## 4 por bloco.
 ##
 ## Mensagens (OBJECT_MESSAGE, fila 0x48a160 / 0x48a3b0 / 0x48a5c8): cada
 ## objeto tem uma fila de mQueueSize textos com duração (-1 = até limpar); o
@@ -163,9 +168,14 @@ var freio := 0.0
 var _barra_img: Image
 var _barra_idx: PackedByteArray
 var _barra_tex: ImageTexture
-var _barra_estado := Vector2i(-1, -1)
-var _pix_barra: Array = []         # [x, y, alfa, 0 acel / 1 freio, bloco]
+var _barra_estado: Array = []
+var _pix_barra: Array = []         # [x, y, alfa, 0 acel / 1 freio / 2 preload, bloco]
 var _cores_barra := {}             # "ACCEL_BAR" -> [ativa, apagada]
+var _pre_cores: Array = [Color(2, 0, 0), Color(0.3, 0.3, 0.3), Color(0.5, 0.5, 2.0)]  # XML cru
+var preload_on := false            # o carro tem PreLoad (ATV / moto): a barra existe
+var pl_azul := 0.0                 # nível do azul (0..1)
+var pl_pico := 0.0                 # vermelho: o maior 0x6dc recente
+var pl_relogio := 0.0              # desde o último pico (segura 0.4 s)
 var _dt := 0.0
 
 
@@ -949,32 +959,63 @@ func _preparar_barras() -> void:
 			var pxv := Vector2i(i % w, i / w)
 			_pix_barra.append([pxv.x, pxv.y, _barra_img.get_pixelv(pxv).a, 0 if k <= 239 else 1,
 				(239 - k) if k <= 239 else (255 - k)])
+		elif k < 40:               # PRELOAD 0 -> 39, 4 entradas por bloco
+			var pxv := Vector2i(i % w, i / w)
+			_pix_barra.append([pxv.x, pxv.y, _barra_img.get_pixelv(pxv).a, 2, k / 4])
 	_cores_barra = {"ACCEL_BAR": [Color8(0, 128, 0), Color8(38, 38, 38)],
 		"BRAKE_BAR": [Color8(255, 0, 0), Color8(38, 38, 38)]}
 	_achar_cores(raiz)
 
 
+## cor do XML x 128, presa em 255 (0x489ad0 / 0x489968)
+static func cor_ps2(k: Color) -> Color:
+	return Color8(mini(int(k.r * 128.0), 255), mini(int(k.g * 128.0), 255), mini(int(k.b * 128.0), 255))
+
+
 ## cores das barras do XML x 128, presas em 255 (0x489ad0)
 func _achar_cores(no: Dictionary) -> void:
+	if no.nome == "PRELOAD_BAR":
+		var c: Dictionary = no.cores
+		for i in 3:
+			var k: String = ["mActiveColour", "mInactiveColour", "mInactiveColour2"][i]
+			if c.has(k):
+				_pre_cores[i] = c[k]
 	if no.nome in _cores_barra:
 		var c: Dictionary = no.cores
-		var ps2 := func(k: Color) -> Color:
-			return Color8(mini(int(k.r * 128.0), 255), mini(int(k.g * 128.0), 255), mini(int(k.b * 128.0), 255))
 		if c.has("mActiveColour"):
-			_cores_barra[no.nome][0] = ps2.call(c.mActiveColour)
+			_cores_barra[no.nome][0] = cor_ps2(c.mActiveColour)
 		if c.has("mInactiveColour"):
-			_cores_barra[no.nome][1] = ps2.call(c.mInactiveColour)
+			_cores_barra[no.nome][1] = cor_ps2(c.mInactiveColour)
 	for f in no.filhos:
 		_achar_cores(f)
 
 
-## pinta os blocos acesos/apagados das 2 barras (só quando muda)
+## 0x477fc0: a barra do PreLoad por quadro (pl_ok = 0x6d4, pl_solta = 0x6dc)
+func passo_preload(dt: float, ok: bool, solta: float) -> void:
+	if pl_pico < solta:
+		pl_pico = solta
+		pl_relogio = 0.0
+	if pl_relogio > 0.4:
+		pl_pico = maxf(pl_pico - dt, 0.0)
+	pl_relogio += dt
+	pl_azul = clampf(pl_azul + dt * (2.0 if ok else -2.0), 0.0, 1.0)
+
+
+## 0x489968: o apagado do PreLoad = apagada -> mInactiveColour2 pelo azul
+func cor_preload_apagada() -> Color:
+	return cor_ps2(_pre_cores[1] * (1.0 - pl_azul) + _pre_cores[2] * pl_azul)
+
+
+## pinta os blocos acesos/apagados das barras (só quando muda)
 func _pintar_barras() -> void:
 	if _barra_img == null:
 		return
 	var n_acel := int(acel * 16.0)       # 0x4898a8: parte inteira
 	var n_freio := int(freio * 16.0)
-	var est := Vector2i(n_acel, n_freio)
+	var n_pre := int(pl_pico * 10.0)
+	var cp_ativa := cor_ps2(_pre_cores[0])
+	var cp_apagada := cor_preload_apagada()
+	var est := [n_acel, n_freio, n_pre, cp_apagada.to_rgba32()]
 	if est == _barra_estado:
 		return
 	_barra_estado = est
@@ -984,15 +1025,20 @@ func _pintar_barras() -> void:
 		var cor: Color
 		if p[3] == 0:
 			cor = ca[0] if p[4] < n_acel else ca[1]
-		else:
+		elif p[3] == 1:
 			cor = cf[0] if p[4] < n_freio else cf[1]
+		else:
+			cor = cp_ativa if p[4] < n_pre else cp_apagada
 		_barra_img.set_pixel(p[0], p[1], Color(cor.r, cor.g, cor.b, p[2]))
 	_barra_tex.update(_barra_img)
 
 
 func _barra(no: Dictionary, r: Rect2) -> void:
-	if _barra_tex == null or not (no.nome in _cores_barra):
-		return                       # PRELOAD_BAR: não existe nos buggies (RAM)
+	if no.nome == "PRELOAD_BAR":
+		if _barra_tex == null or not preload_on:
+			return                   # não existe nos buggies (RAM: objeto liberado)
+	elif _barra_tex == null or not (no.nome in _cores_barra):
+		return
 	draw_texture_rect_region(_barra_tex, _tela(r), _caixa("hud_tpage_bar", String(no.at.get("mBedBox", ""))))
 
 
@@ -1016,6 +1062,9 @@ func atualizar(dt: float, car, corrida) -> void:
 	agulha = move_toward(agulha, alvo, passo * AGULHA_VEL)
 	acel = clampf(car.throttle, 0.0, 1.0)      # pedais suavizados (+0x380 / +0x390)
 	freio = clampf(car.brake_in, 0.0, 1.0)
+	preload_on = bool(car.P.get("pl_on", false))
+	if preload_on:
+		passo_preload(passo, car.pl_ok, car.pl_solta)
 	valores.SPEED = clampi(int(absf(car.linear_velocity.dot(car.global_transform.basis.z)) * 3.6), 0, 999)
 	var g: int = car.gear
 	valores.GEAR = null if g == 0 else g       # neutro: em branco (0x474f58)

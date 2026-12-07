@@ -375,6 +375,7 @@ var wheels: Array = []
 var drive_curve: Dictionary
 var fric_curve: Dictionary
 var steer_curve: Dictionary
+var pl_curva: Dictionary          # PreLoad/Force_vs_speed (mph -> kN, x ForceScale)
 var ss_inc_curve: Dictionary
 var ss_dec_zero: Dictionary
 var ss_dec_full: Dictionary
@@ -461,6 +462,17 @@ var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)
 var giro_local := Vector3.ZERO # giro no frame do corpo logo depois da resistência (o da RAM, rad/s)
 # Bicycling (0x214af8): andar em 2 rodas com o botão virando forte
 var bici := false             # 0x730
+# PreLoad (0x213438, só ATV e moto): numa subida puxa e empurra o analógico e o
+# veículo pula mais. O HUD (PRELOAD_BAR) lê pl_ok e pl_solta
+var pl_estado := 0            # 0x6d0: 0 nada, 1 puxando, 2 empurrando
+var pl_ok := false            # 0x6d4: subida, rápido e no chão (barra azul)
+var pl_grav := 1.0            # 0x6d8: escala da gravidade depois de soltar
+var pl_solta := 0.0           # 0x6dc: quanto soltou (0..1; barra vermelha)
+var pl_t := 0.0               # 0x6e0: tempo empurrando
+var pl_min := 0.0             # 0x6e4: inclinação mais pra trás
+var pl_max := 0.0             # 0x6e8: inclinação mais pra frente
+var pl_espera := 0.0          # 0x6ec: Wait_time depois de soltar
+var pl_pendente := 0.0        # 0x6f0: carga pedida de fora (a IA do jogo, 0x350460)
 # manobras do piloto (só ATV; carro/fisica/manobras.gd = piloto+0x2dc e o leitor de
 # botões 0x396f00) e o piloto em cima (piloto+0x2b8 / veículo+0xa78)
 const Manobras := preload("res://carro/fisica/manobras.gd")

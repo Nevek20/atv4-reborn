@@ -20,6 +20,7 @@ extends SceneTree
 ##   CORPO=0                    esconde a carroceria em todas as vistas
 ##   CAM_MODO=3                 vista "jogo" com outra câmera do main (2 capô / guidão no ATV, 3 para-choque)
 ##   HUD=0                      sem o texto de ajuda e o FPS (o HUD do jogo fica)
+##   PRELOAD=1,0.6              ATV: barra do PreLoad forçada (azul 0..1, pico vermelho 0..1)
 ##   ARFAR=30                   carro congelado com o bico 30° pra cima (- = pra baixo)
 ##   VIRA=1                     direção forçada (-1..1, + = esquerda) antes dos
 ##                              prints (só no print simples, sem VISTAS)
@@ -185,6 +186,15 @@ func _process(_dt: float) -> bool:
 	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
 		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
 			"lean": float(OS.get_environment("INCLINA"))}
+	# PRELOAD=azul,pico: barra do PreLoad do HUD do jogo forçada (ATV; azul 0..1
+	# = subida liberada, pico 0..1 = blocos vermelhos)
+	if frames >= 3 and OS.has_environment("PRELOAD") and main.hud_jogo:
+		var pl := OS.get_environment("PRELOAD").split(",")
+		main.hud_jogo.pl_azul = float(pl[0])
+		main.hud_jogo.pl_pico = float(pl[1]) if pl.size() > 1 else 0.0
+		main.hud_jogo.pl_relogio = 0.0
+		main.hud_jogo._pintar_barras()
+		main.hud_jogo.queue_redraw()
 	# ACEL=1: acelerando com o carro congelado (a alavanca e o polegar do ATV)
 	if frames == 3 and OS.has_environment("ACEL"):
 		main.car.freeze = true
