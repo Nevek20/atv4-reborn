@@ -307,6 +307,11 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   reta a linha é GDScript (linha_ia.cpp ainda não). Checkpoints tipo 1
   intermediário, 2..4 contam; tipo 2 a 1ª passagem é a largada, tipo 4 já
   é volta (teste_corrida_cl01).
+- IA de ATV faz manobra (pista/ia_manobra.gd = 0x350858, teste_ia_manobra):
+  > 2 m do chão subindo > 10 mph, prevê o voo (passos de 0.45 s - 0.5) e
+  sorteia uma que caiba; precisa de >= 0.916 s previstos. No RX01 e na
+  CL01 os pulos não dão (voo máx 1.82 s): rival sem manobra É o jogo.
+  get_gravity() do Godot já tem o gravity_scale.
 - Holeshot (0x546d08): o 1º na cHoleshotBox soma o Prestige da classe no
   combo. Só ATV e moto.
 - Portão (cObjectStartTrap, pista/portao.gd, teste_portao): com ele o Go!

@@ -55,6 +55,7 @@ const ReporCarro := preload("res://pista/repor_carro.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
 const VehicleData := preload("res://carro/dados/vehicle_data.gd")
 const Ultrapassar := preload("res://pista/ia_ultrapassar.gd")
+const IaManobra := preload("res://pista/ia_manobra.gd")
 const Truques := preload("res://pista/truques.gd")
 const N_RIVAIS := 7
 # save state com rivais (objeto do piloto, vtable 0x5ae0d0): o alvo (+0x30)
@@ -559,6 +560,9 @@ func criar() -> void:
 			# cada corredor tem o seu, corredor+0x15c; a RAM mostra os 8
 			# contando). Aparece na tela de resultados
 			"truques": Truques.new(Truques.grupo_do(c)),
+			# manobra no ar (ATV; 0x350858, pista/ia_manobra.gd): o piloto da IA
+			# pede como o jogador, sorteando no rng da IA
+			"manobra": IaManobra.new() if c.manobras != null else null,
 			# voltas do rival (tela de resultados): como as do jogador, a 1ª
 			# passagem pela caixa do checkpoint começa a volta 1 e cada uma fecha
 			"k_volta": -1, "t_volta": 0.0, "melhor": -1.0})
@@ -857,6 +861,10 @@ func _dirigir(x: Dictionary, car, dt: float) -> void:
 	thr = roundf(thr * 7.0) / 7.0
 	brk = roundf(brk * 7.0) / 7.0
 	car.test_input = {"thr": thr, "brk": brk, "steer": st}
+	if x.get("manobra") != null:
+		var ped: int = x.manobra.passo(dt, car, rng)
+		if ped != IaManobra.Manobras.NADA:
+			car.test_input["manobra"] = ped
 	if _ia_trace == x.nome and (_ia_trace_tudo or Engine.get_physics_frames() % 5 == 0):
 		var alvo: float = x.get("v_alvo", 0.0)
 		var f5: Dictionary = x.get("f5", {})

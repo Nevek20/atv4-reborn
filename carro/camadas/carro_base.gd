@@ -490,6 +490,7 @@ var ragdoll = null            # carro/fisica/ragdoll.gd: o piloto caído no ragd
 var rival_ia := false         # pista/ia.gd: rival (ragdoll só com menos de 2 ativos, 0x196200)
 var quedas_n := 0             # semente do sorteio do ragdoll (fixa por carro e queda)
 var manobras = null
+var n_reset := 0               # reset_to conta: a manobra da IA (pista/ia_manobra.gd) zera junto (0x3511a0)
 var manobra_anim = null       # carro/piloto/manobra_anima.gd: o piloto animando a manobra (nó 0x191de8)
 var piloto_no_carro := true
 var manobra_pedido := -1      # testes: o último pedido do leitor de botões

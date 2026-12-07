@@ -2391,6 +2391,46 @@ JSON "interativos"). tests/teste_quebra.gd.
 - 0x205070 (veículo): as esferas do piloto vão pra +0x60 / +0x70 da
   manobra (pose no TrickFrame, 0x1a2d70) pela fração 0x1ab7c0; 0x201f30
   derruba pelo FallOffAngle (o ATV não tem): entram com a queda do piloto.
+- Manobra da IA (dez/2026; porta em pista/ia_manobra.gd). Caminho do
+  pedido: controle da IA (vtable 0x5b5fc8, slot +0x1c 0x3948d0) copia
+  inteira (0x397b58) a struct do piloto da IA (vtable 0x5ae0d0 no +8,
+  achado por ctl+4 -> +0x14); a lei 0x34ed10 (sub = piloto+0x20) põe
+  sub+0xb0 (= struct +0x30, o pedido) = sub+0x2c (piloto+0x4c) e sub+0xb4
+  (+0x34) = piloto+0x48. O 0x34faf8 escreve piloto+0x48 = PreLoad da IA
+  (0x3502c8, objeto piloto+0x168, só com params+0xccc) e piloto+0x4c =
+  0x350858(dt, objeto piloto+0x16c).
+  - Objeto (construtor 0x3507b8, zera no 0x3511a0 pelo reset do piloto
+    0x34f5e0): +0 piloto, +4 estado, +8 índice, +0xc segurar, +0x10
+    manobra, +0x14 relógio, +0x18 tempo no ar, +0x1c chance e +0x20 liga
+    "segurar até pousar" (o reset zera o +0x20; ninguém liga), +0x24
+    tabela = *(*(veículo+0xa6c)+0x98)+8 (24 AirTricks do ATV; sem tabela
+    devolve -1: buggy e truck), +0x28 encadear (0x351200, pelo slot +0x64
+    da 0x5ae0d0: quem chama não achado; 0 na RAM).
+  - Tabela (RAM 0xb6bd60 na largada da CL01): +0 n 24, +8 vetor de 0x80,
+    +0xc 1.8 = maior ida + volta, +0x10 0.9164 = menor ida + volta.
+  - 0x350858: alto = (objeto da rota piloto+0x18)+0xf0 > 2.0, copiado
+    do veículo+0xae4 (0x3667e0; altura acima do chão, 0 com roda no chão);
+    em cima = veículo+0xa78. Estados: 0 (em cima, alto e velocidade.y
+    (vtable +0x8c, +4) > 4.4694443) -> 1; 1 (em cima e alto) tempo =
+    0x350ee8 -> 2, senão 6; 2 tempo -= dt, em cima e alto e 0x350bc8 acha
+    -> devolve o índice, 3, senão 6; 3 relógio += dt, alto: depois da ida
+    (+0x54) -> 4; baixo -> -2, 5; 4 no ar e relógio < segurar: nada, senão
+    -> -2, 5; 5 pousou -> 0, relógio >= volta (+0x58) -> 6; 6 pousou -> 0.
+    Sem piloto em cima: 1..5 -> 6.
+  - 0x350ee8: posição (vtable +0x54) e velocidade (+0x8c) do veículo,
+    gravidade corpo+0x710 (-9.81 / -10.2 na RAM = XML x Lean_back 0.8);
+    passo h = 2 x tabela+0xc x 0.125 = 0.45 s, até 7: v += g h, p += v h,
+    chão 0x1bcb88 (o maior entre o relevo 0x1edb50 e um raio nos objetos);
+    abaixo -> t - h - 0.5; senão 7 h - 0.5; começou abaixo -> 0.
+  - 0x350bc8: tempo >= tabela+0x10; cabem as ligadas (+0x50) com ida +
+    volta + (volta - SafeFrame(+0x44) x 0.04) < tempo; índice =
+    ((x >> 15) x (n - 1)) >> 15 com o LCG 0x61d818 de 30 bits (a última
+    das que cabem só sai sozinha); segurar = min(sobra, 3) x x / 2^30 (com
+    o +0x20 e sorte <= +0x1c: sobra + 1).
+  - Na prática: o tempo previsto precisa de >= 0.916 s, ou seja o chão
+    previsto a 5 passos (2.25 s) ou mais. Na CL01 do remake o voo mais
+    longo dos rivais é 1.82 s (previsão 0.40 em 34 de 49 pulos): rival
+    não faz manobra no supercross nem no RX01.
 
 ## Queda do piloto (dez/2026; porta em carro/fisica/queda.gd e carro_atv.gd)
 - 0x201f30(dt, veículo): do update 0x2017a8 quando (veículo+0xa6c)+0x8c ->

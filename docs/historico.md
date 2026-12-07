@@ -3508,6 +3508,35 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   pendente 0x6f0 a partir de um marcador no link da rota, +0x44 -> +4); o
   remake ainda não lê esse marcador do AIT.
 
+- IA fazendo manobra no ATV (dez/2026, item 2 da lista do Matheus: "a IA
+  faz manobras? n vi elas fazendo"). No jogo faz: o piloto da IA tem uma
+  máquina própria (0x350858, mapa no engenharia_reversa, "Manobra da IA")
+  que pede a manobra pelo mesmo campo do jogador (+0x30 do controle). RAM
+  da largada da CL01: os 7 rivais com ela ligada e a tabela das 24.
+  - Regra: a mais de 2 m do chão (o mesmo veículo+0xae4 do minimapa) e
+    subindo a mais de 10 mph, prevê o tempo no ar (trajetória em passos de
+    0.45 s contra o relevo, - 0.5 s) e sorteia uma que caiba (ida + volta
+    + volta - SafeFrame). Segura um tempo sorteado (até 3 s) e solta (-2).
+    Uma tentativa por pulo. O sorteio do jogo nunca tira a última das que
+    cabem (floor(u x (n - 1))): portado assim.
+  - Porta: pista/ia_manobra.gd (um por rival de ATV, x.manobra no ia.gd),
+    sorteio no ia.rng; o pedido vai no test_input "manobra" e o car.gd usa
+    no lugar do leitor de botões (o resto, fila, controlador, pontos e a
+    queda motivo 3, é o mesmo do jogador). Zera na reposição
+    (car.n_reset). Chão da previsão = o relevo (o jogo pega o maior entre
+    relevo e objetos; as rampas das pistas são relevo).
+  - Achado: o get_gravity() do Godot já vem com o gravity_scale (12.74 =
+    9.8 x 1.3 no ATV caindo). A previsão usa ele direto.
+  - Medido (tests/medir_ia_manobra.gd, CL01 120 s): 49 pulos passaram da
+    trava, previsão 0.40 s em 34, -0.05 em 14, 0.85 em 1; precisa de
+    0.916. Voo mais longo 1.82 s. Ou seja: pela regra do jogo o rival não
+    faz manobra na CL01 nem no RX01 (pulos de 0.5 a 0.9 s). Vai aparecer
+    em pista com pulo de mais de ~2 s (freestyle e afins).
+  - tests/teste_ia_manobra.gd: tabela (0.916 e 1.8 da RAM), previsão x a
+    conta feita à parte, trava (1.9 m, 4.4 m/s), pulo bom (1 índice e 1
+    -2, volta a 0), a última nunca sai, sem piloto nada, reposição zera, e
+    um ATV_04 de verdade fazendo a manobra pedida sem cair.
+
 ## Pista CL01 (nov/2026)
 
 - O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos

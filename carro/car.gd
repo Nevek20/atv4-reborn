@@ -100,6 +100,7 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	global_transform = Transform3D(Basis(Vector3.UP, yaw), pos)
 	reset_physics_interpolation()   # teleporte: não interpolar do lugar antigo
 	pos_ant = pos
+	n_reset += 1
 	_v_antes = Vector3.ZERO         # o contato do lugar antigo não vira batida
 	_w_antes = Vector3.ZERO
 	_v_prev = Vector3.ZERO
@@ -253,6 +254,11 @@ func _physics_process(dt: float) -> void:
 	if manobras != null:
 		var no_ar := grounded == 0
 		manobra_pedido = manobras.ler(dt, no_ar, mb_b, mb_dir)
+		if test_input != null and test_input.has("manobra"):
+			# rival: a IA pede direto (0x350858 -> piloto+0x4c -> +0x30 do
+			# controle); lido uma vez (o dicionário fica até o próximo passo da IA)
+			manobra_pedido = int(test_input.manobra)
+			test_input.erase("manobra")
 		if manobras.passo(dt, manobra_pedido, no_ar, piloto_no_carro, contatos > 0):
 			cair(Manobras.QUEDA_MANOBRA)
 
