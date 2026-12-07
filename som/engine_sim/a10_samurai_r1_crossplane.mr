@@ -1,6 +1,6 @@
 // a10 Samurai (ATV_10): Yamaha R1 crossplane, 4 em linha de moto (998 cc, 79 x 50.9,
 // virabrequim cruzado 0/90/270/180, explosoes 0/270/450/540).
-// .mr achado pelo Matheus na internet (dez/2026, "r1_i4_cross.mr").
+// .mr achado pelo Matheus na internet (dez/2026, "r1_i4_cross.mr"). Aprovado de ouvido no jogo.
 // Feito a mao: NAO sai do tools/gerar_motores.py (mexer aqui mesmo).
 // So mudou: fim de linha LF, tirados os parametros da versao nova do engine-sim que o
 // nosso nao tem (convolution, max_brake_force).

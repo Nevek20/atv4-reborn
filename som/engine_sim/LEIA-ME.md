@@ -109,7 +109,8 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
   CRLF (o compilador dá "Unidentified token" na linha 1) e parâmetros que o
   nosso não tem (folga da embreagem e do veículo, `max_brake_force`,
   `convolution`), tirados. Fora isso, como vieram. Potência de verdade de
-  moto (só o som). Fora do `gerar_motores.py`.
+  moto (só o som). Aprovados de ouvido no jogo (dez/2026). Fora do
+  `gerar_motores.py`.
 - **Lenta alta de propósito** (Punisher, Herbst TT, Hammerhead):
   comando grande, abaixo de ~1000 apagam. A placa tem margem: fechando
   0.0001 a mais ainda não apaga (os buggies Renegade e Hurricane estavam a

@@ -367,7 +367,7 @@ Efeitos e som (FECHADOS pelo Matheus: só reabrir com prova nova)
   amostra a cada 1000 rpm (espaçada errado dava buraco de torque). ATV =
   o modelo real que o jogo copia (tabela confirmada pelo Matheus no
   som_motor.md), não "um da classe"; Scorpion e Samurai = .mr de moto à
-  mão que o Matheus achou (CBR650R, R1 crossplane), fora do gerar_motores
+  mão que o Matheus achou e aprovou (CBR650R, R1 crossplane), fora do gerar_motores
   (como o Panther). .mr da internet: LF e tirar o que o nosso engine-sim
   não tem (Port not found).
 - Som 3D de rival: novo_player(dono, ancora, false) e o dono solta no

@@ -1,5 +1,5 @@
 // a09 Scorpion (ATV_09): Honda CBR650R "Tuned", 4 em linha de moto (649 cc, 67 x 46)
-// .mr achado pelo Matheus na internet (dez/2026, "CBR650R_Tuned.mr").
+// .mr achado pelo Matheus na internet (dez/2026, "CBR650R_Tuned.mr"). Aprovado de ouvido no jogo.
 // Feito a mao: NAO sai do tools/gerar_motores.py (mexer aqui mesmo).
 // So mudou: fim de linha LF, tirados os parametros da versao nova do engine-sim que o
 // nosso nao tem (folga da embreagem e do veiculo, max_brake_force) e um ir0 sem uso.

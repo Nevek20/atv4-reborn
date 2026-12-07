@@ -110,7 +110,8 @@ de piloto no .mr.
   Samurai e o Scorpion q estão ruins"). Trocados pelos .mr que ele achou na
   internet: CBR650R "Tuned" no Scorpion (Honda, 4 em linha plano) e R1
   crossplane no Samurai (ronco de V4, bem diferente do resto). Feitos à mão
-  como o Panther (som/engine_sim/LEIA-ME.md).
+  como o Panther (som/engine_sim/LEIA-ME.md). Aprovados de ouvido no jogo
+  (dez/2026).
 - **Corte do jogo por carro:** o atv_base.xml tem lenta 1000 e limitador
   9000 (buggy e truck: 8000), e o atv_02/atv_04 (os 2 tempos) sobem pra
   11000. O tocador estica do 1000 até o corte DO CARRO (car.P.lim_on ->
