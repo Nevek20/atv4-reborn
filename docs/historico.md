@@ -236,6 +236,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   exata. O teste_pecas usa a fórmula do jogo (inclina = false).
   print_tela CURSO=TEmax/TDmin força curso por roda; DESLIGAR=eixo_rigido
   mostra o do jogo.
+- Gravidade dobrada na previsão (dez/2026, achado na IA de manobra): a
+  velocidade prevista (0x211e48, car.gd v_ref) e o freio (0x20eb98,
+  carro_pneus e pneus.cpp) faziam get_gravity() x gravity_scale. O
+  get_gravity() do Godot JÁ tem a escala e é a do passo anterior (medido:
+  troca a escala e ele só muda no passo seguinte). O jogo usa o corpo+0x710
+  feito no 0x20e160 do MESMO passo, antes do freio. Agora: G x
+  gravity_scale do passo x frente. No chão a escala é 1 (ou o 0.85 do
+  PreLoad) e quase nada muda; mudava no pouso (a escala do ar, 1.25 a 1.65,
+  entrava atrasada) e no ar (ao quadrado).
 
 ## Câmeras
 
@@ -3537,6 +3546,33 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     -2, volta a 0), a última nunca sai, sem piloto nada, reposição zera, e
     um ATV_04 de verdade fazendo a manobra pedida sem cair.
 
+## Motos (dez/2026, começo)
+
+- Levantamento (o Matheus: "dps disso podemos fazer as motos"; ordem
+  combinada: levantamento -> visual -> física fiel). Mapa completo no
+  engenharia_reversa, "Moto".
+  - A física é o MESMO código do ATV e do buggy: o BIKE.xml tem os mesmos
+    blocos e liga o BikeBalancing (Enable false em todo o resto). A função
+    é a 0x2138e8: as molas não tombam a moto (o torque de rolagem delas sai)
+    e um controlador puxa a rolagem pro alvo = curva da velocidade lateral
+    + curva da velocidade x direção, preso em 55°. Não é o "Roll_control"
+    do ar.
+  - 2 rodas na física: o XML tem 4, mas o Body.pts só tem WHEEL_FRONT_LEFT
+    e WHEEL_REAR_LEFT (FrontRight / RearRight são sobra). O nosso carro tem
+    8 lugares com roda fixa por índice (wheels[2], wheels[3]; P.axle_r,
+    P.wheel_r, sujeira, contra-esterço do pneu): a física da moto começa por
+    aí.
+  - 10 motos + a fantasma (BIKE_GHOST): 01 e 02 2 tempos, 03..07, 09 e 10
+    4 tempos, 08 com chassi próprio (BikeCompMap_A). Peças novas de pose:
+    garfo (FrontShock: gira com o guidão e desliza pelo curso), roda da
+    frente (no garfo, girando com a direção) e de trás (Rear_Arm é a classe
+    RearAxle do ATV).
+  - O que já serve do ATV: câmeras (Light, FollowOrbitNear/Far), manobras
+    (24 AirTricks no grupo Bike, mesma tabela), queda (só ATV e moto),
+    peso do piloto, empinar / endo (com Bike_roll_scale, já lido), PreLoad.
+  - Falta pra ver igual ao jogo: save state de moto (andando reto, curva
+    inclinada, no ar). Sem ele o equilíbrio fica só pelo exe.
+
 ## Pista CL01 (nov/2026)
 
 - O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos
@@ -3794,6 +3830,10 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - IA usando o PreLoad (0x350460): o link da rota tem um marcador (+0x44,
   carga em +4); a 0.2 s, 0.1 s e 1 passo dele a IA pede a carga pelo
   0x6f0. Falta achar o marcador no AIT (rx01_corrida.py) e ligar no ia.gd.
+- Manobra da IA (pista/ia_manobra.gd): conferir quando tiver uma pista com
+  pulo grande (voo de uns 2 s pra cima). No RX01 e na CL01 a conta do jogo
+  nunca deixa (o Matheus, dez/2026: fila de espera, sem regra NOSSA pra
+  forçar). Rodar o tests/medir_ia_manobra.gd na pista nova.
 - Carreira: peça Protótipo NÃO se compra. No jogo vem dos desafios de
   patrocinador, que também liberam roupas e grana extra pra quem vence em
   1º (o Matheus, dez/2026). Hoje a oficina vende tudo (provisório até ter

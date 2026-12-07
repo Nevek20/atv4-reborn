@@ -251,6 +251,9 @@ Física
 - apply_impulse só entra no passo seguinte: resolvedor próprio com
   velocidades locais, grava no fim. Correção de posição nunca afunda corpo
   no chão.
+- Gravidade do jogo (corpo+0x710) = G x gravity_scale do passo. O
+  get_gravity() do Godot já tem a escala e é a do passo anterior: não
+  multiplicar de novo.
 - Material do chão: só atrito e Damping. Hardness, Sink e Bounciness o jogo
   não lê: não portar.
 - Pedais: cru e suavizado; parado o jogo põe freio 1.0. NÃO tem freio de
@@ -521,5 +524,6 @@ Lista completa no fim do docs/historico.md. Os principais:
   liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.
 - Pausa: Game options (vai ter vídeo, áudio e controle: só quando essas
   configurações existirem), Photographer; Records e Race Finished.
-- IA: LOD com os modelos 2K/1K/500 do jogo.
+- IA: LOD com os modelos 2K/1K/500 do jogo. Manobra do rival: conferir
+  na 1ª pista com pulo grande (medir_ia_manobra).
 - Piloto: LOD, nome no menu.

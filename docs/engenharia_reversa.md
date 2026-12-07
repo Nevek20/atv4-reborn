@@ -644,7 +644,8 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     - = pra trás), acelerador 0x37c/0x380, embreagem 0x384/0x388, freio
     0x38c/0x390, flags 0x394 (bit 0 = botão do Bicycling; bits 0x2..0x20 =
     cada canal analógico).
-  - Despachante 0x20cdd8: com roda no chão e Enable -> 0x213c00 (empinar /
+  - Despachante 0x20cdd8: com roda no chão, BikeBalancing (só moto, ver
+    "Moto") e depois, com Enable, 0x213c00 (empinar /
     endo); Bicycling.Torque > 0 -> 0x214af8; tempo no ar 0x3d0 > 0 ->
     0x2129c0. 0x20d568 (contato): no ar 0x3d0 e 0x4e4 += dt; no chão zeram
     e zera os estados do Flip (0x4f0/0x4f4) e do empurrão lateral (0x6f4).
@@ -2593,3 +2594,59 @@ JSON "interativos"). tests/teste_quebra.gd.
   vtable 0x5dbbb8, LAYER_RESULTS), cRecordsPage, cRaceFinishedPage; colunas
   na tabela 0x553070 (id, "Player_%d_Position" / Name / Total_Time /
   Best_Lap / Stunt_Score / Best_Combo...).
+
+## Moto (dez/2026, levantamento)
+
+- Física = o MESMO código do buggy e do ATV. Setup/VehicleParams/Bike/
+  BIKE.xml (xml 15132, a base; BIKE_01..10 = 15133..15140, 03 e 04 no raw
+  15134r; BIKE_GHOST 15144) tem os mesmos blocos do ATV.xml. Diferenças
+  grandes: massa 0.11 t (0.10 toda preparada), Inertia 0.4 x 1.2 x 1.6,
+  Angular_resistance_3d (8, 2, 1), CoM (0, 0.2, 0), DriverWeightTransfer
+  lateral 0 e longitudinal 0.4, Flip 1350 / 600°/s, Lean_pitch 500 / 200,
+  Bicycling.Torque 0 (o 0x214af8 nem roda), empinar 65 / 40, endo 5.5.
+- Rodas: o XML tem as 4 (FrontLeft R 0.409 W 0.16, RearLeft R 0.389 W 0.16;
+  FrontRight e RearRight R 0.45 W 0.36 = sobra, sem ponto). O Body.pts só
+  tem WHEEL_FRONT_LEFT e WHEEL_REAR_LEFT: corpo+0x250 = 2 rodas (o 0x2129c0
+  já testa 0x250 = 2 pra moto).
+- BikeBalancing (params +0xd3c Enable, +0xd40 Maximum_roll_angle 55, +0xd44
+  Roll_angle_vs_side_speed, +0xd90 Roll_angle_steer_depedence_vs_speed,
+  +0xddc Roll_acceleration_vs_speed (escala 100), +0xe28 Roll_damping_vs_
+  speed (escala 60); curvas pelo 0x61cf28). Enable false no ATV, buggy e
+  truck. Despachante 0x20cdd8: com roda no chão, Enable e piloto em cima
+  (0x4e8) -> 0x2138e8; depois o empinar / endo (0x213c00) como no ATV.
+- 0x2138e8 (equilíbrio): 1) soma o torque das molas de cada roda no chão
+  (r x (n x -W+0xfc)), passa pro frame do corpo e devolve só o eixo z
+  (frente) com o sinal trocado: as molas NÃO tombam a moto. 2) alvo de
+  rolagem (graus) = curva +0xd44(|v lateral 0x410| em mph), negativo com
+  0x410 > 0, + curva +0xd90(mph pra frente 0x440) x direção 0x370 x 0x794
+  (Bike_roll_scale_wheelie / _endo, o mesmo do carro_atv); de ré (0x418 <
+  0) a curva vira 3.0; preso em +-0xd40. 3) torque no eixo 0x400 (frente do
+  chão) = (-(sen(alvo) + direita.y 0xb4) x acel(mph) - amort(mph) x giro_z
+  local) x I (corpo+0x118), somado no 0x1b0.
+- 0x211f08 (resistência angular) com BikeBalancing.Enable usa o frame do
+  chão e fora do chão < 0.051 s (já no mapa, Manobras do ATV).
+- Peças (BikeCompMap_Generic; BIKE_08 = BikeCompMap_A com CHASSIS_Bike_08):
+  Body, Fairing (Body), HBarCover e Handlebars (Handlebar), ForkCover e
+  Front_Shocks_Pistons (FrontShock), Rear_Arm (RearAxle), Exhaust,
+  SkidPlate (Body), Lighting e HandGuard (Handlebar), FrontWheel e
+  RearWheel. Chassis: CHASSIS_Bike_2Stroke (01, 02), CHASSIS_Bike_4Stroke
+  (03..07, 09, 10), CHASSIS_Bike_08. Pontos do Body.pts: WHEEL_REAR_LEFT,
+  WHEEL_FRONT_LEFT, HANDLEBAR, EXHAUST, AXLE_ANCHOR, SHOCKS_TOP/BOTTOM_
+  LEFT/RIGHT, A_FRAME_LEFT/RIGHT, ARSE, HAND_LEFT/RIGHT, FOOT_LEFT/RIGHT,
+  ARM_PIVOT, BUMPER.
+- Classes de pose novas (registro 0x5502c8, método +0x1c na ordem):
+  cCompPlace_FrontShock 0x1fcc98 -> 0x21f488: gira com o guidão (linhas
+  +0x60..0x80) em volta do ponto e desliza no eixo da suspensão (0x2221b8)
+  pelo curso visual da roda 0 (0x222078). cCompPlace_FrontWheel 0x1fd0b0 ->
+  0x2209b8: centro = WHEEL (0x2220c8) + eixo x curso + 0x222310, girado
+  pela direção (+0x44) em volta do eixo (0x61e6c8), depois Rx(giro da roda,
+  0x2222e8). cCompPlace_RearWheel 0x1fd138 -> 0x220bf0: Rx(giro da roda 1)
+  e centro = WHEEL + eixo x curso + 0x222310. Rear_Arm = cCompPlace_RearAxle
+  (0x21e998, a do ATV).
+- Resto: câmeras BikeCamSet_Generic (Light, tem FollowOrbitNear/Far como o
+  ATV), AirTricks do grupo Bike (24, mesma estrutura do ATV), piloto
+  "Bike_Riding" (strings refs 0x18be9c, 0x18eb84, 0x18edf4; animações em
+  Characters/Animations/InGame_MidSkel/*/Bike/RIDING e Stunts),
+  cDriverComponentFactory_Bike, som BIKE_01..10 (sound_database, XFEngine
+  CROSS1..), casco Vehicles/Bike/Collision/Generic (VehicleWorld.hsc e
+  VehicleVehicle.hsc).
