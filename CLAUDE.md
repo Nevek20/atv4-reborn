@@ -366,8 +366,10 @@ Efeitos e som (FECHADOS pelo Matheus: só reabrir com prova nova)
   tempos a 360° (o engine-sim só tem 4 tempos). Curva de ignição do .mr com
   amostra a cada 1000 rpm (espaçada errado dava buraco de torque). ATV =
   o modelo real que o jogo copia (tabela confirmada pelo Matheus no
-  som_motor.md), não "um da classe"; Scorpion e Samurai = 4 em linha de
-  moto (CBR600F4i, ZX-6R 636) com a potência de verdade.
+  som_motor.md), não "um da classe"; Scorpion e Samurai = .mr de moto à
+  mão que o Matheus achou (CBR650R, R1 crossplane), fora do gerar_motores
+  (como o Panther). .mr da internet: LF e tirar o que o nosso engine-sim
+  não tem (Port not found).
 - Som 3D de rival: novo_player(dono, ancora, false) e o dono solta no
   _exit_tree (nunca tree_exiting por voz). Tocador 3D com area_mask 0.
 - Som e texto do HUD andam no máximo ~75/s (PASSO_SOM, PASSO_HUD). Não

@@ -56,7 +56,7 @@ fábrica do truck, pneu de 17".
 ### ATVs (a01 a a10)
 
 Cilindrada e tempo do LongName do jogo + o ATV de verdade que o modelo copia
-(docs/som_motor.md, ATVs; Scorpion e Samurai = moto, potência de verdade).
+(docs/som_motor.md, ATVs; Scorpion e Samurai = .mr de moto feitos à mão).
 Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 
 | ATV | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
@@ -69,8 +69,8 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 | Baron 450 | Honda TRX450R | 449 | 1 | 45 | 45 @ 10000 | 1700 | 1714 |
 | Wickeedo 500 | Polaris Predator 500 | 499 | 1 | 46 | 45 @ 9000 | 1600 | 1609 |
 | Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 6000 | 1400 | 1421 |
-| Scorpion 650 | Honda CBR600F4i (4 em linha, energia 52.19) | 599 | 1-2-4-3 | 110 | 109 @ 14000 | 1250 | 1226 |
-| Samurai 650 | Kawasaki ZX-6R 636 (4 em linha, energia 53.39) | 636 | 1-2-4-3 | 130 | 128 @ 15000 | 1300 | 1296 |
+| Scorpion 650 | Honda CBR650R "Tuned" (.mr à mão, achado pelo Matheus) | 649 | 1-2-4-3 | - | 137 @ 14500 | - | 1132 |
+| Samurai 650 | Yamaha R1 crossplane (.mr à mão, achado pelo Matheus) | 998 | 1-3-2-4 (270/180/90/180) | - | 184 @ 13000 | - | 1123 |
 
 - **Monocilíndrico pede vazão alta:** o cabeçote do gerador é de carro (k_fluxo
   1.6 a 3.6 nos ATVs) e o escape de 1 cilindro foi aberto como o do TRX520 do
@@ -88,11 +88,11 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 - **TRX250EX trava em ~33 hp:** mais vazão não passa disso (OHV 2 válvulas,
   corte 8750; o de verdade tem ~18 hp e o jogo pede 36): vazão 3.4 e a energia
   da mistura acerta (50.68, ~1.05x).
-- **4 em linha de moto:** com a queima dos ATVs (2.0 / 0.85) parava em ~71 hp
-  por mais vazão que desse; com 3.0 / 1.0 vai a ~96 (CBR) e ~106 (ZX). Vazão
-  acima de ~2.2 DERRUBA a potência (CBR: 2.6 = 88 hp, 3.2 = 57, 5.6 = 18).
-  Duto maior não pega, comando maior perde. Vazão fixa em 2.18 e o resto pela
-  energia (~1.1x). Simulação a 40000 Hz (80000 dá o mesmo).
+- **4 em linha de moto pelo gerador (reprovado de ouvido):** com a queima dos
+  ATVs (2.0 / 0.85) parava em ~71 hp por mais vazão que desse; com 3.0 / 1.0
+  vai a ~96 (CBR) e ~106 (ZX). Vazão acima de ~2.2 DERRUBA a potência (CBR:
+  2.6 = 88 hp, 3.2 = 57, 5.6 = 18). Ficaram ruins de ouvido e foram trocados
+  pelos .mr à mão (abaixo).
 - **Lenta x placa não é monotônica** nos monocilíndricos (aberta demais o
   motor apaga também): o ajuste varre placas de 0.9995 a 0.985 de 0.0005 em
   0.0005 e refina em volta da melhor.
@@ -102,6 +102,14 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
   leves, `noise` 1.0, peso de som por cilindro). Escolhido de ouvido em
   nov/2026 contra 2JZ, V8 383 (escape comum e coletor 180°) e diesel
   Duramax. Fica fora do `gerar_motores.py`: mexer no próprio arquivo.
+- **Scorpion (a09) e Samurai (a10) são feitos à mão:** os .mr que o Matheus
+  achou na internet (dez/2026): CBR650R "Tuned" (sim. 9000 Hz, cabeçote no
+  formato antigo `cylinder_head`) e Yamaha R1 crossplane (moentes
+  0/90/270/180). Vieram de uma versão mais nova do engine-sim: fim de linha
+  CRLF (o compilador dá "Unidentified token" na linha 1) e parâmetros que o
+  nosso não tem (folga da embreagem e do veículo, `max_brake_force`,
+  `convolution`), tirados. Fora isso, como vieram. Potência de verdade de
+  moto (só o som). Fora do `gerar_motores.py`.
 - **Lenta alta de propósito** (Punisher, Herbst TT, Hammerhead):
   comando grande, abaixo de ~1000 apagam. A placa tem margem: fechando
   0.0001 a mais ainda não apaga (os buggies Renegade e Hurricane estavam a

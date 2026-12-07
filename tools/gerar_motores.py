@@ -859,53 +859,12 @@ MOTORES.append(dict(
         escapes=[dict(saida=950, prim_len=38, prim_fluxo=480, compr=44, vol=3.0, ir="real_engine_2")],
         veiculo=atv(170))))
 
-# a09 Scorpion e a10 Samurai (bônus, Pro): no jogo não são de ATV de verdade e o
-# som deles é diferente de todo o resto, então (o Matheus escolheu) motor de moto
-# esportiva, 4 em linha, com a potência DE VERDADE (só o som; a física é a do
-# jogo). Virabrequim plano, ordem 1-2-4-3 (a dos 4 em linha da Honda), coletor
-# 4-1 num escape só (as duas têm um silencioso). Biela, comando e massas: NOSSO.
-AVANCO_MOTO = [(r, min(12 + max(r - 1000, 0) * 0.004, 36)) for r in range(0, 17000, 1000)]
-# queima: com a dos ATVs (2.0 / 0.85) o 4 em linha parava em ~71 hp por mais
-# vazão que desse; com 3.0 / 1.0 vai a ~96 (CBR). Vazão acima de ~2.2 DERRUBA a
-# potência (2.6 = 88 hp, 3.2 = 57, 5.6 = 18): vazão fixa e o resto pela energia
-QUEIMA_MOTO = dict(mte=3.0, mbe=1.0)
-
-
-def i4_moto(prim):
-    """4 em linha de moto: moentes 0/180/180/0, ordem 1-2-4-3, coletor 4-1."""
-    return dict(tdc=90, bancadas=[(0, False)], pinos=[0, 180, 180, 0],
-                cil={n: cil(0, n - 1, 0, prim) for n in (1, 2, 3, 4)}, ordem=[1, 2, 4, 3])
-
-
-# a09 Scorpion 650: Honda CBR600F4i (599 cc, 67 x 42.5, 12:1, 110 hp a 12500,
-# corte 14200, lenta 1250)
-MOTORES.append(dict(
-    arq="a09_scorpion_cbr600f4i", no="cbr600f4i", nome="Honda CBR600F4i [I4, moto]",
-    buggy="Scorpion 650 (ATV_09)", cv=110, lenta=1250, corte=14200,
-    **i4_moto(24), **mono_atv(
-        diam=67.0, curso=42.5, biela=98.0, alt_comp=0.8, cr=12.0,
-        massa_biela=210, massa_pistao=160, massa_vira=5.0, massa_volante=1.0, raio_volante=3.5,
-        fluxo=(90, 70), dutos=(0.9, 0.8),
-        adm=dict(dur=250, gamma=1.1, lift=330), esc=dict(dur=246, gamma=1.1, lift=300),
-        centros=(104, 106),
-        admissoes=[dict(fluxo=400, runner=150, runner_len=5.0, lenta=0.99, plenum=0.6, decay=0.5)],
-        escapes=[dict(saida=900, prim_len=24, prim_fluxo=300, compr=40, vol=3.0, ir="minimal_muffling_02")],
-        combustivel=QUEIMA_MOTO, avanco=AVANCO_MOTO, jitter=0.25, freq=40000, veiculo=atv(160))))
-
-# a10 Samurai 650: Kawasaki ZX-6R 636 de 2005 (636 cc, 68 x 43.8, 12.9:1, ~130 hp,
-# luz de troca ~15000). Lenta 1300: NOSSO (sem fonte)
-MOTORES.append(dict(
-    arq="a10_samurai_zx6r_636", no="zx6r_636", nome="Kawasaki ZX-6R 636 [I4, moto]",
-    buggy="Samurai 650 (ATV_10)", cv=130, lenta=1300, corte=15000,
-    **i4_moto(22), **mono_atv(
-        diam=68.0, curso=43.8, biela=100.0, alt_comp=0.8, cr=12.9,
-        massa_biela=200, massa_pistao=155, massa_vira=4.8, massa_volante=0.9, raio_volante=3.4,
-        fluxo=(95, 72), dutos=(0.95, 0.8),
-        adm=dict(dur=256, gamma=1.1, lift=340), esc=dict(dur=250, gamma=1.1, lift=310),
-        centros=(104, 105),
-        admissoes=[dict(fluxo=420, runner=160, runner_len=4.5, lenta=0.99, plenum=0.6, decay=0.5)],
-        escapes=[dict(saida=950, prim_len=22, prim_fluxo=320, compr=34, vol=2.5, ir="minimal_muffling_03")],
-        combustivel=QUEIMA_MOTO, avanco=AVANCO_MOTO, jitter=0.2, freq=40000, veiculo=atv(155))))
+# a09 Scorpion e a10 Samurai (bônus, Pro): .mr feitos à mão, fora do gerador
+# (som/engine_sim/a09_scorpion_cbr650r.mr e a10_samurai_r1_crossplane.mr).
+# No jogo não são ATV de verdade e o som deles é diferente de todo o resto:
+# motor de moto 4 em linha. São os .mr que o Matheus achou na internet (dez/2026,
+# CBR650R "Tuned" e Yamaha R1 crossplane). Os gerados aqui (CBR600F4i e ZX-6R
+# 636, vazão 2.18 + energia) ficaram ruins de ouvido: reprovados.
 
 # Ajuste no dinamômetro sem tela (tools/engine_sim_dyno, engine-sim 85f7c3b):
 # k_fluxo escala cabeçote + admissão até a potência alvo, a placa da lenta
@@ -949,8 +908,6 @@ AJUSTE = {
     "a06": dict(k_fluxo=2.969, placa=0.99925),
     "a07": dict(k_fluxo=2.8897, placa=0.99925),
     "a08": dict(k_fluxo=1.6375, placa=0.998815),
-    "a09": dict(k_fluxo=2.18, placa=0.99856, energia=52.19),  # vazão acima de ~2.2 derruba a potência
-    "a10": dict(k_fluxo=2.18, placa=0.998375, energia=53.39),
 }
 
 

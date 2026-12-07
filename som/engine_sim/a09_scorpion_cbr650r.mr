@@ -1,0 +1,428 @@
+// a09 Scorpion (ATV_09): Honda CBR650R "Tuned", 4 em linha de moto (649 cc, 67 x 46)
+// .mr achado pelo Matheus na internet (dez/2026, "CBR650R_Tuned.mr").
+// Feito a mao: NAO sai do tools/gerar_motores.py (mexer aqui mesmo).
+// So mudou: fim de linha LF, tirados os parametros da versao nova do engine-sim que o
+// nosso nao tem (folga da embreagem e do veiculo, max_brake_force) e um ir0 sem uso.
+// Dinamometro: 137 cv @ 14500, marcha lenta ~1132 rpm, corte 16200.
+
+import "engine_sim.mr"
+
+units units()
+constants constants()
+impulse_response_library ir_lib()
+label cycle(2 * 360 * units.deg)
+
+label stroke(46.0 * units.mm)
+label bore(67 * units.mm)
+label rod_length(70.9 * units.mm)
+
+label max_piston_speed(24.5)  // higher piston speed
+label limiter(16200* units.rpm)  // much higher redline for safety margin
+// Original cam timing restored
+label IVO(21 * units.deg) // Intake Valve Opening
+label IVC(45 * units.deg) // Intake Valve Closing
+label EVO(40 * units.deg) // Exhaust Valve Opening
+label EVC(5 * units.deg) // Exhaust Valve Closing
+label IN_duration(IVO + IVC + (180 * units.deg)) // Total Intake cam duration
+label EX_duration(EVO + EVC + (180 * units.deg)) // Total exhaust cam duration
+label IC((IN_duration / 2) - IVO)  // Intake Lobe Centerline
+label EC((EX_duration / 2) - EVC) // Exhaust Lobe Centerline
+label LSA(134 * units.deg) // Lobe Separation Angle
+label Intake_lift(15.2 * units.mm)  // maximum lift for 150hp
+label Exhaust_lift(13.8 * units.mm)  // maximum lift for 150hp
+//(IC + EC) /2
+private node wires {
+    output wire1: ignition_wire();
+    output wire2: ignition_wire();
+    output wire3: ignition_wire();
+    output wire4: ignition_wire();
+}
+
+private node CBR_head {
+    input intake_camshaft;
+    input exhaust_camshaft;
+    input chamber_volume: 26.0 * units.cc;  // maximum compression
+    input intake_runner_volume: 149 * units.cc;
+    input intake_runner_cross_section_area: 0.785 * units.mm * 26.5 * 26.5 * units.mm * 2.0;  // larger ports
+    input exhaust_runner_volume: 67.4 * units.cc;
+    input exhaust_runner_cross_section_area: 0.785 * 22.5 * units.mm * 22.5 * units.mm * 2.0;  // larger exhaust
+
+    input flow_attenuation: 0.88;  // high flow for power
+    input lift_scale: 1.0;
+    input flip_display: false;
+    alias output __out: head;
+
+    function intake_flow(50 * units.thou)
+    intake_flow
+        .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 48 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 95 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 145 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 185 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 220 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 245 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 265 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 275 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 285 * flow_attenuation)
+
+    function exhaust_flow(50 * units.thou)
+    exhaust_flow
+        .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 38 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 85 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 125 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 155 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 175 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 190 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 200 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 210 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 215 * flow_attenuation)
+
+    cylinder_head head(
+        chamber_volume: chamber_volume,
+        intake_runner_volume: intake_runner_volume,
+        intake_runner_cross_section_area: intake_runner_cross_section_area,
+        exhaust_runner_volume: exhaust_runner_volume,
+        exhaust_runner_cross_section_area: exhaust_runner_cross_section_area,
+
+        intake_port_flow: intake_flow,
+        exhaust_port_flow: exhaust_flow,
+        intake_camshaft: intake_camshaft,
+        exhaust_camshaft: exhaust_camshaft,
+        flip_display: flip_display
+    )
+}
+
+public node CBR_camshaft {
+    input lobe_profile;
+    input intake_lobe_profile: lobe_profile;
+    input exhaust_lobe_profile: lobe_profile;
+    input lobe_separation: LSA;
+    input intake_lobe_center: IC;
+    input exhaust_lobe_center: EC;
+    input advance: 0 * units.deg; 
+    input base_radius: 0.75 * units.inch;
+
+    output intake_cam_0: _intake_cam_0;
+    output exhaust_cam_0: _exhaust_cam_0;
+
+    camshaft_parameters params (
+        advance: advance,
+        base_radius: base_radius
+    )
+
+    camshaft _intake_cam_0(params, lobe_profile: intake_lobe_profile)
+    camshaft _exhaust_cam_0(params, lobe_profile: exhaust_lobe_profile)
+
+    label rot180(180 * units.deg)
+    label rot360(360 * units.deg)
+
+    _exhaust_cam_0
+        .add_lobe(rot360 - exhaust_lobe_center + 0 * units.deg)
+        .add_lobe(rot360 - exhaust_lobe_center + 180 * units.deg)
+        .add_lobe(rot360 - exhaust_lobe_center + 540 * units.deg)
+        .add_lobe(rot360 - exhaust_lobe_center + 360 * units.deg)
+    _intake_cam_0
+        .add_lobe(rot360 + intake_lobe_center + 0 * units.deg)
+        .add_lobe(rot360 + intake_lobe_center + 180 * units.deg)
+        .add_lobe(rot360 + intake_lobe_center + 540 * units.deg)
+        .add_lobe(rot360 + intake_lobe_center + 360 * units.deg)
+}
+
+private node turbulence_to_flame_speed_ratio {
+    alias output __out:
+        function(5.0)
+            .add_sample(0.0, 3.0)
+            .add_sample(5.0, 1.5 * 5.0)
+            .add_sample(10.0, 1.8 * 10.0)
+            .add_sample(15.0, 2.15 * 15.0)
+            .add_sample(20.0, 2.15 * 20.0)
+            .add_sample(25.0, 2.15 * 25.0)
+            .add_sample(30.0, 2.15 * 30.0)
+            .add_sample(35.0, 2.15 * 35.0)
+            .add_sample(40.0, 2.15 * 40.0)
+            .add_sample(45.0, 2.15 * 45.0);
+}
+
+public node z900_engine {
+    alias output __out: engine;
+
+    engine engine(
+        name: "cbr650r",
+        starter_torque: 32 * units.lb_ft,
+        starter_speed: 750 * units.rpm,  // much lower idle
+        redline: 16200 * units.rpm,  // much higher redline
+        throttle_gamma: 2.6,  // moderate throttle response
+        fuel: fuel( 
+            turbulence_to_flame_speed_ratio: turbulence_to_flame_speed_ratio(),
+            max_burning_efficiency: 0.95,  // maximum efficiency
+            molecular_mass: 76 * units.g,  // race fuel
+            energy_density: 48.5 * units.kJ / units.g,  // race fuel energy
+            density: 0.740 * units.kg / units.L,
+            molecular_afr: float(11.9),  // final push for 150hp
+            burning_efficiency_randomness: 0.05,
+            low_efficiency_attenuation: 0.9,
+            max_turbulence_effect: 3.5,
+            max_dilution_effect: 7.0
+        ),
+        hf_gain: 0.11,  // moderate sound change
+        noise: 0.75,   // moderate noise increase
+        jitter: 0.18,  // moderate jitter
+        simulation_frequency: 9000
+    )
+
+    wires wires()
+
+    label compression_height(1.2 * units.inch)
+    label rod_mass(126 * units.g)
+    label crank_mass(6.0 * units.lb)
+    label flywheel_mass(6 * units.lb)  // heavier flywheel for stable low idle
+    label flywheel_radius(130 * units.mm)
+    label crank_moment(
+        2 * disk_moment_of_inertia(mass: crank_mass, radius: (stroke/2))
+    )
+    label flywheel_moment(
+        disk_moment_of_inertia(mass: flywheel_mass, radius: flywheel_radius)
+    )
+    label other_moment( // Moment from cams, pulleys, etc [estimated]
+        disk_moment_of_inertia(mass: 3 * units.kg, radius: 2.0 * units.cm)
+    )
+
+    crankshaft c0(
+        throw: stroke / 2,
+        flywheel_mass: flywheel_mass,
+        mass: crank_mass,
+        friction_torque: 2.0 * units.lb_ft,  // reduced friction for more power
+        moment_of_inertia:
+            crank_moment + flywheel_moment + other_moment,
+        position_x: 0.0,
+        position_y: 0.0,
+        tdc: 59 * units.deg
+    )
+
+    rod_journal rj0(angle: 0.0 * units.deg)
+    rod_journal rj1(angle: 180.0 * units.deg)
+    rod_journal rj2(angle: 180.0 * units.deg)
+    rod_journal rj3(angle: 0.0 * units.deg)
+    c0
+        .add_rod_journal(rj0)
+        .add_rod_journal(rj1)
+        .add_rod_journal(rj2)
+        .add_rod_journal(rj3)
+
+    piston_parameters piston_params(
+        mass: (110 + 95) * units.g,  // heavier pistons for lower idle
+        compression_height: compression_height,
+        wrist_pin_position: 0.0 * units.mm,
+        displacement: -1.0 * units.cc
+    )
+
+    connecting_rod_parameters cr_params(
+       mass: rod_mass,
+        moment_of_inertia: rod_moment_of_inertia(
+            mass: rod_mass,
+            length: rod_length
+        ),
+        center_of_mass: 0.0,
+        length: rod_length
+    )
+
+    intake intake0(
+        plenum_volume: 1.4 * units.L,
+        plenum_cross_section_area: 0.785 * 48 * units.mm * 48 * units.mm,
+        intake_flow_rate: k_carb(2850.0),
+        runner_flow_rate: k_carb(2750.0),
+        runner_length: 320 * units.mm,
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.9998,
+        velocity_decay: 0.5
+    )
+
+    intake intake1(
+        plenum_volume: 1.4 * units.L,
+        plenum_cross_section_area: 0.785 * 48 * units.mm * 48 * units.mm,
+        intake_flow_rate: k_carb(2850.0),
+        runner_flow_rate: k_carb(3050.0),
+        runner_length: 320 * units.mm,
+        idle_flow_rate: k_carb(0.0),
+        idle_throttle_plate_position: 0.9998,
+        velocity_decay: 0.5
+    )
+
+    exhaust_system_parameters es_params(
+        outlet_flow_rate: k_carb(2250.0),
+        primary_tube_length: 340.0 * units.mm,  // longer for 14k RPM peak
+        primary_flow_rate: k_carb(1150.0),
+        velocity_decay: 1.0,
+        volume: 11.0 * units.L
+    )
+
+
+    exhaust_system exhaust0(
+        es_params,
+        audio_volume: 1.0,
+        length: 200* units.mm,
+        impulse_response: ir_lib.minimal_muffling_03
+    )
+
+    cylinder_bank_parameters bank_params(
+        bore: bore,
+        deck_height: stroke / 2.2 + rod_length + compression_height + (4 * units.mm)
+    )
+
+    cylinder_bank b0(
+        bank_params, angle: -30.0 * units.deg,
+        position_x: 0.0 * units. mm,
+        position_y: 0.0 * units.mm
+        )
+    b0
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.001)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj0,
+            intake: intake0,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire1,
+            sound_attenuation: 0.9
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.002)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj1,
+            intake: intake1,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire2,
+            sound_attenuation: 0.8
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.001)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj2,
+            intake: intake1,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire3,
+            sound_attenuation: 1.1
+        )
+        .add_cylinder(
+            piston: piston(piston_params, blowby: k_28inH2O(0.002)),
+            connecting_rod: connecting_rod(cr_params),
+            rod_journal: rj3,
+            intake: intake0,
+            exhaust_system: exhaust0,
+            ignition_wire: wires.wire4,
+            sound_attenuation: 0.9
+        )
+
+    engine
+        .add_cylinder_bank(b0)
+
+    engine.add_crankshaft(c0)
+
+    harmonic_cam_lobe intake_lobe(
+        duration_at_50_thou: IN_duration,
+        gamma: 1.2,
+        lift: Intake_lift,
+        steps: 256
+    )
+
+    harmonic_cam_lobe exhaust_lobe(
+        duration_at_50_thou: EX_duration,
+        gamma: 1.2,
+        lift: Exhaust_lift,
+        steps: 256
+    )
+
+    CBR_camshaft camshaft(
+        lobe_profile: "N/A",
+        intake_lobe_profile: intake_lobe,
+        exhaust_lobe_profile: exhaust_lobe,
+        intake_lobe_center: IC,
+        exhaust_lobe_center: EC,
+        base_radius: 500 * units.thou
+    )
+
+    b0.set_cylinder_head (
+        CBR_head(
+            intake_camshaft: camshaft.intake_cam_0,
+            exhaust_camshaft: camshaft.exhaust_cam_0
+        )
+    )
+
+    function timing_curve(1000 * units.rpm)
+    timing_curve
+        .add_sample(0000 * units.rpm, 20 * units.deg)  // stable idle timing
+        .add_sample(500 * units.rpm, 20 * units.deg)
+        .add_sample(750 * units.rpm, 20 * units.deg)
+        .add_sample(1000 * units.rpm, 20 * units.deg)
+        .add_sample(1500 * units.rpm, 22 * units.deg)
+        .add_sample(2000 * units.rpm, 28 * units.deg)
+        .add_sample(3000 * units.rpm, 33 * units.deg)
+        .add_sample(4000 * units.rpm, 36 * units.deg)
+        .add_sample(5000 * units.rpm, 35 * units.deg)
+        .add_sample(6000 * units.rpm, 38 * units.deg)
+        .add_sample(7000 * units.rpm, 39 * units.deg)
+        .add_sample(8000 * units.rpm, 40 * units.deg)
+        .add_sample(9000 * units.rpm, 41 * units.deg)
+        .add_sample(10000 * units.rpm, 42 * units.deg)
+        .add_sample(12000 * units.rpm, 43 * units.deg)
+        .add_sample(13000 * units.rpm, 44 * units.deg)
+        .add_sample(14000 * units.rpm, 43 * units.deg)
+        .add_sample(15000 * units.rpm, 41 * units.deg)
+        .add_sample(15500 * units.rpm, 40 * units.deg)
+        .add_sample(16000 * units.rpm, 38 * units.deg)
+        .add_sample(16200 * units.rpm, 35 * units.deg)
+
+
+    ignition_module ignition_module(
+        timing_curve: timing_curve,
+        rev_limit: limiter,
+        limiter_duration: 0.0259)
+    ignition_module
+            .connect_wire(wires.wire1, (0.0 / 4.0) * cycle)
+            .connect_wire(wires.wire2, (1.0 / 4.0) * cycle)
+            .connect_wire(wires.wire4, (2.0 / 4.0) * cycle)
+            .connect_wire(wires.wire3, (3.0 / 4.0) * cycle)
+
+    engine.add_ignition_module(ignition_module)
+}
+
+label primary_ratio(2.181)  
+label final_gear_ratio(1.940)
+
+
+private node CBR_transmission {
+    alias output __out: transmission;
+
+    transmission transmission(
+        max_clutch_torque: 100 * units.lb_ft
+    )
+
+    transmission.add_gear(3.520 * primary_ratio)
+    transmission.add_gear(2.510 * primary_ratio)
+    transmission.add_gear(2.010 * primary_ratio)
+    transmission.add_gear(1.750 * primary_ratio)
+    transmission.add_gear(1.530 * primary_ratio)
+    transmission.add_gear(1.390 * primary_ratio)
+}
+
+private node z900 {
+    alias output __out:
+        vehicle(
+            mass: 182.849 * units.kg,
+            drag_coefficient: 0.34,
+            cross_sectional_area: (20 * units.inch) * (47 * units.inch),
+            diff_ratio: final_gear_ratio,
+            tire_radius: 12.39 * units.inch, // 180/55-R17
+            rolling_resistance: 0.05 * 180 * units.N
+        );
+}
+
+public node main {
+    run(
+        engine: z900_engine(),
+        transmission: CBR_transmission(),
+        vehicle: z900()
+    )
+}
+
+main()

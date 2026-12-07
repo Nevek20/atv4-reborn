@@ -96,17 +96,21 @@ de piloto no .mr.
 | Baron 450 (06) | 450cc 4 Stroke - Pro | 45 / 158 | Honda TRX450R, Unicam 4 válvulas (Matheus) | 96 x 62, 449 cc [17] | 1700-10500 (estimada) |
 | Wickeedo 500 (07) | 500cc 4 Stroke - Pro | 46 / 165 | Polaris Predator 500, DOHC 4 válvulas a água (Matheus) | 99.2 x 64.6, 499 cc, 10.8:1 [19] | 1600-9000 [19] |
 | Wildcat 650 (08) | 650cc 4 Stroke - Pro | 49 / 170 | Bombardier DS650 (Rotax) (Matheus) | 100 x 83, 653 cc [20] | 1400-8000 (estimada) |
-| Scorpion 650 (09) | Bonus - Pro | 110 / 160 | Honda CBR600F4i, 4 em linha (moto) | 67 x 42.5, 599 cc, 12:1, 110 hp a 12500 [21] | 1250-14200 [21] |
-| Samurai 650 (10) | Bonus - Pro | 130 / 155 | Kawasaki ZX-6R 636 (2005), 4 em linha (moto) | 68 x 43.8, 636 cc, 12.9:1, ~130 hp [22] | 1300 (NOSSO) - 15000 [22] |
+| Scorpion 650 (09) | Bonus - Pro | 110 / 160 | Honda CBR650R "Tuned", 4 em linha (moto; .mr achado pelo Matheus) | 67 x 46, 649 cc, 137 hp @ 14500 no dinamômetro | 1132-16200 (do .mr) |
+| Samurai 650 (10) | Bonus - Pro | 130 / 155 | Yamaha R1 crossplane, 4 em linha (moto; .mr achado pelo Matheus) | 79 x 50.9, 998 cc, 184 hp @ 13000 no dinamômetro | 1123-14300 (do .mr) |
 
 - **Antes (reprovado pelo Matheus):** a 1ª versão escolheu o motor só pela
   classe (Raptor 250, KTM 525, Raptor 660R, KFX700 e o TRX450R / YFZ450
   trocados), sem olhar o modelo. Ikon e Baron só trocaram de lugar: o YFZ450
   gravado foi pro a05 (44 hp, o alvo do Ikon); o TRX450R foi reajustado pros
   45 hp do Baron e gravado de novo.
-- **4 em linha das motos (NOSSO):** virabrequim plano (moentes 0/180/180/0),
-  ordem 1-2-4-3 (a dos 4 em linha da Honda), coletor 4-1 num escape só (as
-  duas têm um silencioso). Biela, comando e massas sem fonte.
+- **Scorpion e Samurai (dez/2026):** os gerados (CBR600F4i [21] e ZX-6R 636
+  [22], 4 em linha com virabrequim plano, vazão 2.18 + energia) ficaram ruins
+  de ouvido (Matheus: "todos os audios estão bonitinhos e legais, apenas o
+  Samurai e o Scorpion q estão ruins"). Trocados pelos .mr que ele achou na
+  internet: CBR650R "Tuned" no Scorpion (Honda, 4 em linha plano) e R1
+  crossplane no Samurai (ronco de V4, bem diferente do resto). Feitos à mão
+  como o Panther (som/engine_sim/LEIA-ME.md).
 - **Corte do jogo por carro:** o atv_base.xml tem lenta 1000 e limitador
   9000 (buggy e truck: 8000), e o atv_02/atv_04 (os 2 tempos) sobem pra
   11000. O tocador estica do 1000 até o corte DO CARRO (car.P.lim_on ->

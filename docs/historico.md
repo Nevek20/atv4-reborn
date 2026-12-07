@@ -4451,6 +4451,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (Scorpion CBR600F4i, Samurai ZX-6R 636), com a potência de verdade (só o
     som). Ikon e Baron só trocaram de lugar (o YFZ gravado foi pro a05 com o
     alvo dele; o TRX450R reajustado pros 45 hp do Baron e gravado de novo).
+  - REPROVADO de ouvido (dez/2026, Matheus: "todos os audios estão bonitinhos
+    e legais, apenas o Samurai e o Scorpion q estão ruins"): o CBR600F4i e o
+    ZX-6R 636 do gerador. Trocados pelos 2 .mr que ele achou na internet:
+    CBR650R "Tuned" (Scorpion, 137 hp @ 14500, lenta 1132, corte 16200) e
+    Yamaha R1 crossplane (Samurai, 184 hp @ 13000, lenta 1123, corte 14300).
+    Vieram com CRLF ("Unidentified token" na linha 1) e com parâmetros de
+    um engine-sim mais novo (folga de embreagem e do veículo,
+    max_brake_force, convolution: "Port not found"); tirados, o resto como
+    veio. Loops limpos (acelerando: ruído < 15% em todos; o R1 soltando tem
+    5 acima de 20%, que o tocador já pula: o crossplane é irregular).
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).
