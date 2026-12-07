@@ -15,6 +15,7 @@ const AREAS := {"Hood": "Capô", "Side": "Lateral", "Roof": "Teto", "Rear Wing":
 	"Front": "Frente", "Rear": "Traseira", "Back": "Traseira"}
 const LADO := 26                  # px de cada quadrinho da paleta
 const PP := preload("res://carro/piloto/piloto_pintura.gd")
+const Melhorias := preload("res://melhorias.gd")
 const PECAS := {"roupa": "Roupa", "capacete": "Capacete", "oculos": "Óculos", "luva": "Luva", "bota": "Bota"}
 const CORES_PILOTO := {"base": "Base", "primary": "Primária", "secondary": "Secundária", "text": "Texto"}
 
@@ -857,17 +858,31 @@ func _abrir_ajuste() -> void:
 	var car = main.car
 	_aj_dados = preload("res://carro/dados/vehicle_data.gd").new()
 	_aj_dados.load_files(car.data_files)
+	if _aj_livre_atv():
+		_aj_dados.marchas_atv()          # NOSSO: o ATV ganha a faixa de marchas do buggy
 	_aj_fab = preload("res://carro/dados/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh)
 	for c in _lista_aj.get_children():
 		c.queue_free()
+	var atv := String(car.vehicle_id).begins_with("ATV")
 	for slot in PECAS_UPG.AJUSTE_SLOTS:
+		if slot == "FinalDriveRatio" and _aj_livre_atv():
+			continue                     # a final contínua entra no lugar da peça
 		if _upg.slots.has(slot) and _upg_fab.has(slot):
 			_linha_aj(PECAS_UPG.AJUSTE_NOMES[slot], slot)
+	# ATV no modo fiel: marchas fixas (non = fully no XML) e a final é a peça
+	if atv and not _aj_livre_atv():
+		_mostrar_ajuste()
+		return
 	var n: int = int(_aj_dados.f("Gearbox", "Number_of_forward_gears", 5))
 	for g in range(1, n + 1):
 		_linha_aj("Marcha %d" % g, "Gear%d" % g)
 	_linha_aj("Final", "FinalDrive")
 	_mostrar_ajuste()
+
+
+## ATV com a melhoria atv_marchas: marchas e final como nos buggies
+func _aj_livre_atv() -> bool:
+	return String(main.car.vehicle_id).begins_with("ATV") and Melhorias.ligada("atv_marchas")
 
 
 ## fração 0..1 de uma marcha ou da final (escolha pendente ou a do perfil)
@@ -884,6 +899,8 @@ func _mostrar_ajuste() -> void:
 	if _aj_dados == null:
 		return
 	var lib: Dictionary = PECAS_UPG.ajuste_libera(_upg_peca("GearboxLevel"))
+	if _aj_livre_atv():
+		lib.final = true                 # no jogo a final do ATV (peça) não depende do câmbio
 	for linha in _lista_aj.get_children():
 		if not linha.has_meta("chave"):
 			continue
@@ -903,8 +920,10 @@ func _mostrar_ajuste() -> void:
 		nome.modulate = Color(1, 1, 1, 1.0 if livre else 0.4)
 	# textos do jogo (TUNING_INFO_*), em português
 	var info: Array = []
+	if _aj_livre_atv():
+		info.append("ATV: marchas e final ajustáveis é melhoria nossa (no jogo as marchas são fixas e a final é Curta/Média/Longa).")
 	if not lib.marchas:
-		info.append("Pra ajustar as marchas precisa do câmbio Nível 3 ou Protótipo%s." % ("" if lib.final else "; a final, Nível 2 ou mais"))
+		info.append("Pra ajustar as marchas precisa do câmbio %s%s." % ["Protótipo" if String(main.car.vehicle_id).begins_with("ATV") else "Nível 3 ou Protótipo", "" if lib.final else "; a final, Nível 2 ou mais"])
 	info.append("Marchas altas: mais aceleração (pistas curtas e travadas). Baixas: mais velocidade final (retas longas).")
 	info.append("Amortecedor mole: anda mais macio, menos estável em alta. Duro: mais seco, mais estável em alta.")
 	_info_aj.text = "\n".join(info)

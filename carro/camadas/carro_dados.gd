@@ -88,7 +88,7 @@ func _load_tuning() -> void:
 	if not FileAccess.file_exists("res://data/vehicles.xml"):
 		return
 	var t := VehicleData.factory_tuning("res://data/vehicles.xml", "res://data/upgrades.xml",
-		vehicle_id, pecas_escolhidas)
+		vehicle_id, pecas_escolhidas, _tem("atv_marchas"))
 	TUNE_ENGINE = t.engine
 	pneu = String(t.config.get("Tire", pneu))
 	TUNE_BRAKE = t.brake
@@ -113,6 +113,8 @@ func _load_physics() -> void:
 	_load_tuning()
 	var d = VehicleData.new()
 	d.load_files(data_files)
+	if vehicle_id.begins_with("ATV") and _tem("atv_marchas"):
+		d.marchas_atv()          # NOSSO: marchas ajustáveis (no jogo são fixas)
 
 	mass = d.tuned("RigidBody", "Mass", TUNE_MASS) * 1000.0
 	var bw := d.f("RigidBody", "Inertia_dimensions_width", 2.0)

@@ -31,7 +31,9 @@ static var ossos_fp := PackedStringArray(["right_lower_arm", "left_lower_arm", "
 static var fade_fp := Vector2.ZERO
 
 
-## primeira pessoa do ATV: só a malha_fp aparece (o resto do corpo e o rabo somem)
+## primeira pessoa do ATV: só a malha_fp aparece (o resto do corpo e o rabo somem).
+## O rabo some também na câmera do piloto (sem_cabeca): o main chama isto todo
+## quadro e antes religava o rabo na 1ª pessoa do buggy (cabelo na tela)
 func so_fp(v: bool) -> void:
 	if malha_fp == null:
 		return
@@ -39,7 +41,7 @@ func so_fp(v: bool) -> void:
 	if malha:
 		malha.visible = not v
 	if rabo:
-		rabo.visible = not v
+		rabo.visible = not v and not sem_cabeca
 var rabo = null                    # carro/piloto/rabo.gd (piloto feminino: o rabo de cavalo balançando)
 var _cabeca := -1
 var _esp := PackedInt32Array()

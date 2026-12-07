@@ -31,8 +31,10 @@ const SLOTS := ["EngineInternals", "EngineManagement", "EngineHeader", "Exhaust"
 	"GearboxLevel", "Clutch", "Brake", "Suspension", "BodyMass", "Tire", "Alloy", "Bumper", "Lighting", "Nerfbar", "Chassis"]
 # Tune & Setup do jogo (TUNE_AND_SETUP: GEARBOX, SHOCKS, GEAR RATIOS, FINAL DRIVE;
 # o balanço de freio não aparece no menu de buggy/truck, fica o 0.5 do perfil)
-const AJUSTE_SLOTS := ["GearboxType", "Shocks"]
-const AJUSTE_NOMES := {"GearboxType": "Câmbio", "Shocks": "Amortecedor"}
+## FinalDriveRatio: só o ATV tem (a final dele é peça: TunedSX 1 ... TunedGP 0);
+## com a melhoria atv_marchas a linha some e fica a final contínua
+const AJUSTE_SLOTS := ["GearboxType", "Shocks", "FinalDriveRatio"]
+const AJUSTE_NOMES := {"GearboxType": "Câmbio", "Shocks": "Amortecedor", "FinalDriveRatio": "Final"}
 const PASSO_AJUSTE := 0.05       # NOSSO: passo das marchas e da final (0..1)
 const NOMES := {"EngineInternals": "Motor (interno)", "EngineManagement": "Injeção",
 	"EngineHeader": "Coletor", "Exhaust": "Escape", "IntakeKit": "Admissão",
@@ -161,6 +163,10 @@ static func ajuste_libera(gearbox_level: String) -> Dictionary:
 static func rotulo(peca: String) -> String:
 	if peca == "NOT_INSTALLED":
 		return "Nenhum"
+	# final do ATV (efeito FinalDriveRatio: 1 = a mais curta, 0 = a mais longa;
+	# o Matheus estava na longa = 0, RAM)
+	if peca.begins_with("FinalDriveRatio_"):
+		return {"TunedSX": "Curta+", "SX": "Curta", "Standard": "Média", "GP": "Longa", "TunedGP": "Longa+"}.get(peca.get_slice("_", 1), peca)
 	# ATV: o jogo mostra Bumper 01..08 (ACMOD 1..4, DGMOD 5..8), Lightrig e NERFBAR
 	if peca.begins_with("BUMPER_ATV_"):
 		return "Para-choque %d" % (peca.get_slice("_", 3).to_int() + (4 if peca.contains("DGMOD") else 0))

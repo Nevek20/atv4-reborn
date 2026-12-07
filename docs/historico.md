@@ -1199,6 +1199,14 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   encaixe dava um tranco que jogava o rabo por cima dos ombros) e assentar
   1 s ao montar; some com a cabeça na câmera do piloto. Custo ~11 us por
   passo (só a piloto do jogador). tests/teste_rabo.gd.
+  Bug (dez/2026, Matheus: na 1ª pessoa dos buggies e trucks "o cabelo da
+  personagem fica bugando e aparecendo na tela"): o main.gd chama
+  piloto.so_fp(false) todo quadro e ele religava o rabo (rabo.visible = not
+  v) sem olhar a câmera do piloto; o rabo_passo do carro escondia de novo,
+  então dependia da ordem do quadro. A malha_fp é montada pra todo piloto
+  (não só no ATV), por isso o so_fp mexia no buggy. Agora o so_fp esconde o
+  rabo também com sem_cabeca, e o main liga o sem_cabeca antes do so_fp.
+  teste_rabo confere.
 - Número do perfil (nov/2026, "faz o numero no menu primeiro"): o Number do
   Change Rider (00..99) vai nas costas do piloto (PLAYER_NUMBER do
   COMPOSITOR.xml, HUD_Numbers na cor TEXT) e nos quadros do número do carro
@@ -3818,6 +3826,20 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   extremo curto a 1ª bate no limitador e são 4 trocas até 100 (1 com as
   longas): o "marcha alta acelera mais" do texto do jogo vale pra ajuste
   moderado. NOSSO: a tela e o passo 0.05. tests/teste_ajuste.gd.
+  ATV no Ajuste (dez/2026, Matheus: "os ajustes no atv ta bugado, nao
+  consigo mexer na relação de marcha"): no atv_base.xml cada marcha tem
+  _non_tuned = _fully_tuned (23.1 e 23.1), então o botão andava e nada
+  mudava; e a final do ATV é a peça FinalDriveRatio (TunedSX 1 ... TunedGP
+  0), que o GearRatioTuning não troca. Ele pediu as relações iguais às dos
+  buggies e trucks como melhoria nossa ("atv_marchas"): cada marcha ganha a
+  proporção fully / non do buggy_base.xml (1.78, 2.04, 2.05, 1.82, 1.43)
+  com a de fábrica no meio (0.5 = a do XML: física e rivais iguais de
+  fábrica; ATV_01 1ª 16.65 .. 23.1 .. 29.55), liberadas pelo câmbio
+  Protótipo como no buggy. A final é contínua na faixa do próprio XML
+  (0.96 .. 1.20) e sempre liberada (no jogo a peça da final não depende do
+  câmbio). Modo fiel: marchas fixas e a linha "Final" volta a ser a peça
+  (Curta+ / Curta / Média / Longa / Longa+; antes ela não aparecia em aba
+  nenhuma). teste_ajuste (parte 3).
   Para-choque FEITO (nov/2026, slot Bumper na aba Upgrade): os 8 do
   catálogo (BUMPER_01..08_HEAVYCLASS_LARGE, Nenhum de fábrica; mesmos 8 pra
   buggy e truck, malhas da classe em Models_4K/Bumper/<peça>/FrontBumper).

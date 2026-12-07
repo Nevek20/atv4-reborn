@@ -996,13 +996,13 @@ func _update_camera(delta: float) -> void:
 		var caido: bool = car.has_method("piloto_fora") and car.piloto_fora()
 		_luvas = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null and not caido
 		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or _luvas or caido
+		car.piloto.sem_cabeca = cam_mode == 4      # antes do so_fp (ele esconde o rabo)
 		car.piloto.so_fp(_luvas)
 		if not _luvas:
 			car.luvas_olho = null
 			_luvas_some = false
 		elif _luvas_some:
 			car.piloto.malha_fp.visible = false
-		car.piloto.sem_cabeca = cam_mode == 4
 
 	# borrão da câmera do piloto: apaga em qualquer outra câmera (antes ficava
 	# congelado na tela ao trocar de câmera em alta, Matheus nov/2026)

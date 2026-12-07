@@ -174,7 +174,9 @@ Arquivos, modelos e pintura
 - Tune & Setup (aba Ajuste): câmbio, amortecedor, marchas, final
   (GearRatioTuning 0..1), liberados pelo nível do câmbio (0x3ec5d0: Level2
   final, Level3+ marchas). No ATV a final é peça (FinalDriveRatio), de
-  fábrica 1.12 (o 1.02 da RAM é do perfil do Matheus).
+  fábrica 1.12 (o 1.02 da RAM é do perfil do Matheus). ATV ajustável
+  como buggy = NOSSO (atv_marchas: faixa fully/non do buggy_base em volta
+  da de fábrica, final contínua no XML; modo fiel = peça da final).
 - Para-choque só visual (mIsPhysical false) no ponto BUMPER do .pts
   (assets/carros/parachoques; RallyCompMap não tem). Barra de luz (Lighting)
   no LIGHTRIG, do tamanho do carro (assets/carros/luzes). As light_64 dos
@@ -220,7 +222,8 @@ Arquivos, modelos e pintura
   (PLACAS_NOSSAS).
 - Rabo de cavalo (rabo.gd, teste_rabo): corrente de partículas do jogo no
   espaço do corpo, balança pelo pescoço, não pela velocidade. Não
-  "melhorar" no chute.
+  "melhorar" no chute. Some na câmera do piloto (so_fp olha o sem_cabeca:
+  o main chama todo quadro).
 - Piloto do ATV (ATV_Riding): poses do grafo 0x18d5d0 (piloto.gd pose_atv =
   piloto.cpp), origem FIXA = ARSE - ROOT do TURN_CENTRE_SLOW, lados pela
   ROLAGEM, IK da palma com o guidão (teste_piloto_atv).

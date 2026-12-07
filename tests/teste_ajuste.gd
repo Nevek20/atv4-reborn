@@ -7,6 +7,9 @@ extends SceneTree
 ## 2) Renegade em chão plano: marchas longas (0.0) chegam mais rápido no fim
 ##    e curtas (1.0) menos; no extremo curto a 1ª bate no limitador e o 0-100
 ##    piora (4 trocas até 100 contra 1): é a física, não "sempre acelera mais"
+## 3) ATV (melhoria nossa atv_marchas): marchas com a faixa do buggy em volta
+##    da de fábrica (0.5 = a do XML, igual ao jogo), final custom no lugar da
+##    peça FinalDriveRatio; modo fiel: marchas fixas e a final da peça
 ## Uso: godot --headless --path . -s res://tests/teste_ajuste.gd
 
 const Main := preload("res://main.gd")
@@ -49,6 +52,35 @@ func _initialize() -> void:
 	print("  libera: %s" % lib)
 	if lib.Level1.final or not lib.Level2.final or lib.Level2.marchas or not lib.Level3.marchas or not lib.Prototype.marchas:
 		_falha("o que cada câmbio libera não bate com o 0x3ec5d0")
+	# 3) ATV
+	var vd = VD.new()
+	vd.load_files(["res://data/vehicles/atv_base.xml", "res://data/vehicles/atv_01.xml"])
+	var fiel := []
+	for g in range(1, 6):
+		fiel.append(vd.tuned("Gearbox/Ratios", "Gear_%d" % g, 1.0))
+	vd.marchas_atv()
+	var meio := []
+	var curta := []
+	var longa := []
+	for g in range(1, 6):
+		meio.append(snappedf(vd.tuned("Gearbox/Ratios", "Gear_%d" % g, 0.5), 0.01))
+		curta.append(snappedf(vd.tuned("Gearbox/Ratios", "Gear_%d" % g, 1.0), 0.01))
+		longa.append(snappedf(vd.tuned("Gearbox/Ratios", "Gear_%d" % g, 0.0), 0.01))
+	print("  ATV marchas: jogo %s; nossa 0.0 %s, 0.5 %s, 1.0 %s" % [fiel, longa, meio, curta])
+	for g in 5:
+		if absf(meio[g] - fiel[g]) > 0.011:
+			_falha("ATV: a marcha %d de fábrica (0.5) mudou" % (g + 1))
+		if not (curta[g] > meio[g] * 1.15 and longa[g] < meio[g] * 0.85):
+			_falha("ATV: a marcha %d não ganhou faixa" % (g + 1))
+	var a_fab: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", {}, true)
+	var a_cur: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", marchas(1.0), true)
+	var a_fiel: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", marchas(1.0), false)
+	var a_peca: Dictionary = VD.factory_tuning(PECAS.VEICULOS, PECAS.UPGRADES, "ATV_01", {"FinalDriveRatio": "FinalDriveRatio_TunedGP"}, false)
+	print("  ATV final: fábrica %.2f, custom 1.0 %.2f; modo fiel com custom 1.0 %.2f, peça TunedGP %.2f" % [a_fab.final, a_cur.final, a_fiel.final, a_peca.final])
+	if absf(a_fab.final - 0.5) > 1e-6 or absf(a_cur.final - 1.0) > 1e-6:
+		_falha("ATV: a final custom não entrou (ou a de fábrica mudou)")
+	if absf(a_fiel.final - 0.5) > 1e-6 or absf(a_peca.final) > 1e-6:
+		_falha("ATV modo fiel: a final tinha que ser a da peça")
 	# 2) chão plano
 	var chao := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

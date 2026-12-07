@@ -5,7 +5,10 @@ extends RefCounted
 ##
 ## Cada nó vira {"a": {atributos}, "k": {tag_filho: nó}}.
 
+const Melhorias := preload("res://melhorias.gd")
+
 var root := {"a": {}, "k": {}}
+static var _k_buggy := PackedFloat32Array()
 
 
 func load_files(paths: Array) -> void:
@@ -77,6 +80,36 @@ func tuned(path: String, attr: String, t: float) -> float:
 	var a := f(path, attr + "_non_tuned")
 	var b := f(path, attr + "_fully_tuned", a)
 	return lerpf(a, b, t)
+
+
+## ATV (melhoria nossa "atv_marchas"): no atv_base.xml cada marcha tem
+## _non_tuned = _fully_tuned (o ajuste não muda nada). Ganha a faixa do buggy:
+## a mesma proporção fully / non do buggy_base.xml (1.78, 2.04, 2.05, 1.82,
+## 1.43), com a de fábrica no meio (GearRatioTuning 0.5 = a relação do XML:
+## física e rivais iguais de fábrica)
+func marchas_atv() -> void:
+	var r := node("Gearbox/Ratios")
+	if r.is_empty():
+		return
+	var k := _proporcao_buggy()
+	for g in range(1, 6):
+		var a := f("Gearbox/Ratios", "Gear_%d_non_tuned" % g)
+		var b := f("Gearbox/Ratios", "Gear_%d_fully_tuned" % g, a)
+		if a <= 0.0 or absf(a - b) > 1e-4 or g > k.size():
+			continue
+		var kg := k[g - 1]
+		r["a"]["Gear_%d_non_tuned" % g] = str(2.0 * a / (1.0 + kg))
+		r["a"]["Gear_%d_fully_tuned" % g] = str(2.0 * a * kg / (1.0 + kg))
+
+
+static func _proporcao_buggy() -> PackedFloat32Array:
+	if _k_buggy.is_empty():
+		var b := _parse("res://data/vehicles/buggy_base.xml")
+		var a: Dictionary = b.get("k", {}).get("Gearbox", {}).get("k", {}).get("Ratios", {}).get("a", {})
+		for g in range(1, 6):
+			var non := float(a.get("Gear_%d_non_tuned" % g, "0"))
+			_k_buggy.append(float(a.get("Gear_%d_fully_tuned" % g, "0")) / non if non > 0.0 else 1.0)
+	return _k_buggy
 
 
 ## curva do jogo: NumValues pontos igualmente espaçados de 0 até o máximo
@@ -185,9 +218,12 @@ static func fcurve_eval(c: Dictionary, mu: float, x: float) -> float:
 ## 0.45; Renegade, Storm e Goliath 0.61.
 ## troca = peças compradas {slot: peça} por cima da DefaultConfig (carro/dados/pecas.gd)
 ## e o Tune & Setup em troca.GearRatioTuning {Gear1..Gear5, FinalDrive: 0..1}
-static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, troca := {}) -> Dictionary:
+## livre_atv (melhoria nossa "atv_marchas"): no ATV a final custom do perfil
+## (Tune & Setup) entra no lugar da peça FinalDriveRatio
+static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, troca := {}, livre_atv := Melhorias.ligada("atv_marchas")) -> Dictionary:
 	var cfg := {}
 	var gears := {}
+	var final_perfil := -1.0
 	var bias := 0.5
 	var cls := "Buggy"
 	var x := XMLParser.new()
@@ -216,6 +252,7 @@ static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, t
 			if slot == "GearRatioTuning":       # Tune & Setup: marchas e final custom (perfil)
 				for k in troca[slot]:
 					gears[k] = float(troca[slot][k])
+				final_perfil = float(troca[slot].get("FinalDrive", -1.0))
 		else:
 			cfg[slot] = troca[slot]
 	# efeitos por peça, só da classe do veículo
@@ -259,8 +296,15 @@ static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, t
 	for i in range(1, 6):
 		g.append(gears.get("Gear%d" % i, 0.5))
 	var final: float = gears.get("FinalDrive", 0.5)
+	var final_custom := float(gears.get("FinalDrive", 0.5))
 	if not tem.call("CustomFinalDriveRatio") and tem.call("FinalDriveRatio"):
 		final = clampf(sum.call("FinalDriveRatio"), 0.0, 1.0)
+		# ATV com a melhoria: a final é contínua (aba Ajuste); sem ajuste no
+		# perfil fica a da peça (Standard 0.5 de fábrica)
+		if cls == "ATV" and livre_atv:
+			if final_perfil >= 0.0:
+				final = clampf(final_perfil, 0.0, 1.0)
+			final_custom = final
 	return {
 		"engine": sum.call("EngineDriveTorque"),
 		"brake": pick.call("BrakeDeceleration", 0.0),
@@ -272,7 +316,8 @@ static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, t
 		"spring": pick.call("FrontSuspSpringRate", 0.5),
 		"damping": pick.call("FrontSuspDamping", 0.91),
 		"gears": g,
-		"final_custom": float(gears.get("FinalDrive", 0.5)),   # a do perfil (Tune & Setup)
+		"final_custom": final_custom,   # a do perfil (Tune & Setup); ATV livre: a que vale
+		"classe": cls,
 		"front_bias": bias,
 		"config": cfg,
 	}
