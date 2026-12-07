@@ -658,16 +658,27 @@ func _rede_chao() -> void:
 			rb.linear_velocity -= n * vn
 
 
+## normal do relevo embaixo de x (o 0x19a528 compara o tronco com ela)
+func _normal_chao(x: Vector3) -> Vector3:
+	if terrain == null:
+		return Vector3.UP
+	var e := 0.5
+	return Vector3(terrain.height_at(x.x - e, x.z) - terrain.height_at(x.x + e, x.z), 2.0 * e,
+		terrain.height_at(x.x, x.z - e) - terrain.height_at(x.x, x.z + e)).normalized()
+
+
+## o tronco de costas ou de bruços (a 2ª metade da regra do Post_Crash):
+## a melhoria ragdoll_protege só estica quando ele está de lado
+func deitado_reto() -> bool:
+	var t0: Transform3D = membros[0].global_transform
+	return absf(t0.basis.orthonormalized().z.dot(_normal_chao(t0.origin))) > POST_COS
+
+
 func _post_crash(x: Vector3, b: Basis, v: Vector3, w: Vector3) -> bool:
 	if v.length_squared() >= POST_V2 or w.length_squared() >= POST_W2:
 		return false
-	var chao := 0.0
-	var nch := Vector3.UP
-	if terrain:
-		chao = terrain.height_at(x.x, x.z)
-		var e := 0.5
-		nch = Vector3(terrain.height_at(x.x - e, x.z) - terrain.height_at(x.x + e, x.z), 2.0 * e,
-			terrain.height_at(x.x, x.z - e) - terrain.height_at(x.x, x.z + e)).normalized()
+	var chao: float = terrain.height_at(x.x, x.z) if terrain else 0.0
+	var nch := _normal_chao(x)
 	if (x - Vector3(x.x, chao, x.z)).dot(nch) >= POST_ALTURA:
 		return false
 	var f := b.z.dot(nch)                # frente do tronco (+0x80)

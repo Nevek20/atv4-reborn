@@ -2452,6 +2452,12 @@ JSON "interativos"). tests/teste_quebra.gd.
   Joint, leitor 0x251108; root.xml DefaultValues mRagdollImpactFactor 1.2,
   AngularImpact 1.0, Roll 5.0, JointSpring 5.0, mDetachImpulseThrow 5.0,
   Tip 1.0, mCollisionThreshold_FB 3, LR_Soft 3, LR_Hard 10 (wobble).
+  Wobble CORTADO: o loader 0x1a7678 grava os limites (+0x68 FB, +0x6c
+  LR_Soft, +0x70 LR_Hard, +0x74/+0x78 TrickWobbleSpeed) mas nada lê; o
+  AnimationSet Crash_Layers do ATV_Riding.xml (Layers="1",
+  GENERIC/CRASH/LAYERS: Wobble_Back/Fwd/Bounce/Left_Soft/Left_Hard/Left_Fwd,
+  Trick_End) não está em LoadGroup e os .bac não estão no archive (hash
+  crc32(nome.bac) ^ 0xFFFFFFFF & ~1). O levantar é só o Post_Crash.
   Porta: carro/fisica/ragdoll.gd (data/ragdoll.xml = a cópia do XML),
   cada junta um Generic6DOF do Godot: posição presa (o centro), X = eixo
   com a faixa [-Fwd, Back] (o 6DOF mede B^-1 A; o espelho do local

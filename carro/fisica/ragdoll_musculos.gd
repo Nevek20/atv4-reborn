@@ -186,12 +186,16 @@ func passo(dt: float) -> void:
 		esticando = false
 		esforco += dt
 		quer = clampf(1.0 - maxf(esforco - CANSA_INI, 0.0) * CANSA_TAXA, CANSA_MIN, 1.0)
-	elif esforco > 0.0 and t_estica < ESTICA_T:
+	elif esforco > 0.0 and t_estica < ESTICA_T and not rg.deitado_reto():
 		esticando = true
 		t_estica += dt
 		quer = ESTICA
 	else:
-		esticando = false
+		# depois de se proteger o alvo é sempre o esticado. Deitado de costas
+		# ou de bruços (o que o Post_Crash quer) não empurra, só solta: esticar
+		# ali mexia o tronco e o levantar passava dos 2 s da reposição, e
+		# soltar no encolhido rolava ele de lado (medir: teste_levantar)
+		esticando = esforco > 0.0
 	if quer > forca:
 		forca = minf(forca + SOBE * dt, quer)
 	else:

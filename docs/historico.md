@@ -3459,8 +3459,30 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     compara é sempre 0).
   - Medido (teste_dor, fardo a 17 m/s): 5 gritos nos 4 s da queda, o 1º
     saindo do casco do ATV (|vn| 1.5), os outros nas pancadas no chão.
-  - Fica pra depois (item 3, 2ª parte): animação de levantar na pancada
-    fraca.
+- Levantar na pancada fraca (dez/2026, item 3 da lista, 2ª parte: "ele as
+  vezes tinha uma animação de levantar qnd a pancada era fraca").
+  - O wobble (o "ciclo 3" da queda) foi CORTADO do jogo: o AnimationSet
+    Crash_Layers do ATV_Riding.xml (Wobble_Back, _Fwd, _Bounce, _Left_Soft,
+    _Left_Hard, _Left_Fwd, Trick_End) não está em nenhum LoadGroup, os .bac
+    não estão no archive (data/arquivos.tsv, hash do nome) e nenhum código
+    lê as strings. Os limites mCollisionThreshold_FB/LR_Soft/LR_Hard do
+    root.xml são lidos (0x1a7678, +0x68..+0x78) mas ninguém usa.
+  - O levantar que o Matheus lembra é o Post_Crash (0x19a528, já portado):
+    o piloto no ragdoll parado de costas ou de bruços levanta
+    (POST_CRASH_ON_BACK / ON_FRONT, 1.17 s). Só aparece se entrar antes da
+    tela preta: a reposição é pedida 2 s depois da queda (0x1833d8) e não
+    espera o Post_Crash. Pancada fraca = para logo = dá tempo. É isso que
+    faz ele "às vezes" levantar.
+  - Achado: a melhoria ragdoll_protege atrasava o levantar. Ela estica o
+    corpo 1.5 s depois de se proteger; de costas ou de bruços isso mexia o
+    tronco (o Post_Crash quer |giro|² < 0.3) e passava dos 2 s. Agora estica
+    só de lado; deitado reto o alvo continua o esticado mas a força só solta
+    (soltar no encolhido rolava ele de lado: 11 de 24, pior).
+  - tests/teste_levantar.gd: ATV_04 tombando devagar em 6 pontos do RX01
+    (48 quedas, carro novo e nome fixo em cada uma: o ragdoll sorteia pela
+    hash do nome e o automático mudava o número de uma rodada pra outra).
+    Levantou antes dos 2 s: melhoria 34 -> 36 de 48 com o conserto, o jogo
+    (só ela desligada) 28, modo fiel 35.
 - PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem
   uma barrinha q n sei oq é (fica ali junto com o velocimetro) mas qnd vc
   ta numa subida ela enche azul, e qnd vc clica pra baixo e pra cima numa

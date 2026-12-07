@@ -452,7 +452,7 @@ Frota
   controle zerado, 2 s e pede a reposição de sempre (treino livre: no
   lugar, NOSSO, com a espera e a tela preta da corrida; teste_queda_livre).
   Não "afrouxar" limite no chute. Com CCD a batida rápida corta |v| sem
-  contato: quem derruba é a perda de |v|. Wobble = ciclo 3.
+  contato: quem derruba é a perda de |v|.
 - Ragdoll (ragdoll.gd, teste_ragdoll): jogador sempre; rival só com < 2
   ativos (o contador conta o jogador), senão o corpo de 5 esferas + clipe
   Crash (teste_queda). Juntas = Generic6DOF do Godot com a faixa do jogo
@@ -483,7 +483,12 @@ Frota
   GodotPhysics), teto de força de gente. Ombro e cotovelo abertos só com a
   melhoria. Parou: estica e solta (encolhido não entrava o Post_Crash).
   Encostando no chão, membro solto não sobe > 1 m/s (duro quicava e ia
-  longe; ceder o músculo no baque perdia a pose).
+  longe; ceder o músculo no baque perdia a pose). Estica só DE LADO: de
+  costas ou de bruços só solta (esticar ali atrasava o Post_Crash pra
+  depois da tela preta; teste_levantar).
+- Levantar = o Post_Crash (o wobble Crash_Layers foi cortado do jogo: sem
+  LoadGroup, sem .bac, sem código). Só aparece se entrar antes dos 2 s da
+  reposição (0x1833d8 não espera ele).
 - Voz de dor (0x36ee70, sfx_carro.piloto_passo, teste_dor): só o piloto da
   1ª tela, caído no ragdoll; o TRONCO batendo com |vn| > 0.7 (vn antes do
   impulso) toca o Small do RiderM/RiderF (banco Damage), espera 0.2 s; o
