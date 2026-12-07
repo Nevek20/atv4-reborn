@@ -55,8 +55,14 @@ def etapas(dados: str) -> list:
 
 
 def copiar_loops(dados: str) -> int:
-    """<dados>/loops/<motor>/*.wav -> som/loops/<motor>/ (só os que mudaram)"""
+    """<dados>/loops/<motor>/*.wav -> som/loops/<motor>/ (só os que mudaram).
+    Pasta sem info.csv no som/loops = motor que trocou de nome (o git tirou o
+    info.csv e deixou os .wav): apaga."""
     n = 0
+    for d in sorted(glob.glob(os.path.join(RAIZ, "som", "loops", "*", ""))):
+        if not os.path.exists(os.path.join(d, "info.csv")):
+            print("  apagado loops     %s (motor que trocou de nome)" % os.path.basename(os.path.dirname(d)), flush=True)
+            shutil.rmtree(d)
     for w in sorted(glob.glob(os.path.join(dados, "loops", "*", "*.wav"))):
         dst = os.path.join(RAIZ, "som", "loops", os.path.basename(os.path.dirname(w)), os.path.basename(w))
         if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(w):

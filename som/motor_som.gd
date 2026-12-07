@@ -63,8 +63,11 @@ static func pasta_do_carro(id: String) -> String:
 				prefixo = "%s%02d_" % [classe[1], n]
 	if prefixo == "":
 		return ""
+	# só pasta com info.csv: a de um motor que trocou de nome fica no PC só com
+	# os .wav (o git tira o info.csv, os .wav ele não vê) e vinha antes na
+	# ordem (a09_scorpion_cbr600f4i antes da cbr650r: Scorpion mudo)
 	for d in DirAccess.get_directories_at(PASTA):
-		if d.begins_with(prefixo):
+		if d.begins_with(prefixo) and FileAccess.file_exists(PASTA.path_join(d).path_join("info.csv")):
 			return PASTA.path_join(d)
 	return ""
 

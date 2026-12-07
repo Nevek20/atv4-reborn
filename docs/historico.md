@@ -4461,6 +4461,10 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     max_brake_force, convolution: "Port not found"); tirados, o resto como
     veio. Loops limpos (acelerando: ruído < 15% em todos; o R1 soltando tem
     5 acima de 20%, que o tocador já pula: o crossplane é irregular).
+    No PC do Matheus o Scorpion ficou MUDO: o git tirou o info.csv da pasta
+    velha (a09_scorpion_cbr600f4i) e deixou os .wav, e ela vinha antes da
+    nova na ordem. motor_som.pasta_do_carro só aceita pasta com info.csv e o
+    montar_assets --so loops apaga pasta sem info.csv.
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).
