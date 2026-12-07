@@ -3439,6 +3439,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     tropeçava no guidão do próprio ATV (mãos na cabeça 41%); o teste agora
     tira o ATV do caminho na hora da queda (o teste é do músculo): 78%
     (antes 76%).
+- Voz de dor do piloto caído (dez/2026, item 3 da lista do Matheus: "som de
+  dor quando o piloto cai"). Fiel, 0x36ee70 (mapa no engenharia_reversa,
+  "Voz de dor"): com o piloto fora do veículo e no ragdoll, o TRONCO (membro
+  0) batendo com |vn| > RiderThreshold (0.7 m/s, SoundDatabase.xml
+  <Collisions>) toca o Small do patch RiderM ou RiderF (sexo do perfil),
+  nunca o Large; espera MinRetriggerTime 0.2 s. Junto, o raspão do piloto
+  deslizando pelo chão (Surface Dirt 0.5, MinScrapeTime 0.25 s; o jogo pega
+  o patch trocado, os dois são iguais). Só o piloto da 1ª tela (o jogo lê o
+  alvo da câmera do viewport 0): rival caindo não grita.
+  - Som: banco Damage (Audio/Damage.bnk, 6 gritos por sexo, sorteados pelo
+    programa do 989snd). O banco não grava o tamanho da amostra (tom +0x14 =
+    0): o sfx_jogo.py lê até a marca de fim do ADPCM. RiderM 0.24 a 0.33 s,
+    RiderF 0.44 a 0.95 s.
+  - vn = velocidade relativa na normal ANTES do impulso (o 0x24ea18 grava no
+    1º passe). Aqui: contatos do Godot do passo com a velocidade que entrou
+    nele + os do casco do próprio ATV (_empurra_casco). O laço do jogo pega
+    o próximo contato enquanto o vn escolhido for <= 0 (o +0x60 que ele
+    compara é sempre 0).
+  - Medido (teste_dor, fardo a 17 m/s): 5 gritos nos 4 s da queda, o 1º
+    saindo do casco do ATV (|vn| 1.5), os outros nas pancadas no chão.
+  - Fica pra depois (item 3, 2ª parte): animação de levantar na pancada
+    fraca.
 - PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem
   uma barrinha q n sei oq é (fica ali junto com o velocimetro) mas qnd vc
   ta numa subida ela enche azul, e qnd vc clica pra baixo e pra cima numa

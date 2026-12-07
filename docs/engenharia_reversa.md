@@ -1188,6 +1188,26 @@ patches Vehicle/RiderM/RiderF.
   +0x20): raspão = MinScrapeTime.
 - crash_Storm: registro 0 com material 0x16 (a parede de pedra tem
   material), outro 0, normal (-0.378, 0, -0.926).
+- Voz de dor 0x36ee70 (por quadro, no mesmo objeto de som do veículo,
+  construtor 0x36e548; +0x4a0 espera do retrigger, +0x4a4 raspão, +0x160
+  patch, voz do raspão +0x300). Piloto = o alvo da câmera do viewport 0
+  (DAT_007f48b4 +0x10 -> [0] +0x100 -> +0xf4): só o da 1ª tela. A espera
+  desce dt (livre quando passa de 0). Com piloto, veículo+0xa78 == 0 (piloto
+  fora), espera livre e ragdoll (piloto+0x2e8 -> +8 -> [0] = membro 0, o
+  tronco; corpo = membro+0x20): |v| = corpo+0x70, v̂ = corpo+0x20 / |v|.
+  Com contato (corpo+0x18c != 0, lista +0x180 ligada pelo +4): laço com f =
+  0, pega o contato (normal +0x30, f = +0x64) enquanto f <= +0x60 (sempre 0:
+  só o construtor 0x24d7e8 grava); +0x64 = vn do 1º passe do 0x24ea18
+  (velocidade relativa na normal antes do impulso; contato 0x10e1 com
+  normal.y < -0.9: zerado). |f| > RiderThreshold (Collisions+8): patch =
+  0x1a59d0(perfil: piloto+0x2b0 -> +0xc4 -> +0x74) = perfil+0x68 (sexo): 0
+  -> RiderM (+0x1c), senão RiderF (+0x20); toca o +0 do patch (Small, nunca
+  o Large) com volume CollisionVolume x SFXVolume na posição do piloto;
+  espera = MinRetriggerTime. Depois |normal . v̂| < 0.25 e |v| > 1.1173611
+  (2.5 mph): raspão = MinScrapeTime. Raspão > 0: desce dt, toca o Scraping
+  (patch+0x78, volume +0x8c, tom +0x90) do patch TROCADO (0x36f14c: perfil
+  0 -> RiderF); 0 = key-off. Porta: sfx_carro.piloto_passo, ragdoll
+  _contatos_tronco.
 
 ## Lasquinhas da batida (Particle_Debris)
 Porta em lascas.gd (nov/2026). Estoque +0x18 do mesmo gerente das pedrinhas:

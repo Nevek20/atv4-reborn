@@ -105,6 +105,13 @@ var terrain = null
 var _contado := false
 var _carros: Array = []         # {no, cascos: [CollisionShape3D], graca, ex: Array[bool] por membro}
 var _veiculos: Dictionary = {}  # id do objeto -> true (os carros de _carros)
+# contatos do tronco (corpo +0x180, nº +0x18c) que a voz de dor lê (0x36ee70, som/sfx_carro.gd)
+var contato_tronco := false     # o tronco tem contato no passo
+var vn_tronco := 0.0            # vn do contato que o laço escolhe (+0x64; < 0 = chegando)
+var n_tronco := Vector3.ZERO    # normal dele (+0x30, pro membro)
+var _v0_ant := Vector3.ZERO     # tronco: velocidade e giro que entraram no passo do Godot
+var _w0_ant := Vector3.ZERO
+var _casco_tronco: Array = []   # [vn, n] do tronco no casco do próprio ATV (_empurra_casco)
 
 
 static func dados() -> Dictionary:
@@ -244,6 +251,9 @@ func comecar(p, v: Vector3, w: Vector3, carro: PhysicsBody3D, semente: int) -> b
 		rb.linear_velocity = v * IMPACTO
 		rb.angular_velocity = w * IMPACTO_GIRO if i == 0 else Vector3.ZERO
 		rb.reset_physics_interpolation()
+		if i == 0:
+			_v0_ant = rb.linear_velocity
+			_w0_ant = rb.angular_velocity
 		membros.append(rb)
 		_inv_i.append(1.0 / (0.4 * m.massa * m.raio * m.raio))
 	_juntas(ms, d.juntas)
@@ -355,6 +365,7 @@ func angulo(k: int) -> float:
 func passo(dt: float) -> void:
 	if not ligado:
 		return
+	_contatos_tronco()
 	var t0: Transform3D = membros[0].global_transform
 	var w0: Vector3 = membros[0].angular_velocity
 	# 0x19a528: Post_Crash
@@ -391,6 +402,40 @@ func passo(dt: float) -> void:
 		var pa: Vector3 = (membros[jr.a] as RigidBody3D).global_transform * (jr.ra as Vector3)
 		var pb: Vector3 = (membros[jr.b] as RigidBody3D).global_transform * (jr.rb as Vector3)
 		erro = maxf(erro, pa.distance_to(pb))
+	_v0_ant = membros[0].linear_velocity
+	_w0_ant = membros[0].angular_velocity
+
+
+## Contatos do tronco pra voz de dor (0x36ee70 lê o corpo do membro 0: lista
+## +0x180, nº +0x18c). vn = velocidade relativa na normal ANTES do impulso
+## (+0x64, gravada no 1º passe do 0x24ea18 com a velocidade do começo do
+## passo; < 0 = chegando), normal +0x30 pro membro. O laço pega o próximo
+## contato enquanto o vn escolhido for <= +0x60, que é sempre 0 (só o
+## construtor 0x24d7e8 grava): vale o 1º com vn > 0 ou o último. Aqui: os
+## contatos do Godot do passo que acabou, com a velocidade que entrou nele
+## (_v0_ant), e os do casco do próprio ATV (_empurra_casco, mesmo passo).
+func _contatos_tronco() -> void:
+	var lista: Array = []
+	var rb: RigidBody3D = membros[0]
+	var st := PhysicsServer3D.body_get_direct_state(rb.get_rid())
+	if st:
+		var x: Vector3 = st.transform.origin + st.center_of_mass
+		for k in st.get_contact_count():
+			var p := st.get_contact_local_position(k)
+			var n := st.get_contact_local_normal(k)
+			if n.dot(x - p) < 0.0:
+				n = -n
+			var vp := _v0_ant + _w0_ant.cross(p - x)
+			lista.append([(vp - st.get_contact_collider_velocity_at_position(k)).dot(n), n])
+	lista.append_array(_casco_tronco)
+	_casco_tronco.clear()
+	contato_tronco = not lista.is_empty()
+	vn_tronco = 0.0
+	n_tronco = Vector3.ZERO
+	for c in lista:
+		if vn_tronco <= 0.0:
+			vn_tronco = c[0]
+			n_tronco = c[1]
 
 
 ## 0x24c658: antes de integrar, cada eixo da velocidade fica em [-60, 60] e
@@ -552,12 +597,16 @@ func _empurra_casco(i: int, no: RigidBody3D, cascos: Array, dt: float) -> void:
 				continue
 			var n := (cp - ck) / dd
 			if n.y < CASCO_BAIXO:
+				if i == 0:
+					_casco_tronco.append([0.0, n])         # o 0x24ea18 zera o +0x64 e sai
 				continue
 			var pc := cp - n * r                          # ponto do contato
 			var rc := pc - x
 			var vp := rb.linear_velocity + rb.angular_velocity.cross(rc)
 			var vo := no.linear_velocity + no.angular_velocity.cross(pc - tc.origin)
 			var vn := (vp - vo).dot(n)
+			if i == 0:
+				_casco_tronco.append([vn, n])
 			var alvo := maxf(-QUIQUE * vn, minf((fundo - VIES_FOLGA) / (VIES_PASSOS * dt), VIES_MAX))
 			if alvo <= vn:
 				continue

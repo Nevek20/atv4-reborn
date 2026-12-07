@@ -69,6 +69,11 @@ var _bat_ret := 0.0               # som+0x498: espera do MinRetriggerTime
 var _raspa_t := 0.0               # som+0x49c: raspão tocando (MinScrapeTime)
 var _raspa_patch := "Default"     # som+0x494
 var raspa: SomJogo                # loop do raspão (Scraping)
+# voz de dor do piloto caído (0x36ee70): patch RiderM / RiderF
+var dor_tocadas: Array = []       # [patch, sample, volume] (testes)
+var _dor_ret := 0.0               # som+0x4a0: espera do MinRetriggerTime
+var _dor_raspa_t := 0.0           # som+0x4a4: piloto raspando no chão (MinScrapeTime)
+var raspa_piloto: SomJogo         # loop do raspão do piloto (Scraping do patch)
 var spd := 0.0
 var side := 0.0
 var ws := 0.0
@@ -140,6 +145,11 @@ func carregar(c) -> bool:
 	raspa.ganho = GANHO
 	raspa.ancora = _ancora()
 	add_child(raspa)
+	raspa_piloto = SomJogo.new()
+	raspa_piloto.name = "RaspaoPiloto"
+	raspa_piloto.ganho = GANHO
+	raspa_piloto.ancora = _ancora()
+	add_child(raspa_piloto)
 	_prepara()
 	liga_cpp()
 	return not patches.is_empty()
@@ -382,6 +392,59 @@ func batida_passo(dt: float, c: Dictionary, v: Vector3) -> void:
 		_raspa_t = _f(colisoes, "MinScrapeTime", 0.25)
 
 
+## 0x36ee70 (a cada quadro, no objeto de som do veículo): voz de dor e
+## raspão do piloto caído. O piloto é o que a câmera da 1ª tela segue (lista
+## de viewports DAT_007f48b4 +0x10, [0] +0x100 -> +0xf4): só o do jogador.
+##  - espera do retrigger (som+0x4a0) desce dt; livre quando passa de 0;
+##  - com o piloto fora (veículo+0xa78 = 0), a espera livre, o ragdoll
+##    (piloto+0x2e8) e contato no tronco (corpo do membro 0 +0x18c):
+##    |vn| > RiderThreshold (0.7) toca o Small do patch RiderM (perfil+0x68
+##    = 0, 0x1a59d0) ou RiderF; nunca o Large. Volume = CollisionVolume x
+##    SFXVolume (x o do patch). Espera = MinRetriggerTime (0.2);
+##  - no mesmo bloco: |normal . v̂| < 0.25 (deslizando pelo chão) e |v| do
+##    tronco > 2.5 mph (1.1173611): raspão por MinScrapeTime (0.25 s);
+##  - raspão > 0: desce dt e o loop Scraping toca; 0: solta (key-off). O
+##    raspão pega o patch TROCADO (0x36f14c: RiderF pro masculino); os dois
+##    são Surface Dirt 0.5.
+## ativo = piloto fora e no ragdoll; contato, vn e n = ragdoll.contato_tronco,
+## vn_tronco, n_tronco; v = velocidade do tronco.
+func piloto_passo(dt: float, ativo: bool, contato: bool, vn: float, n: Vector3, v: Vector3,
+		feminino: bool) -> void:
+	var livre := true
+	if _dor_ret > 0.0:
+		_dor_ret -= dt
+		if _dor_ret < 0.0:
+			_dor_ret = 0.0
+		else:
+			livre = false
+	var vol_bat := _m_coll * _m_sfx
+	if ativo and livre and contato:
+		var spd := v.length()
+		var dir := v / spd if spd > 1e-6 else Vector3.ZERO
+		if absf(vn) > _f(colisoes, "RiderThreshold", 0.7):
+			var patch := "RiderF" if feminino else "RiderM"
+			var e: Dictionary = batida_patches.get(patch, {}).get("Small", {})
+			if not e.is_empty():
+				var vol := _f(e, "Volume", 1.0) * vol_bat
+				dor_tocadas.append([patch, e.get("FirstSample", ""), vol])
+				_tocar_uma(e.get("Bank", "Damage"), e.get("FirstSample", ""), vol, _f(e, "Pitch", 1.0))
+			_dor_ret = _f(colisoes, "MinRetriggerTime", 0.2)
+		if absf(n.dot(dir)) < 0.25 and spd > 2.5 * 0.44694445:
+			_dor_raspa_t = _f(colisoes, "MinScrapeTime", 0.25)
+	if _dor_raspa_t == 0.0:
+		if raspa_piloto.tocando:
+			raspa_piloto.parar()
+		return
+	_dor_raspa_t = maxf(_dor_raspa_t - dt, 0.0)
+	var sc: Dictionary = batida_patches.get("RiderM" if feminino else "RiderF", {}).get("Scraping", {})
+	var b := String(sc.get("Bank", ""))
+	var nm := String(sc.get("Sample", ""))
+	if raspa_piloto.nome != nm or not raspa_piloto.tocando:
+		raspa_piloto.tocar(b, nm)
+	raspa_piloto.volume = _f(sc, "Volume", 1.0) * vol_bat
+	raspa_piloto.tom = _f(sc, "Pitch", 1.0)
+
+
 func _tocar_uma(b: String, n: String, vol: float, tom: float) -> void:
 	var vivos: Array = []
 	for s in _uma_vez:
@@ -411,6 +474,8 @@ func calar() -> void:
 		o.som.calar()
 	if raspa:
 		raspa.calar()
+	if raspa_piloto:
+		raspa_piloto.calar()
 	for s in _uma_vez:
 		if is_instance_valid(s):
 			s.queue_free()

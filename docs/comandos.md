@@ -200,6 +200,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll_batida.gd  :: melhoria NOSSA ragdoll_batida: a conta (f = perda / 20 m/s, lerp da velocidade), desligada = o jogo, batida num fardo de 100 kg a 17 e 24 m/s
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll_chao.gd  :: ragdoll no relevo do RX01: 4 quedas a 25 m/s sem e com a rede do chão (centro de esfera abaixo do relevo no máximo 2 passos seguidos, mão/pé desenhado até 0.15 m)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll_carro.gd  :: ragdoll x veículos: piloto saindo de dentro do casco do próprio ATV (empurrão do jogo, sem pulo), contra um rival parado (não atravessa, o rival não sente) e o ATV solto em cima (contato por cima de fora, não enfia no chão)
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_dor.gd   :: voz de dor do piloto caído (0x36ee70): limite 0.7, RiderM/RiderF, retrigger, raspão e uma queda num fardo
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda_livre.gd  :: queda no treino livre: pedido aos 2 s com a tela preta, reposto 0.3 s depois no mesmo lugar, a tela volta
 %GODOT% --headless --path . -s res://tests/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)
 %GODOT% --headless --path . -s res://tests/medir_fp_atv.gd -- ATV_10  :: primeira pessoa do ATV: olho x antebraços virando e inclinando

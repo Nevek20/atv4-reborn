@@ -484,6 +484,10 @@ Frota
   melhoria. Parou: estica e solta (encolhido não entrava o Post_Crash).
   Encostando no chão, membro solto não sobe > 1 m/s (duro quicava e ia
   longe; ceder o músculo no baque perdia a pose).
+- Voz de dor (0x36ee70, sfx_carro.piloto_passo, teste_dor): só o piloto da
+  1ª tela, caído no ragdoll; o TRONCO batendo com |vn| > 0.7 (vn antes do
+  impulso) toca o Small do RiderM/RiderF (banco Damage), espera 0.2 s; o
+  raspão dele é o Scraping do patch. Rival não grita (o jogo é assim).
 - Piloto pela força da batida (NOSSO, ragdoll_batida, teste_ragdoll_batida):
   sai com lerp(v agora, v antes x 1.2, perda / 20 m/s). Perda absoluta, não
   a fração (o ATV parando no meio-fio contava como forte).

@@ -363,6 +363,18 @@ func _queda_passo(dt: float) -> void:
 		ragdoll.passo(dt)
 
 
+## voz de dor e raspão do piloto caído (0x36ee70, som/sfx_carro.piloto_passo):
+## só o jogador (o piloto da câmera da 1ª tela), com ele fora (veículo+0xa78
+## = 0) e no ragdoll (piloto+0x2e8)
+func _dor_passo() -> void:
+	var rg = ragdoll if not piloto_no_carro and is_instance_valid(ragdoll) and ragdoll.ligado else null
+	if rg:
+		sfx.piloto_passo(1.0 / JIT_HZ, true, rg.contato_tronco, rg.vn_tronco, rg.n_tronco,
+			(rg.membros[0] as RigidBody3D).linear_velocity, piloto_sexo == "f")
+	else:
+		sfx.piloto_passo(1.0 / JIT_HZ, false, false, 0.0, Vector3.ZERO, Vector3.ZERO, piloto_sexo == "f")
+
+
 
 ## 0x196298: o jogador cai no ragdoll; rival só se houver menos de 2
 ## (0x196200). Senão o nó do crash (0x195760, abaixo)

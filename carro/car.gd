@@ -583,6 +583,8 @@ func _physics_process(dt: float) -> void:
 		if sfx and not longe_som:
 			sfx.passo(1.0 / JIT_HZ, v.dot(left), v_f)
 			sfx.batida_passo(1.0 / JIT_HZ, contato_som, _v_antes)
+			if not rival_ia:
+				_dor_passo()
 		if perf_on: _t = _pf("ef: som", _t)
 	if perf_on: _t = _pf("efeitos (tremida, sujeira, poeira, pedras, som)", _t)
 	_update_visuals(dt, v_f)
