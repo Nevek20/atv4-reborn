@@ -543,9 +543,11 @@ func _physics_process(dt: float) -> void:
 
 	# 0x211e48: velocidade pra frente prevista no fim do passo = a de agora +
 	# (forças pra frente) x dt / massa. Com ela o giro da roda no chão fica
-	# v_ref x (1 + 0x610) / raio e o 0x600 do passo seguinte sai igual à 0x610
+	# v_ref x (1 + 0x610) / raio e o 0x600 do passo seguinte sai igual à 0x610.
+	# Gravidade = corpo+0x710 (G x a escala DESTE passo, feita no 0x20e160);
+	# o get_gravity() do Godot já vem com a escala e é a do passo anterior
 	var f_arr_f: float = f_arr * v_f / spd if spd > 1e-6 else 0.0
-	var a_f: float = (f_fwd - f_arr_f) / mass + get_gravity().dot(fwd) * gravity_scale
+	var a_f: float = (f_fwd - f_arr_f) / mass + G * gravity_scale * Vector3.DOWN.dot(fwd)
 	v_ref = v_f + a_f * dt
 	if cpp:
 		cpp.giro_rodas(dt, v_f, rear_g)

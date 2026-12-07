@@ -301,7 +301,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	double brk = e.brake_in;
 	if (brk > 0.0 && (nf + nr) > 0) {
 		double dmax = brk * MPH_G * p.brake_decel * brake_fscale.eval(mu);
-		double f_prev = mass * (double)b->get_gravity().dot(fwd) * gravity_scale;
+		double f_prev = mass * 9.81 * gravity_scale * -(double)fwd.y;   // corpo+0x710 deste passo (o get_gravity() do Godot já tem a escala)
 		double spd = v.length();
 		if (spd > 1e-6) {
 			f_prev -= arrasto_de(c, e.amort_medio, (int64_t)ws.size(), spd, dt) * v_f / spd;

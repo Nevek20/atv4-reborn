@@ -136,7 +136,7 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 	var brk := brake_in                     # só o pedal (0x390): o jogo não tem freio de mão
 	if brk > 0.0 and (nf + nr) > 0:
 		var dmax: float = brk * MPH_G * P.brake_decel * VehicleData.triple(P.brake_fscale, mu)
-		var f_prev: float = mass * get_gravity().dot(fwd) * gravity_scale
+		var f_prev: float = mass * G * gravity_scale * Vector3.DOWN.dot(fwd)   # corpo+0x710 deste passo
 		var spd := v.length()
 		if spd > 1e-6:
 			f_prev -= _arrasto(spd, dt) * v_f / spd
