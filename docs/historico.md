@@ -175,6 +175,13 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   círculo). FUNDO 0.25 -> 0.30 (o Goliath tem lataria 25 cm dentro do pneu:
   com o círculo único ela caía fora). Triângulos: Hurricane 2293 -> 18184,
   Storm 2751 -> 25398 (abrir 0.16 s).
+  Corte reto (dez/2026, o Matheus: "o arco de cima aonde foi cortado... pra
+  endireitar um pouco"). O arco do jogo é feito de retas (trapézio) e o
+  corte redondo destoava. Agora o alvo é um polígono em volta do pneu
+  (SEG 40°, raio do lado = pneu + MARGEM) com um lado de frente pra onde a
+  lataria entrava (tc: média pela área e profundidade do que fica dentro do
+  pneu, guardada na lista do meta, a camada usa o mesmo): o corte do
+  Hurricane vira uma reta do canto de cima até embaixo. SUAVE 6 -> 4 cm.
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)

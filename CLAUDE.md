@@ -242,8 +242,9 @@ Física
   teste_paralama) empurra a lataria pra fora do pneu, só nas rodas que
   encostam, com o curso parado w.xp (o xs erra até 4 cm). Malha dividida por
   ARESTA: camada de sujeira e face de dentro com a mesma lista (meta). Um
-  círculo só por roda, emenda suave e a chapa de fora junto (PAINEL): arco
-  só cortado ficou "esquisito".
+  pneu só por roda, chapa de fora junto (PAINEL) e corte em RETAS (polígono
+  SEG 40° de frente pra onde entrava, como o trapézio do jogo): só cortado
+  ficou "esquisito" e redondo o Matheus pediu pra endireitar.
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.

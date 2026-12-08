@@ -4,8 +4,9 @@ extends RefCounted
 ## roda sobe e o pneu atravessa o para-lama (Hurricane: 12 cm em cima atrás; o
 ## Matheus conferiu no jogo original, dez/2026). Aqui a lataria que fica dentro
 ## do pneu parado é empurrada pra fora pelo raio da roda, até a borda do pneu
-## + MARGEM: o arco do para-lama vira o círculo do pneu. A física e a posição
-## das rodas não mudam (são as do jogo).
+## + MARGEM, num polígono de lados retos (SEG) como o arco do jogo, com um
+## lado de frente pra onde a lataria entrava: o corte vira uma reta. A física
+## e a posição das rodas não mudam (são as do jogo).
 ##
 ## Só entra a roda cujo pneu atravessa a lataria (tocadas, medido na
 ## carroceria; a camada de sujeira e a face de dentro usam a MESMA lista): carro
@@ -21,7 +22,8 @@ const MARGEM := 0.025   # folga do pneu parado (m)
 const FUNDO := 0.30     # lataria até essa profundidade dentro do pneu é empurrada (m; Goliath: 25 cm)
 const PAINEL := 0.06    # do lado de fora o empurrão inteiro vai até aqui depois do pneu (a chapa de fora do para-lama)
 const BORDA := 0.04     # depois disso o empurrão some aos poucos (m)
-const SUAVE := 0.06     # emenda do arco com a borda do jogo: arredondada nessa largura (m)
+const SUAVE := 0.04     # emenda do corte com a borda do jogo: arredondada nessa largura (m)
+const SEG := deg_to_rad(40.0)   # corte em retas (estilo do jogo): lado do polígono em volta do pneu
 const PASSO := 0.04     # maior aresta perto do pneu (m)
 const RODADAS := 6
 const AMOSTRA := 0.015  # espaço entre os pontos testados em tocadas (m)
@@ -78,8 +80,61 @@ static func tocadas(mesh: Mesh, rodas: Array) -> Array:
 	for r in rodas:
 		if ks.has(r.k):
 			out.append(r)
+	_angulos(mesh, out)
 	_cache[chave] = out
 	return out
+
+
+## "tc" de cada roda: pra onde o pneu entra na malha (ângulo em volta do eixo,
+## 0 = pra cima), média pela área e pela profundidade. Um lado do polígono do
+## corte fica de frente pra ele: o corte vira UMA reta onde a lataria entrava
+static func _angulos(mesh: Mesh, rodas: Array) -> void:
+	for e in _envelope(rodas):
+		var h: Vector3 = e.h
+		var u: Vector3 = e.u
+		var e1 := (Vector3.UP - u * u.y).normalized()
+		var e2 := u.cross(e1)
+		var acc := Vector2.ZERO
+		for s in mesh.get_surface_count():
+			var a := mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var ix = a[Mesh.ARRAY_INDEX]
+			var tem_ix: bool = ix != null and (ix as PackedInt32Array).size() > 0
+			var nt: int = ((ix as PackedInt32Array).size() if tem_ix else vs.size()) / 3
+			for t in nt:
+				var p0: Vector3 = vs[ix[3 * t] if tem_ix else 3 * t] - h
+				var p1: Vector3 = vs[ix[3 * t + 1] if tem_ix else 3 * t + 1] - h
+				var p2: Vector3 = vs[ix[3 * t + 2] if tem_ix else 3 * t + 2] - h
+				var c := (p0 + p1 + p2) / 3.0
+				var rs := sqrt(maxf(c.distance_squared_to(p0), maxf(c.distance_squared_to(p1), c.distance_squared_to(p2))))
+				if c.length() - rs > Vector2(e.r, e.w).length():
+					continue
+				acc += _acumula(p0, p1, p2, rs, u, e1, e2, e.r, e.w)
+		var tc := atan2(acc.y, acc.x) if acc.length() > 1e-9 else NAN
+		for r in rodas:
+			if r.k == e.k:
+				r.tc = tc
+
+
+static func _acumula(p0: Vector3, p1: Vector3, p2: Vector3, rs: float, u: Vector3, e1: Vector3, e2: Vector3, rr: float, ww: float) -> Vector2:
+	var c := (p0 + p1 + p2) / 3.0
+	var ax := c.dot(u)
+	if absf(ax) - rs > ww:
+		return Vector2.ZERO
+	var rv := c - u * ax
+	var rad := rv.length()
+	if rad - rs >= rr or rad + rs <= rr - FUNDO:
+		return Vector2.ZERO
+	if rs <= 0.02:
+		if absf(ax) > ww or rad >= rr or rad <= rr - FUNDO:
+			return Vector2.ZERO
+		return Vector2(rv.dot(e1), rv.dot(e2)).normalized() * (rr - rad) * rs * rs
+	var m01 := (p0 + p1) * 0.5
+	var m12 := (p1 + p2) * 0.5
+	var m20 := (p2 + p0) * 0.5
+	var h := rs * 0.5
+	return _acumula(p0, m01, m20, h, u, e1, e2, rr, ww) + _acumula(m01, p1, m12, h, u, e1, e2, rr, ww) \
+		+ _acumula(m20, m12, p2, h, u, e1, e2, rr, ww) + _acumula(m01, m12, m20, h, u, e1, e2, rr, ww)
 
 
 ## algum ponto do triângulo dentro do pneu: divide em 4 até AMOSTRA e
@@ -145,13 +200,19 @@ static func _zona(rodas: Array) -> Array:
 	var R := PackedFloat32Array()
 	var W := PackedFloat32Array()
 	var F := PackedFloat32Array()
+	var E1 := PackedVector3Array()
+	var TC := PackedFloat32Array()
 	for r in rodas:
+		var u: Vector3 = r.u
 		H.append(r.h)
-		U.append(r.u)
+		U.append(u)
 		R.append(r.r)
 		W.append(r.w)
-		F.append(1.0 if (r.h as Vector3).dot(r.u) >= 0.0 else -1.0)
-	return [H, U, R, W, F]
+		F.append(1.0 if (r.h as Vector3).dot(u) >= 0.0 else -1.0)
+		E1.append((Vector3.UP - u * u.y).normalized())
+		var tc: float = r.get("tc", NAN)
+		TC.append(1e9 if is_nan(tc) else tc)
+	return [H, U, R, W, F, E1, TC]
 
 
 ## um pneu por roda que cobre os cursos dela: centro no meio, raio + a maior
@@ -177,7 +238,7 @@ static func _envelope(rodas: Array) -> Array:
 		var rr := 0.0
 		for r in g:
 			rr = maxf(rr, r.r + (r.h as Vector3).distance_to(c))
-		out.append({"h": c, "u": u.normalized(), "r": rr, "w": w})
+		out.append({"h": c, "u": u.normalized(), "r": rr, "w": w, "k": k, "tc": g[0].get("tc", NAN)})
 	return out
 
 
@@ -200,7 +261,7 @@ static func _divide(a: Vector3, b: Vector3, z: Array) -> bool:
 		if lado - rs > W[i] + MARGEM + PAINEL + BORDA or -lado - rs > W[i] + MARGEM + BORDA:
 			continue
 		var rad := (d - U[i] * ax).length()
-		if rad - rs > R[i] + MARGEM + SUAVE or rad + rs < R[i] - FUNDO:
+		if rad - rs > (R[i] + MARGEM) / cos(SEG * 0.5) + SUAVE or rad + rs < R[i] - FUNDO:
 			continue
 		return true
 	return false
@@ -218,6 +279,8 @@ static func empurra(p: Vector3, z: Array) -> Vector3:
 	var R: PackedFloat32Array = z[2]
 	var W: PackedFloat32Array = z[3]
 	var F: PackedFloat32Array = z[4]
+	var E1: PackedVector3Array = z[5]
+	var TC: PackedFloat32Array = z[6]
 	for i in H.size():
 		var d := p - H[i]
 		var ax := d.dot(U[i])
@@ -227,6 +290,9 @@ static func empurra(p: Vector3, z: Array) -> Vector3:
 		var rv := d - U[i] * ax
 		var rad := rv.length()
 		var alvo := R[i] + MARGEM
+		if TC[i] < 1e8 and rad > 1e-4:          # polígono em volta do pneu: o corte em retas
+			var th := atan2(rv.dot(U[i].cross(E1[i])), rv.dot(E1[i]))
+			alvo /= cos(fposmod(th - TC[i] + SEG * 0.5, SEG) - SEG * 0.5)
 		var x := rad - alvo
 		if x >= SUAVE or rad < R[i] - FUNDO or rad < 1e-4:
 			continue
