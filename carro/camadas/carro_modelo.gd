@@ -21,6 +21,15 @@ func _load_model() -> void:
 		mi.position = Vector3(0, 1.0, 0)
 		model_root.add_child(mi)
 		return
+	# a origem do carro sai sempre do modelo do jogo (a editada pode mudar a caixa)
+	var aabb := mesh.get_aabb()
+	var ed := modelo_editado_path if modelo_editado_path != "" else ModeloEditado.caminho(model_path)
+	if _tem("modelo_editado") and FileAccess.file_exists(ed):
+		var m2 := ModeloEditado.ler(ed, mesh)
+		if m2:
+			mesh = m2
+			malha_editada = m2
+			corpo_editado = true
 	if mesh is ArrayMesh and _tem("acertar_giro"):
 		mesh = _acertar_giro(mesh)
 	mi.mesh = mesh
@@ -37,7 +46,6 @@ func _load_model() -> void:
 			livery = t
 	livery_atual = livery
 	_materiais_corpo(mi, mesh, livery)
-	var aabb := mesh.get_aabb()
 	# chassi trocado (ATV, NOSSO): a origem do carro sai da carroceria de
 	# fábrica, senão as rodas e o CoM andam uns mm (física igual à de fábrica)
 	if corpo_fabrica != "" and ResourceLoader.exists(corpo_fabrica):
@@ -79,6 +87,8 @@ func _abrir_paralama() -> void:
 	for mi: MeshInstance3D in malhas:
 		if mi == null or not (mi.mesh is ArrayMesh) or not mi.transform.basis.is_equal_approx(Basis()):
 			continue
+		if mi == body_mi and corpo_editado:
+			continue                 # a editada à mão manda (modelo_editado.gd)
 		# frame da malha = frame do jogo menos a posição dela (model_offset)
 		var r_mi := []
 		var folga: float = PARALAMA_FOLGA.get(chave(), Paralama.MARGEM)

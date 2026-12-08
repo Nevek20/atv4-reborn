@@ -157,6 +157,7 @@ python tools/piloto.py <unpacked>
 python tools/piloto.py <unpacked> --so-manobras   :: só os clipes das manobras e da queda do ATV: data/manobras_atv.json e data/queda.json (durações, no git), assets/piloto/manobras_atv.json e queda.json (quadros)
 
 :: assets/ inteira a partir do atv4-dados (texturas, carros, sons, efeitos, piloto, HUD, menus, pistas + import)
+python tools/kit_blender.py BUGGY_11 [--saida kit_blender] [--blender caminho]   :: kit do Blender pra editar a carroceria (precisa do GODOT): .blend + LEIA-ME em kit_blender/ (fora do git); o EXPORTAR.py dele grava o <modelo>_editado.obj
 python tools/montar_assets.py [<dados>]  :: padrão ../atv4-dados; --so carros pista só essas etapas; logs em tests/.saida/assets_*.log
 
 :: assets/ das pastas antigas (renegade, sphinx, fx, sfx, rx01, terrain...) pras novas (carros/, pista/, efeitos/, sons/)
@@ -202,6 +203,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ragdoll_carro.gd  :: ragdoll x veículos: piloto saindo de dentro do casco do próprio ATV (empurrão do jogo, sem pulo), contra um rival parado (não atravessa, o rival não sente) e o ATV solto em cima (contato por cima de fora, não enfia no chão)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_dor.gd   :: voz de dor do piloto caído (0x36ee70): limite 0.7, RiderM/RiderF (e trocada, voz_dor_trocada), retrigger, raspão e uma queda num fardo
 %GODOT% --headless --path . -s res://tests/teste_paralama.gd   :: para-lama aberto (NOSSO): nenhum pneu parado dentro da lataria nos 36 carros, abre só os 5 que encostam no jogo, roda aberta com a folga do corte (Hurricane 7 cm), sem a melhoria o Hurricane volta pro jogo
+%GODOT% --headless --path . -s res://tests/teste_modelo_editado.gd   :: carroceria editada (NOSSO, modelo_editado): lido x importado igual (3 carros), camada de sujeira refeita = a do jogo, editada sem pneu dentro, origem igual, desligada = o jogo; com Blender (BLENDER= ou no PATH) a ida e volta pelo kit
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ia_manobra.gd  :: rival de ATV fazendo manobra (0x350858): tabela, previsão do tempo no ar, trava de 2 m, sorteio, solta e um ATV de verdade
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_ia_manobra.gd -- 120  :: medição: pulos dos rivais na CL01, tempo previsto x voado, manobras e quedas
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_levantar.gd  :: levantar (Post_Crash) antes dos 2 s da reposição: 48 tombos no RX01, melhoria ragdoll_protege x o jogo

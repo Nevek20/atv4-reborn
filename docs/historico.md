@@ -197,6 +197,27 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   SINGALO. O branco atrás afina um pouco, como o jogo seria com o arco mais
   alto. teste_paralama: roda aberta com a folga dela (o Hurricane 74 mm,
   contando a chapa de fora).
+  Carroceria editada à mão (dez/2026, modelo_editado, NOSSO): o Matheus
+  prefere mexer no 3D ele mesmo no Blender ("te explicar MT diretamente vc
+  n vai entender"). tools/kit_blender.py monta o kit de um carro (fora do
+  git, kit_blender/ com .gdignore): .blend com a carroceria do jogo pra
+  editar, pneus parados (w.xp, o mesmo do corte) e no topo do curso, o
+  corte automático escondido, tudo no frame do .obj (tests/kit_blender.gd
+  exporta as referências), e o texto EXPORTAR.py que grava o
+  <modelo>_editado.obj do lado do modelo do jogo (acha o projeto subindo
+  as pastas até o project.godot). O jogo lê esse arquivo na hora
+  (carro/visual/modelo_editado.gd, sem reimportar): conta do importador do
+  Godot (v com cor, vt 1 - v, canto 1 0 2), materiais do jogo pelo nome (o
+  .mtl do Blender mudaria o brilho), a origem do carro continua a do modelo
+  do jogo e o corte automático não mexe na editada. Normais: o Blender
+  troca umas 160 só de abrir e salvar o Hurricane (triângulo dobrado com
+  outra normal, ele junta): triângulo igual ao do jogo fica com as do
+  jogo, ponto movido ganha a da forma nova. Camada de sujeira (tem cópia
+  das posições) refeita pela editada: o que não mexeu é a do jogo, o resto
+  projeta o 2º UV do triângulo do jogo mais perto (sem camada no jogo, sem
+  camada aqui). teste_modelo_editado: lido x importado igual em 3 carros,
+  camada refeita = a do jogo, editada sem pneu dentro e, com Blender,
+  ida e volta pelo kit sem mexer = 0 triângulos diferentes.
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)

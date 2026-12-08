@@ -246,7 +246,11 @@ Física
   SEG 40° de frente pra onde entrava, como o trapézio do jogo): só cortado
   ficou "esquisito" e redondo o Matheus pediu pra endireitar. Folga do corte
   por carro (PARALAMA_FOLGA): Hurricane 7 cm = o topo do arco do jogo;
-  levar a faixa de cima junto entortou as listras.
+  levar a faixa de cima junto entortou as listras. Carroceria editada no
+  Blender (NOSSO, modelo_editado; kit: tools/kit_blender.py, fora do git):
+  <modelo>_editado.obj no lugar do do jogo, lido pelo modelo_editado.gd
+  (materiais pelo nome, normais do jogo onde não mexeu, camada de sujeira
+  refeita, origem e corte automático de fora; teste_modelo_editado).
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.

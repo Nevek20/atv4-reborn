@@ -22,6 +22,7 @@ extends RefCounted
 ## do carro. O jeito do jogo no piloto não foi achado.
 
 const Paralama := preload("res://carro/visual/paralama.gd")
+const ModeloEditado := preload("res://carro/visual/modelo_editado.gd")
 const TEX := "res://assets/efeitos/sujeira.png"
 const TEX_PILOTO := "res://assets/efeitos/sujeira_piloto.png"
 const TEX_LAMA := "res://assets/efeitos/lama_pneu.png"
@@ -105,7 +106,7 @@ func montar(car) -> bool:
 	# carroceria: a malha dela pode ter sido trocada (motor_treme), então vai
 	# pelo caminho do modelo
 	if car.body_mi:
-		_camada(car.body_mi, car.model_path, carro)
+		_camada(car.body_mi, car.model_path, carro, car.malha_editada)
 		if camadas == 0:
 			aviso = "sem _camada.obj: rode o gerar_buggies"
 	var rodas: Array = [car.wheel_front_file, car.wheel_rear_file]
@@ -154,13 +155,16 @@ func atualizar(nivel: float, cor_roda: Color) -> void:
 		piloto.set_shader_parameter("nivel", b / 128.0)
 
 
-func _camada(mi: MeshInstance3D, path: String, mat: ShaderMaterial) -> void:
+func _camada(mi: MeshInstance3D, path: String, mat: ShaderMaterial, editada: Mesh = null) -> void:
 	var cp := path.get_basename() + "_camada.obj"
 	if not ResourceLoader.exists(cp):
 		return
 	var c := MeshInstance3D.new()
 	c.name = "Camada"
 	c.mesh = load(cp)
+	# carroceria editada à mão (NOSSO, modelo_editado.gd): a camada sai dela
+	if editada and c.mesh:
+		c.mesh = ModeloEditado.camada(editada, c.mesh, load(path))
 	# para-lama aberto (NOSSO, paralama.gd): a camada tem as posições da lataria
 	if mi.has_meta("paralama") and c.mesh is ArrayMesh:
 		c.mesh = Paralama.abrir(c.mesh, mi.get_meta("paralama"))

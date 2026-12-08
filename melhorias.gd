@@ -36,6 +36,7 @@ const LISTA := {
 	"borrao_rodas": "borrão de movimento nas rodas (roda_borrao.gd)",
 	"aro_redondo": "aro ALLOY refeito com 48 lados no lugar dos 12 do jogo",
 	"paralama_aberto": "lataria que o pneu parado atravessa (Hurricane, o jogo também) empurrada pra fora do pneu (paralama.gd)",
+	"modelo_editado": "carroceria editada à mão no Blender (<modelo>_editado.obj, kit do tools/kit_blender.py) no lugar da do jogo (modelo_editado.gd)",
 	# suspensão visual (suspension_visual.gd)
 	"eixo_rigido": "eixo de trás dos trucks inclina com as duas rodas",
 	"telescopio": "amortecedor da frente telescópico (Hammerhead)",

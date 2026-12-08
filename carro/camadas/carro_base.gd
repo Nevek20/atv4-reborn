@@ -15,6 +15,12 @@ const DEG := 0.017453294
 var model_path := ""
 var pontos_chassi := ""       # ATV (NOSSO, chassi_escolha): pontos do chassi escolhido na oficina
 var corpo_fabrica := ""       # e o Body de fábrica: a origem do carro (model_offset) sai dele
+# carroceria editada à mão (NOSSO, modelo_editado, modelo_editado.gd): o
+# <modelo>_editado.obj do lado do modelo do jogo; "" = esse. corpo_editado =
+# carregou a editada
+var modelo_editado_path := ""
+var corpo_editado := false
+var malha_editada: ArrayMesh = null     # como saiu do arquivo (a sujeira refaz a camada por ela)
 var data_files := ["res://data/vehicles/buggy_base.xml", "res://data/vehicles/buggy_10.xml"]
 # arquivo de pontos do modelo (POINT 1.00): posição das rodas no modelo do jogo
 var points_file := "res://data/vehicles/buggy_10_points.bin"
@@ -45,6 +51,7 @@ var som_pasta := ""            # pasta dos loops do motor, se não for a do id (
 var BORRAO_RODAS := OS.get_environment("BORRAO_RODAS") != "0" and Melhorias.ligada("borrao_rodas")
 const RodaBorrao := preload("res://carro/visual/roda_borrao.gd")
 const Paralama := preload("res://carro/visual/paralama.gd")
+const ModeloEditado := preload("res://carro/visual/modelo_editado.gd")
 var rodas_fantasma := true    # cópias pro borrão da forma das rodas (só o jogador; ia.gd desliga)
 var pecas_escolhidas := {}   # peças compradas {slot: peça} (oficina, aba Upgrade; carro/dados/pecas.gd)
 var tune_override := {}       # ex.: {"engine": 0.3} pra simular peças compradas
