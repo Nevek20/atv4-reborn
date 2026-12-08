@@ -136,9 +136,30 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   é a altura: a lataria foi feita pra roda no curso 0 e parada ela sobe
   13.7 cm. 7.5 cm pra frente ainda entra 50 mm; no curso 0 sobra 5 mm; o
   Renegade com a mesma conta não encosta. O Matheus conferiu no jogo
-  original: atravessa igual (bug do jogo). Ficou como o jogo. McKenzies
-  (freio "pra fora"): o freio de trás fica todo do lado de dentro da roda
-  (8 cm pra dentro do centro, a face do aro 9 cm pra fora); falta a print.
+  original: atravessa igual (bug do jogo). McKenzies (freio "pra fora"): o
+  freio de trás fica todo do lado de dentro da roda (8 cm pra dentro do
+  centro, a face do aro 9 cm pra fora); falta a print.
+- Para-lama aberto (dez/2026, NOSSO, paralama_aberto; o Matheus: "pode fazer
+  o para-lama aberto, procura em todos"). Levantamento da frota parada (36
+  carros, pneu x carroceria + peças do corpo): encostam BUGGY_01 (frente,
+  -13 mm), BUGGY_11 Hurricane (trás, -119), BUGGY_12 (as 4, até -29),
+  TRUCK_10 (trás, -22) e TRUCK_11 (trás esquerda, -249, por dentro); o resto
+  e os 10 ATVs não. carro/visual/paralama.gd: subdivide a malha perto do
+  pneu (por aresta, ponto do meio (a + b) / 2: vizinho e cópia com as mesmas
+  posições dividem igual, sem rachadura) e empurra pelo raio o vértice que
+  fica dentro do pneu (até FUNDO 25 cm pra dentro, |eixo| <= meia largura)
+  pra borda + MARGEM 2.5 cm, sumindo em BORDA 4 cm depois da lateral. Arestas
+  até PASSO 4 cm. Só abre a roda que atravessa a malha (tocadas): carro que
+  não encosta fica a malha do jogo. Camada de sujeira e face de dentro usam
+  a MESMA lista (meta "paralama").
+  Pneu parado: o xs (corpo+0x4c0) divide o peso pelo WHEEL_Z fixo e erra até
+  4 cm do assentado (BUGGY_01 0.173 x 0.136, TRUCK_11 0.364 x 0.402); com o
+  peso pelos pontos das rodas (w.xp, carro_dados) dá 0.139 e 0.405 (BUGGY_12
+  0.108 x 0.108, TRUCK_10 0.354 x 0.366). Primeira versão com o xs e ±4 cm
+  abria o ATV_07 (só encostava 7 mm a +4 cm; parado ele senta em 0.117, não
+  0.200): agora xp e cursos -2, 0, +2 cm. Carga: tocadas ~20 ms, abrir até
+  0.2 s (BUGGY_12, 2751 -> 19939 triângulos). Sem a melhoria fica o jogo
+  (Hurricane -138 mm). teste_paralama.
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)

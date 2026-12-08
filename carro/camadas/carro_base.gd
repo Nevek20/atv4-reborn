@@ -44,6 +44,7 @@ var som_pasta := ""            # pasta dos loops do motor, se não for a do id (
 # borrão de movimento nas rodas (NOSSO, carro/visual/roda_borrao.gd; BORRAO_RODAS=0 desliga)
 var BORRAO_RODAS := OS.get_environment("BORRAO_RODAS") != "0" and Melhorias.ligada("borrao_rodas")
 const RodaBorrao := preload("res://carro/visual/roda_borrao.gd")
+const Paralama := preload("res://carro/visual/paralama.gd")
 var rodas_fantasma := true    # cópias pro borrão da forma das rodas (só o jogador; ia.gd desliga)
 var pecas_escolhidas := {}   # peças compradas {slot: peça} (oficina, aba Upgrade; carro/dados/pecas.gd)
 var tune_override := {}       # ex.: {"engine": 0.3} pra simular peças compradas

@@ -53,6 +53,88 @@ func _load_model() -> void:
 	_load_steering_wheel()
 
 
+## Para-lama aberto (NOSSO, paralama_aberto, pedido do Matheus dez/2026;
+## paralama.gd, teste_paralama): a lataria (carroceria, peças do corpo, a face
+## de dentro e a camada de sujeira, que tem as mesmas posições) sai de dentro do
+## pneu parado. Roda parada = a conta visual de sempre (suspension_visual) com
+## o curso em PARALAMA_CURSOS em volta do xp (carro_dados: o parado com o peso
+## pelos pontos das rodas; o assentado passa até 1.5 cm dele, TRUCK_10). Só as
+## rodas que atravessam a malha (Paralama.tocadas); os filhos (face de dentro,
+## camada de sujeira) usam a mesma lista. Chamado pelo car.gd depois das rodas e da suspensão visual; a
+## sujeira pega a lista no meta "paralama"
+const PARALAMA_CURSOS := [-0.02, 0.0, 0.02]
+
+
+func _abrir_paralama() -> void:
+	if not _tem("paralama_aberto") or body_mi == null or not (body_mi.mesh is ArrayMesh):
+		return
+	var rodas := _rodas_paradas()
+	if rodas.is_empty():
+		return
+	var malhas: Array = [body_mi]
+	for k in pecas_corpo:
+		malhas.append(pecas_corpo[k])
+	for mi: MeshInstance3D in malhas:
+		if mi == null or not (mi.mesh is ArrayMesh) or not mi.transform.basis.is_equal_approx(Basis()):
+			continue
+		# frame da malha = frame do jogo menos a posição dela (model_offset)
+		var r_mi := []
+		for r in rodas:
+			r_mi.append({"h": r.h - mi.position, "u": r.u, "r": r.r, "w": r.w, "k": r.k})
+		r_mi = Paralama.tocadas(mi.mesh, r_mi)
+		if r_mi.is_empty():
+			continue
+		mi.set_meta("paralama", r_mi)
+		_troca_malha(mi, Paralama.abrir(mi.mesh, r_mi))
+		for c in mi.get_children():
+			if c is MeshInstance3D and c.mesh is ArrayMesh:
+				_troca_malha(c, Paralama.abrir(c.mesh, r_mi))
+
+
+## o centro de cada pneu parado (frame do jogo, como o pivô da roda), um por
+## curso de PARALAMA_CURSOS
+func _rodas_paradas() -> Array:
+	var guarda := []
+	for w in wheels:
+		guarda.append([w.x, w.get("jit", 0.0), w.pivot.position, w.pivot.rotation])
+	var out := []
+	for dx in PARALAMA_CURSOS:
+		for w in wheels:
+			w.x = clampf(w.get("xp", w.get("xs", 0.0)) + dx, w.min, w.max)
+			w.jit = 0.0
+			w.pivot.position = Vector3(w.px, w.y0 + w.x, w.pz) * ESPELHO
+			w.pivot.rotation = Vector3.ZERO
+		if susp_vis:
+			susp_vis.update(0.0)
+		for k in wheels.size():
+			var w: Dictionary = wheels[k]
+			var mi: MeshInstance3D = w.malha_roda
+			if mi == null or mi.mesh == null:
+				continue
+			var bb: AABB = mi.mesh.get_aabb()
+			out.append({"h": w.pivot.position, "u": (w.pivot.basis * Vector3.RIGHT).normalized(),
+				"r": bb.size.y * 0.5, "w": bb.size.x * 0.5, "k": k})
+	for i in wheels.size():
+		var w: Dictionary = wheels[i]
+		w.x = guarda[i][0]
+		w.jit = guarda[i][1]
+		w.pivot.position = guarda[i][2]
+		w.pivot.rotation = guarda[i][3]
+	return out
+
+
+## troca a malha guardando os materiais por superfície
+func _troca_malha(mi: MeshInstance3D, mesh: Mesh) -> void:
+	if mesh == mi.mesh:
+		return
+	var mats := []
+	for s in mi.get_surface_override_material_count():
+		mats.append(mi.get_surface_override_material(s))
+	mi.mesh = mesh
+	for s in mini(mats.size(), mesh.get_surface_count()):
+		mi.set_surface_override_material(s, mats[s])
+
+
 ## peças presas na carroceria (Position="Body": cCompPlace_Body 0x1fc100 =
 ## identidade). Só o ATV tem (Fairing, Exhaust, Nerfbar; o buggy e o truck
 ## trazem tudo no Chassis): "Body/<tipo>" no pecas.json, no frame do modelo

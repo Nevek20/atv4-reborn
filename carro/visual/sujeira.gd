@@ -21,6 +21,7 @@ extends RefCounted
 ## a posição animada fazia o braço andar por dentro da textura) com o nível
 ## do carro. O jeito do jogo no piloto não foi achado.
 
+const Paralama := preload("res://carro/visual/paralama.gd")
 const TEX := "res://assets/efeitos/sujeira.png"
 const TEX_PILOTO := "res://assets/efeitos/sujeira_piloto.png"
 const TEX_LAMA := "res://assets/efeitos/lama_pneu.png"
@@ -160,6 +161,9 @@ func _camada(mi: MeshInstance3D, path: String, mat: ShaderMaterial) -> void:
 	var c := MeshInstance3D.new()
 	c.name = "Camada"
 	c.mesh = load(cp)
+	# para-lama aberto (NOSSO, paralama.gd): a camada tem as posições da lataria
+	if mi.has_meta("paralama") and c.mesh is ArrayMesh:
+		c.mesh = Paralama.abrir(c.mesh, mi.get_meta("paralama"))
 	c.material_override = mat
 	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.add_child(c)

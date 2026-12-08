@@ -35,6 +35,7 @@ const LISTA := {
 	"pneu_cravos": "pneu de fábrica com a roda TYRE_DIRT_BUDGET de cravos (na corrida o jogo põe a TYRE_GENERIC)",
 	"borrao_rodas": "borrão de movimento nas rodas (roda_borrao.gd)",
 	"aro_redondo": "aro ALLOY refeito com 48 lados no lugar dos 12 do jogo",
+	"paralama_aberto": "lataria que o pneu parado atravessa (Hurricane, o jogo também) empurrada pra fora do pneu (paralama.gd)",
 	# suspensão visual (suspension_visual.gd)
 	"eixo_rigido": "eixo de trás dos trucks inclina com as duas rodas",
 	"telescopio": "amortecedor da frente telescópico (Hammerhead)",

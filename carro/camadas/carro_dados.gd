@@ -478,6 +478,16 @@ func _load_physics() -> void:
 		var x_static := _solve_static(w, mass * G * share * 0.5)
 		w.y0 = WHEEL_Y - x_static
 		w.xs = x_static                     # curso parado (corpo+0x4c0; pedras.gd)
+		# curso parado com o peso dividido pelos pontos das rodas (o share de
+		# cima usa o WHEEL_Z fixo e erra até 4 cm: parado medido BUGGY_01 0.136
+		# x 0.139 aqui, TRUCK_11 0.402 x 0.405, ATV_07 0.117 x xs 0.200). Só a
+		# vista usa (para-lama aberto, carro_modelo._rodas_paradas)
+		w.xp = x_static
+		if from_points:
+			var fz: float = (wpos.FrontLeft.z + wpos.FrontRight.z) * 0.5
+			var rz: float = (wpos.RearLeft.z + wpos.RearRight.z) * 0.5
+			var sh: float = (com_z - rz) / (fz - rz) if w.front else (fz - com_z) / (fz - rz)
+			w.xp = _solve_static(w, mass * G * sh * 0.5)
 		if from_points:
 			w.y0 = wpos[info[0]].y          # cubo com a mola solta = ponto do jogo
 		w.x = 0.0                           # curso (0x0e8): + = comprimida, - = esticada
