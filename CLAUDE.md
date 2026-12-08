@@ -504,8 +504,9 @@ Frota
   1ª tela, caído no ragdoll; o TRONCO batendo com |vn| > 0.7 (vn antes do
   impulso) toca o Small do RiderM/RiderF (banco Damage), espera 0.2 s; o
   raspão dele é o Scraping do patch. Rival não grita (o jogo é assim).
-  Homem = o som 0 (o banco chama de FEMALE, mas o vídeo do jogo com piloto
-  homem toca ele): não trocar M/F. GANHO_DOR 0.5 é NOSSO (estava alta).
+  O jogo toca pro homem o som 0 (o banco chama de FEMALE; vídeo do jogo
+  confere): bug do jogo. voz_dor_trocada (NOSSO) põe homem com o MALE;
+  MODO_FIEL volta pro jogo. GANHO_DOR 0.5 é NOSSO (estava alta).
 - Piloto pela força da batida (NOSSO, ragdoll_batida, teste_ragdoll_batida):
   sai com lerp(v agora, v antes x 1.2, perda / 20 m/s). Perda absoluta, não
   a fração (o ATV parando no meio-fio contava como forte).

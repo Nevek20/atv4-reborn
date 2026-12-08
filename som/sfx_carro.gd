@@ -42,6 +42,7 @@ const XML := "res://data/sound_database.xml"
 const GANHO := 1.0                # suspensão e pouso
 const GANHO_PNEU := 0.6           # loops das rodas (estavam altos)
 const GANHO_DOR := 0.5            # voz de dor do piloto caído (o Matheus: alta demais)
+var VOZ_TROCADA := Melhorias.ligada("voz_dor_trocada")   # homem com a voz MALE do banco
 var SO_DERRAPANDO := Melhorias.ligada("so_derrapando")   # o C++ lê (som.cpp)
 const ROLAGEM := 0.0              # quanto do pneu rolando reto fica (0 = nada)
 const DERRAPA_SIDE := 4.0         # side 0.25 (~15 mph de lado) = derrapagem cheia
@@ -409,7 +410,9 @@ func batida_passo(dt: float, c: Dictionary, v: Vector3) -> void:
 ##    são Surface Dirt 0.5.
 ## O som 0 do banco Damage (RiderM no SampleBanks.xml) o próprio banco chama
 ## de FEMALE e o 1 de MALE, mas é o 0 que o jogo toca pro piloto homem (vídeo
-## atv_queda_1_feno: correlação 0.94 com o 00_RiderM_3): não trocar.
+## atv_queda_1_feno: correlação 0.94 com o 00_RiderM_3). A melhoria
+## voz_dor_trocada (NOSSA, o Matheus: "é um bug do jogo original") troca o
+## patch da voz; o raspão fica (os dois são iguais).
 ## GANHO_DOR (NOSSO) só abaixa a voz; dor_tocadas guarda o volume do jogo.
 ## ativo = piloto fora e no ragdoll; contato, vn e n = ragdoll.contato_tronco,
 ## vn_tronco, n_tronco; v = velocidade do tronco.
@@ -427,7 +430,7 @@ func piloto_passo(dt: float, ativo: bool, contato: bool, vn: float, n: Vector3, 
 		var spd := v.length()
 		var dir := v / spd if spd > 1e-6 else Vector3.ZERO
 		if absf(vn) > _f(colisoes, "RiderThreshold", 0.7):
-			var patch := "RiderF" if feminino else "RiderM"
+			var patch := "RiderF" if feminino != VOZ_TROCADA else "RiderM"
 			var e: Dictionary = batida_patches.get(patch, {}).get("Small", {})
 			if not e.is_empty():
 				var vol := _f(e, "Volume", 1.0) * vol_bat

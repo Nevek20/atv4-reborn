@@ -3515,7 +3515,11 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     jogo toca o 0 pro homem: no vídeo atv_queda_1_feno (piloto sem rabo de
     cavalo) o áudio bate 0.94 com o 00_RiderM_3 e 0.92 com o 00_RiderM_5;
     nenhum RiderF passa de 0.15. O tom também engana (o 0 é mais agudo e
-    curto). Se o Matheus quiser trocar, vira melhoria NOSSA.
+    curto). O Matheus: "ent é um bug do jogo original, pode inverter q isso
+    vai ser melhoria nossa". Virou a voz_dor_trocada (melhorias.gd): homem
+    com o som 1 (RiderF no nosso SampleBanks, o MALE do banco), mulher com o
+    0. O raspão fica como o jogo. MODO_FIEL = o jogo; teste_dor confere os
+    dois jeitos.
   - Volume: GANHO_DOR 0.5 (NOSSO, sfx_carro) só na voz; o raspão e o
     volume que o teste_dor confere (o do jogo) ficam iguais.
 - PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem

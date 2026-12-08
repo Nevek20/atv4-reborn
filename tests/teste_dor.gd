@@ -6,9 +6,11 @@ extends SceneTree
 ##    ATV nada; deslizando (|n . v̂| < 0.25, > 2.5 mph) o raspão (Surface
 ##    Dirt) toca e solta MinScrapeTime (0.25 s) depois; com a espera do
 ##    retrigger correndo o raspão não arma (o jogo é assim);
+##  - melhoria voz_dor_trocada (NOSSA): homem RiderF, mulher RiderM; a conta
+##    do jogo acima roda com ela desligada;
 ##  - queda de verdade: ATV_04 num fardo de 100 kg a 17 m/s, o piloto voa e
-##    o tronco bate no chão: grita (RiderM) e o vn que disparou é > 0.7 (lista
-##    os gritos dos 4 s seguintes).
+##    o tronco bate no chão: grita (RiderM, ou RiderF com a melhoria) e o vn
+##    que disparou é > 0.7 (lista os gritos dos 4 s seguintes).
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_dor.gd
 
 const Car := preload("res://carro/car.gd")
@@ -62,6 +64,11 @@ func _limpa(s) -> void:
 	s.raspa_piloto.parar()
 
 
+## só a espera do retrigger (dor_tocadas fica)
+func _limpa_espera(s) -> void:
+	s._dor_ret = 0.0
+
+
 ## a conta do 0x36ee70 sem física
 func _conta() -> void:
 	var s = car.sfx
@@ -72,6 +79,8 @@ func _conta() -> void:
 	if absf(thr - 0.7) > 1e-3 or absf(ret - 0.2) > 1e-6 or absf(scr - 0.25) > 1e-6:
 		_falha("valores do <Collisions> do SoundDatabase.xml")
 	var parado := Vector3.ZERO
+	var trocada: bool = s.VOZ_TROCADA
+	s.VOZ_TROCADA = false
 	# masculino: |vn| 1.0 toca RiderM com o volume do patch x master
 	_limpa(s)
 	s.piloto_passo(DT, true, true, -1.0, Vector3.UP, parado, false)
@@ -139,6 +148,16 @@ func _conta() -> void:
 	if s.raspa_piloto.tocando:
 		_falha("raspão armou com a espera do retrigger")
 	_limpa(s)
+	# melhoria voz_dor_trocada: os patches da voz invertem
+	s.VOZ_TROCADA = true
+	s.piloto_passo(DT, true, true, -2.0, Vector3.UP, parado, false)
+	_limpa_espera(s)
+	s.piloto_passo(DT, true, true, -2.0, Vector3.UP, parado, true)
+	print("voz trocada: homem e mulher %s" % str(s.dor_tocadas))
+	if s.dor_tocadas.size() != 2 or s.dor_tocadas[0][0] != "RiderF" or s.dor_tocadas[1][0] != "RiderM":
+		_falha("voz_dor_trocada não inverteu o RiderM / RiderF")
+	_limpa(s)
+	s.VOZ_TROCADA = trocada
 
 
 func _physics_process(dt: float) -> bool:
@@ -173,7 +192,7 @@ func _physics_process(dt: float) -> bool:
 			_falha("sem ragdoll")
 		elif s.dor_tocadas.is_empty():
 			_falha("o piloto caiu e não gritou")
-		elif s.dor_tocadas[0][0] != "RiderM":
+		elif s.dor_tocadas[0][0] != ("RiderF" if s.VOZ_TROCADA else "RiderM"):
 			_falha("piloto masculino gritou %s" % s.dor_tocadas[0][0])
 		elif vn_max <= 0.7:
 			_falha("gritou sem vn > 0.7")
