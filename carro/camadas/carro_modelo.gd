@@ -66,7 +66,9 @@ const PARALAMA_CURSOS := [-0.02, 0.0, 0.02]
 
 
 func _abrir_paralama() -> void:
-	if not _tem("paralama_aberto") or body_mi == null or not (body_mi.mesh is ArrayMesh):
+	# sem a suspensão visual (suspension = false, testes) a roda fica no ponto
+	# da física e não onde o jogo desenha: fica a malha do jogo
+	if not _tem("paralama_aberto") or susp_vis == null or body_mi == null or not (body_mi.mesh is ArrayMesh):
 		return
 	var rodas := _rodas_paradas()
 	if rodas.is_empty():

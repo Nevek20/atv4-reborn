@@ -159,7 +159,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   abria o ATV_07 (só encostava 7 mm a +4 cm; parado ele senta em 0.117, não
   0.200): agora xp e cursos -2, 0, +2 cm. Carga: tocadas ~20 ms, abrir até
   0.2 s (BUGGY_12, 2751 -> 19939 triângulos). Sem a melhoria fica o jogo
-  (Hurricane -138 mm). teste_paralama.
+  (Hurricane -138 mm). Sem a suspensão visual (suspension = false, testes
+  do motor) a roda fica no ponto da física e não abre (abria até o Viper e
+  mudava a conta de faces do teste_motor_anima / treme). teste_paralama.
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)
