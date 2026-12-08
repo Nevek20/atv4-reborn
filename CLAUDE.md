@@ -237,7 +237,8 @@ Física
   teste_mao).
 - Roda no passo: integra -> contato -> mola -> pneus. Suspensão =
   cCompPlace_* do exe (teste_pecas); trucks: tan(x / W.x), RearAxle pelo
-  curso médio.
+  curso médio. Pneu de trás do Hurricane atravessa o para-lama parado: o
+  jogo também (conferido no original).
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.

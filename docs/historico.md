@@ -128,6 +128,17 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   ARM_PIVOT até o meio das rodas de trás. Goliath (goliath_dirt_budget.p2s)
   e Buccaneer (Buccaneer_Standard.p2s) batem com erro 0 (docs Peças,
   suspension_visual.pose_truck).
+- Hurricane: pneu de trás atravessando o para-lama (dez/2026, o Matheus:
+  "a roda em si ta mt pra tras e o pneu pega na lataria"). Medido: a
+  lataria entra 85 mm no pneu, em cima e atrás (52 a 62° do topo, na borda
+  de fora), com o pneu de cravos e com o GENERIC. A roda vai 7.5 cm pra trás
+  pela conta da balança (a mesma do Renegade, 7.3 cm na RAM), mas o que pega
+  é a altura: a lataria foi feita pra roda no curso 0 e parada ela sobe
+  13.7 cm. 7.5 cm pra frente ainda entra 50 mm; no curso 0 sobra 5 mm; o
+  Renegade com a mesma conta não encosta. O Matheus conferiu no jogo
+  original: atravessa igual (bug do jogo). Ficou como o jogo. McKenzies
+  (freio "pra fora"): o freio de trás fica todo do lado de dentro da roda
+  (8 cm pra dentro do centro, a face do aro 9 cm pra fora); falta a print.
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)
