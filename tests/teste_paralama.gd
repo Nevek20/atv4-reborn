@@ -7,6 +7,8 @@ extends SceneTree
 ##    peças do corpo e os filhos delas: camada de sujeira, face de dentro);
 ##  - os que encostam no jogo (BUGGY_01, BUGGY_11, BUGGY_12, TRUCK_10,
 ##    TRUCK_11) foram abertos; o Renegade (BUGGY_10) fica a malha do jogo;
+##  - roda aberta com a folga do corte (MARGEM ou a do carro_base.PARALAMA_FOLGA:
+##    Hurricane 7 cm, a do topo do arco do jogo);
 ##  - com a melhoria desligada o Hurricane volta pro jogo (pneu > 10 cm dentro).
 ## Uso: godot --headless --path . -s res://tests/teste_paralama.gd
 const Car := preload("res://carro/car.gd")
@@ -58,7 +60,13 @@ func _process(_dt: float) -> bool:
 		return false
 	var rodas: Array = car._rodas_paradas()
 	var pior := INF
+	var pior_aberta := INF        # só as rodas abertas
 	var aberto := false
+	var ks := {}
+	for mi in [car.body_mi] + car.pecas_corpo.values():
+		if mi != null and mi.has_meta("paralama"):
+			for r in mi.get_meta("paralama"):
+				ks[r.k] = true
 	var malhas: Array = [car.body_mi]
 	for k in car.pecas_corpo:
 		malhas.append(car.pecas_corpo[k])
@@ -68,8 +76,11 @@ func _process(_dt: float) -> bool:
 		if mi.has_meta("paralama"):
 			aberto = true
 		var r_mi := []
+		var r_ab := []
 		for r in rodas:
 			r_mi.append({"h": r.h - mi.position, "u": r.u, "r": r.r, "w": r.w})
+			if ks.has(r.k):
+				r_ab.append(r_mi[-1])
 		var todas: Array = [mi]
 		for c in mi.get_children():
 			if c is MeshInstance3D and c.mesh != null and c.transform.is_equal_approx(Transform3D()):
@@ -77,16 +88,22 @@ func _process(_dt: float) -> bool:
 		for m: MeshInstance3D in todas:
 			if m.mesh != null:
 				pior = minf(pior, _pior(m.mesh, r_mi))
+				if not r_ab.is_empty():
+					pior_aberta = minf(pior_aberta, _pior(m.mesh, r_ab, Paralama.MARGEM + Paralama.PAINEL))
 	if aberto:
 		abertos.append(v.id)
+	var folga: float = car.PARALAMA_FOLGA.get(car.chave(), Paralama.MARGEM)
 	var txt := "%-10s %s pior %s%s" % [v.id, "ligada " if ligada else "jogo   ",
-		"%+.0f mm" % (pior * 1000.0) if pior < INF else "longe", " (aberto)" if aberto else ""]
+		"%+.0f mm" % (pior * 1000.0) if pior < INF else "longe",
+		" (aberto: %+.0f mm, folga %.0f)" % [pior_aberta * 1000.0, folga * 1000.0] if aberto else ""]
 	print("  " + txt)
 	if ligada:
 		if pior < 0.0:
 			_falha("%s: pneu %.0f mm dentro da lataria" % [v.id, -pior * 1000.0])
 		if v.id == INTACTO and aberto:
 			_falha("%s: abriu o para-lama (não encosta, tinha que ficar a malha do jogo)" % v.id)
+		if aberto and pior_aberta < folga - 0.005:
+			_falha("%s: roda aberta com %.0f mm do pneu (a folga do corte é %.0f)" % [v.id, pior_aberta * 1000.0, folga * 1000.0])
 	else:
 		if pior > JOGO_MIN:
 			_falha("%s sem a melhoria: pneu %.0f mm dentro (o jogo: > %.0f)" % [v.id, -pior * 1000.0, -JOGO_MIN * 1000.0])
@@ -96,9 +113,10 @@ func _process(_dt: float) -> bool:
 	return false
 
 
-## folga do pneu (raio do ponto - raio do pneu, só |eixo| <= meia largura e
-## até FUNDO pra dentro), o menor de todas as rodas; INF = longe
-static func _pior(mesh: Mesh, rodas: Array) -> float:
+## folga do pneu (raio do ponto - raio do pneu, só |eixo| <= meia largura, +
+## "fora" do lado de fora do carro, e até FUNDO pra dentro), o menor de todas
+## as rodas; INF = longe
+static func _pior(mesh: Mesh, rodas: Array, fora := 0.0) -> float:
 	var pior := INF
 	for s in mesh.get_surface_count():
 		var a := mesh.surface_get_arrays(s)
@@ -108,10 +126,10 @@ static func _pior(mesh: Mesh, rodas: Array) -> float:
 		var nt: int = ((ix as PackedInt32Array).size() if tem_ix else vs.size()) / 3
 		for r in rodas:
 			var h: Vector3 = r.h
-			var u: Vector3 = r.u
+			var u: Vector3 = r.u * (1.0 if (r.h as Vector3).dot(r.u) >= 0.0 else -1.0)   # + = pra fora
 			var rr: float = r.r
-			var ww: float = r.w
-			var alc := Vector2(rr, ww).length()
+			var ww := Vector2(r.w, r.w + fora)          # dentro, fora
+			var alc := Vector2(rr, ww.y).length()
 			for t in nt:
 				var p0: Vector3 = vs[ix[3 * t] if tem_ix else 3 * t] - h
 				var p1: Vector3 = vs[ix[3 * t + 1] if tem_ix else 3 * t + 1] - h
@@ -124,10 +142,10 @@ static func _pior(mesh: Mesh, rodas: Array) -> float:
 	return pior
 
 
-static func _tri(p0: Vector3, p1: Vector3, p2: Vector3, rs: float, u: Vector3, rr: float, ww: float, pior: float) -> float:
+static func _tri(p0: Vector3, p1: Vector3, p2: Vector3, rs: float, u: Vector3, rr: float, ww: Vector2, pior: float) -> float:
 	var c := (p0 + p1 + p2) / 3.0
 	var ax := c.dot(u)
-	if absf(ax) - rs > ww:
+	if ax - rs > ww.y or -ax - rs > ww.x:
 		return INF
 	var rad := (c - u * ax).length()
 	if rad + rs < rr - Paralama.FUNDO or rad - rs - rr >= pior:
@@ -136,7 +154,7 @@ static func _tri(p0: Vector3, p1: Vector3, p2: Vector3, rs: float, u: Vector3, r
 		var m := INF
 		for q in [c, p0, p1, p2]:
 			var qa: float = (q as Vector3).dot(u)
-			if absf(qa) > ww:
+			if qa > ww.y or -qa > ww.x:
 				continue
 			var qr: float = ((q as Vector3) - u * qa).length()
 			if qr > rr - Paralama.FUNDO:

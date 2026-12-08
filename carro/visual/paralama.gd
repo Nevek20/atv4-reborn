@@ -4,7 +4,8 @@ extends RefCounted
 ## roda sobe e o pneu atravessa o para-lama (Hurricane: 12 cm em cima atrás; o
 ## Matheus conferiu no jogo original, dez/2026). Aqui a lataria que fica dentro
 ## do pneu parado é empurrada pra fora pelo raio da roda, até a borda do pneu
-## + MARGEM, num polígono de lados retos (SEG) como o arco do jogo, com um
+## + a folga ("f" da roda: MARGEM ou a do carro, carro_base.PARALAMA_FOLGA),
+## num polígono de lados retos (SEG) como o arco do jogo, com um
 ## lado de frente pra onde a lataria entrava: o corte vira uma reta. A física
 ## e a posição das rodas não mudam (são as do jogo).
 ##
@@ -18,7 +19,7 @@ extends RefCounted
 ## triângulo vizinho divide a mesma aresta no mesmo ponto, sem rachadura, e a
 ## camada de sujeira e a face de dentro (as mesmas posições) saem iguais.
 
-const MARGEM := 0.025   # folga do pneu parado (m)
+const MARGEM := 0.025   # folga do pneu parado (m; sem a "f" da roda)
 const FUNDO := 0.30     # lataria até essa profundidade dentro do pneu é empurrada (m; Goliath: 25 cm)
 const PAINEL := 0.06    # do lado de fora o empurrão inteiro vai até aqui depois do pneu (a chapa de fora do para-lama)
 const BORDA := 0.04     # depois disso o empurrão some aos poucos (m)
@@ -167,7 +168,7 @@ static func _ponto_dentro(q: Vector3, u: Vector3, rr: float, ww: float) -> bool:
 
 
 ## rodas: [{h: centro do pneu, u: eixo (unitário), r: raio, w: meia largura,
-## k: qual roda}], no frame da malha
+## k: qual roda, f: folga do corte (sem ela MARGEM)}], no frame da malha
 static func abrir(mesh: ArrayMesh, rodas: Array) -> ArrayMesh:
 	if rodas.is_empty():
 		return mesh
@@ -188,7 +189,8 @@ static func abrir(mesh: ArrayMesh, rodas: Array) -> ArrayMesh:
 static func _arredonda(rodas: Array) -> Array:
 	var o := []
 	for r in rodas:
-		o.append([(r.h as Vector3).snapped(Vector3.ONE * 0.001), (r.u as Vector3).snapped(Vector3.ONE * 0.001), snappedf(r.r, 0.001), snappedf(r.w, 0.001)])
+		o.append([(r.h as Vector3).snapped(Vector3.ONE * 0.001), (r.u as Vector3).snapped(Vector3.ONE * 0.001), snappedf(r.r, 0.001), snappedf(r.w, 0.001),
+			snappedf(r.get("f", MARGEM), 0.001)])
 	return o
 
 
@@ -202,6 +204,7 @@ static func _zona(rodas: Array) -> Array:
 	var F := PackedFloat32Array()
 	var E1 := PackedVector3Array()
 	var TC := PackedFloat32Array()
+	var FG := PackedFloat32Array()
 	for r in rodas:
 		var u: Vector3 = r.u
 		H.append(r.h)
@@ -212,7 +215,8 @@ static func _zona(rodas: Array) -> Array:
 		E1.append((Vector3.UP - u * u.y).normalized())
 		var tc: float = r.get("tc", NAN)
 		TC.append(1e9 if is_nan(tc) else tc)
-	return [H, U, R, W, F, E1, TC]
+		FG.append(r.get("f", MARGEM))
+	return [H, U, R, W, F, E1, TC, FG]
 
 
 ## um pneu por roda que cobre os cursos dela: centro no meio, raio + a maior
@@ -230,15 +234,17 @@ static func _envelope(rodas: Array) -> Array:
 		var c := Vector3.ZERO
 		var u := Vector3.ZERO
 		var w := 0.0
+		var f := 0.0
 		for r in g:
 			c += r.h
 			u += r.u
 			w = maxf(w, r.w)
+			f = maxf(f, r.get("f", MARGEM))
 		c /= g.size()
 		var rr := 0.0
 		for r in g:
 			rr = maxf(rr, r.r + (r.h as Vector3).distance_to(c))
-		out.append({"h": c, "u": u.normalized(), "r": rr, "w": w, "k": k, "tc": g[0].get("tc", NAN)})
+		out.append({"h": c, "u": u.normalized(), "r": rr, "w": w, "k": k, "f": f, "tc": g[0].get("tc", NAN)})
 	return out
 
 
@@ -254,6 +260,7 @@ static func _divide(a: Vector3, b: Vector3, z: Array) -> bool:
 	var R: PackedFloat32Array = z[2]
 	var W: PackedFloat32Array = z[3]
 	var F: PackedFloat32Array = z[4]
+	var FG: PackedFloat32Array = z[7]
 	for i in H.size():
 		var d := c - H[i]
 		var ax := d.dot(U[i])
@@ -261,14 +268,14 @@ static func _divide(a: Vector3, b: Vector3, z: Array) -> bool:
 		if lado - rs > W[i] + MARGEM + PAINEL + BORDA or -lado - rs > W[i] + MARGEM + BORDA:
 			continue
 		var rad := (d - U[i] * ax).length()
-		if rad - rs > (R[i] + MARGEM) / cos(SEG * 0.5) + SUAVE or rad + rs < R[i] - FUNDO:
+		if rad - rs > (R[i] + FG[i]) / cos(SEG * 0.5) + SUAVE or rad + rs < R[i] - FUNDO:
 			continue
 		return true
 	return false
 
 
 ## posição empurrada pra fora do pneu (igual pra qualquer vértice no mesmo
-## lugar). Raio novo = máximo suave entre o do jogo e a borda do pneu + MARGEM
+## lugar). Raio novo = máximo suave entre o do jogo e a borda do pneu + folga
 ## (quadrático de largura SUAVE): o que está dentro vai pro círculo e a emenda
 ## com a borda do jogo sai redonda, sem quina. Do lado de fora o empurrão
 ## inteiro vai PAINEL além do pneu: a chapa de fora segue o mesmo círculo
@@ -281,6 +288,7 @@ static func empurra(p: Vector3, z: Array) -> Vector3:
 	var F: PackedFloat32Array = z[4]
 	var E1: PackedVector3Array = z[5]
 	var TC: PackedFloat32Array = z[6]
+	var FG: PackedFloat32Array = z[7]
 	for i in H.size():
 		var d := p - H[i]
 		var ax := d.dot(U[i])
@@ -289,7 +297,7 @@ static func empurra(p: Vector3, z: Array) -> Vector3:
 			continue
 		var rv := d - U[i] * ax
 		var rad := rv.length()
-		var alvo := R[i] + MARGEM
+		var alvo := R[i] + FG[i]
 		if TC[i] < 1e8 and rad > 1e-4:          # polígono em volta do pneu: o corte em retas
 			var th := atan2(rv.dot(U[i].cross(E1[i])), rv.dot(E1[i]))
 			alvo /= cos(fposmod(th - TC[i] + SEG * 0.5, SEG) - SEG * 0.5)

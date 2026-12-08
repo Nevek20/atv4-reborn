@@ -81,8 +81,9 @@ func _abrir_paralama() -> void:
 			continue
 		# frame da malha = frame do jogo menos a posição dela (model_offset)
 		var r_mi := []
+		var folga: float = PARALAMA_FOLGA.get(chave(), Paralama.MARGEM)
 		for r in rodas:
-			r_mi.append({"h": r.h - mi.position, "u": r.u, "r": r.r, "w": r.w, "k": r.k})
+			r_mi.append({"h": r.h - mi.position, "u": r.u, "r": r.r, "w": r.w, "k": r.k, "f": folga})
 		r_mi = Paralama.tocadas(mi.mesh, r_mi)
 		if r_mi.is_empty():
 			continue

@@ -150,6 +150,12 @@ const VOLANTE_EIXO := {"TRUCK_10": Vector3(0.0, 0.5, -0.866)}
 # varar a porta", Matheus): o IK deixava os cotovelos pra baixo (-2°); com 25°
 # e 6 cm (manga ~5 cm) eles abrem 25° a 32° com o volante reto, pulso 29°/32°
 const BRACO_ABERTO := {"TRUCK_10": Vector2(25.0, 0.06)}
+# melhoria nossa (paralama_aberto): folga do corte do para-lama (m; quem não
+# está aqui fica com a Paralama.MARGEM). Hurricane: em cima o arco do jogo
+# deixa 7 a 8 cm do pneu parado e o corte atrás deixava 2,5 cm ("o 4 tá fino
+# demais em comparação com o 1, puxar um pouco pra cima pra igualar", Matheus,
+# dez/2026): o corte fica com a folga do topo
+const PARALAMA_FOLGA := {"BUGGY_11": 0.07}
 const COLUNA_RAIO := 0.025     # m (coluna nossa)
 const COLUNA_MAX := 0.6        # m: até o painel, no máximo
 var sw_coluna: MeshInstance3D

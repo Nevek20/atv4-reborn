@@ -182,6 +182,21 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   lataria entrava (tc: média pela área e profundidade do que fica dentro do
   pneu, guardada na lista do meta, a camada usa o mesmo): o corte do
   Hurricane vira uma reta do canto de cima até embaixo. SUAVE 6 -> 4 cm.
+  Folga do topo no Hurricane (dez/2026, o Matheus numerou a foto: "o 4 tá
+  fino demais em comparação com o 1, puxar um pouco pra cima pra igualar").
+  Medida da boca do para-lama de trás por grau (lataria do lado de fora,
+  pneu parado): no jogo o topo (o 1) fica 7 a 8 cm acima do pneu e o corte
+  (o 4) ficava com a MARGEM, 2,5 cm. Agora a folga do corte é por carro
+  (carro_base.PARALAMA_FOLGA, "f" na lista do meta): Hurricane 7 cm, o resto
+  MARGEM. Fica 7 a 9 cm de -75° a -15° (o topo 8 cm). Os 4 outros não mudam
+  (o corte deles é por dentro ou nas pontas do arco, onde o jogo já é
+  estreito: o topo do Storm tem 19 cm e igualar abriria o arco inteiro).
+  Reprovado na medida: levar a faixa da lataria acima do corte junto (a
+  borda do jogo por grau subindo até o alvo e a lataria em cima indo junto
+  até 30 cm) pra o branco do para-lama não afinar: entortou as listras e o
+  SINGALO. O branco atrás afina um pouco, como o jogo seria com o arco mais
+  alto. teste_paralama: roda aberta com a folga dela (o Hurricane 74 mm,
+  contando a chapa de fora).
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)

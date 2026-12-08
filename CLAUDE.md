@@ -244,7 +244,9 @@ Física
   ARESTA: camada de sujeira e face de dentro com a mesma lista (meta). Um
   pneu só por roda, chapa de fora junto (PAINEL) e corte em RETAS (polígono
   SEG 40° de frente pra onde entrava, como o trapézio do jogo): só cortado
-  ficou "esquisito" e redondo o Matheus pediu pra endireitar.
+  ficou "esquisito" e redondo o Matheus pediu pra endireitar. Folga do corte
+  por carro (PARALAMA_FOLGA): Hurricane 7 cm = o topo do arco do jogo;
+  levar a faixa de cima junto entortou as listras.
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.
