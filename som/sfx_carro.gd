@@ -41,6 +41,7 @@ const Melhorias := preload("res://melhorias.gd")
 const XML := "res://data/sound_database.xml"
 const GANHO := 1.0                # suspensão e pouso
 const GANHO_PNEU := 0.6           # loops das rodas (estavam altos)
+const GANHO_DOR := 0.5            # voz de dor do piloto caído (o Matheus: alta demais)
 var SO_DERRAPANDO := Melhorias.ligada("so_derrapando")   # o C++ lê (som.cpp)
 const ROLAGEM := 0.0              # quanto do pneu rolando reto fica (0 = nada)
 const DERRAPA_SIDE := 4.0         # side 0.25 (~15 mph de lado) = derrapagem cheia
@@ -406,6 +407,10 @@ func batida_passo(dt: float, c: Dictionary, v: Vector3) -> void:
 ##  - raspão > 0: desce dt e o loop Scraping toca; 0: solta (key-off). O
 ##    raspão pega o patch TROCADO (0x36f14c: RiderF pro masculino); os dois
 ##    são Surface Dirt 0.5.
+## O som 0 do banco Damage (RiderM no SampleBanks.xml) o próprio banco chama
+## de FEMALE e o 1 de MALE, mas é o 0 que o jogo toca pro piloto homem (vídeo
+## atv_queda_1_feno: correlação 0.94 com o 00_RiderM_3): não trocar.
+## GANHO_DOR (NOSSO) só abaixa a voz; dor_tocadas guarda o volume do jogo.
 ## ativo = piloto fora e no ragdoll; contato, vn e n = ragdoll.contato_tronco,
 ## vn_tronco, n_tronco; v = velocidade do tronco.
 func piloto_passo(dt: float, ativo: bool, contato: bool, vn: float, n: Vector3, v: Vector3,
@@ -427,7 +432,7 @@ func piloto_passo(dt: float, ativo: bool, contato: bool, vn: float, n: Vector3, 
 			if not e.is_empty():
 				var vol := _f(e, "Volume", 1.0) * vol_bat
 				dor_tocadas.append([patch, e.get("FirstSample", ""), vol])
-				_tocar_uma(e.get("Bank", "Damage"), e.get("FirstSample", ""), vol, _f(e, "Pitch", 1.0))
+				_tocar_uma(e.get("Bank", "Damage"), e.get("FirstSample", ""), vol, _f(e, "Pitch", 1.0), GANHO_DOR)
 			_dor_ret = _f(colisoes, "MinRetriggerTime", 0.2)
 		if absf(n.dot(dir)) < 0.25 and spd > 2.5 * 0.44694445:
 			_dor_raspa_t = _f(colisoes, "MinScrapeTime", 0.25)
@@ -445,7 +450,7 @@ func piloto_passo(dt: float, ativo: bool, contato: bool, vn: float, n: Vector3, 
 	raspa_piloto.tom = _f(sc, "Pitch", 1.0)
 
 
-func _tocar_uma(b: String, n: String, vol: float, tom: float) -> void:
+func _tocar_uma(b: String, n: String, vol: float, tom: float, ganho := GANHO) -> void:
 	var vivos: Array = []
 	for s in _uma_vez:
 		if s.tocando:
@@ -456,7 +461,7 @@ func _tocar_uma(b: String, n: String, vol: float, tom: float) -> void:
 	if not SomJogo.existe(b, n):
 		return
 	var s := SomJogo.new()
-	s.ganho = GANHO
+	s.ganho = ganho
 	s.volume = vol
 	s.tom = tom
 	s.ancora = _ancora()

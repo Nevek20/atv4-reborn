@@ -3492,6 +3492,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     hash do nome e o automático mudava o número de uma rodada pra outra).
     Levantou antes dos 2 s: melhoria 34 -> 36 de 48 com o conserto, o jogo
     (só ela desligada) 28, modo fiel 35.
+- Teste do Matheus em casa (dez/2026): "vc inverteu os audios masculinos
+  com os femininos, e ta auto demais os sons de dor, abaixa um pouco e n vi
+  a animação do personagem".
+  - Levantar invisível: era bug nosso. O clipe POST_CRASH é gravado DEITADO
+    (no espaço do esqueleto a coluna fica no y e o peito no z, o ROOT
+    parado na origem: de costas ele senta, cabeça de 0.66 no y pra 0.53 no
+    z; de bruços o quadril sobe 0.28 no -z). O comecar_post punha o nó em
+    pé girando só na guinada, então o "sentar" virava um sentado dobrando
+    pro chão (cabeça subia a 0.65 m e voltava pro -0.01). O exe (0x19a180)
+    copia a posição E a rotação inteira do tronco pro corpo do piloto a
+    cada passo do ragdoll: o nó fica deitado. Agora a COLUNA do clipe (t =
+    0) cai na coluna de agora com a rotação inteira (piloto._coluna: ROOT
+    -> neck, o mesmo quadro do tronco do ragdoll). 1ª tentativa pelo ROOT
+    (a rotação do osso do quadril): com o quadril dobrado tudo inclinava e
+    ele sentava com as pernas no ar (dedão a 0.9 m). Pela coluna: cabeça a
+    0.7 m sentado com os pés no chão (0.1 a 0.4 m, joelho dobrado) e 0.6 m
+    de quatro, em ~0.9 s. teste_ragdoll confere a cabeça no fim do clipe
+    (> 0.45 m).
+  - M/F: NÃO trocado. O banco Damage chama o som 0 de FEMALE e o 1 de MALE
+    (tabela de nomes dele), mas o SampleBanks.xml põe o 0 como RiderM e o
+    jogo toca o 0 pro homem: no vídeo atv_queda_1_feno (piloto sem rabo de
+    cavalo) o áudio bate 0.94 com o 00_RiderM_3 e 0.92 com o 00_RiderM_5;
+    nenhum RiderF passa de 0.15. O tom também engana (o 0 é mais agudo e
+    curto). Se o Matheus quiser trocar, vira melhoria NOSSA.
+  - Volume: GANHO_DOR 0.5 (NOSSO, sfx_carro) só na voz; o raspão e o
+    volume que o teste_dor confere (o do jogo) ficam iguais.
 - PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem
   uma barrinha q n sei oq é (fica ali junto com o velocimetro) mas qnd vc
   ta numa subida ela enche azul, e qnd vc clica pra baixo e pra cima numa
@@ -3990,6 +4016,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   fixas e a linha "Final" volta a ser a peça (Curta+ / Curta / Média /
   Longa / Longa+; antes ela não aparecia em aba nenhuma). teste_ajuste
   (parte 3).
+  Máxima x final (dez/2026, o Matheus: "testei com o baron 450, ele
+  original pegou 155 e o mais longo pegou 159, diferença pouca"): não é
+  bug. Baron 450 (ATV_06) no plano, 60 s de pé no fundo: final 1.22
+  (curta) 144 km/h a 8742 rpm, fábrica 1.12 148 km/h a 8229, 1.02 (longa)
+  150 km/h a 7604. Na máxima o motor não chega no corte: quem segura é a
+  potência contra o arrasto, e a longa já põe o motor perto do pico na
+  máxima (mais longa perderia). 0-100 quase igual (3.98 a 4.08 s: patina).
+  A faixa da final é a do XML (± 9%); a máxima sobe com as peças de motor,
+  não com a relação.
   Para-choque FEITO (nov/2026, slot Bumper na aba Upgrade): os 8 do
   catálogo (BUMPER_01..08_HEAVYCLASS_LARGE, Nenhum de fábrica; mesmos 8 pra
   buggy e truck, malhas da classe em Models_4K/Bumper/<peça>/FrontBumper).

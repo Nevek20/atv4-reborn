@@ -9,7 +9,7 @@ extends RefCounted
 ## O que é porta do jogo (poeira, pedras, lascas, sujeira, piloto) não entra
 ## aqui: o modo fiel não mexe nisso. Melhoria nova: entra na LISTA (o
 ## teste_modo_fiel confere que o modo fiel desliga todas).
-## Falta (números, não liga/desliga): GANHO_PNEU 0.6 do sfx_carro, POCA_ALFA
+## Falta (números, não liga/desliga): GANHO_PNEU 0.6 e GANHO_DOR 0.5 do sfx_carro, POCA_ALFA
 ## 0.5 do objetos_rx01, fumaça (alfa, tamanho), poeira x 0.6.
 
 const LISTA := {

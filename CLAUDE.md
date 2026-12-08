@@ -496,11 +496,16 @@ Frota
   depois da tela preta; teste_levantar).
 - Levantar = o Post_Crash (o wobble Crash_Layers foi cortado do jogo: sem
   LoadGroup, sem .bac, sem código). Só aparece se entrar antes dos 2 s da
-  reposição (0x1833d8 não espera ele).
+  reposição (0x1833d8 não espera ele). O clipe é gravado DEITADO: a coluna
+  do clipe vai na coluna de agora com a rotação inteira (0x19a180 copia o
+  tronco; piloto._coluna). Em pé ele dobrava pro chão; pelo ROOT as pernas
+  ficavam no ar (teste_ragdoll confere a cabeça no fim).
 - Voz de dor (0x36ee70, sfx_carro.piloto_passo, teste_dor): só o piloto da
   1ª tela, caído no ragdoll; o TRONCO batendo com |vn| > 0.7 (vn antes do
   impulso) toca o Small do RiderM/RiderF (banco Damage), espera 0.2 s; o
   raspão dele é o Scraping do patch. Rival não grita (o jogo é assim).
+  Homem = o som 0 (o banco chama de FEMALE, mas o vídeo do jogo com piloto
+  homem toca ele): não trocar M/F. GANHO_DOR 0.5 é NOSSO (estava alta).
 - Piloto pela força da batida (NOSSO, ragdoll_batida, teste_ragdoll_batida):
   sai com lerp(v agora, v antes x 1.2, perda / 20 m/s). Perda absoluta, não
   a fração (o ATV parando no meio-fio contava como forte).

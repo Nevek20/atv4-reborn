@@ -32,8 +32,9 @@ extends Node3D
 ## contato com o chão é o do Godot, com o atrito e o quique do jogo
 ## (_limites_atrito: 2.0, deslizando 0.4, quique 0.2, 0x2515e4 / 0x24ea18). O esqueleto segue os membros só
 ## pela rotação dos ossos mapeados (os comprimentos ficam os do piloto), no
-## _process com o transform interpolado. No Post_Crash o nó do piloto fica em
-## pé girado só na guinada do tronco (piloto.comecar_post).
+## _process com o transform interpolado. No Post_Crash o nó do piloto fica
+## com a rotação inteira do tronco, como no jogo (0x19a180; o clipe é gravado
+## deitado; piloto.comecar_post).
 
 const XML := "res://data/ragdoll.xml"
 const Melhorias := preload("res://melhorias.gd")

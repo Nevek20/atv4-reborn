@@ -1209,6 +1209,11 @@ patches Vehicle/RiderM/RiderF.
   (patch+0x78, volume +0x8c, tom +0x90) do patch TROCADO (0x36f14c: perfil
   0 -> RiderF); 0 = key-off. Porta: sfx_carro.piloto_passo, ragdoll
   _contatos_tronco.
+- Banco Damage: o som 0 (o 1º do SampleBanks.xml, RiderM) o banco chama de
+  ".FEMALE" na tabela de nomes (+0x3e4, índice 0) e o 1 de ".MALE" (+0x448).
+  O jogo toca o 0 pro piloto homem (vídeo atv_queda_1_feno, piloto sem rabo
+  de cavalo: correlação 0.94 com o 00_RiderM_3, nada com os RiderF). O nome
+  do banco é que está trocado.
 
 ## Lasquinhas da batida (Particle_Debris)
 Porta em lascas.gd (nov/2026). Estoque +0x18 do mesmo gerente das pedrinhas:
@@ -2557,7 +2562,10 @@ JSON "interativos"). tests/teste_quebra.gd.
   <= 150: raio 10h, direção = perpendicular (eixo x z, ou x y se
   eixo.z > 0.1) girada (Forward - Backward) / 2 no eixo, máximo 2r
   sen((F + B) / 4): ângulo em [-Backward, Forward].
-- Passo 0x19a180: corpo do piloto (+0x60) = tronco; rolamento no tronco
+- Passo 0x19a180: corpo do piloto (+0x60) = tronco (posição membro+0x20 e
+  rotação +0x60..+0x80 inteiras, depois composto com o +0xd0..+0xf0 do
+  piloto): o nó fica deitado e o Post_Crash toca nesse quadro (o clipe é
+  gravado deitado: coluna no y, peito no z, ROOT parado); rolamento no tronco
   (torque -= 5 x contatos x giro x dt), as 4 molas, Post_Crash 0x19a528.
 - Ativação da câmera da queda 0x3901c0 -> 0x390298: reset da nova
   (vtable +0x14) com (alvo, 0): sem câmera anterior a órbita 0x386908 não

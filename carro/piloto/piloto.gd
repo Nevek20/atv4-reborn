@@ -1577,10 +1577,15 @@ func _global_de(lp: Array, lr: Array, b: int) -> Transform3D:
 
 
 ## 0x19a528: parou no chão. O clipe Post_Crash misturando da pose do ragdoll
-## (0x195090, 0.5 s). O nó vai pro chão em pé (o clipe é com o esqueleto em
-## pé): o ROOT do clipe no ROOT de agora, girando só em volta do y pra coluna
-## dele cair na coluna de agora (NOSSO: o jogo põe o corpo do piloto, não
-## achamos a conta)
+## (0x195090, 0.5 s). No ragdoll o jogo copia a posição E a rotação inteira
+## do tronco pro corpo do piloto a cada passo (0x19a180: membro 0 +0x20 e
+## +0x60..+0x80 -> piloto+0x60), e o clipe toca nesse quadro: ele é gravado
+## DEITADO (coluna no y do esqueleto, peito no z; de costas ele senta, de
+## bruços sobe o quadril). Aqui: a coluna do clipe (t = 0) na coluna de
+## agora, com a rotação inteira (em pé ele virava um sentado dobrando pro
+## chão). Coluna, não o ROOT: o tronco do ragdoll é o quadro ROOT -> neck
+## (ragdoll.gd); pelo ROOT, quadril dobrado inclinava tudo e as pernas
+## ficavam no ar
 func comecar_post(nome: String, mistura: float) -> void:
 	if skel == null or not _qid.has(nome):
 		return
@@ -1591,17 +1596,9 @@ func comecar_post(nome: String, mistura: float) -> void:
 		return
 	var g_ag := skel.global_transform
 	var w_ag := g_ag * _global_de(_lp, _lr, r)
-	var rc := _global_de(f0[0], f0[1], r)
-	var esp := Basis.from_scale(Vector3(-1, 1, 1))
-	var a := esp * rc.basis.y
-	var bv := w_ag.basis.y
-	a.y = 0.0
-	bv.y = 0.0
-	var yaw := 0.0
-	if a.length() > 1e-4 and bv.length() > 1e-4:
-		yaw = atan2(a.cross(bv).y, a.dot(bv))
-	var gb := Basis(Vector3.UP, yaw) * esp
-	var gp := Transform3D(gb, w_ag.origin - gb * rc.origin)
+	# o esqueleto onde a coluna do clipe (t = 0) cai na coluna de agora; o
+	# espelho (mão esquerda) vem junto no g_ag
+	var gp := g_ag * _coluna(_lp, _lr) * _coluna(f0[0], f0[1]).affine_inverse()
 	global_transform = gp * skel.transform.affine_inverse()
 	# a pose de agora no esqueleto novo: só o ROOT muda (o resto é local)
 	var ini_p: Array = (_lp as Array).duplicate()
@@ -1616,6 +1613,19 @@ func comecar_post(nome: String, mistura: float) -> void:
 	_post_t = 0.0
 	_post_mix = mistura
 	pose_queda(0.0)
+
+
+## quadro da coluna no espaço do esqueleto (como o tronco do ragdoll): origem
+## no ROOT, y pro pescoço, x = o x do ROOT tirado o que vai no y
+func _coluna(lp: Array, lr: Array) -> Transform3D:
+	var r := skel.find_bone("ROOT")
+	var n := skel.find_bone("neck")
+	var t := _global_de(lp, lr, r)
+	if n < 0:
+		return t
+	var yy := (_global_de(lp, lr, n).origin - t.origin).normalized()
+	var xx := (t.basis.x - yy * t.basis.x.dot(yy)).normalized()
+	return Transform3D(Basis(xx, yy, xx.cross(yy)), t.origin)
 
 
 ## anda o clipe da queda e põe a pose

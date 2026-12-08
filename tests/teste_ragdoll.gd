@@ -261,6 +261,16 @@ func _rodada2(rg, dq: float) -> bool:
 		_falha("não entrou o Post_Crash a 15 m/s")
 	elif car.piloto.queda_t <= 0.0:
 		_falha("clipe do Post_Crash parado")
+	else:
+		# o clipe é gravado deitado (0x19a180: o nó com a rotação inteira do
+		# tronco): no fim ele está sentado / de quatro. Em pé, a cabeça ia
+		# pro chão (dez/2026)
+		var sk: Skeleton3D = car.piloto.skel
+		var cab: Vector3 = (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))).origin
+		var h_cab: float = cab.y - car.terrain.height_at(cab.x, cab.z) if car.terrain else cab.y
+		print("  fim do %s: cabeça a %.2f m do chão (sentado ~0.7, de quatro ~0.6)" % [rg.post, h_cab])
+		if h_cab < 0.45:
+			_falha("Post_Crash não levanta (cabeça a %.2f m)" % h_cab)
 	car.reset_to(Vector3(0.0, 0.8, 0.0), 0.0)
 	_molas()
 	fase = 2
