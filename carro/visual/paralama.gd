@@ -18,8 +18,10 @@ extends RefCounted
 ## camada de sujeira e a face de dentro (as mesmas posições) saem iguais.
 
 const MARGEM := 0.025   # folga do pneu parado (m)
-const FUNDO := 0.25     # lataria até essa profundidade dentro do pneu é empurrada (m)
-const BORDA := 0.04     # depois da lateral do pneu o empurrão some aos poucos (m)
+const FUNDO := 0.30     # lataria até essa profundidade dentro do pneu é empurrada (m; Goliath: 25 cm)
+const PAINEL := 0.06    # do lado de fora o empurrão inteiro vai até aqui depois do pneu (a chapa de fora do para-lama)
+const BORDA := 0.04     # depois disso o empurrão some aos poucos (m)
+const SUAVE := 0.06     # emenda do arco com a borda do jogo: arredondada nessa largura (m)
 const PASSO := 0.04     # maior aresta perto do pneu (m)
 const RODADAS := 6
 const AMOSTRA := 0.015  # espaço entre os pontos testados em tocadas (m)
@@ -117,7 +119,7 @@ static func abrir(mesh: ArrayMesh, rodas: Array) -> ArrayMesh:
 	var chave := "%s|%s|%s" % [mesh.resource_path if mesh.resource_path != "" else str(mesh.get_rid().get_id()), mesh.get_surface_count(), str(_arredonda(rodas))]
 	if _cache.has(chave):
 		return _cache[chave]
-	var z := _zona(rodas)
+	var z := _zona(_envelope(rodas))
 	var out := ArrayMesh.new()
 	out.resource_name = mesh.resource_name
 	for s in mesh.get_surface_count():
@@ -135,18 +137,48 @@ static func _arredonda(rodas: Array) -> Array:
 	return o
 
 
-## as rodas em listas (mais rápido que dicionário no laço)
+## as rodas em listas (mais rápido que dicionário no laço); F = de que lado
+## do eixo fica o lado de fora do carro (a malha tem a origem no meio dele)
 static func _zona(rodas: Array) -> Array:
 	var H := PackedVector3Array()
 	var U := PackedVector3Array()
 	var R := PackedFloat32Array()
 	var W := PackedFloat32Array()
+	var F := PackedFloat32Array()
 	for r in rodas:
 		H.append(r.h)
 		U.append(r.u)
 		R.append(r.r)
 		W.append(r.w)
-	return [H, U, R, W]
+		F.append(1.0 if (r.h as Vector3).dot(r.u) >= 0.0 else -1.0)
+	return [H, U, R, W, F]
+
+
+## um pneu por roda que cobre os cursos dela: centro no meio, raio + a maior
+## distância de um curso até ele. Um círculo só (os 3 cursos empurrando um
+## depois do outro deixavam a emenda torta) e o arco fica em volta do pneu
+static func _envelope(rodas: Array) -> Array:
+	var grupos := {}
+	for r in rodas:
+		if not grupos.has(r.k):
+			grupos[r.k] = []
+		grupos[r.k].append(r)
+	var out := []
+	for k in grupos:
+		var g: Array = grupos[k]
+		var c := Vector3.ZERO
+		var u := Vector3.ZERO
+		var w := 0.0
+		for r in g:
+			c += r.h
+			u += r.u
+			w = maxf(w, r.w)
+		c /= g.size()
+		var rr := 0.0
+		for r in g:
+			rr = maxf(rr, r.r + (r.h as Vector3).distance_to(c))
+		out.append({"h": c, "u": u.normalized(), "r": rr, "w": w})
+	return out
 
 
 ## a aresta a-b divide? (só pelas 2 pontas: igual dos 2 lados)
@@ -160,40 +192,48 @@ static func _divide(a: Vector3, b: Vector3, z: Array) -> bool:
 	var U: PackedVector3Array = z[1]
 	var R: PackedFloat32Array = z[2]
 	var W: PackedFloat32Array = z[3]
+	var F: PackedFloat32Array = z[4]
 	for i in H.size():
 		var d := c - H[i]
 		var ax := d.dot(U[i])
-		if absf(ax) - rs > W[i] + MARGEM + BORDA:
+		var lado := ax * F[i]                 # + = pro lado de fora
+		if lado - rs > W[i] + MARGEM + PAINEL + BORDA or -lado - rs > W[i] + MARGEM + BORDA:
 			continue
 		var rad := (d - U[i] * ax).length()
-		if rad - rs > R[i] + MARGEM or rad + rs < R[i] - FUNDO:
+		if rad - rs > R[i] + MARGEM + SUAVE or rad + rs < R[i] - FUNDO:
 			continue
 		return true
 	return false
 
 
-## posição empurrada pra fora do pneu (igual pra qualquer vértice no mesmo lugar)
+## posição empurrada pra fora do pneu (igual pra qualquer vértice no mesmo
+## lugar). Raio novo = máximo suave entre o do jogo e a borda do pneu + MARGEM
+## (quadrático de largura SUAVE): o que está dentro vai pro círculo e a emenda
+## com a borda do jogo sai redonda, sem quina. Do lado de fora o empurrão
+## inteiro vai PAINEL além do pneu: a chapa de fora segue o mesmo círculo
+## da parte de dentro (pela metade ela ficava torta, "cortada")
 static func empurra(p: Vector3, z: Array) -> Vector3:
 	var H: PackedVector3Array = z[0]
 	var U: PackedVector3Array = z[1]
 	var R: PackedFloat32Array = z[2]
 	var W: PackedFloat32Array = z[3]
-	# 2 voltas: sair de um curso pode deixar o ponto dentro de outro
-	for volta in 2:
-		for i in H.size():
-			var d := p - H[i]
-			var ax := d.dot(U[i])
-			var lim := W[i] + MARGEM
-			if absf(ax) > lim + BORDA:
-				continue
-			var rv := d - U[i] * ax
-			var rad := rv.length()
-			var alvo := R[i] + MARGEM
-			if rad >= alvo or rad < R[i] - FUNDO or rad < 1e-4:
-				continue
-			var k := 1.0 if absf(ax) <= lim else 1.0 - (absf(ax) - lim) / BORDA
-			k = k * k * (3.0 - 2.0 * k)          # some sem quina
-			p = H[i] + U[i] * ax + rv / rad * lerpf(rad, alvo, k)
+	var F: PackedFloat32Array = z[4]
+	for i in H.size():
+		var d := p - H[i]
+		var ax := d.dot(U[i])
+		var lim := W[i] + MARGEM + (PAINEL if ax * F[i] > 0.0 else 0.0)
+		if absf(ax) > lim + BORDA:
+			continue
+		var rv := d - U[i] * ax
+		var rad := rv.length()
+		var alvo := R[i] + MARGEM
+		var x := rad - alvo
+		if x >= SUAVE or rad < R[i] - FUNDO or rad < 1e-4:
+			continue
+		var novo := alvo + (0.0 if x <= -SUAVE else (x + SUAVE) * (x + SUAVE) / (4.0 * SUAVE))
+		var k := 1.0 if absf(ax) <= lim else 1.0 - (absf(ax) - lim) / BORDA
+		k = k * k * (3.0 - 2.0 * k)          # some sem quina
+		p = H[i] + U[i] * ax + rv / rad * lerpf(rad, novo, k)
 	return p
 
 

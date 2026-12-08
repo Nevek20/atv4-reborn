@@ -162,6 +162,19 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (Hurricane -138 mm). Sem a suspensão visual (suspension = false, testes
   do motor) a roda fica no ponto da física e não abre (abria até o Viper e
   mudava a conta de faces do teste_motor_anima / treme). teste_paralama.
+  Arco alinhado (dez/2026, o Matheus: "o arco em si tá esquisito... parece
+  que pegaram e só cortaram e não alinharam"). Na vista de lado o arco do
+  jogo é um trapézio e só a parte de trás virava círculo, com quina na
+  emenda; a chapa de fora (Hurricane: 40 mm além do pneu) ficava no meio do
+  BORDA, empurrada 65%, e a borda branca não seguia o corte de dentro.
+  Agora: um círculo só por roda (_envelope: centro no curso do meio, raio
+  cobrindo os 3; os 3 empurrando em sequência entortavam a emenda), raio
+  novo = máximo suave (quadrático, SUAVE 6 cm) entre o do jogo e o pneu +
+  MARGEM (a emenda com o trapézio sai redonda), e do lado de fora o
+  empurrão inteiro vai PAINEL 6 cm além do pneu (a chapa de fora segue o
+  círculo). FUNDO 0.25 -> 0.30 (o Goliath tem lataria 25 cm dentro do pneu:
+  com o círculo único ela caía fora). Triângulos: Hurricane 2293 -> 18184,
+  Storm 2751 -> 25398 (abrir 0.16 s).
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)

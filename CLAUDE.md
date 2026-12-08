@@ -241,7 +241,9 @@ Física
   jogo também (conferido no original); paralama_aberto (NOSSO, paralama.gd,
   teste_paralama) empurra a lataria pra fora do pneu, só nas rodas que
   encostam, com o curso parado w.xp (o xs erra até 4 cm). Malha dividida por
-  ARESTA: camada de sujeira e face de dentro com a mesma lista (meta).
+  ARESTA: camada de sujeira e face de dentro com a mesma lista (meta). Um
+  círculo só por roda, emenda suave e a chapa de fora junto (PAINEL): arco
+  só cortado ficou "esquisito".
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.
