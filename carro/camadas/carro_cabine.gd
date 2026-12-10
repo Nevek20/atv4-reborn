@@ -14,8 +14,6 @@ extends "res://carro/camadas/carro_rodas_visual.gd"
 func _load_piloto() -> void:
 	if not points.has("ARSE") or not _tem("piloto"):
 		return
-	if vehicle_id.begins_with("BIKE"):
-		return                  # moto: o Bike_Riding ainda não entrou (sem o sentado do buggy)
 	piloto = preload("res://carro/piloto/piloto.gd").new()
 	# piloto feminino (tools/piloto.py: FEMALE_HIGH + rabo de cavalo, o mesmo
 	# esqueleto); sem o piloto_f.json fica o masculino
@@ -34,6 +32,17 @@ func _load_piloto() -> void:
 		piloto.free()
 		piloto = null
 		return
+	# moto (Driver BIKE): o Bike_Riding; sem o piloto_moto.json (tools/piloto.py
+	# antigo) fica sem piloto, não o sentado do buggy
+	var eh_moto := vehicle_id.begins_with("BIKE")
+	if eh_moto and not piloto.carregar_moto(PILOTO_DIR):
+		piloto.free()
+		piloto = null
+		return
+	if eh_moto:
+		piloto_moto.resize(piloto.ESTADO_MOTO)
+		piloto_moto.fill(0.0)
+		mola_moto.ok = false
 	if eh_atv:
 		manobra_anim = preload("res://carro/piloto/manobra_anima.gd").new()
 	piloto.name = "Piloto"
@@ -45,7 +54,7 @@ func _load_piloto() -> void:
 			_cabeca_repouso = _cabeca_modelo()
 	if not piloto_escolhas.is_empty():
 		pintar_piloto(piloto_escolhas)
-	if eh_atv:
+	if eh_atv or eh_moto:
 		return
 	piloto.paredes = _paredes_do_piloto()
 	if BRACO_ABERTO.has(chave()) and OS.get_environment("COT_MIN") == "" and OS.get_environment("PAREDE") == "":
@@ -149,6 +158,119 @@ func _estado_piloto_atv(dt: float) -> void:
 	e.vel = clampf(e.vel + (alvo_v - e.vel) * dt * 15.0, 0.0, 1.0)
 
 
+## 0x186940 (piloto da moto): o estado do grafo 0x18f1f8 (índices do
+## rider+0x2d8), cada um com a taxa do jogo, nos sinais do jogo. 0xb4 = y da
+## direita do jogo (-x do Godot), 0xd4 = y da frente, 0xe0 = |v|, 0x378 =
+## lean; 0x2040b8 = de ré como no ATV
+func _estado_piloto_moto(dt: float) -> void:
+	if dt <= 0.0 or piloto_moto.size() < 21:
+		return
+	var s := piloto_moto
+	var b := global_transform.basis
+	var re := gear == -1 and linear_velocity.dot(b.z) <= MPH_G
+	var chao := not re and air_time < 0.1
+	var dir_y := -b.x.y
+	var v := linear_velocity.length()
+	s[0] = clampf(s[0] + (clampf(-direcao_vis(), -1.0, 1.0) - s[0]) * dt * 8.5, -1.0, 1.0)
+	s[1] = clampf(s[1] + (clampf(dir_y * 2.8647888, -1.0, 1.0) - s[1]) * dt * 14.0, -1.0, 1.0)
+	var alvo_i := clampf(b.z.y * 3.8197186 + (lean if chao else 0.0), -1.0, 1.0)
+	s[2] = clampf(s[2] + (alvo_i - s[2]) * dt * 14.0, -1.0, 1.0)
+	var alvo_v := clampf(((0.0 if re else v) - 30.0) * 0.2, 0.0, 1.0)
+	s[6] = clampf(s[6] + (alvo_v - s[6]) * dt * 10.0, 0.0, 1.0)
+	s[7] = clampf(s[7] + (1.9 if v < 0.5 else -1.9) * dt, 0.0, 1.0)    # parado: o pé no chão
+	# 0x185ad0: a mola do corpo (x, z, y do 0x1a8a98)
+	var o: Vector3 = mola_moto.out
+	s[8] = o.x
+	s[9] = o.z
+	s[10] = o.y
+	# 0x185b10: o ar (tempo sem roda 0x4e4 x 3.33, sobe x 5 / desce x 11)
+	var alvo_ar := minf(1.0, air_time * 3.3333333)
+	s[3] = clampf(s[3] + (alvo_ar - s[3]) * dt * (5.0 if s[3] < alvo_ar else 11.0), 0.0, 1.0)
+	# deitado na curva: rolagem no chão acima de 26° (cheio em 30°); 5 = pra
+	# onde está indo (deitando / levantando)
+	var alvo_d := clampf((absf(dir_y * 57.295776 if chao else 0.0) - 26.0) * 0.25, 0.0, 1.0)
+	var ir := 0.0
+	if alvo_d - s[4] > 0.15:
+		ir = 1.0
+	elif alvo_d - s[4] < -0.15:
+		ir = -1.0
+	s[5] = clampf(s[5] + (ir - s[5]) * dt * 14.0, -1.0, 1.0)
+	s[4] = clampf(s[4] + (alvo_d - s[4]) * dt * 7.0, 0.0, 1.0)
+	# empinando (18): puxando com a da frente no ar e a de trás no chão
+	# (20 = tempo da de trás no ar, corpo+0x89c); segue com a frente > 20° do
+	# chão (0xd0 . 0x400 < cos 0.349)
+	var frente_chao := false
+	var tras_chao := false
+	for w in wheels:
+		if w.hit:
+			if w.front:
+				frente_chao = true
+			else:
+				tras_chao = true
+	s[20] = 0.0 if tras_chao else s[20] + dt
+	if s[18] == 0.0:
+		s[18] = 1.0 if (lean < -0.1 and s[20] < 0.1 and not frente_chao) else 0.0
+	else:
+		s[18] = 1.0 if (s[20] < 0.1 and not frente_chao and b.z.dot(base_chao.z) < cos(0.34906587)) else 0.0
+	s[19] = clampf(s[19] + (dt if s[18] != 0.0 else -dt), 0.0, 1.0)
+	if s[19] != 0.0:
+		s[2] = s[2] + (-1.0 - s[2]) * s[19]
+	piloto_moto = s
+
+
+## 0x1a8820 (mola do corpo do piloto, rider+0x310): uma massa presa no ARSE
+## (0x1a8670: ARSE - CoM no frame do corpo) por mola k e amortecedor c em
+## cada eixo do corpo do jogo; o x de cada eixo preso em +-1 (zera o u dele).
+## 0x1a8a98: saída = (C + 1)(1 - C / (C + |x|)) com o sinal, C = 0.25 (1 em
+## x = 1, 5x perto do 0). No passo da física (por quadro o ARSE pula entre
+## passos e a velocidade dava tranco)
+const MOLA_K := 60.0           # 0x7f65a0
+const MOLA_C := 7.745967       # 0x1a8670: 2 sqrt(k) x 0.5 (0x7f65b0)
+const MOLA_LIM := 0.25         # 0x7f65c0
+
+
+func _mola_piloto_moto(dt: float) -> void:
+	var m := mola_moto
+	var p: Vector3 = model_root.global_transform * (model_offset + points.get("ARSE", Vector3.ZERO))
+	# 0x1a8730 (reposto, caído): parado no ARSE de agora. O jogo põe o ponto
+	# anterior no CoM (tranco no 1º passo); aqui no ARSE
+	if not m.ok or dt <= 0.0 or piloto_fora():
+		m.x = Vector3.ZERO
+		m.u = Vector3.ZERO
+		m.p = p
+		m.ok = true
+		m.out = Vector3.ZERO
+		return
+	var b := global_transform.basis
+	var e0 := -b.x                 # direita do jogo
+	var e1 := b.y
+	var e2 := b.z
+	var d: Vector3 = p - m.p
+	m.p = p
+	var dl := Vector3(d.dot(e0), d.dot(e1), d.dot(e2))
+	var vl := dl / dt
+	var uw: Vector3 = m.u
+	var u := Vector3(uw.dot(e0), uw.dot(e1), uw.dot(e2))
+	var x: Vector3 = m.x
+	u += (-MOLA_K * x - MOLA_C * (u - vl)) * dt
+	x += u * dt - dl
+	var o := Vector3.ZERO
+	for k in 3:
+		if x[k] < -1.0:
+			x[k] = -1.0
+			u[k] = 0.0
+		if x[k] > 1.0:
+			x[k] = 1.0
+			u[k] = 0.0
+		if x[k] >= 0.0:
+			o[k] = (MOLA_LIM + 1.0) * (1.0 - MOLA_LIM / (MOLA_LIM + x[k]))
+		else:
+			o[k] = -((MOLA_LIM + 1.0) * (1.0 - MOLA_LIM / (MOLA_LIM - x[k])))
+	m.x = x
+	m.u = e0 * u.x + e1 * u.y + e2 * u.z
+	m.out = o
+
+
 ## 0x1a1650: as mãos vão no HAND_RIGHT (e no espelho dele) girado em volta
 ## do HANDLEBAR pelo eixo do guidão x direção do piloto x esterço máximo
 ## (corpo+0x3bc; aqui o mesmo ângulo do guidão desenhado). Frame do esqueleto.
@@ -161,7 +283,7 @@ func _alvos_maos_atv() -> Array:
 		return []
 	var piv: Vector3 = points.HANDLEBAR
 	var eixo: Vector3 = (points_rot.get("HANDLEBAR", Basis()) as Basis).y.normalized()
-	var d: float = -direcao_vis() if _tem("maos_guidao") else piloto_atv.d
+	var d: float = -direcao_vis() if _tem("maos_guidao") else (piloto_moto[0] if piloto.moto else piloto_atv.d)
 	var giro := Basis(eixo, d * P.vis_steer)
 	var dd: Vector3 = points.HAND_RIGHT - piv
 	var origem: Vector3 = banco() - piloto.root_pos  # esqueleto -> frame do jogo

@@ -3775,6 +3775,39 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     do buggy), garfo e balança se mexendo, queda, manobras e o som do
     motor (sem pasta de loop a moto fica muda; o som de pneu e pouso já é o
     do jogo).
+- Ciclo 2 (dez/2026, o Matheus: "pode seguir pro piloto da moto e pro
+  guidão da moto também"; a roda-esfera fica pra todos, "deixa assim").
+  - Guidão, garfo e braço de trás (suspension_visual.gd e suspensao.cpp): o
+    garfo leva o giro do guidão e desce o curso da roda da frente em y, sem
+    girar (0x21f488); capas (HBarCover, ForkCover) juntas. O braço de trás
+    vai só pela roda de trás (0x21e838 com 2 rodas). Prints: guidão, capas e
+    roda virando juntos; corrente encostando no cubo. teste_moto confere o
+    garfo = giro do guidão + curso (0.000000) e as malhas pelo pecas.json
+    (BIKE_08 sem HBarCover). Física igual (git stash: mesmos números).
+  - Piloto (Bike_Riding): tools/piloto.py --so-moto grava os 14 clipes
+    (piloto_moto.json, quadros e tempos de cada um). piloto.gd
+    carregar_moto / pose_moto = o grafo 0x18f1f8 (mapa no
+    engenharia_reversa), PilotoCpp.pose_moto o mesmo em C++ (teste_moto:
+    3e-7). Estado 0x186940 no carro_cabine._estado_piloto_moto (por quadro,
+    como o do ATV) e a mola do corpo 0x1a8820 no passo da física (por
+    quadro o ARSE pula entre passos e a velocidade dava tranco). Mãos pelo
+    IK do ATV (_alvos_maos_atv com a direção do estado 0).
+  - O que cada estado faz na tela: parado (|v| < 0.5 m/s, 0.5 s) entra o
+    TURN_CENTRE_STOP no quadro do meio: os DOIS pés no chão (ponta da bota
+    a 2 cm do chão). Na curva o LEAN deixa o corpo em pé e a moto deita
+    embaixo dele (a cabeça vai pro lado de fora, estilo motocross), com a
+    direção. Acima de 26° de rolagem no chão entra o LEAN_HARD (no RX01 a
+    moto chega a 24°). Acelerando a mola joga o corpo pra trás (s9 -0.4 a
+    65 mph).
+  - Diferença pequena: o reset da mola (0x1a8730) põe o ponto anterior no
+    CoM e o 1º passo dá um tranco; aqui no ARSE (sem tranco). Reposição
+    (reset_to) zera a mola, como o 0x183268.
+  - Mão no guidão: até ~5 mm fora deitado na curva (o braço de dentro
+    estica até o fim e o IK prende no alcance). O solver do jogo (0x19fd20)
+    não foi lido.
+  - Ainda sem: queda, manobras, som do motor, Lighting / HandGuard no
+    guidão e save state de moto pra conferir os sinais (o espelho dos
+    clipes e a rolagem).
 
 ## Pista CL01 (nov/2026)
 

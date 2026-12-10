@@ -30,6 +30,8 @@ void PilotoCpp::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("giro_volante", "s"), &PilotoCpp::giro_volante);
 	ClassDB::bind_method(D_METHOD("configurar_atv", "piloto"), &PilotoCpp::configurar_atv);
 	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos", "mb"), &PilotoCpp::pose_atv);
+	ClassDB::bind_method(D_METHOD("configurar_moto", "piloto"), &PilotoCpp::configurar_moto);
+	ClassDB::bind_method(D_METHOD("pose_moto", "s", "alvos"), &PilotoCpp::pose_moto);
 }
 
 bool PilotoCpp::configurar(Object *pil) {
@@ -398,10 +400,33 @@ void PilotoCpp::entrada_manobra(int k, const Pose &pil, const Array &mb, Pose &o
 
 // _clipe_atv
 void PilotoCpp::clipe_atv(int c, double f, bool espelha, Pose &o) const {
+	amostra(cp[c][0], cp[c][1], cr[c][0], cr[c][1], f, espelha, o);
+}
+
+// _clipe_moto: o clipe na fração fr da duração, entre os 2 quadros vizinhos
+void PilotoCpp::clipe_moto(int c, double fr, bool espelha, Pose &o) const {
+	const std::vector<float> &tt = kt[c];
+	double t = fr * kd[c];
+	int nq = (int)tt.size();
+	int k = 0;
+	while (k < nq - 2 && tt[k + 1] <= t) {
+		k++;
+	}
+	double f = 0.0;
+	if (nq > 1 && tt[k + 1] > tt[k]) {
+		f = (t - tt[k]) / (tt[k + 1] - tt[k]);
+		f = f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f);
+	}
+	int k1 = k + 1 < nq ? k + 1 : nq - 1;
+	amostra(kp[c][k], kp[c][k1], kr[c][k], kr[c][k1], f, espelha, o);
+}
+
+// _amostra: entre 2 quadros, espelhado como no STEER_LEFT
+void PilotoCpp::amostra(const std::vector<Vector3> &p0, const std::vector<Vector3> &p1,
+		const std::vector<Quaternion> &r0, const std::vector<Quaternion> &r1,
+		double f, bool espelha, Pose &o) const {
 	o.p.resize(n);
 	o.r.resize(n);
-	const std::vector<Vector3> &p0 = cp[c][0], &p1 = cp[c][1];
-	const std::vector<Quaternion> &r0 = cr[c][0], &r1 = cr[c][1];
 	for (int b = 0; b < n; b++) {
 		int src = espelha ? esp[b] : b;
 		Vector3 p = p0[src].lerp(p1[src], (real_t)f);
@@ -562,6 +587,13 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 		w_ik[0] = (double)mb[7];
 		w_ik[1] = (double)mb[8];
 	}
+	aplicar_pose(sk, pil, out, alvos, w_ik);
+	return true;
+}
+
+// _aplicar_pose
+void PilotoCpp::aplicar_pose(Object *sko, Object *pil, const Pose &out, const Array &alvos, const double *w_ik) {
+	Skeleton3D *sk = Object::cast_to<Skeleton3D>(sko);
 	lp = out.p;
 	lr = out.r;
 	for (int64_t k = 0; k < alvos.size() && k < 2; k++) {
@@ -575,5 +607,154 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 		bool sem = pil->get("sem_cabeca");
 		sk->set_bone_pose_scale(cabeca, Vector3(1, 1, 1) * (real_t)(sem ? 0.001 : 1.0));
 	}
+}
+
+
+// ------------------------------------------------ piloto da moto (pose_moto)
+// configurar_moto: copia os 14 clipes do Bike_Riding e os ossos dos braços
+// do piloto.gd (carregar_moto). Precisa do configurar antes (pais, espelho)
+bool PilotoCpp::configurar_moto(Object *pil) {
+	moto = false;
+	if (pil == nullptr || n == 0) {
+		return false;
+	}
+	Array kps = pil->get("_kp");
+	Array krs = pil->get("_kr");
+	Array kts = pil->get("_kt");
+	PackedFloat32Array kds = pil->get("_kd");
+	Array bracos = pil->get("_braco_atv");
+	int nc = (int)kps.size();
+	if (nc != 14 || krs.size() != nc || kts.size() != nc || kds.size() != nc || bracos.size() != 2) {
+		return false;
+	}
+	kp.assign(nc, {});
+	kr.assign(nc, {});
+	kt.assign(nc, {});
+	kd.assign(nc, 0.0f);
+	for (int c = 0; c < nc; c++) {
+		Array qp = kps[c];
+		Array qr = krs[c];
+		PackedFloat32Array tt = kts[c];
+		if (qp.size() < 1 || qp.size() != qr.size() || tt.size() != qp.size()) {
+			return false;
+		}
+		for (int64_t k = 0; k < qp.size(); k++) {
+			Array bp = qp[k];
+			Array br = qr[k];
+			std::vector<Vector3> vp(n);
+			std::vector<Quaternion> vr(n);
+			for (int b = 0; b < n; b++) {
+				vp[b] = bp[b];
+				vr[b] = br[b];
+			}
+			kp[c].push_back(vp);
+			kr[c].push_back(vr);
+		}
+		const float *pt = tt.ptr();
+		kt[c] = std::vector<float>(pt, pt + tt.size());
+		kd[c] = kds.ptr()[c];
+	}
+	for (int m = 0; m < 2; m++) {
+		Array o = bracos[m];
+		for (int j = 0; j < 3; j++) {
+			braco[m][j] = (int)(int64_t)o[j];
+		}
+	}
+	lp.assign(n, Vector3());
+	lr.assign(n, Quaternion());
+	g.assign(n, Transform3D());
+	moto = true;
+	return true;
+}
+
+// _mx: 0x230ad8 sem calcular o lado que não entra (peso 0 ou 1)
+void PilotoCpp::mx(const Pose *a, const Pose *b, double w, Pose &o) {
+	if (w <= 0.0) {
+		o = *a;
+	} else if (w >= 1.0) {
+		o = *b;
+	} else {
+		mistura_atv(*a, *b, w, o);
+	}
+}
+
+// pose_moto (grafo 0x18f1f8): false = não configurado (o GDScript faz)
+bool PilotoCpp::pose_moto(const PackedFloat32Array &st, const Array &alvos) {
+	if (!moto || st.size() < 21) {
+		return false;
+	}
+	Skeleton3D *sk = Object::cast_to<Skeleton3D>(ObjectDB::get_instance(skel_id));
+	Object *pil = ObjectDB::get_instance(pil_id);
+	if (sk == nullptr || pil == nullptr) {
+		return false;
+	}
+	const float *s = st.ptr();
+	auto cl = [](double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); };
+	double f14 = -(double)s[0];
+	double lr_ = cl((double)s[1] * 0.75 + (double)s[8] * 0.75, -1.0, 1.0);
+	double fb = cl((double)s[2] * 0.75 + (double)s[9] * 0.75, -1.0, 1.0);
+	double pe = cl((double)s[3] * 0.75 + (double)s[10] * 0.75, 0.0, 1.0);
+	double td = std::abs(f14);
+	bool esp_d = f14 < 0.0;
+	bool esp_l = lr_ < 0.0;
+	double lra = std::abs(lr_);
+	double f13 = esp_l ? -f14 : f14;
+	f13 = f13 < 0.0 ? 0.0 : f13;
+	bool frente = fb >= 0.0;
+	double fba = std::abs(fb);
+	double s4 = s[4], s5 = s[5], s7 = s[7], s19 = s[19];
+	double w16 = s4 * lra;
+	double w15 = std::abs(s5);
+	bool q16 = s7 < 1.0;
+	bool q12 = q16 && w16 < 1.0;
+	bool q15 = q16 && w16 > 0.0;
+	bool q8 = q12 && pe < 1.0;
+	bool q11 = q12 && pe > 0.0;
+	bool q4 = q8 && lra < 1.0;
+	bool q7 = q8 && lra > 0.0;
+	Pose a, b, n2, n4, n7, n8, n11, n12, n15, n16, n17, out;
+	if (q16) {
+		if (q12) {
+			if (q8) {
+				if (q4) {
+					if (fba > 0.0) {
+						if (frente) {
+							clipe_moto(2, td, esp_d, n2);
+						} else {
+							if (s19 < 1.0) clipe_moto(3, td, esp_d, a);
+							if (s19 > 0.0) clipe_moto(13, 0.0, false, b);
+							mx(&a, &b, s19, n2);
+						}
+					}
+					if (fba < 1.0) clipe_moto(1, td, esp_d, a);
+					mx(&a, &n2, fba, n4);
+				}
+				if (q7) {
+					if (fba < 1.0) clipe_moto(7, f13, esp_l, a);
+					if (fba > 0.0) clipe_moto(frente ? 8 : 9, f13, esp_l, b);
+					mx(&a, &b, fba, n7);
+				}
+				mx(&n4, &n7, lra, n8);
+			}
+			if (q11) {
+				if (fba < 1.0) clipe_moto(4, td, esp_d, a);
+				if (fba > 0.0) clipe_moto(frente ? 5 : 6, td, esp_d, b);
+				mx(&a, &b, fba, n11);
+			}
+			mx(&n8, &n11, pe, n12);
+		}
+		if (q15) {
+			if (w15 < 1.0) clipe_moto(10, f13, esp_l, a);
+			if (w15 > 0.0) clipe_moto(s5 <= 0.0 ? 11 : 12, f13, esp_l, b);
+			mx(&a, &b, w15, n15);
+		}
+		mx(&n12, &n15, w16, n16);
+	}
+	if (s7 > 0.0) {
+		clipe_moto(0, (1.0 - f14) * 0.5, false, n17);
+	}
+	mx(&n16, &n17, s7, out);
+	double w_ik[2] = { 1.0, 1.0 };
+	aplicar_pose(sk, pil, out, alvos, w_ik);
 	return true;
 }

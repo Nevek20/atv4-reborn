@@ -559,7 +559,7 @@ func _textura(caminho: String) -> Texture2D:
 ## no jogo é -s. extra = giro a mais do volante (rad, car.gd treme): as mãos
 ## acompanham
 func pose(s: float, extra := 0.0) -> void:
-	if skel == null or atv:            # o do ATV é o pose_atv
+	if skel == null or atv or moto:    # o do ATV é o pose_atv, o da moto o pose_moto
 		return
 	if _cpp and _cpp.pose(s, extra):
 		return
@@ -952,6 +952,18 @@ var _mid := {}                    # nome -> clipe
 const ATV_ARQUIVO := "piloto_atv.json"
 const MANOBRAS_ARQUIVO := "manobras_atv.json"
 
+# moto (Bike_Riding, assets/piloto/piloto_moto.json do tools/piloto.py): os
+# 14 clipes na ordem da tabela 0x54d5e0 (o grafo 0x18f1f8 lê clipe k em
+# param_2[k + 2]), cada um com os seus quadros, tempos e duração (+0x40)
+var moto := false
+var _kp: Array = []               # [clipe][quadro][osso] Vector3
+var _kr: Array = []               # [clipe][quadro][osso] Quaternion
+var _kt: Array = []               # [clipe] PackedFloat32Array dos tempos
+var _kd := PackedFloat32Array()   # [clipe] duração
+var _cpp_moto := false            # PilotoCpp.pose_moto (os mesmos números)
+const MOTO_ARQUIVO := "piloto_moto.json"
+const MOTO_CLIPES := 14
+
 
 func carregar_atv(dir: String) -> bool:
 	var arq := dir.path_join(ATV_ARQUIVO)
@@ -994,6 +1006,53 @@ func carregar_atv(dir: String) -> bool:
 	for k in _braco_atv.size():
 		_braco_rel.append(skel.get_bone_global_pose(_braco_atv[k][1]).affine_inverse()
 			* skel.get_bone_global_pose(_braco_atv[k][0]))
+	return true
+
+
+## moto (Driver BIKE): os clipes do Bike_Riding. Origem como no ATV
+## (0x182ee8: ARSE - ROOT da 1ª avaliação, estado zerado = TURN_CENTRE_SLOW
+## no quadro 0); mãos no guidão pelo mesmo IK (0x1a15a0 / 0x1a1650)
+func carregar_moto(dir: String) -> bool:
+	var arq := dir.path_join(MOTO_ARQUIVO)
+	if skel == null or not FileAccess.file_exists(arq):
+		return false
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	_kp.clear()
+	_kr.clear()
+	_kt.clear()
+	_kd = PackedFloat32Array()
+	for c in d.clipes:
+		var ps: Array = []
+		var rs: Array = []
+		for qd in c.quadros:
+			var p: Array = []
+			var r: Array = []
+			for o in qd:
+				p.append(Vector3(o[0], o[1], o[2]))
+				r.append(Quaternion(o[3], o[4], o[5], o[6]).normalized())
+			ps.append(p)
+			rs.append(r)
+		if ps.is_empty() or (ps[0] as Array).size() != _pais.size():
+			return false
+		_kp.append(ps)
+		_kr.append(rs)
+		_kt.append(PackedFloat32Array(c.tempos))
+		_kd.append(float(c.dur))
+	if _kp.size() != MOTO_CLIPES:
+		return false
+	var raiz := skel.find_bone("ROOT")
+	var pai := skel.get_bone_parent(raiz)
+	root_pos = _kp[1][0][pai] + _kr[1][0][pai] * _kp[1][0][raiz]
+	_braco_atv.clear()
+	for lado in ["right", "left"]:
+		_braco_atv.append([skel.find_bone(lado + "_upper_arm"), skel.find_bone(lado + "_lower_arm"),
+			skel.find_bone(lado + "_palm")])
+	_vol = false
+	moto = true
+	_cpp_moto = _cpp != null and _cpp.configurar_moto(self)
+	var zero := PackedFloat32Array()
+	zero.resize(ESTADO_MOTO)
+	pose_moto(zero)
 	return true
 
 
@@ -1257,15 +1316,31 @@ func _entrada_manobra(k: int, pil: Array, mb: Array) -> Array:
 ## um clipe do ATV no tempo |d| x duração (2 quadros: o 0 é a direção no
 ## centro e o 1 a direção toda), espelhado como no STEER_LEFT
 func _clipe_atv(c: int, f: float, esp: bool) -> Array:
+	return _amostra(_cp[c][0], _cp[c][1], _cr[c][0], _cr[c][1], f, esp)
+
+
+## um clipe da moto na fração fr da duração (0x22f200: tempo = fr x +0x40),
+## entre os 2 quadros vizinhos, espelhado como no _clipe_atv
+func _clipe_moto(c: int, fr: float, esp: bool) -> Array:
+	var tt: PackedFloat32Array = _kt[c]
+	var t := fr * _kd[c]
+	var nq := tt.size()
+	var k := 0
+	while k < nq - 2 and tt[k + 1] <= t:
+		k += 1
+	var f := 0.0
+	if nq > 1 and tt[k + 1] > tt[k]:
+		f = clampf((t - tt[k]) / (tt[k + 1] - tt[k]), 0.0, 1.0)
+	var k1 := mini(k + 1, nq - 1)
+	return _amostra(_kp[c][k], _kp[c][k1], _kr[c][k], _kr[c][k1], f, esp)
+
+
+func _amostra(p0: Array, p1: Array, r0: Array, r1: Array, f: float, esp: bool) -> Array:
 	var n := _pais.size()
 	var op: Array = []
 	var orr: Array = []
 	op.resize(n)
 	orr.resize(n)
-	var p0: Array = _cp[c][0]
-	var p1: Array = _cp[c][1]
-	var r0: Array = _cr[c][0]
-	var r1: Array = _cr[c][1]
 	for b in n:
 		var src := _esp[b] if esp else b
 		var p: Vector3 = p0[src].lerp(p1[src], f)
@@ -1356,15 +1431,99 @@ func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array 
 		var pb := pa if int(mb[1]) == int(mb[0]) else _entrada_manobra(int(mb[1]), out, mb)
 		out = _mistura_atv(pa, pb, float(mb[2]))
 		w_ik = [float(mb[7]), float(mb[8])]
+	_aplicar_pose(out, alvos, w_ik)
+
+
+## a pose do grafo no esqueleto, com o IK de cada mão (peso da máscara)
+func _aplicar_pose(out: Array, alvos: Array, w_ik: Array) -> void:
 	_lp = (out[0] as Array).duplicate()
 	_lr = (out[1] as Array).duplicate()
-	for k in alvos.size():
+	for k in mini(alvos.size(), 2):
 		_ik_mao(_braco_atv[k], alvos[k], w_ik[k])
 	for b in skel.get_bone_count():
 		skel.set_bone_pose_position(b, _lp[b])
 		skel.set_bone_pose_rotation(b, _lr[b])
 	if _cabeca >= 0:
 		skel.set_bone_pose_scale(_cabeca, Vector3.ONE * (0.001 if sem_cabeca else 1.0))
+
+
+## estado do piloto da moto (rider+0x2d8, 0x186940; carro_cabine
+## _estado_piloto_moto): 0 direção, 1 rolagem, 2 frente/trás, 3 ar, 4 e 5
+## deitado na curva (quanto e pra onde), 7 parado, 8..10 a mola do corpo
+## (x, z, y), 18 empinando, 19 a mistura do empinar, 20 tempo da de trás no ar
+const ESTADO_MOTO := 21
+
+
+## 0x230ad8 sem calcular o lado que não entra (peso 0 ou 1: o outro é null)
+static func _mx(a, b, w: float) -> Array:
+	if w <= 0.0:
+		return a
+	if w >= 1.0:
+		return b
+	return _mistura_atv(a, b, w)
+
+
+## pose da moto (grafo 0x18f1f8, nós da tabela 0x54d538), no estado s do
+## jogo. alvos = [mão direita, mão esquerda] no frame do esqueleto
+func pose_moto(s: PackedFloat32Array, alvos: Array = []) -> void:
+	if skel == null or not moto or s.size() < ESTADO_MOTO:
+		return
+	if _cpp_moto and _cpp.pose_moto(s, alvos):
+		return
+	var f14 := -s[0]
+	var lr := clampf(s[1] * 0.75 + s[8] * 0.75, -1.0, 1.0)
+	var fb := clampf(s[2] * 0.75 + s[9] * 0.75, -1.0, 1.0)
+	var pe := clampf(s[3] * 0.75 + s[10] * 0.75, 0.0, 1.0)
+	var td := absf(f14)
+	var esp_d := f14 < 0.0
+	var esp_l := lr < 0.0
+	var lra := absf(lr)
+	var f13 := maxf(0.0, -f14 if esp_l else f14)
+	var frente := fb >= 0.0
+	var fba := absf(fb)
+	var w16 := s[4] * lra
+	var w15 := absf(s[5])
+	# quem entra (peso 0 ou 1 corta o outro lado da mistura)
+	var q16 := s[7] < 1.0
+	var q12 := q16 and w16 < 1.0
+	var q15 := q16 and w16 > 0.0
+	var q8 := q12 and pe < 1.0
+	var q11 := q12 and pe > 0.0
+	var q4 := q8 and lra < 1.0
+	var q7 := q8 and lra > 0.0
+	var n16 = null
+	if q16:
+		var n12 = null
+		if q12:
+			var n8 = null
+			if q8:
+				var n4 = null
+				if q4:
+					var n2 = null
+					if fba > 0.0:
+						if frente:
+							n2 = _clipe_moto(2, td, esp_d)
+						else:
+							n2 = _mx(_clipe_moto(3, td, esp_d) if s[19] < 1.0 else null,
+								_clipe_moto(13, 0.0, false) if s[19] > 0.0 else null, s[19])
+					n4 = _mx(_clipe_moto(1, td, esp_d) if fba < 1.0 else null, n2, fba)
+				var n7 = null
+				if q7:
+					n7 = _mx(_clipe_moto(7, f13, esp_l) if fba < 1.0 else null,
+						_clipe_moto(8 if frente else 9, f13, esp_l) if fba > 0.0 else null, fba)
+				n8 = _mx(n4, n7, lra)
+			var n11 = null
+			if q11:
+				n11 = _mx(_clipe_moto(4, td, esp_d) if fba < 1.0 else null,
+					_clipe_moto(5 if frente else 6, td, esp_d) if fba > 0.0 else null, fba)
+			n12 = _mx(n8, n11, pe)
+		var n15 = null
+		if q15:
+			n15 = _mx(_clipe_moto(10, f13, esp_l) if w15 < 1.0 else null,
+				_clipe_moto(11 if s[5] <= 0.0 else 12, f13, esp_l) if w15 > 0.0 else null, w15)
+		n16 = _mx(n12, n15, w16)
+	var n17 = _clipe_moto(0, (1.0 - f14) * 0.5, false) if s[7] > 0.0 else null
+	_aplicar_pose(_mx(n16, n17, s[7]), alvos, [1.0, 1.0])
 
 
 ## globais de _lp/_lr (frame do esqueleto)

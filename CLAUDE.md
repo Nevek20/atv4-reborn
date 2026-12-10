@@ -461,10 +461,16 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
 Frota
 - 12 buggies, 12 trucks, o bônus Lazarus (física NOSSA) e o Sphinx
   speedrun (tudo no máximo, só do jogador).
-- Motos (main.MOTOS, ciclo 1; teste_moto): 2 rodas (o .pts só tem as da
-  esquerda; nada de índice fixo de roda: frente/trás ou jit_order) e o
+- Motos (main.MOTOS, ciclos 1 e 2; teste_moto): 2 rodas (o .pts só tem as
+  da esquerda; nada de índice fixo de roda: frente/trás ou jit_order) e o
   equilíbrio 0x2138e8 (carro_atv._equilibrio_moto, GDScript nos 2 modos).
-  Ainda sem piloto, garfo, balança, queda, manobras e som do motor.
+  Garfo = giro do guidão + curso da roda da frente em y SEM girar
+  (0x21f488). Piloto Bike_Riding: grafo 0x18f1f8 em piloto.gd pose_moto =
+  piloto.cpp, estado 0x186940 por quadro (_estado_piloto_moto), mola do
+  corpo 0x1a8820 no passo da física (não por quadro). Os clipes da moto
+  espelham com a direção pra DIREITA (o ATV pra esquerda): não "igualar".
+  Parado = os 2 pés no chão; na curva o corpo fica em pé (motocross).
+  Ainda sem queda, manobras e som do motor.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

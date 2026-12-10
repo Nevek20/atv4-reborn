@@ -518,6 +518,12 @@ var bici_btn_ant := false     # 0x72c
 # direção (+ = direita), r rolagem (y do eixo da direita), i inclinação, ar e
 # vel em 0..1 (carro_cabine._estado_piloto_atv)
 var piloto_atv := {"d": 0.0, "r": 0.0, "i": 0.0, "ar": 0.0, "vel": 0.0}
+# estado do piloto da moto (rider+0x2d8, 0x186940; os índices do jogo em
+# piloto.gd ESTADO_MOTO; carro_cabine._estado_piloto_moto) e a mola do corpo
+# (rider+0x310, 0x1a8820: x e u no frame do corpo do jogo, u guardado no
+# mundo, p = o ARSE no passo anterior; out = o 0x1a8a98)
+var piloto_moto := PackedFloat32Array()
+var mola_moto := {"x": Vector3.ZERO, "u": Vector3.ZERO, "p": Vector3.ZERO, "ok": false, "out": Vector3.ZERO}
 # câmera do guidão com as luvas (NOSSO): o main põe a câmera sem o olhar
 # livre (frame do carro) e o cotovelo vai pra essa direção dela, fora da tela
 # (piloto.antebraco_fixo); null = pose do jogo

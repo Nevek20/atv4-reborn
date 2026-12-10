@@ -34,7 +34,9 @@ var main
 var q := 0
 var falhas := 0
 var contas := 0
-var carros := ["Renegade", "Jericho", "Lazarus", "Mosquito", "Storm", "Hammerhead", "Fireball"]
+# + um ATV e uma moto (guidão, garfo e braço de trás com 1 roda: suspension_visual)
+var carros := ["Renegade", "Jericho", "Lazarus", "Mosquito", "Storm", "Hammerhead", "Fireball",
+	"Nomad 250", "Guv'nor 650"]
 var k := 0
 var espera := 0
 const TOL_POSE := 1e-5
@@ -538,7 +540,7 @@ func _physics_process(_dt: float) -> bool:
 			print("  %s: curvas conferidas" % main.car.vehicle_name)
 		return false
 	if k < carros.size():
-		var lista: Array = main.frota()
+		var lista: Array = main.frota_jogo()
 		for i in lista.size():
 			if lista[i].name == carros[k]:
 				main._swap_vehicle(i)

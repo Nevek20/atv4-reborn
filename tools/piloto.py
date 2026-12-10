@@ -77,6 +77,15 @@ ATV_CLIPES = [
     ("LEAN_BACK_GROUND", "other/00133_bloco.bin"),
     ("LEAN_BACK_AIR", "other/00132_bloco.bin"),
 ]
+# Bike_Riding (DataDirectory BIKE/RIDING), na ordem dos encaixes do exe
+# (tabela 0x54d5e0 -> 0x7f6378, 0x18edb0): 14 clipes. Os de 2 quadros são
+# como os do ATV (direção no centro e toda); TURN_CENTRE_STOP (o pé no chão
+# parado), os *_LEAN_HARD (Slide) e o TURN_WHEELIE têm mais quadros. O
+# REVERSE_LEFT não entra no grafo (0x18f1f8). Mesmo hash do ATV
+MOTO_CLIPES = ["TURN_CENTRE_STOP", "TURN_CENTRE_SLOW", "TURN_FWD_GROUND", "TURN_BACK_GROUND",
+               "TURN_CENTRE_AIR", "TURN_FWD_AIR", "TURN_BACK_AIR", "TURN_CENTRE_LEAN",
+               "TURN_FWD_LEAN", "TURN_BACK_LEAN", "TURN_CENTRE_LEAN_HARD", "TURN_FWD_LEAN_HARD",
+               "TURN_BACK_LEAN_HARD", "TURN_WHEELIE"]
 TEXTURA = "gob/00970_rider_fury.gob"   # Characters/Textures/Template/rider_fury.bog
 
 
@@ -410,20 +419,50 @@ def queda(ler, out_assets, out_dados="data/queda.json"):
     print("[+] queda do piloto: %d clipes (%s)" % (len(dur), out_dados))
 
 
+def moto(ler, out_assets):
+    """Clipes do piloto da moto (Bike_Riding, HighDetail/Bike/RIDING) pro
+    assets/piloto/piloto_moto.json (carro/piloto/piloto.gd monta o grafo do
+    0x18f1f8)."""
+    import zlib
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tsv = {}
+    for ln in open(os.path.join(raiz, "data", "arquivos.tsv"), encoding="latin-1"):
+        if "HighDetail/Bike/RIDING/#" in ln:
+            p = ln.rstrip("\n").split("\t")
+            tsv[p[0].split("#")[1]] = p[4]
+    clipes = []
+    for nm in MOTO_CLIPES:
+        h = "%08x" % ((zlib.crc32((nm + ".bac").lower().encode()) ^ 0xFFFFFFFF) & 0xFFFFFFFE)
+        if h not in tsv:
+            print("[!] moto: clipe %s (#%s) não achado" % (nm, h))
+            return
+        clipes.append(dict(ler_bac(ler(tsv[h])), nome=nm, arquivo=tsv[h]))
+    os.makedirs(out_assets, exist_ok=True)
+    json.dump({"fonte": "tools/piloto.py: Bike_Riding", "clipes": clipes},
+              open(os.path.join(out_assets, "piloto_moto.json"), "w"), separators=(",", ":"))
+    print("[+] piloto da moto: %d clipes (%s quadros)" % (len(clipes),
+          ", ".join("%s %d" % (c["nome"], len(c["tempos"])) for c in clipes if len(c["tempos"]) != 2) or "2"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
     ap.add_argument("--out", default="assets/piloto")
     ap.add_argument("--so-manobras", action="store_true",
                     help="só os clipes das manobras e da queda do ATV (data/ e assets/piloto/)")
+    ap.add_argument("--so-moto", action="store_true", help="só os clipes do piloto da moto")
     a = ap.parse_args()
     ler = lambda p: open(os.path.join(a.unpacked, p), "rb").read()
     if a.so_manobras:
         manobras_atv(ler, a.out)
         queda(ler, a.out)
         return
+    if a.so_moto:
+        moto(ler, a.out)
+        return
     manobras_atv(ler, a.out)
     queda(ler, a.out)
+    moto(ler, a.out)
     nomes, pais, espelho = ler_skl(ler(SKL))
     m = ler_srd(ler(SRD))
     anim = ler_bac(ler(BAC))

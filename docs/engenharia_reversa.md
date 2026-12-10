@@ -2669,3 +2669,54 @@ JSON "interativos"). tests/teste_quebra.gd.
   cDriverComponentFactory_Bike, som BIKE_01..10 (sound_database, XFEngine
   CROSS1..), casco Vehicles/Bike/Collision/Generic (VehicleWorld.hsc e
   VehicleVehicle.hsc).
+- Guidão e garfo da moto (dez/2026, ciclo 2): o garfo (0x21f488) leva o
+  MESMO giro do guidão (eixo-ângulo da linha y do HANDLEBAR, direção +0x44,
+  em volta do ponto) e soma x da roda 0 (curso + tremida 0x222078) x
+  0x2221b8 = W+0x20 = (0, 1, 0) SEM girar: garfo = T(0, x, 0) * giro. A
+  roda da frente (0x2209b8) = o caminho de rally (Ry da direção pelo eixo
+  da suspensão no WHEEL_FRONT_LEFT). RearAxle 0x21e998 / 0x21e838: centro
+  da roda 1 e, com 3+ rodas, média com a 3: na moto só a de trás.
+- Piloto da moto (Bike_Riding, ciclo 2). Construtor 0x18bc08; clipes do
+  ATV_Riding.xml (DataDirectory BIKE/RIDING; LOD 14868 com fator 1 no
+  alto); slots 0x18eb28 / 0x18edb0 (vtable 0x569fc8). Tabela de nós
+  0x54d538 (21: Turn_FB_Sit, Turn_Wheelie, Blend_FB_Sit_Wheelie, ...,
+  Turn_Centre_Stop, Blend_Out, Mask_Base, Merge_Mask) e de clipes 0x54d5e0
+  (14; clipe k = param_2[k + 2]): 0 TURN_CENTRE_STOP (21 quadros, 0.667 s),
+  1 CENTRE_SLOW, 2 FWD_GROUND, 3 BACK_GROUND, 4 CENTRE_AIR, 5 FWD_AIR,
+  6 BACK_AIR, 7 CENTRE_LEAN, 8 FWD_LEAN, 9 BACK_LEAN, 10..12 *_LEAN_HARD
+  (11 quadros), 13 WHEELIE (11). Os de 2 quadros têm 0.0333 s.
+  - Grafo 0x18f1f8 (estado s = rider+0x2d8): f14 = -s0; lr = clamp(0.75
+    (s1 + s8)), fb = clamp(0.75 (s2 + s9)), pe = clamp(0.75 (s3 + s10), 0,
+    1). Tempo = fração x duração (0x22f200). Direção: |f14|, espelho com
+    f14 < 0 (o ATV espelha com s0 < 0: os clipes da moto são da esquerda).
+    Lados: espelho com lr < 0, tempo f13 = max(0, sinal(lr) f14). n2 =
+    FWD_GROUND (fb >= 0) ou mistura(BACK_GROUND, WHEELIE no tempo 0, s19);
+    n4 = mist(CENTRE_SLOW, n2, |fb|); n7 = mist(LEAN, FWD/BACK_LEAN, |fb|);
+    n8 = mist(n4, n7, |lr|); n11 = mist(AIR, FWD/BACK_AIR, |fb|); n12 =
+    mist(n8, n11, pe); n15 = mist(LEAN_HARD, FWD (s5 <= 0) / BACK_LEAN_HARD,
+    |s5|); n16 = mist(n12, n15, s4 |lr|); saída = mist(n16, STOP na fração
+    (1 - f14)/2 sem espelho, s7). Mistura 0x230ad8 (0 = A). 0x18eea0 é
+    outro método (máscara), não entra.
+  - Estado 0x186940: s0 += (corpo+0x3c4 - s0) dt 8.5; s1 += (0xb4 x
+    2.8648 - s1) dt 14 (y da direita); s2 += (0xd4 x 3.8197 + lean 0x378
+    no chão - s2) dt 14 (chão = não de ré 0x2040b8 e 0x4e4 < 0.1); s6 =
+    (|v| - 30) 0.2 x 10 (não entra); s7 += +-1.9 dt (|v| 0xe0 < 0.5: o pé
+    no chão). Depois 0x185ad0 (s8, s9, s10 = saída da mola x, z, y),
+    0x185b10 (s3 = o ar do ATV), 0x185dd0 (olhar pra trás), 0x186508 (11..13,
+    não entram). Deitado: alvo = no chão clamp((|0xb4 x 57.3| - 26) 0.25);
+    s5 vai pra +-1 com alvo - s4 além de 0.15 (x 14), s4 += (alvo - s4) dt
+    7. s20 += dt, 0 com a de trás no chão (corpo+0x89c; 0x898 = a da
+    frente). Empinar s18: liga com lean < -0.1, s20 < 0.1 e a da frente no
+    ar; fica com s20 < 0.1, a da frente no ar e 0xd0 . 0x400 < cos(0.349)
+    (0x6891f8). s19 += +-dt; s19 != 0: s2 += (-1 - s2) s19.
+  - Mola do corpo (rider+0x310): 0x1a87a0 -> 0x1a8820 + 0x1a8a98 com
+    veículo+0xa78 != 0, senão 0x1a8730 (zera x e u, ponto anterior =
+    corpo+0x70). 0x1a8670: âncora = ARSE - CoM (corpo+0x364 +0xc10), c = 2
+    sqrt(k) z (k = 60 0x7f65a0, z = 0.5 0x7f65b0: 7.746). Passo: P = pos +
+    âncora R, V = R (P - P_ant)/dt, u = R u_mundo, u += (-k x - c (u - V))
+    dt, x += u dt - V dt; cada eixo de x preso em +-1 (zera o u dele); u
+    volta pro mundo. Saída 0x1a8a98: (C + 1)(1 - C/(C + x)) com o sinal, C
+    = 0.25 (0x7f65c0), máscara (1, 1, 1) (0x56c300). Os valores da RAM do
+    ATV batem (s9 = -1.0 empinando, +0x60 = 7.746).
+  - Origem 0x182ee8: rider+0x300 = ARSE - ROOT da 1ª avaliação com o estado
+    zerado = CENTRE_SLOW quadro 0. Mãos: o IK do ATV (0x1a15a0 / 0x1a1650).

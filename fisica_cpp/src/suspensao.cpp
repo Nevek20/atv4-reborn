@@ -154,7 +154,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 	Dictionary tr = susp->get("truck");
 	truck = !tr.is_empty();
 	frame_l = frame_r = brake_l = brake_r = axle = livre = PecaTruck();
-	shock_l = shock_r = guidao = coroa = disco = PecaTruck();
+	shock_l = shock_r = guidao = coroa = disco = garfo = PecaTruck();
 	if (truck) {
 		auto ler = [&](const char *nome, PecaTruck &p) {
 			p.nome = nome;
@@ -229,6 +229,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 		ler("LeftShocks", shock_l);
 		ler("RightShocks", shock_r);
 		ler("Handlebar", guidao);
+		ler("FrontShock", garfo);
 		ler("Sprocket", coroa);
 		ler("Disco", disco);
 		rodas_truck.clear();
@@ -336,6 +337,9 @@ bool SuspensaoCpp::update(double steer) {
 		xs[i] = rodas_truck.has(nomes[i]) ? curso(rodas_truck[nomes[i]]) : 0.0;
 	}
 	double fl = xs[0], fr = xs[1], rl = xs[2], rr = xs[3];
+	if (!rodas_truck.has("RR")) {
+		rr = rl;   // moto: o eixo de trás só pela roda 1 (0x21e838)
+	}
 	bool inclina = car->call("_tem", "eixo_rigido");
 	bool usa_desloca = !desloca.is_empty() && (bool)car->call("_tem", "balanca_desloca");
 	auto coloca = [&](const PecaTruck &t, Transform3D xf) {
@@ -429,6 +433,10 @@ bool SuspensaoCpp::update(double steer) {
 	}
 	if (guidao.tem) {
 		coloca(guidao, about(guidao.pivot, Basis(guidao.eixo, (real_t)steer)));
+	}
+	if (garfo.tem) {
+		// moto: o giro do guidão e desce o curso da roda 0 em (0, 1, 0)
+		coloca(garfo, Transform3D(Basis(), Vector3(0, (real_t)fl, 0)) * about(garfo.pivot, Basis(garfo.eixo, (real_t)steer)));
 	}
 	if (coroa.tem) {
 		Node3D *sp = Object::cast_to<Node3D>(ObjectDB::get_instance(coroa.spin));

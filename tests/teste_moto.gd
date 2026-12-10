@@ -7,7 +7,14 @@ extends SceneTree
 ##  - reta: acelerando reto fica em pé e anda;
 ##  - curva: virando inclina PRO LADO da curva, perto do alvo do jogo
 ##    (curva +0xd90 x direção), e o sinal troca com o lado;
-##  - buggy (Enable false) não chama o equilíbrio.
+##  - buggy (Enable false) não chama o equilíbrio;
+##  - peças (ciclo 2): guidão com a capa (0x21dff8), garfo com a capa
+##    (FrontShock 0x21f488: o giro do guidão + curso da roda 0 em y) e o
+##    braço de trás pela roda 1 só (0x21e838 com 2 rodas);
+##  - piloto (ciclo 2, Bike_Riding): carrega os 14 clipes, parado entra o
+##    TURN_CENTRE_STOP (estado 7 do 0x186940 -> 1: o pé no chão), andando
+##    sai, virando o estado 0 segue a direção e as palmas ficam no guidão
+##    (IK 0x1a1650); o C++ dá a mesma pose do GDScript.
 ## Uso: godot --headless --path . -s res://tests/teste_moto.gd
 ## MOTO=BIKE_05 troca a moto (padrão BIKE_10).
 
@@ -55,6 +62,34 @@ func _falha(msg: String) -> void:
 	print("  FALHA: " + msg)
 
 
+func _pecas() -> void:
+	var sv = car.susp_vis
+	var tr: Dictionary = sv.truck if sv else {}
+	var pc: Dictionary = car.pecas.get("pecas", {})
+	for k in ["Handlebar", "FrontShock", "RearAxle"]:
+		if not tr.has(k):
+			_falha("sem a peça %s na suspensão visual" % k)
+	if not tr.has("Handlebar") or not tr.has("FrontShock"):
+		return
+	var capa := 1 if pc.has("Handlebar/Fairing") else 0
+	if tr.Handlebar.mis.size() != 1 + capa or tr.FrontShock.mis.size() != 1 + int(pc.has("FrontShock/Fairing")):
+		_falha("guidão %d malhas, garfo %d (pecas.json: capas %s)" % [tr.Handlebar.mis.size(),
+			tr.FrontShock.mis.size(), str(pc.keys())])
+	# garfo = giro do guidão + desce o curso da roda da frente em y
+	var x := {"FL": 0.06, "RL": -0.02, "RR": -0.02}
+	var p: Dictionary = sv.pose_truck(x, 0.3)
+	var piv: Vector3 = tr.Handlebar.pivot
+	var d: float = (p.FrontShock * piv).distance_to(piv + Vector3(0.0, 0.06, 0.0))
+	for e in 3:
+		d = maxf(d, p.FrontShock.basis[e].distance_to(p.Handlebar.basis[e]))
+	# o eixo do guidão fica parado no giro (0x61e6c8 eixo-ângulo)
+	d = maxf(d, (p.Handlebar.basis * tr.Handlebar.eixo).distance_to(tr.Handlebar.eixo))
+	print("  peças: guidão %d malhas, garfo %d, braço de trás %s; garfo x guidão %.6f" % [
+		tr.Handlebar.mis.size(), tr.FrontShock.mis.size(), str(tr.has("RearAxle")), d])
+	if d > 1e-5:
+		_falha("garfo fora do giro do guidão + curso (%.6f)" % d)
+
+
 func _comandos(nome: String, tt: float) -> Dictionary:
 	match nome:
 		"reta":
@@ -86,6 +121,8 @@ func _physics_process(dt: float) -> bool:
 			car.P.wheelbase, car.P.axle_f, car.P.axle_r, str(car.P.bb_on)])
 		if not car.P.bb_on:
 			_falha("BikeBalancing desligado")
+		_pecas()
+		_piloto_ini()
 		_comecar(0)
 		return false
 	var c: Dictionary = CENAS[cena]
@@ -106,6 +143,8 @@ func _physics_process(dt: float) -> bool:
 	med.rol_fim = rol
 	med.alvo = car.bb_alvo
 	med.v = car.linear_velocity.length() / 0.44694445
+	if car.piloto and car.piloto.moto and t > 1.2:
+		med.mao = maxf(med.get("mao", 0.0), _erro_maos())
 	if t < c.dur - 1e-6:
 		return false
 	_conferir(c.nome)
@@ -116,9 +155,73 @@ func _physics_process(dt: float) -> bool:
 	return true
 
 
+func _piloto_ini() -> void:
+	var pil = car.piloto
+	if pil == null or not pil.moto:
+		_falha("sem o piloto da moto (assets/piloto/piloto_moto.json: rodar o tools/piloto.py)")
+		return
+	print("  piloto: %d clipes, C++ %s, origem %s" % [pil._kp.size(), str(pil._cpp_moto), str(pil.root_pos)])
+	# o C++ e o GDScript dão a mesma pose (estado de curva com tudo no meio)
+	if pil._cpp_moto:
+		var s := PackedFloat32Array()
+		s.resize(pil.ESTADO_MOTO)
+		var vals := {0: 0.4, 1: -0.3, 2: -0.5, 3: 0.3, 4: 0.6, 5: 0.5, 7: 0.25, 8: 0.1, 9: 0.2, 10: 0.1, 19: 0.4}
+		for k in vals:
+			s[k] = vals[k]
+		var alvos: Array = car._alvos_maos_atv()
+		var sk: Skeleton3D = pil.skel
+		pil.pose_moto(s, alvos)
+		var a := []
+		for b in sk.get_bone_count():
+			a.append(sk.get_bone_pose(b))
+		pil._cpp_moto = false
+		pil.pose_moto(s, alvos)
+		pil._cpp_moto = true
+		var d := 0.0
+		for b in sk.get_bone_count():
+			var t2: Transform3D = sk.get_bone_pose(b)
+			d = maxf(d, t2.origin.distance_to(a[b].origin))
+			for e in 3:
+				d = maxf(d, t2.basis[e].distance_to(a[b].basis[e]))
+		print("  piloto C++ x GDScript: %.7f" % d)
+		if d > 1e-4:
+			_falha("pose_moto do C++ diferente do GDScript (%.7f)" % d)
+
+
+## palmas x alvos do IK no guidão (frame do esqueleto)
+func _erro_maos() -> float:
+	var sk: Skeleton3D = car.piloto.skel
+	var alvos: Array = car._alvos_maos_atv()
+	if alvos.size() < 2:
+		return 0.0
+	var er := sk.get_bone_global_pose(sk.find_bone("right_palm")).origin.distance_to(alvos[0])
+	var el := sk.get_bone_global_pose(sk.find_bone("left_palm")).origin.distance_to(alvos[1])
+	return maxf(er, el)
+
+
 func _conferir(nome: String) -> void:
 	print("  %s: %.0f mph, rolagem %.1f° (faixa %.1f a %.1f), alvo do jogo %.1f°, rodas no chão (mín) %d" % [
 		nome, med.v, med.rol_fim, med.rol_min, med.rol_max, med.alvo, med.rodas_min])
+	if car.piloto and car.piloto.moto:
+		var s: PackedFloat32Array = car.piloto_moto
+		print("    piloto: direção %.2f, rolagem %.2f, frente %.2f, parado %.2f, mola (%.2f, %.2f, %.2f), mãos %.1f mm" % [
+			s[0], s[1], s[2], s[7], s[8], s[9], s[10], med.get("mao", 0.0) * 1000.0])
+		# 1 cm: deitado na curva o braço de dentro estica até o fim (o IK
+		# prende no alcance, ~5 mm); e a pose é do quadro, o alvo do passo
+		if med.get("mao", 0.0) > 0.01:
+			_falha("%s: palma fora do guidão (%.1f mm)" % [nome, med.mao * 1000.0])
+		match nome:
+			"parada":
+				if s[7] < 0.99:
+					_falha("parada: o pé não foi pro chão (estado 7 = %.2f)" % s[7])
+			"reta":
+				if s[7] > 0.0 or absf(s[0]) > 0.05:
+					_falha("reta: parado %.2f, direção %.2f" % [s[7], s[0]])
+			"curva_esq", "curva_dir":
+				# estado 0 = corpo+0x3c4 (-direção do Godot): direita = +
+				var sinal := -1.0 if nome == "curva_esq" else 1.0
+				if s[0] * sinal < 0.3:
+					_falha("%s: direção do piloto %.2f" % [nome, s[0]])
 	match nome:
 		"parada":
 			if absf(med.rol_fim) > 2.0 or med.rodas_min < 2:

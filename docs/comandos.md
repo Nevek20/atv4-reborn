@@ -155,6 +155,7 @@ python tools/fx_jogo.py <unpacked>
 
 :: piloto (malha, esqueleto, animação da direção, textura) -> assets/piloto
 python tools/piloto.py <unpacked>
+python tools/piloto.py <unpacked> --so-moto   :: só os 14 clipes do Bike_Riding: assets/piloto/piloto_moto.json (o piloto da moto)
 python tools/piloto.py <unpacked> --so-manobras   :: só os clipes das manobras e da queda do ATV: data/manobras_atv.json e data/queda.json (durações, no git), assets/piloto/manobras_atv.json e queda.json (quadros)
 
 :: assets/ inteira a partir do atv4-dados (texturas, carros, sons, efeitos, piloto, HUD, menus, pistas + import)
@@ -211,7 +212,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_ia_manobra.gd -- 120  :: medição: pulos dos rivais na CL01, tempo previsto x voado, manobras e quedas
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_levantar.gd  :: levantar (Post_Crash) antes dos 2 s da reposição: 48 tombos no RX01, melhoria ragdoll_protege x o jogo; o pedido da reposição (jogo aos 2 s, levantar_espera depois do clipe acabar)
 %GODOT% --path . --fixed-fps 50 -s res://tests/print_levantar.gd -- saida   :: prints da queda no jogo de verdade (câmera da queda e tela preta): <saida>_<t>.png; FOTOS=1.6,2.4 (s depois da queda), LINK=5 VEL=5 LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo)
-%GODOT% --headless --path . -s res://tests/teste_moto.gd       :: moto (2 rodas, equilíbrio 0x2138e8) na reta do RX01: parada, reta e curva pros 2 lados x o alvo do jogo; MOTO=BIKE_05 troca (padrão BIKE_10)
+%GODOT% --headless --path . -s res://tests/teste_moto.gd       :: moto (2 rodas, equilíbrio 0x2138e8) na reta do RX01: parada, reta e curva pros 2 lados x o alvo do jogo; guidão + garfo; piloto (pé no chão parado, direção, mãos no guidão, C++ = GDScript); MOTO=BIKE_05 troca (padrão BIKE_10)
 %GODOT% --path . --fixed-fps 50 -s res://tests/print_moto.gd -- saida   :: prints da moto no jogo (câmera do jogo): <saida>_<t>.png; MOTO=BIKE_10 FOTOS=1.2,3.0 ACEL=0.6 VIRA=0.5 VIRA_T=1.6 CAM_MODO=0
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda_livre.gd  :: queda no treino livre: pedido aos 2 s com a tela preta, reposto 0.3 s depois no mesmo lugar, a tela volta
 %GODOT% --headless --path . -s res://tests/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)

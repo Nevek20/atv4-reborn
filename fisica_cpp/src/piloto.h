@@ -6,6 +6,7 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/packed_float32_array.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -66,6 +67,19 @@ class PilotoCpp : public RefCounted {
 	Dictionary mid;                                          // nome -> clipe
 	void clipe_manobra(int c, double t, Pose &o) const;
 	void entrada_manobra(int k, const Pose &pil, const Array &mb, Pose &o) const;
+	// a pose do grafo no esqueleto, com o IK de cada mão (_aplicar_pose)
+	void aplicar_pose(Object *sk, Object *pil, const Pose &out, const Array &alvos, const double *w_ik);
+	// piloto da moto (pose_moto do piloto.gd: Bike_Riding, grafo do 0x18f1f8)
+	bool moto = false;
+	std::vector<std::vector<std::vector<Vector3>>> kp;      // [clipe][quadro][osso]
+	std::vector<std::vector<std::vector<Quaternion>>> kr;
+	std::vector<std::vector<float>> kt;                     // [clipe] tempos
+	std::vector<float> kd;                                  // [clipe] duração
+	void clipe_moto(int c, double fr, bool espelha, Pose &o) const;
+	static void mx(const Pose *a, const Pose *b, double w, Pose &o);
+	void amostra(const std::vector<Vector3> &p0, const std::vector<Vector3> &p1,
+			const std::vector<Quaternion> &r0, const std::vector<Quaternion> &r1,
+			double f, bool espelha, Pose &o) const;
 
 protected:
 	static void _bind_methods();
@@ -76,6 +90,8 @@ public:
 	double giro_volante(double s) const;
 	bool configurar_atv(Object *piloto);
 	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb);
+	bool configurar_moto(Object *piloto);
+	bool pose_moto(const PackedFloat32Array &s, const Array &alvos);
 };
 
 } // namespace godot

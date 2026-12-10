@@ -110,6 +110,7 @@ func reset_to(pos: Vector3, yaw: float) -> void:
 	air_lat_state = 0
 	_preload_zerar()                # 0x20bc98 -> 0x213408
 	_piloto_volta()                 # reposto: o piloto em cima de novo (0x183268)
+	mola_moto.ok = false            # 0x1a8730
 	if queda:
 		queda.zerar()
 	if manobras:
@@ -190,6 +191,8 @@ func _physics_process(dt: float) -> void:
 	# fim do passo a força da mola só entrava no seguinte e o quique do pouso
 	# virava "bateu no ar")
 	_queda_passo(dt)
+	if piloto and piloto.moto:
+		_mola_piloto_moto(dt)        # 0x1a8820 (o corpo do piloto balança)
 	if perf_on: _t = _pf("batida", _t)
 	# ---- comandos
 	var thr_raw := 0.0

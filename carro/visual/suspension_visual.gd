@@ -367,9 +367,12 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 					brs.append(mi)
 		if not brs.is_empty() and w0 != null and rodas.has("F" + l):
 			truck[bn] = {"mis": brs, "w": w0, "roda": rodas["F" + l]}
-	var traseiras := [rodas.get("RL"), rodas.get("RR")]
+	# moto (2 rodas): o 0x21e838 com < 3 rodas usa só a roda 1 (a de trás)
+	var moto: bool = car.wheels.size() == 2
+	var traseiras := [rodas.get("RL")] if moto else [rodas.get("RL"), rodas.get("RR")]
 	if traseiras.has(null):
 		return
+	var rr_nome := "WHEEL_REAR_LEFT" if moto else "WHEEL_REAR_RIGHT"
 	var axle := []
 	for k in pecas:
 		if k == "RearAxle" or k.begins_with("RearAxle/"):
@@ -377,11 +380,11 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 			if mi:
 				axle.append(mi)
 	if not axle.is_empty() and pts.has("ARM_PIVOT") and pts.has("AXLE_ANCHOR") \
-			and pts.has("WHEEL_REAR_LEFT") and pts.has("WHEEL_REAR_RIGHT"):
+			and pts.has("WHEEL_REAR_LEFT") and pts.has(rr_nome):
 		var ap: Vector3 = pts["ARM_PIVOT"]
 		var an: Vector3 = pts["AXLE_ANCHOR"]
 		var wl: Vector3 = pts["WHEEL_REAR_LEFT"]
-		var wr: Vector3 = pts["WHEEL_REAR_RIGHT"]
+		var wr: Vector3 = pts[rr_nome]
 		# hl/hr (nosso_eixo): os cubos na ponta do eixo DA MALHA (altura e z
 		# do AXLE_ANCHOR). No chassi de fábrica = o WHEEL_REAR_* (1 mm); nos
 		# CHASSIS_ATV_03..08 (chassi_escolha) o eixo foi modelado 10 cm mais
@@ -390,9 +393,9 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 			"wl": wl, "wr": wr, "hl": Vector3(wl.x, an.y, an.z), "hr": Vector3(wr.x, an.y, an.z),
 			"rodas": traseiras}
 	var livre := _part(dir, pecas.get("RearFreeAxle", ""))
-	if livre and pts.has("WHEEL_REAR_LEFT") and pts.has("WHEEL_REAR_RIGHT"):
+	if livre and pts.has("WHEEL_REAR_LEFT") and pts.has(rr_nome):
 		truck.RearFreeAxle = {"mi": livre, "rodas": traseiras,
-			"wl": pts["WHEEL_REAR_LEFT"], "wr": pts["WHEEL_REAR_RIGHT"]}
+			"wl": pts["WHEEL_REAR_LEFT"], "wr": pts[rr_nome]}
 	# ATV: amortecedores na balança, guidão e coroa (ver o topo)
 	for lado: String in ["LEFT", "RIGHT"]:
 		var nome := lado.capitalize()
@@ -401,13 +404,37 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 		var bot := "SHOCKS_BOTTOM_" + lado
 		if sh and truck.has(nome + "Frame") and pts.has(top) and pts.has(bot):
 			truck[nome + "Shocks"] = {"mi": sh, "top": pts[top], "bottom": pts[bot]}
+	# guidão (0x21dff8) com o que vai nele: na moto a capa HBarCover
+	# ("Handlebar/Fairing"). "mi" = o guidão em si (acelerador, painel_moto)
 	var gd := _part(dir, pecas.get("Handlebar", ""))
 	if gd and pts.has("HANDLEBAR") and rot.has("HANDLEBAR"):
-		truck.Handlebar = {"mi": gd, "pivot": pts["HANDLEBAR"], "eixo": (rot["HANDLEBAR"] as Basis).y.normalized()}
+		var eixo := (rot["HANDLEBAR"] as Basis).y.normalized()
+		truck.Handlebar = {"mi": gd, "mis": [gd] + _parts_com(dir, pecas, "Handlebar/"),
+			"pivot": pts["HANDLEBAR"], "eixo": eixo}
+		# moto: garfo (Front_Shocks_Pistons) e a capa dele (ForkCover) =
+		# cCompPlace_FrontShock (0x21f488): o giro do guidão em volta do
+		# HANDLEBAR e desce o curso visual da roda 0 no eixo da suspensão
+		# (0x2221b8 = W+0x20, (0, 1, 0)), sem girar esse deslocamento
+		var garfo := _parts_com(dir, pecas, "FrontShock")
+		if not garfo.is_empty() and rodas.has("FL"):
+			truck.FrontShock = {"mis": garfo, "pivot": pts["HANDLEBAR"], "eixo": eixo}
 	var co := _part(dir, pecas.get("Sprocket", ""))
 	if co and truck.has("RearAxle") and pts.has("AXLE_ANCHOR") and rodas.has("RL"):
 		truck.Sprocket = {"mi": co, "ancora": pts["AXLE_ANCHOR"], "spin": rodas["RL"].spin_node,
 			"centro": co.mesh.get_aabb().get_center()}
+
+
+## malhas das peças com a chave do pecas.json = nome ou nome/<tipo>
+## ("FrontShock" e "FrontShock/Fairing"); "Handlebar/" = só as de dentro
+func _parts_com(dir: String, pecas: Dictionary, nome: String) -> Array:
+	var out := []
+	var pre := nome if nome.ends_with("/") else nome + "/"
+	for k: String in pecas:
+		if k == nome or k.begins_with(pre):
+			var mi := _part(dir, pecas[k])
+			if mi:
+				out.append(mi)
+	return out
 
 
 ## ponto pelo começo do nome, na ordem do arquivo (o jogo enche a tabela de
@@ -472,6 +499,9 @@ func pose_truck(x: Dictionary, steer: float, inclina := false, nosso := false) -
 			out[nome] = _about(t.top, Basis(Vector3.BACK, -a if esq else a))
 	if truck.has("Handlebar"):
 		out.Handlebar = _about(truck.Handlebar.pivot, Basis(truck.Handlebar.eixo, steer))
+	if truck.has("FrontShock"):
+		var t: Dictionary = truck.FrontShock
+		out.FrontShock = Transform3D(Basis(), Vector3(0.0, x.FL, 0.0)) * _about(t.pivot, Basis(t.eixo, steer))
 	if truck.has("Sprocket"):
 		var t: Dictionary = truck.Sprocket
 		var piv: Vector3 = Vector3(t.ancora.x, t.centro.y, t.centro.z) if nosso else t.ancora
@@ -884,6 +914,8 @@ func update(steer_angle: float) -> void:
 	var x := {}
 	for w in car.wheels:
 		x[("F" if w.front else "R") + ("L" if w.left else "R")] = clampf(w.x, w.min, w.max) + w.get("jit", 0.0)
+	if not x.has("RR"):                   # moto: o eixo de trás só pela roda 1 (0x21e838)
+		x.RR = x.get("RL", 0.0)
 	var inclina: bool = car._tem("eixo_rigido")
 	var p := pose_truck(x, steer_angle, inclina, nosso_eixo)
 	var desloca: Dictionary = car.BALANCA_DESLOCA.get(car.chave(), {}) if car._tem("balanca_desloca") else {}

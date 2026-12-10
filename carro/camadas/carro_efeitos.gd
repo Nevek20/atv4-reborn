@@ -451,6 +451,11 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 				var sk_car: Transform3D = global_transform.affine_inverse() * piloto.skel.global_transform
 				piloto.antebraco_fixo(sk_car.affine_inverse() * (luvas_olho as Transform3D), COTOVELO_LADO, COTOVELO_CIMA)
 			piloto.rabo_passo(dt, linear_velocity.length())
+	elif piloto and piloto.moto:
+		_estado_piloto_moto(dt)
+		if not longe_vis:
+			piloto.pose_moto(piloto_moto, _alvos_maos_atv())
+			piloto.rabo_passo(dt, linear_velocity.length())
 	elif piloto and not longe_vis:
 		piloto.pose(rider_s, treme if VOLANTE_GIRA else 0.0)
 		piloto.rabo_passo(dt, linear_velocity.length())     # corpo+0xe0
