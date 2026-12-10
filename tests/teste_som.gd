@@ -24,7 +24,8 @@ func _process(_dt: float) -> bool:
 		car = null
 	i += 1
 	var frota: Array = Main.frota_jogo()
-	while i < frota.size() and vistos.has(frota[i].get("som", frota[i].id)):
+	# motos: o motor do Engine Simulator ainda não foi feito (dez/2026)
+	while i < frota.size() and (vistos.has(frota[i].get("som", frota[i].id)) or String(frota[i].id).begins_with("BIKE")):
 		i += 1
 	if i >= frota.size():
 		print("teste_som: %s (%d carros, %d falhas)" % ["ok" if falhas == 0 and feitos > 0 else "FALHA", feitos, falhas])

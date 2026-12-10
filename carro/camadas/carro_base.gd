@@ -471,6 +471,7 @@ var esc_rolagem := 1.0        # 0x78c: some deitado de lado (empinar e peso pra 
 var esc_dir := 1.0            # 0x790: escala da derrapagem empinado / no endo
 var esc_moto := 1.0           # 0x794: rolagem da moto empinada (moto)
 var bb_alvo := 0.0            # alvo de rolagem da moto (graus, 0x2138e8; diagnóstico)
+var base_chao := Basis()      # esquerda, normal e frente do chão no último passo
 var empinando := false        # 0x700: sem a resistência angular X neste passo
 var acel_frente := 0.0        # 0x704: aceleração pra frente no chão (m/s²)
 var _v_passo := Vector3.ZERO  # velocidade do passo anterior (pro 0x704)

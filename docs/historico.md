@@ -3752,8 +3752,23 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     moto deitada a 55° levantava a roda. Agora é a conta do jogo pra todos
     (GDScript e C++); rodar_testes saiu idêntico (aceleração dos 3 carros)
     e a bateria inteira passou.
+  - Efeito da roda-esfera em 2 testes com limite NOSSO (os de RAM: curso,
+    derrapagem, largada, chão, CL01, ATV no ar e no chão, iguais): no
+    teste_portao o giro devagar na trava (só das batidas no portão; sem a
+    trava seriam ~25°) foi de 0.22° pra 0.35°, limite 0.3 -> 0.5. No
+    teste_ragdoll a 2ª queda (15 m/s) parou de bruços com o tronco a
+    0.242 m (o jogo só entra no Post_Crash < 0.23, 0x19a528): agora a 2ª
+    queda usa a mesma regra da 1ª (parado de lado ou apoiado não entra).
+  - Resistência angular da moto (0x211f08): com BikeBalancing no frame do
+    chão (base_chao, do passo anterior) no chão e até 0.051 s no ar.
+  - Casco: só existe Bike/Generic no archive (como o ATV): tools/casco.py
+    gera os 10 bike_NN_casco.json.
+  - Para-lama aberto (NOSSO) desligado nas motos (main.DESLIGAR_MOTO) até o
+    garfo e a balança se mexerem: abria a carenagem num pneu parado.
+  - Assets novos (as motos) só carregam depois do `--headless --import`:
+    sem ele o carro anda invisível (o teste_moto passava assim).
   - teste_moto (BIKE_10 na reta do RX01): parada e reta em pé (0.0°),
-    curva pra esquerda 20° (alvo do jogo 24°), pra direita -24° (alvo -26°).
+    curva pra esquerda 22° (alvo do jogo 25°), pra direita -23° (alvo -25°).
     A diferença pro alvo é o pneu: a força lateral no chão, embaixo do CoM,
     puxa pra fora.
   - Ainda sem: piloto (Bike_Riding; a moto vai sem ninguém, não o sentado

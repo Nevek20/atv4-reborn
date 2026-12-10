@@ -160,9 +160,13 @@ static func _taxa_comando(s: float, cru: float, sobe: float, desce: float, opost
 ## componente (do mundo) que trocaria de sinal vira 0. Empinando (0x700, do
 ## passo anterior) o X não entra. Aqui, no começo do passo = depois da
 ## integração do Godot. RAM (atv_mortal.p2s, puxando no ar): -51.33°/s =
-## (w + 7) x 0.88; como torque somado no mesmo passo dava -58.3
+## (w + 7) x 0.88; como torque somado no mesmo passo dava -58.3.
+## Moto (BikeBalancing.Enable): no frame do chão (do passo anterior) no chão
+## e até 0.051 s fora dele.
 func _resistencia_angular(dt: float) -> void:
 	var b := global_transform.basis
+	if P.bb_on and air_time < 0.051:
+		b = base_chao
 	var w := angular_velocity
 	var wl := b.transposed() * w
 	var d := Vector3(0.0 if empinando else wl.x * P.ang_res.x * dt, wl.y * P.ang_res.y * dt,
@@ -172,7 +176,7 @@ func _resistencia_angular(dt: float) -> void:
 		if _sinal(n[i]) != _sinal(w[i]):
 			n[i] = 0.0
 	angular_velocity = n
-	giro_local = b.transposed() * n
+	giro_local = global_transform.basis.transposed() * n
 
 
 
@@ -375,6 +379,7 @@ func _physics_process(dt: float) -> void:
 	n_chao = ground_n                       # a IA lê (velocidade-alvo, 0x214328)
 	var fwd := (fwd_body - ground_n * fwd_body.dot(ground_n)).normalized()
 	var left := ground_n.cross(fwd)
+	base_chao = Basis(left, ground_n, fwd)  # frame do chão (0x400...; resistência angular da moto)
 	var v := linear_velocity
 	var v_f := v.dot(fwd)
 	var spd := v.length()

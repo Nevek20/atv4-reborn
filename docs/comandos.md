@@ -211,6 +211,8 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_ia_manobra.gd -- 120  :: medição: pulos dos rivais na CL01, tempo previsto x voado, manobras e quedas
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_levantar.gd  :: levantar (Post_Crash) antes dos 2 s da reposição: 48 tombos no RX01, melhoria ragdoll_protege x o jogo; o pedido da reposição (jogo aos 2 s, levantar_espera depois do clipe acabar)
 %GODOT% --path . --fixed-fps 50 -s res://tests/print_levantar.gd -- saida   :: prints da queda no jogo de verdade (câmera da queda e tela preta): <saida>_<t>.png; FOTOS=1.6,2.4 (s depois da queda), LINK=5 VEL=5 LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo)
+%GODOT% --headless --path . -s res://tests/teste_moto.gd       :: moto (2 rodas, equilíbrio 0x2138e8) na reta do RX01: parada, reta e curva pros 2 lados x o alvo do jogo; MOTO=BIKE_05 troca (padrão BIKE_10)
+%GODOT% --path . --fixed-fps 50 -s res://tests/print_moto.gd -- saida   :: prints da moto no jogo (câmera do jogo): <saida>_<t>.png; MOTO=BIKE_10 FOTOS=1.2,3.0 ACEL=0.6 VIRA=0.5 VIRA_T=1.6 CAM_MODO=0
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda_livre.gd  :: queda no treino livre: pedido aos 2 s com a tela preta, reposto 0.3 s depois no mesmo lugar, a tela volta
 %GODOT% --headless --path . -s res://tests/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)
 %GODOT% --headless --path . -s res://tests/medir_fp_atv.gd -- ATV_10  :: primeira pessoa do ATV: olho x antebraços virando e inclinando

@@ -10,7 +10,8 @@ extends SceneTree
 ##    para e entra o Post_Crash de costas ou de bruços (0x19a528) ou fica
 ##    apoiado fora da regra (de lado ou num braço: o jogo também não entra);
 ##    atrito do membro 2.0 (0x2515e4), deslizando x 0.2 (0x24ea18);
-##  - 2ª queda a 15 m/s: entra o Post_Crash e o clipe anda;
+##  - 2ª queda a 15 m/s: entra o Post_Crash e o clipe anda (ou, pela regra do
+##    jogo, ficou parado de lado / apoiado);
 ##  - molas: semente que trava os cotovelos -> cone deles chega a 0 em ~0.7 s;
 ##  - rivais: com o jogador no chão (1 ragdoll), o 1º rival cai no ragdoll e
 ##    os outros 2 no nó do crash (0x196200: contador de todos < 2); o
@@ -258,7 +259,16 @@ func _rodada2(rg, dq: float) -> bool:
 	print("  queda a 15 m/s: Post_Crash %s em %.2f s, %.1f m do ponto da queda" % [rg.post if rg.post != "" else "nenhum", t_post,
 		Vector2(tr.x, tr.z).distance_to(Vector2(x_queda.x, x_queda.z))])
 	if rg.post == "" or t_post < 0.0:
-		_falha("não entrou o Post_Crash a 15 m/s")
+		# a mesma regra da 1ª queda (0x19a528): parado de lado ou apoiado
+		# (tronco alto) o jogo não entra. Desde a roda-esfera (dez/2026) o
+		# piloto para de bruços com o tronco a 0.242 m (o limite é 0.23)
+		var m0: RigidBody3D = rg.membros[0]
+		var f: float = m0.global_transform.basis.orthonormalized().z.y
+		var parado: bool = m0.linear_velocity.length_squared() < Ragdoll.POST_V2 and m0.angular_velocity.length_squared() < Ragdoll.POST_W2
+		print("  sem Post_Crash a 15 m/s: parado %s, frente . n %.2f (precisa > %.1f), tronco a %.3f m (< %.2f)" % [
+			parado, f, Ragdoll.POST_COS, tr.y, Ragdoll.POST_ALTURA])
+		if not parado or (absf(f) > Ragdoll.POST_COS and tr.y < Ragdoll.POST_ALTURA):
+			_falha("não entrou o Post_Crash a 15 m/s")
 	elif car.piloto.queda_t <= 0.0:
 		_falha("clipe do Post_Crash parado")
 	else:

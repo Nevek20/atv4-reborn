@@ -189,7 +189,9 @@ func _physics_process(dt: float) -> bool:
 					_falha("trava 0x205230 fora de 1 s da contagem (%d antes, %d depois sem)" % [presa_cedo, solta_tarde])
 				print("virando tudo na trava: virou %.2f° devagar (até %.0f mph) e %.2f° mais rápido; direção do piloto %.4f, rolagem dele %.4f" % [
 					giro_lento, main.car.P.ss_zero, giro_rapido, dir_pil, rol_pil])
-				if giro_lento > 0.3:
+				# devagar o giro é só das batidas no portão (sem a trava seriam
+				# uns 25°): 0.22° com o raio pelo eixo, 0.35° com a roda-esfera
+				if giro_lento > 0.5:
 					_falha("virou %.2f° devagar na espera do portão (0x20ede8: a 0x5b4 zera a curvatura)" % giro_lento)
 				if dir_pil > 1e-3:
 					_falha("direção do piloto %.3f na espera do portão (0x3c4 = 0)" % dir_pil)

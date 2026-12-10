@@ -255,6 +255,9 @@ Física
   (MODELO_EDITADO=0 no rodar_tudo). A editada é a nossa: mora no
   atv4-dados/modelos_editados/<pasta> (+ o .blend), o montar_assets copia
   (sem sobrescrever edição não guardada) e o --guardar-editados devolve.
+- Roda = esfera no cubo (0x248768 / 0x248a80): o raio pelo eixo só acha o
+  plano; a penetração vai pela NORMAL e entra no curso x cos(normal, eixo).
+  Com o carro reto é igual; a moto deitada só fica no chão assim.
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.
@@ -458,6 +461,10 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
 Frota
 - 12 buggies, 12 trucks, o bônus Lazarus (física NOSSA) e o Sphinx
   speedrun (tudo no máximo, só do jogador).
+- Motos (main.MOTOS, ciclo 1; teste_moto): 2 rodas (o .pts só tem as da
+  esquerda; nada de índice fixo de roda: frente/trás ou jit_order) e o
+  equilíbrio 0x2138e8 (carro_atv._equilibrio_moto, GDScript nos 2 modos).
+  Ainda sem piloto, garfo, balança, queda, manobras e som do motor.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

@@ -33,6 +33,8 @@ func _falha(msg: String) -> void:
 
 func _initialize() -> void:
 	for v in Main.frota_jogo():
+		if String(v.id).begins_with("BIKE"):
+			continue        # motos: sem para-lama aberto até o garfo e a balança (main.DESLIGAR_MOTO)
 		fila.append([v, true])
 	for v in Main.frota_jogo():
 		if v.id == JOGO:
