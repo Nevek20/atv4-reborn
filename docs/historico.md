@@ -3642,6 +3642,18 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     dois jeitos.
   - Volume: GANHO_DOR 0.5 (NOSSO, sfx_carro) só na voz; o raspão e o
     volume que o teste_dor confere (o do jogo) ficam iguais.
+- Levantar ainda invisível (dez/2026, o Matheus: "n consegui replicar ele
+  levantando..."). Com o conserto da coluna ele levantava, mas o clipe
+  (1.15 s) começa em média 1 a 1.5 s depois da queda e o jogo pede a
+  reposição aos 2 s sem esperar (0x1833d8): a tela preta (0.3 s + fade)
+  cortava no meio. No teste_levantar, levantar INTEIRO antes do pedido: o
+  jogo 5 de 48. levantar_espera (NOSSO, carro_atv._levantando): o pedido
+  espera o clipe acabar (piloto.post_falta, até LEVANTAR_MAX 2 s a mais);
+  só o jogador (o rival segue o jogo, a corrida não muda) e quem não
+  levantou continua nos 2 s. Com ela 36 de 48 inteiros (todos os que
+  começam antes dos 2 s). tests/print_levantar.gd: a mesma queda no
+  main.tscn, jogo x melhoria (o jogo escurece aos 2.2 s com ele de joelhos;
+  a melhoria pede aos 2.62 s, com o clipe no fim).
 - PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem
   uma barrinha q n sei oq é (fica ali junto com o velocimetro) mas qnd vc
   ta numa subida ela enche azul, e qnd vc clica pra baixo e pra cima numa

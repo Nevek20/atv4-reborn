@@ -516,7 +516,8 @@ Frota
   reposição (0x1833d8 não espera ele). O clipe é gravado DEITADO: a coluna
   do clipe vai na coluna de agora com a rotação inteira (0x19a180 copia o
   tronco; piloto._coluna). Em pé ele dobrava pro chão; pelo ROOT as pernas
-  ficavam no ar (teste_ragdoll confere a cabeça no fim).
+  ficavam no ar (teste_ragdoll confere a cabeça no fim). levantar_espera
+  (NOSSO, só o jogador): a reposição espera o clipe acabar (teste_levantar).
 - Voz de dor (0x36ee70, sfx_carro.piloto_passo, teste_dor): só o piloto da
   1ª tela, caído no ragdoll; o TRONCO batendo com |vn| > 0.7 (vn antes do
   impulso) toca o Small do RiderM/RiderF (banco Damage), espera 0.2 s; o

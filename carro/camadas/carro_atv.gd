@@ -336,6 +336,7 @@ var batida_antes := Vector3.ZERO  # testes: v antes e agora na última queda
 var batida_agora := Vector3.ZERO
 static var QUEDA_LOG: bool = OS.has_environment("QUEDA_LOG")   # imprime cada queda (quem, motivo, regra)
 const CAIDO_REPOR := 2.0         # mCrashTimeBoredomThreshold (root.xml DefaultValues)
+const LEVANTAR_MAX := 2.0        # s a mais no máximo esperando o levantar (NOSSO, levantar_espera)
 ## o corpo do piloto jogado (piloto+0x60): 5 esferas de 0.2 m (0x195bc0).
 ## A massa é a soma dos 10 membros do Ragdoll.xml (Torso 20, Head 4, braços
 ## 2 x (5 + 2.5), pernas 2 x (5 + 4.5)); o atrito e o quique são os do Godot
@@ -357,10 +358,20 @@ func _queda_passo(dt: float) -> void:
 		cair(m)
 	elif not piloto_no_carro:
 		caido_t += dt
-		if caido_t > CAIDO_REPOR:
+		if caido_t > CAIDO_REPOR and not _levantando():
 			repor_queda.emit()
 	if ragdoll:
 		ragdoll.passo(dt)
+
+
+## levantar_espera (NOSSO): o jogo pede a reposição 2 s depois da queda e não
+## espera o levantar (Post_Crash, 0x1833d8 x 0x19a528); o que começava perto
+## dos 2 s sumia na tela preta. Com a melhoria o pedido espera o clipe acabar
+## (até LEVANTAR_MAX a mais). Só o jogador: o rival segue o jogo (a corrida
+## não muda)
+func _levantando() -> bool:
+	return not rival_ia and caido_t < CAIDO_REPOR + LEVANTAR_MAX and _tem("levantar_espera") \
+		and piloto != null and piloto.post_falta() > 0.0
 
 
 ## voz de dor e raspão do piloto caído (0x36ee70, som/sfx_carro.piloto_passo):

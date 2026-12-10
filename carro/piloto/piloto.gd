@@ -1628,6 +1628,14 @@ func _coluna(lp: Array, lr: Array) -> Transform3D:
 	return Transform3D(Basis(xx, yy, xx.cross(yy)), t.origin)
 
 
+## quanto falta do clipe do Post_Crash (0 = sem ele ou já acabou;
+## carro_atv._levantando, melhoria levantar_espera)
+func post_falta() -> float:
+	if _q_post < 0 or queda_t < 0.0:
+		return 0.0
+	return maxf(_dur_queda(_q_post) - _post_t, 0.0)
+
+
 ## anda o clipe da queda e põe a pose
 func pose_queda(dt: float) -> void:
 	if skel == null or queda_t < 0.0:
