@@ -563,11 +563,13 @@ def main():
         pts = open(os.path.join(a.unpacked, "other", "%d_bloco.bin" % c["pontos"]), "rb").read()
         copiar(pts, os.path.join(dados, c["dados"] + "_points.bin"))
         print("[+] %s em %s" % (c["nome"], out))
-    # a base da classe (o jogo carrega ela e o do veículo por cima): ATV.xml
-    if a.classe == "atv":
-        f = ler_arquivos().get("setup/vehicleparams/atv/atv.xml")
+    # a base da classe (o jogo carrega ela e o do veículo por cima): ATV.xml, BIKE.xml
+    base = {"atv": ("setup/vehicleparams/atv/atv.xml", "atv_base.xml"),
+            "bike": ("setup/vehicleparams/bike/bike.xml", "bike_base.xml")}.get(a.classe)
+    if base:
+        f = ler_arquivos().get(base[0])
         if f:
-            copiar(_ler_fonte(a.unpacked, f[0]).replace(b"\r\n", b"\n"), os.path.join(dados, "atv_base.xml"))
+            copiar(_ler_fonte(a.unpacked, f[0]).replace(b"\r\n", b"\n"), os.path.join(dados, base[1]))
     # catálogo de peças do jogo (pneus, aros...): o Godot lista os pneus por ele
     copiar(open(os.path.join(a.unpacked, "xml", "14882_root.xml"), "rb").read().replace(b"\r\n", b"\n"),
            os.path.join(PROJ, "data", "componentes.xml"))
