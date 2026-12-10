@@ -587,7 +587,8 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 			beta_rate = ((v_f * sx - v_l * sz) / mass / (v_p * v_p) - yaw_now) * sgn_v;
 		}
 		if (v_f > 0.0 && v_p < 30.0 * MPH_G && e.steer != 0.0 && yaw_now * e.steer > 0.0) {
-			const Roda &fw = e.steer > 0.0 ? ws[0] : ws[1];
+			// 0x210ce0: com uma roda na frente (moto, 0x3a0 < 2) é sempre ela
+			const Roda &fw = (e.steer <= 0.0 && ws[1].front) ? ws[1] : ws[0];
 			Vector3 r_fw = Vector3((real_t)fw.px, 0.0f, (real_t)fw.pz) - Vector3(com.x, 0.0f, com.z);
 			Vector3 dir_loc = Vector3((real_t)v_l, 0.0f, (real_t)v_f).normalized();
 			if ((double)dir_loc.dot(r_fw.normalized()) < 0.8660254) {

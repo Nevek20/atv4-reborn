@@ -142,7 +142,7 @@ Array FisicaCarro::rodas(double dt, PhysicsDirectSpaceState3D *space, Vector3 up
 		double x = d[N.x];
 		Vector3 attach = xf.xform(Vector3((real_t)w.px, (real_t)w.y0, (real_t)w.pz));
 		Vector3 top = xf.xform(Vector3((real_t)w.px, (real_t)(w.y0 + w.max), (real_t)w.pz));
-		double reach = (w.max - w.min) + w.r + 0.05;
+		double reach = (w.max - w.min) + w.r / maxd(w.cos_max, 0.3) + 0.05;
 		q->set_from(top);
 		q->set_to(top - up * (real_t)reach);
 		q->set_exclude(excluir);
@@ -159,9 +159,11 @@ Array FisicaCarro::rodas(double dt, PhysicsDirectSpaceState3D *space, Vector3 up
 		if (!hit.is_empty()) {
 			Vector3 hn0 = hit[N.normal];
 			Vector3 hpos = hit[N.position];
-			double d0 = (double)top.distance_to(hpos) - w.max;
-			pen = (w.r - x) - d0;
-			w_hit = pen > 0.0 && (double)hn0.dot(up) >= w.cos_max;
+			// 0x248768 / 0x248a80: esfera no cubo, penetração pela normal x cos
+			Vector3 cubo = xf.xform(Vector3((real_t)w.px, (real_t)(w.y0 + x), (real_t)w.pz));
+			double c = (double)hn0.dot(up);
+			pen = (w.r - (double)(cubo - hpos).dot(hn0)) * c;
+			w_hit = pen > 0.0 && c >= w.cos_max;
 		}
 		d[N.hit] = w_hit;
 		if (!w_hit) {

@@ -354,6 +354,14 @@ func _load_physics() -> void:
 	P.pl_graca = d.f("PreLoad", "In_air_grace_time", 0.051)
 	pl_curva = d.curve("PreLoad/Force_vs_speed")
 	P.we_on = d.f("WheeliesAndEndos", "Enable", 0.0) != 0.0
+	# BikeBalancing (params +0xd3c..+0xe28; só a moto liga): curvas pelo
+	# 0x61cf28 = escala x interpolação (VehicleData.sample x scale)
+	P.bb_on = d.f("BikeBalancing", "Enable", 0.0) != 0.0
+	P.bb_max = d.f("BikeBalancing", "Maximum_roll_angle", 55.0)
+	P.bb_lado = d.curve("BikeBalancing/Roll_angle_vs_side_speed")
+	P.bb_dir = d.curve("BikeBalancing/Roll_angle_steer_depedence_vs_speed")
+	P.bb_acc = d.curve("BikeBalancing/Roll_acceleration_vs_speed")
+	P.bb_amort = d.curve("BikeBalancing/Roll_damping_vs_speed")
 	P.we_thr = d.f("WheeliesAndEndos", "Wheelie_minimum_throttle", 0.2)
 	P.we_tail = d.f("WheeliesAndEndos", "Wheelie_tail_off_speed", 2.0)
 	P.we_acc0 = d.f("WheeliesAndEndos", "Wheelie_acceleration_zero_speed", 0.0)
@@ -444,14 +452,31 @@ func _load_physics() -> void:
 			var side := "Left" if k.ends_with("LEFT") else "Right"
 			var key: String = ("Front" if k.begins_with("FRONT") else "Rear") + side
 			wpos[key] = pp
-	var from_points := wpos.size() == 4
+	# moto: o .pts só tem WHEEL_FRONT_LEFT e WHEEL_REAR_LEFT (x ~ 0) e o jogo
+	# monta 2 rodas (corpo+0x250 = 2); as Wheels/FrontRight e RearRight do
+	# BIKE.xml sobram
+	var infos := [["FrontLeft", 1, 1], ["FrontRight", -1, 1], ["RearLeft", 1, -1], ["RearRight", -1, -1]]
+	if wpos.has("FrontLeft") and wpos.has("RearLeft") and not wpos.has("FrontRight") and not wpos.has("RearRight"):
+		infos = [["FrontLeft", 1, 1], ["RearLeft", 1, -1]]
+	var from_points := wpos.size() == infos.size()
 	var com_z := com.z
 	var wb := WHEEL_Z * 2.0
+	var fz := 0.0                           # z médio dos eixos pelos pontos
+	var rz := 0.0
 	if from_points:
-		wb = (wpos.FrontLeft.z + wpos.FrontRight.z - wpos.RearLeft.z - wpos.RearRight.z) * 0.5
+		for info in infos:
+			if info[2] > 0:
+				fz += wpos[info[0]].z
+			else:
+				rz += wpos[info[0]].z
+		var n_eixo := infos.size() / 2
+		fz /= n_eixo
+		rz /= n_eixo
+		wb = fz - rz
 	P.wheelbase = wb
 	P.wheels_from_points = from_points
-	for info in [["FrontLeft", 1, 1], ["FrontRight", -1, 1], ["RearLeft", 1, -1], ["RearRight", -1, -1]]:
+	var por_eixo := 1.0 / (infos.size() / 2)   # o peso do eixo se divide pelas rodas dele
+	for info in infos:
 		var path: String = "Wheels/" + info[0]
 		var w := {}
 		w.front = info[2] > 0
@@ -475,7 +500,7 @@ func _load_physics() -> void:
 		# peso parado nessa roda -> quanto a mola afunda. y0 = cubo com a mola
 		# solta (x = 0); assim o cubo fica em WHEEL_Y com o carro parado
 		var share: float = (WHEEL_Z + com_z) / wb if w.front else (WHEEL_Z - com_z) / wb
-		var x_static := _solve_static(w, mass * G * share * 0.5)
+		var x_static := _solve_static(w, mass * G * share * por_eixo)
 		w.y0 = WHEEL_Y - x_static
 		w.xs = x_static                     # curso parado (corpo+0x4c0; pedras.gd)
 		# curso parado com o peso dividido pelos pontos das rodas (o share de
@@ -484,10 +509,8 @@ func _load_physics() -> void:
 		# vista usa (para-lama aberto, carro_modelo._rodas_paradas)
 		w.xp = x_static
 		if from_points:
-			var fz: float = (wpos.FrontLeft.z + wpos.FrontRight.z) * 0.5
-			var rz: float = (wpos.RearLeft.z + wpos.RearRight.z) * 0.5
 			var sh: float = (com_z - rz) / (fz - rz) if w.front else (fz - com_z) / (fz - rz)
-			w.xp = _solve_static(w, mass * G * sh * 0.5)
+			w.xp = _solve_static(w, mass * G * sh * por_eixo)
 		if from_points:
 			w.y0 = wpos[info[0]].y          # cubo com a mola solta = ponto do jogo
 		w.x = 0.0                           # curso (0x0e8): + = comprimida, - = esticada
@@ -510,7 +533,7 @@ func _load_physics() -> void:
 		w.fx = 0.0                          # força lateral do passo (N, + = esquerda)
 		w.fz = 0.0                          # força longitudinal do passo (N)
 		wheels.append(w)
-	P.wheel_r = wheels[2].r
+	P.wheel_r = wheels[1 if wheels.size() == 2 else 2].r     # a 1ª de trás
 	# ordem do jogo (corpo+0x254): FL, RL, FR, RR
 	jit_order = []
 	for fl in [[true, true], [false, true], [true, false], [false, false]]:
@@ -523,8 +546,11 @@ func _load_physics() -> void:
 	# (a média do z das rodas, antes de descontar o centro de massa). Esses
 	# valores entram na curvatura, na divisão da força lateral entre os eixos e
 	# no ponto onde ela é aplicada (CoM + frente x eixo).
-	P.axle_f = (wheels[0].pz + wheels[1].pz) * 0.5 - model_offset.z
-	P.axle_r = (wheels[2].pz + wheels[3].pz) * 0.5 - model_offset.z
+	var soma := [0.0, 0.0]
+	for w in wheels:
+		soma[0 if w.front else 1] += w.pz
+	P.axle_f = soma[0] / (wheels.size() / 2) - model_offset.z
+	P.axle_r = soma[1] / (wheels.size() / 2) - model_offset.z
 	reset_drivetrain()
 	if usar_cpp:
 		cpp = ClassDB.instantiate("FisicaCarro")

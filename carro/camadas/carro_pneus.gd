@@ -395,7 +395,8 @@ func _tires(dt: float, v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, com_
 			beta_rate = ((v_f * sx - v_l * sz) / mass / (v_p * v_p) - yaw_now) * sgn_v
 		# baixa velocidade: o giro não passa de v / distância até a roda da frente
 		if v_f > 0.0 and v_p < 30.0 * MPH_G and steer != 0.0 and yaw_now * steer > 0.0:
-			var fw: Dictionary = wheels[0] if steer > 0.0 else wheels[1]
+			# 0x210ce0: com uma roda na frente (moto, 0x3a0 < 2) é sempre ela
+			var fw: Dictionary = wheels[1] if steer <= 0.0 and wheels[1].front else wheels[0]
 			var r_fw := Vector3(fw.px, 0.0, fw.pz) - Vector3(center_of_mass.x, 0.0, center_of_mass.z)
 			var dir_loc := Vector3(v_l, 0.0, v_f).normalized()
 			if dir_loc.dot(r_fw.normalized()) < 0.8660254:

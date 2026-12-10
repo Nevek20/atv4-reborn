@@ -275,7 +275,7 @@ func _roda_suja_passo(dt: float) -> void:
 	if mid != -2 and (fl.mat < 0 or fl.mat >= terrain.materials.size()):
 		return
 	var p: float = fl.omega * dt * 0.002
-	var pat := clampf(wheels[2].sr, 0.0, 1.0)
+	var pat := clampf(wheels[jit_order[1]].sr, 0.0, 1.0)
 	if pat * 10.0 > 1.0:
 		p *= pat * 10.0
 	if mid != roda_mat:
@@ -315,10 +315,10 @@ func _wheel_jitter() -> void:
 	for w in wheels:
 		w.jit = 0.0
 	jitter_chao = 0.0
-	if jit_order.size() != 4:
+	if jit_order.size() < 2:
 		return
 	var no_chao := 0
-	for k in 3:
+	for k in mini(3, jit_order.size()):          # o jogo pula a 4ª (0x202760; moto: as 2)
 		var w: Dictionary = wheels[jit_order[k]]
 		if not w.hit:
 			continue
@@ -328,7 +328,8 @@ func _wheel_jitter() -> void:
 		var amp := minf(wj * JIT_K * spd_ground, 1.0)
 		jit_seed = (jit_seed * 31415821 + 1) & 0x3FFFFFFF
 		w.jit = amp * (float(jit_seed) * 0.075 / 1073741824.0 - 0.0375)
-	wheels[jit_order[3]].jit = wheels[jit_order[1]].jit
+	if jit_order.size() == 4:
+		wheels[jit_order[3]].jit = wheels[jit_order[1]].jit
 	if no_chao > 0:
 		jitter_chao /= no_chao
 
@@ -367,7 +368,7 @@ func _vibracao(dt: float, v_l: float, v_f: float) -> void:
 	# suspensão: por roda (FL, RL) s = clamp(curso x SuspensionScale, 0, 1) e
 	# a taxa ds/dt (0 no ar); o dono filtra 0.4 x anterior + 0.1 x média
 	var media := 0.0
-	if jit_order.size() == 4:
+	if jit_order.size() >= 2:
 		for k in 2:
 			var w: Dictionary = wheels[jit_order[k]]
 			var d := 0.0

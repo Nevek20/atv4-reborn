@@ -36,6 +36,40 @@ func _escalas_atv(n: Vector3, b: Basis) -> void:
 
 
 
+## 0x2138e8 equilíbrio da moto (BikeBalancing), com roda no chão e o piloto
+## em cima, antes do empinar (0x20cdd8; o 0x794 é o do passo anterior).
+## 1) as molas não tombam: soma o torque delas (r x n x força) e tira só o
+## eixo da frente do corpo. 2) alvo de rolagem (graus) = curva(|v lateral|)
+## com o sinal da derrapagem + curva(mph) x direção x 0x794 (de ré 3.0),
+## preso no máximo. 3) torque no eixo da frente do chão (0x400) =
+## (-(sen(alvo) + esquerda.y) x acel - amort x giro z local) x I. O frame
+## espelhado troca os dois sinais juntos: a conta fica a do jogo (como a
+## rolagem no ar do car.gd).
+func _equilibrio_moto(v: Vector3, fwd: Vector3, left: Vector3, n: Vector3, b: Basis, com_w: Vector3) -> void:
+	var tau := Vector3.ZERO
+	for w in wheels:
+		if w.hit:
+			var attach: Vector3 = global_transform * Vector3(w.px, w.y0, w.pz)
+			tau += (attach - com_w).cross(w.normal * w.f)
+	apply_torque(-tau.dot(b.z) * b.z)
+	var mph_l := v.dot(left) / MPH_G                          # -0x410
+	var mph_p := (v - n * v.dot(n)).length() / MPH_G         # 0x440
+	var lado: float = VehicleData.sample(P.bb_lado, absf(mph_l)) * P.bb_lado.scale
+	if mph_l > 0.0:
+		lado = -lado
+	var k: float = VehicleData.sample(P.bb_dir, mph_p) * P.bb_dir.scale
+	if v.dot(fwd) < 0.0:                                      # 0x418 < 0: de ré
+		k = 3.0
+	var alvo := clampf(lado + k * steer * esc_moto, -P.bb_max, P.bb_max)
+	var acc: float = VehicleData.sample(P.bb_acc, mph_p) * P.bb_acc.scale
+	var amort: float = VehicleData.sample(P.bb_amort, mph_p) * P.bb_amort.scale
+	var wl := b.transposed() * angular_velocity
+	var t := (-(sin(deg_to_rad(alvo)) + b.x.y) * acc - amort * wl.z) * inertia.z
+	apply_torque(fwd * t)
+	bb_alvo = alvo
+
+
+
 ## 0x213c00 empinar e endo (WheeliesAndEndos), torque no eixo lateral do
 ## chão (+ = bico pra baixo, o mesmo número do jogo no nosso frame).
 ## Empinar: todas as de trás no chão, andando pra frente, puxando (lean < 0).

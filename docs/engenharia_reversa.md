@@ -139,6 +139,13 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   contato. Parado, a soma dos W+0xfc = peso (Buccaneer 16.68 kN, Bulldog
   9.81). Campos: W+0xe8 x, +0xec min, +0xf0 max, +0xf4 v, +0xf8 vmax, +0xfc
   força, +0x100 cos do ângulo máximo, +0x110 normal do chão.
+- Contato (0x248768): a roda é uma ESFERA no cubo; da lista de contatos
+  dela (W+0x104) fica o de maior cos(normal, eixo) acima do W+0x100 com
+  profundidade > 0 (os outros: correção de posição prof x (1 - cos²) pela
+  normal, 0x23f6c0). Mola (0x248a80): x += prof (W+0x120) x (normal ·
+  eixo); batente = correção; F = -(k·curva·x + c·curva·v) ao longo da
+  normal. No remake: raio pelo eixo pra achar o plano e a profundidade da
+  esfera pela normal (carro_rodas / rodas.cpp; dez/2026, pra moto deitada).
 - F = k·curva(x/max ou x/min)·x + c·curva(|v|)·v (kN), ao longo da normal
   do chão no ponto de fixação. x < 0 com contato puxa o carro pra baixo.
 - Batente x > max = correção de posição (regra de junção 0x23f6c0,
@@ -2633,6 +2640,10 @@ JSON "interativos"). tests/teste_quebra.gd.
   local) x I (corpo+0x118), somado no 0x1b0.
 - 0x211f08 (resistência angular) com BikeBalancing.Enable usa o frame do
   chão e fora do chão < 0.051 s (já no mapa, Manobras do ATV).
+- Com 2 rodas: 0x210ce0 (giro máximo em baixa velocidade) usa a roda 0
+  (a da frente) quando 0x3a0 < 2; com 4, direção > 0 pega a 2ª da frente.
+  0x202760 (tremida das rodas) roda pelas 0x250 rodas pulando a índice 3 e
+  copia a 1 na 3.
 - Peças (BikeCompMap_Generic; BIKE_08 = BikeCompMap_A com CHASSIS_Bike_08):
   Body, Fairing (Body), HBarCover e Handlebars (Handlebar), ForkCover e
   Front_Shocks_Pistons (FrontShock), Rear_Arm (RearAxle), Exhaust,

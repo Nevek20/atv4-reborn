@@ -3734,6 +3734,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     peso do piloto, empinar / endo (com Bike_roll_scale, já lido), PreLoad.
   - Falta pra ver igual ao jogo: save state de moto (andando reto, curva
     inclinada, no ar). Sem ele o equilíbrio fica só pelo exe.
+- Ciclo 1 (dez/2026, o Matheus: "pode fazer o 1 e dps o 2"): a moto anda.
+  - 2 rodas: com o .pts só com as rodas da esquerda o carro_dados monta
+    FrontLeft e RearLeft (o peso do eixo inteiro numa roda, entre-eixos e
+    eixos pelos pontos). Os índices fixos viraram "pela frente/trás" ou
+    pela jit_order (FL, RL na moto). Do exe: o contra-esterço de baixa
+    velocidade (0x210ce0) usa a roda 0 quando 0x3a0 < 2 (moto) e a tremida
+    das rodas (0x202760) roda pelas 0x250 rodas, pulando a 4ª.
+  - Equilíbrio (0x2138e8) no carro_atv._equilibrio_moto, só GDScript (o
+    resto do passo em C++ já grava w.f e w.normal): roda nos 2 modos igual.
+    O frame espelhado troca o sinal da direção e da esquerda.y juntos: a
+    conta fica a do jogo, como a rolagem no ar (sem save state pra
+    conferir o sinal: confere que a moto deita PRO LADO da curva).
+  - Roda = esfera (0x248768 / 0x248a80): o jogo mede quanto a esfera do
+    cubo entra no chão pela NORMAL e soma no curso x cos(normal, eixo). O
+    nosso raio media pelo eixo da suspensão: igual com o carro reto, mas a
+    moto deitada a 55° levantava a roda. Agora é a conta do jogo pra todos
+    (GDScript e C++); rodar_testes saiu idêntico (aceleração dos 3 carros)
+    e a bateria inteira passou.
+  - teste_moto (BIKE_10 na reta do RX01): parada e reta em pé (0.0°),
+    curva pra esquerda 20° (alvo do jogo 24°), pra direita -24° (alvo -26°).
+    A diferença pro alvo é o pneu: a força lateral no chão, embaixo do CoM,
+    puxa pra fora.
+  - Ainda sem: piloto (Bike_Riding; a moto vai sem ninguém, não o sentado
+    do buggy), garfo e balança se mexendo, queda, manobras e o som do
+    motor (sem pasta de loop a moto fica muda; o som de pneu e pouso já é o
+    do jogo).
 
 ## Pista CL01 (nov/2026)
 

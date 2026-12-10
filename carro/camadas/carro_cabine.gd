@@ -14,6 +14,8 @@ extends "res://carro/camadas/carro_rodas_visual.gd"
 func _load_piloto() -> void:
 	if not points.has("ARSE") or not _tem("piloto"):
 		return
+	if vehicle_id.begins_with("BIKE"):
+		return                  # moto: o Bike_Riding ainda não entrou (sem o sentado do buggy)
 	piloto = preload("res://carro/piloto/piloto.gd").new()
 	# piloto feminino (tools/piloto.py: FEMALE_HIGH + rabo de cavalo, o mesmo
 	# esqueleto); sem o piloto_f.json fica o masculino

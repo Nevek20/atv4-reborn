@@ -181,7 +181,7 @@ func _rodas_gd(dt: float, space: PhysicsDirectSpaceState3D, up: Vector3) -> void
 	for w in wheels:
 		var attach: Vector3 = global_transform * Vector3(w.px, w.y0, w.pz)
 		var top: Vector3 = global_transform * Vector3(w.px, w.y0 + w.max, w.pz)
-		var reach: float = (w.max - w.min) + w.r + 0.05
+		var reach: float = (w.max - w.min) + w.r / maxf(w.cos_max, 0.3) + 0.05
 		q.from = top
 		q.to = top - up * reach
 		q.exclude = excluir
@@ -196,11 +196,14 @@ func _rodas_gd(dt: float, space: PhysicsDirectSpaceState3D, up: Vector3) -> void
 		var pen := 0.0
 		if not hit.is_empty():
 			var hn0: Vector3 = hit.normal
-			# distância do ponto de fixação até o chão, e quanto a roda (no
-			# curso atual) entra nele
-			var d0: float = top.distance_to(hit.position) - w.max
-			pen = (w.r - w.x) - d0
-			w.hit = pen > 0.0 and hn0.dot(up) >= w.cos_max
+			# 0x248768 / 0x248a80: a roda é uma esfera no cubo (no curso atual);
+			# quanto ela entra no chão vai pela NORMAL e soma no curso x
+			# cos(normal, eixo da suspensão). Com o carro reto é o mesmo que medir
+			# pelo eixo; a moto deitada (até 55°) só fica no chão assim
+			var cubo: Vector3 = global_transform * Vector3(w.px, w.y0 + w.x, w.pz)
+			var c: float = hn0.dot(up)
+			pen = (w.r - (cubo - hit.position).dot(hn0)) * c
+			w.hit = pen > 0.0 and c >= w.cos_max
 		if not w.hit:
 			w.f = 0.0
 			continue

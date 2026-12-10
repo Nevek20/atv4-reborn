@@ -410,6 +410,8 @@ func _physics_process(dt: float) -> void:
 		gravity_scale = pl_grav     # 0x20e160: x 0x6d8 do PreLoad (1 sem ele)
 		# 0x20cdd8: com roda no chão, empinar / endo e as escalas (o 0x790
 		# entra nos pneus logo depois)
+		if P.bb_on and piloto_no_carro:
+			_equilibrio_moto(v, fwd, left, ground_n, b, com_w)
 		if P.we_on:
 			_empinar(v, fwd, left, ground_n, b)
 		else:

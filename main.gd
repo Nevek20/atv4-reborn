@@ -137,6 +137,42 @@ const ATVS := [
 		"data": "res://data/vehicles/atv_10.xml", "points": "res://data/vehicles/atv_10_points.bin", "base": BASE_ATV,
 		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 ]
+# motos (dez/2026, ciclo 1: modelo e física, com o equilíbrio do jogo
+# 0x2138e8; o piloto Bike_Riding, garfo e balança vêm depois). Fora do
+# frota() como os ATVs. Ordem = FEOrder do vehicles.xml
+const BASE_BIKE := "res://data/vehicles/bike_base.xml"    # Setup/VehicleParams/Bike/Bike.xml
+const MOTOS := [
+	{"name": "Racoon 125", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_01",
+		"data": "res://data/vehicles/bike_01.xml", "points": "res://data/vehicles/bike_01_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Seismo 250", "id": "BIKE_02", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_02",
+		"data": "res://data/vehicles/bike_02.xml", "points": "res://data/vehicles/bike_02_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Trailhog 250", "id": "BIKE_03", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_03",
+		"data": "res://data/vehicles/bike_03.xml", "points": "res://data/vehicles/bike_03_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Vandal 300", "id": "BIKE_04", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_04",
+		"data": "res://data/vehicles/bike_04.xml", "points": "res://data/vehicles/bike_04_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "RAW 450", "id": "BIKE_05", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_05",
+		"data": "res://data/vehicles/bike_05.xml", "points": "res://data/vehicles/bike_05_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Woodski 450", "id": "BIKE_06", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_06",
+		"data": "res://data/vehicles/bike_06.xml", "points": "res://data/vehicles/bike_06_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Raider 450", "id": "BIKE_07", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_07",
+		"data": "res://data/vehicles/bike_07.xml", "points": "res://data/vehicles/bike_07_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Phoenix 650", "id": "BIKE_08", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_08",
+		"data": "res://data/vehicles/bike_08.xml", "points": "res://data/vehicles/bike_08_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Avenger 650", "id": "BIKE_09", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_09",
+		"data": "res://data/vehicles/bike_09.xml", "points": "res://data/vehicles/bike_09_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+	{"name": "Guv'nor 650", "id": "BIKE_10", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_10",
+		"data": "res://data/vehicles/bike_10.xml", "points": "res://data/vehicles/bike_10_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_ATV},
+]
 var veh_idx := 0
 # largada do RX_01: centro das 4 rodas e direção do carro nos 6 save states
 # parados na largada (tests/ref_ram_chao.json), passados pro remake por
@@ -315,7 +351,7 @@ static func frota() -> Array:
 
 ## a frota do jogo (menu, V, câmera): a de cima + os ATVs (ainda em obras)
 static func frota_jogo() -> Array:
-	return frota() + ATVS
+	return frota() + ATVS + MOTOS
 
 
 ## carro pronto pra entrar na cena (main, print_tela e testes da frota)
