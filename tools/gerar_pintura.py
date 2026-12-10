@@ -447,6 +447,7 @@ def montar(src, veh, trocar=None, numero=NUMERO, com_decalques=True, log=print, 
     tempo real (carro/visual/pintura.gd, oficina): mascaras.png (R = primária, G =
     secundária), detalhe.png (RGBA) e logos.png (logos e número, RGBA)."""
     prefixo = re.sub(r"^BUGGY", "Buggy", veh, flags=re.I)
+    prefixo = re.sub(r"^BIKE", "Bike", prefixo, flags=re.I)     # motos: Bike_NN_Base
     if prefixo == "Buggy_12":
         prefixo = "Lancia"          # o Storm usa as texturas Lancia_*
     elif veh.upper().startswith("TRUCK"):

@@ -74,6 +74,9 @@ BONUS = {
 # ATVs: nome do menu do jogo (text/15205_en.txt, ATV_NN)
 NOMES_ATV = ["Nomad 250", "Misfit 250", "Warthog 350", "Hawk 350", "Ikon 450", "Baron 450",
              "Wickeedo 500", "Wildcat 650", "Scorpion 650", "Samurai 650"]
+# motos: nome do menu do jogo (text/15205_en.txt, BIKE_NN, sem o "(PRO)" como os ATVs)
+NOMES_BIKE = ["Racoon 125", "Seismo 250", "Trailhog 250", "Vandal 300", "RAW 450", "Woodski 450",
+              "Raider 450", "Phoenix 650", "Avenger 650", "Guv'nor 650"]
 CLASSES = {
     "buggy": {"id": "BUGGY", "pasta": "Buggy", "nomes": NOMES,
               "assets": lambda n: "buggy_%02d" % n, "dados": "buggy_%02d"},
@@ -81,6 +84,8 @@ CLASSES = {
               "assets": lambda n: "truck_%02d" % n, "dados": "truck_%02d"},
     "atv": {"id": "ATV", "pasta": "AtV", "nomes": NOMES_ATV, "qtd": 10,
             "assets": lambda n: "atv_%02d" % n, "dados": "atv_%02d"},
+    "bike": {"id": "BIKE", "pasta": "Bike", "cat": "Bike", "nomes": NOMES_BIKE, "qtd": 10,
+             "assets": lambda n: "bike_%02d" % n, "dados": "bike_%02d"},
 }
 # o volante vem grudado na carroceria no jogo; o tools/volante.py acha as
 # tiras dele e o pingu2obj separa num .obj próprio (melhoria do remake: ele
@@ -196,7 +201,7 @@ def mapear(unpacked, classe="buggy"):
             elif tipo in ("Fairing", "Exhaust", "Nerfbar"):
                 # ATV: peça escolhida na DefaultConfig, modelo pelo catálogo
                 comp = c.get({"Fairing": "fairing", "Exhaust": "exhaust", "Nerfbar": "nerfbar"}[tipo], "")
-                mod = modelo_catalogo(k["id"], comp) or comp
+                mod = modelo_catalogo(k.get("cat", k["id"]), comp) or comp
                 if not mod or mod == "NOT_INSTALLED":
                     continue
                 pasta = {"Fairing": "Fairing", "Exhaust": "Exhaust", "Nerfbar": "NerfBar"}[tipo]
