@@ -160,6 +160,8 @@ python tools/piloto.py <unpacked> --so-manobras   :: só os clipes das manobras 
 :: assets/ inteira a partir do atv4-dados (texturas, carros, sons, efeitos, piloto, HUD, menus, pistas + import)
 python tools/kit_blender.py BUGGY_11 [--saida kit_blender] [--blender caminho]   :: kit do Blender pra editar a carroceria (precisa do GODOT): .blend + LEIA-ME em kit_blender/ (fora do git); o EXPORTAR.py dele grava o <modelo>_editado.obj
 python tools/montar_assets.py [<dados>]  :: padrão ../atv4-dados; --so carros pista só essas etapas; logs em tests/.saida/assets_*.log
+python tools/montar_assets.py --so editados   :: só as carrocerias editadas: <dados>/modelos_editados/<pasta>/*_editado.obj/.mtl -> assets/carros/<pasta>, .blend -> kit_blender/ (não sobrescreve a editada aqui e ainda não guardada; avisa)
+python tools/montar_assets.py --guardar-editados   :: o contrário: assets/carros/*/*_editado.* e kit_blender/*.blend pro <dados>/modelos_editados (depois é o commit no atv4-dados)
 
 :: assets/ das pastas antigas (renegade, sphinx, fx, sfx, rx01, terrain...) pras novas (carros/, pista/, efeitos/, sons/)
 python tools/migrar_assets.py            :: --ver só mostra; depois %GODOT% --headless --path . --import

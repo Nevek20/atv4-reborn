@@ -124,8 +124,10 @@ LEIA_ME = """KIT DO BLENDER: %(nome)s (ATV4 Reborn)
    automatico (melhoria "modelo_editado"; MODO_FIEL=1 volta pro jogo).
    Pra desistir: apaga o %(arquivo)s.
 
-Salva o .blend (Ctrl+S) quando quiser continuar depois. Guarda uma copia
-dele (ou do _editado.obj) no atv4-dados ou me manda: eu ponho no projeto.
+Salva o .blend (Ctrl+S) quando quiser continuar depois. Pra guardar no
+atv4-dados (o .blend e o _editado.obj; dai todo PC monta igual):
+     python tools/montar_assets.py --guardar-editados
+e o commit la no atv4-dados. Ou me manda que eu guardo.
 Se o EXPORTAR der erro: Window > Toggle System Console (no Windows) e me
 manda o que aparecer.
 """

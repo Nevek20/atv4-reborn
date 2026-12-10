@@ -6,11 +6,17 @@
     python tools/montar_assets.py --so loops            -> só os motores (o clone
         pode ter só a pasta loops: git clone --filter=blob:none --sparse ... e
         git sparse-checkout set loops, ~170 MB em vez de ~3 GB)
+    python tools/montar_assets.py --so editados         -> só as carrocerias editadas
+    python tools/montar_assets.py --guardar-editados    -> o contrário: as editadas
+        daqui (assets/carros/*/*_editado.*, kit_blender/*.blend) pro atv4-dados
 
 Roda os tools na ordem certa: texturas (se a pasta <dados>/texturas não
 existir, ~4 min), carros (buggy, truck, ATV), sons, efeitos, piloto, HUD,
-menus, objetos das pistas, o terreno da CL01 e os loops dos motores
-(<dados>/loops/*.wav -> som/loops; o info.csv de cada motor fica no git). No fim o Godot importa tudo
+menus, objetos das pistas, o terreno da CL01, os loops dos motores
+(<dados>/loops/*.wav -> som/loops; o info.csv de cada motor fica no git) e as
+carrocerias editadas no Blender (NOSSO, modelo_editado: <dados>/modelos_editados/
+<pasta>/*_editado.obj e .mtl -> assets/carros/<pasta>, o .blend -> kit_blender;
+a editada aqui que ainda não foi guardada no atv4-dados não é sobrescrita). No fim o Godot importa tudo
 (precisa do GODOT, pula sem ele). Nenhum arquivo do git muda (os data/*.json
 que os tools também gravam saem iguais); se mudar, o git status mostra.
 Na nuvem: ~5 min com as texturas prontas. Os logs ficam em tests/.saida/assets_*.log.
@@ -73,17 +79,122 @@ def copiar_loops(dados: str) -> int:
     return n
 
 
+EDITADOS_REG = os.path.join(RAIZ, "assets", "carros", ".editados.json")
+
+
+def _hash(arq: str) -> str:
+    import hashlib
+    with open(arq, "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()
+
+
+def _destino_editado(arq: str) -> str:
+    """<dados>/modelos_editados/<pasta>/x -> assets/carros/<pasta>/x (o .blend -> kit_blender/x)."""
+    if arq.endswith(".blend"):
+        return os.path.join(RAIZ, "kit_blender", os.path.basename(arq))
+    return os.path.join(RAIZ, "assets", "carros", os.path.basename(os.path.dirname(arq)), os.path.basename(arq))
+
+
+def copiar_editados(dados: str) -> tuple:
+    """Carrocerias editadas (NOSSO): copia o que mudou no atv4-dados. O registro
+    (assets/carros/.editados.json) guarda o hash do que veio de lá: se o arquivo
+    daqui mudou depois disso (editado no Blender e ainda não guardado), não
+    sobrescreve e avisa. Devolve (copiados, pulados)."""
+    import json
+    try:
+        reg = json.load(open(EDITADOS_REG, encoding="utf-8"))
+    except (OSError, ValueError):
+        reg = {}
+    n, pulados = 0, []
+    for src in sorted(glob.glob(os.path.join(dados, "modelos_editados", "*", "*"))):
+        if not (src.endswith("_editado.obj") or src.endswith("_editado.mtl") or src.endswith(".blend")):
+            continue
+        dst = _destino_editado(src)
+        chave = os.path.relpath(dst, RAIZ).replace("\\", "/")
+        h = _hash(src)
+        if os.path.exists(dst):
+            hd = _hash(dst)
+            if hd == h:
+                reg[chave] = h
+                continue
+            if reg.get(chave) != hd:
+                pulados.append(chave)
+                continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        shutil.copyfile(src, dst)
+        reg[chave] = h
+        n += 1
+    if glob.glob(os.path.join(RAIZ, "kit_blender", "*.blend")):
+        # o Godot não olha o kit (o kit_blender.py também põe)
+        open(os.path.join(RAIZ, "kit_blender", ".gdignore"), "a").close()
+    os.makedirs(os.path.dirname(EDITADOS_REG), exist_ok=True)
+    with open(EDITADOS_REG, "w", encoding="utf-8") as f:
+        json.dump(reg, f, indent=1, sort_keys=True)
+    return n, pulados
+
+
+def guardar_editados(dados: str) -> None:
+    """O contrário do copiar_editados: as carrocerias editadas daqui pro
+    <dados>/modelos_editados (depois é só dar commit no atv4-dados). O .blend
+    vai pra pasta do carro que já tem um .blend com o mesmo nome; o novo
+    (carro que ainda não tem) vai pra pasta do único _editado.obj sem .blend."""
+    import json
+    try:
+        reg = json.load(open(EDITADOS_REG, encoding="utf-8"))
+    except (OSError, ValueError):
+        reg = {}
+    base = os.path.join(dados, "modelos_editados")
+    feitos = []
+    for obj in sorted(glob.glob(os.path.join(RAIZ, "assets", "carros", "*", "*_editado.obj"))):
+        pasta = os.path.basename(os.path.dirname(obj))
+        for src in (obj, obj[:-4] + ".mtl"):
+            if os.path.exists(src):
+                dst = os.path.join(base, pasta, os.path.basename(src))
+                if not os.path.exists(dst) or _hash(dst) != _hash(src):
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copyfile(src, dst)
+                    feitos.append(os.path.relpath(dst, dados))
+                reg[os.path.relpath(src, RAIZ).replace("\\", "/")] = _hash(src)
+    sem_blend = [d for d in glob.glob(os.path.join(base, "*", "")) if not glob.glob(os.path.join(d, "*.blend"))]
+    for b in sorted(glob.glob(os.path.join(RAIZ, "kit_blender", "*.blend"))):
+        achou = glob.glob(os.path.join(base, "*", os.path.basename(b)))
+        if achou:
+            dst = achou[0]
+        elif len(sem_blend) == 1:
+            dst = os.path.join(sem_blend[0], os.path.basename(b))
+            sem_blend = []
+        else:
+            print("  [!] %s: não sei de qual carro é, copie à mão pra %s/<pasta>" % (os.path.basename(b), base))
+            continue
+        if not os.path.exists(dst) or _hash(dst) != _hash(b):
+            shutil.copyfile(b, dst)
+            feitos.append(os.path.relpath(dst, dados))
+        reg[os.path.relpath(b, RAIZ).replace("\\", "/")] = _hash(b)
+    with open(EDITADOS_REG, "w", encoding="utf-8") as f:
+        json.dump(reg, f, indent=1, sort_keys=True)
+    for x in feitos:
+        print("  guardado  " + x)
+    print("  %d arquivo(s) guardado(s) em %s%s" % (len(feitos), base, ": agora é o commit no atv4-dados" if feitos else ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dados", nargs="?", default=os.path.join(os.path.dirname(RAIZ), "atv4-dados"))
-    ap.add_argument("--so", nargs="*", help="só estas etapas: texturas carros sons efeitos piloto hud pista loops")
+    ap.add_argument("--so", nargs="*", help="só estas etapas: texturas carros sons efeitos piloto hud pista loops editados")
+    ap.add_argument("--guardar-editados", action="store_true",
+                    help="copia as carrocerias editadas daqui pro <dados>/modelos_editados e sai")
     a = ap.parse_args()
-    # só os loops: basta a pasta loops (clone parcial: git sparse-checkout set loops)
-    so_loops = a.so == ["loops"]
-    if not so_loops and not os.path.isdir(os.path.join(a.dados, "unpacked")):
+    if a.guardar_editados:
+        if not os.path.isdir(a.dados):
+            sys.exit("[!] não achei %s (clone o atv4-dados ou passe o caminho)" % a.dados)
+        guardar_editados(a.dados)
+        return
+    # só os loops / editados: basta a pasta deles (clone parcial: git sparse-checkout set loops)
+    so_parcial = bool(a.so) and set(a.so) <= {"loops", "editados"}
+    if not so_parcial and not os.path.isdir(os.path.join(a.dados, "unpacked")):
         sys.exit("[!] não achei %s/unpacked (clone o atv4-dados ou passe o caminho)" % a.dados)
-    if so_loops and not os.path.isdir(os.path.join(a.dados, "loops")):
-        sys.exit("[!] não achei %s/loops (clone o atv4-dados ou passe o caminho)" % a.dados)
+    if so_parcial and not any(os.path.isdir(os.path.join(a.dados, d)) for d in ("loops", "modelos_editados")):
+        sys.exit("[!] não achei %s/loops nem modelos_editados (clone o atv4-dados ou passe o caminho)" % a.dados)
     os.makedirs(SAIDA, exist_ok=True)
     ruins = []
     for nome, cmd, so_se in etapas(a.dados):
@@ -106,6 +217,12 @@ def main():
         else:
             print("  ERRO    loops     sem %s/loops (os .wav dos motores)" % a.dados)
             ruins.append("loops")
+    if not a.so or "editados" in a.so:
+        n, pulados = copiar_editados(a.dados)
+        print("  ok      editados  %5d copiados (carrocerias do Blender)" % n, flush=True)
+        for x in pulados:
+            print("  [!] %s foi editado aqui e não está no atv4-dados: não sobrescrevi"
+                  " (guarde com --guardar-editados ou apague pra pegar o de lá)" % x)
     g = os.environ.get("GODOT", "godot")
     if shutil.which(g) or os.path.isfile(g):
         # se cair, mais uma vez (até dez/2026 caía importando os info.csv como

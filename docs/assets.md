@@ -21,6 +21,8 @@ assets/pista/rx01            objetos e céu do RX01 (tools/rx01_objetos.py)
 assets/pista/terreno         relevo, material e textura do chão (no git; hd/ fora)
 assets/efeitos               texturas de efeito (tools/fx_jogo.py)
 assets/sons                  sons do jogo (tools/sfx_jogo.py)
+assets/carros/<pasta>/<modelo>_editado.obj  carroceria editada no Blender (NOSSO, modelo_editado): vem do
+                             atv4-dados/modelos_editados/<pasta> pelo montar_assets (o .blend vai pro kit_blender/)
 ```
 Dentro de cada carro os arquivos guardam o número do bloco do archive
 (`20800_bloco.obj`, `15199_white.png`): dá pra voltar no `data/arquivos.tsv`

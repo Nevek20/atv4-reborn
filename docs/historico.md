@@ -240,6 +240,14 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (editada sem mexer abre as mesmas rodas do jogo, [2, 3]). E o
   rodar_tudo põe MODELO_EDITADO=0: com o arquivo dele na pasta, o
   teste_paralama e os outros mediriam a editada e não o jogo.
+  A editada é a nossa ("nos vamos trocar o modelo antigo pelo nosso
+  feito"): fica no atv4-dados/modelos_editados/<pasta do carro> (o .obj,
+  o .mtl e o .blend pra continuar editando; o Hurricane = buggy_11) e o
+  montar_assets copia (.obj/.mtl pro assets/carros/<pasta>, .blend pro
+  kit_blender/). Não perde edição: o assets/carros/.editados.json guarda o
+  hash do que veio do atv4-dados; se o daqui mudou depois (exportou do
+  Blender e não guardou) ele não sobrescreve e avisa. --guardar-editados
+  faz o caminho de volta (daqui pro atv4-dados, aí é o commit lá).
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)

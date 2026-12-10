@@ -252,7 +252,9 @@ Física
   (materiais pelo nome, normais do jogo onde não mexeu, camada de sujeira
   refeita, origem do jogo; o corte automático só nas rodas que ainda
   encostam nela; teste_modelo_editado). Testes ignoram o arquivo
-  (MODELO_EDITADO=0 no rodar_tudo).
+  (MODELO_EDITADO=0 no rodar_tudo). A editada é a nossa: mora no
+  atv4-dados/modelos_editados/<pasta> (+ o .blend), o montar_assets copia
+  (sem sobrescrever edição não guardada) e o --guardar-editados devolve.
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.
