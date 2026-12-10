@@ -23,8 +23,12 @@ func _load_model() -> void:
 		return
 	# a origem do carro sai sempre do modelo do jogo (a editada pode mudar a caixa)
 	var aabb := mesh.get_aabb()
-	var ed := modelo_editado_path if modelo_editado_path != "" else ModeloEditado.caminho(model_path)
-	if _tem("modelo_editado") and FileAccess.file_exists(ed):
+	# MODELO_EDITADO=0 (rodar_tudo): não procura o _editado.obj do lado do modelo
+	# (os testes medem o do jogo); o caminho dado (modelo_editado_path) vale sempre
+	var ed := modelo_editado_path
+	if ed == "" and OS.get_environment("MODELO_EDITADO") != "0":
+		ed = ModeloEditado.caminho(model_path)
+	if ed != "" and _tem("modelo_editado") and FileAccess.file_exists(ed):
 		var m2 := ModeloEditado.ler(ed, mesh)
 		if m2:
 			mesh = m2
@@ -87,8 +91,6 @@ func _abrir_paralama() -> void:
 	for mi: MeshInstance3D in malhas:
 		if mi == null or not (mi.mesh is ArrayMesh) or not mi.transform.basis.is_equal_approx(Basis()):
 			continue
-		if mi == body_mi and corpo_editado:
-			continue                 # a editada à mão manda (modelo_editado.gd)
 		# frame da malha = frame do jogo menos a posição dela (model_offset)
 		var r_mi := []
 		var folga: float = PARALAMA_FOLGA.get(chave(), Paralama.MARGEM)

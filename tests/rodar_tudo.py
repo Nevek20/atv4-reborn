@@ -100,6 +100,7 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
         cmd += ["-s", "res://tests/" + arq]
     cmd += ARGS.get(arq, [])
     amb = dict(os.environ)
+    amb["MODELO_EDITADO"] = "0"     # a carroceria editada no Blender fica de fora (os testes medem o jogo)
     amb.update(AMBIENTE.get(arq, {}))
     t0 = time.time()
     saida, fim = executar(cmd, amb)

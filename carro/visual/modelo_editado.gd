@@ -16,8 +16,10 @@ extends RefCounted
 ##  - a camada de sujeira tem cópia das posições: é refeita pela editada
 ##    (camada()): o que não mexeu fica a do jogo, o movido ou novo segue o
 ##    triângulo do jogo mais perto (com camada: o 2º UV dela projetado).
-## A origem do carro (model_offset) continua a do modelo do jogo e o corte
-## automático do para-lama (paralama.gd) não mexe nela: a editada manda.
+## A origem do carro (model_offset) continua a do modelo do jogo. O corte
+## automático do para-lama (paralama.gd) só entra nas rodas cujo pneu ainda
+## atravessa a editada (tocadas): o arco que foi arrumado à mão fica como está e
+## o que não foi mexido continua aberto.
 
 const MAX_CAMADA := 0.30     # triângulo novo pega o UV da camada até essa distância (m)
 

@@ -4,12 +4,14 @@ extends SceneTree
 ##  - o modelo do jogo lido pelo modelo_editado.gd sai igual ao do importador
 ##    do Godot (posição, UV, cor e normal de cada triângulo, por material);
 ##  - um _editado.obj (aqui: o Hurricane com o corte automático, escrito em
-##    user://) entra no lugar do jogo: corpo_editado, sem o corte automático
-##    em cima dele, a origem do carro igual, nenhum pneu parado dentro, a
-##    camada de sujeira cobrindo todos os triângulos da pintura dele;
+##    user://) entra no lugar do jogo: corpo_editado, o corte automático não
+##    entra (nenhum pneu encosta mais), a origem do carro igual, nenhum pneu
+##    parado dentro, a camada de sujeira cobrindo todos os triângulos da
+##    pintura dele;
 ##  - com a melhoria desligada fica o do jogo;
 ##  - com Blender (BLENDER= ou no PATH): ida e volta pelo kit sem mexer sai
-##    igual e subindo uns pontos o carro sobe junto.
+##    igual (e o corte automático abre as mesmas rodas do jogo nela) e
+##    subindo uns pontos o carro sobe junto.
 ## Uso: godot --headless --path . -s res://tests/teste_modelo_editado.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
@@ -76,7 +78,7 @@ func _process(_dt: float) -> bool:
 	if not car.corpo_editado:
 		_falha("o _editado.obj não entrou")
 	if car.body_mi.has_meta("paralama"):
-		_falha("o corte automático mexeu na editada")
+		_falha("o corte automático entrou numa roda que a editada já abriu")
 	if not car.model_offset.is_equal_approx(offset):
 		_falha("origem do carro mudou com a editada: %s x %s" % [car.model_offset, offset])
 	var nt_ed := _n_tris(car.body_mi.mesh)
@@ -143,6 +145,7 @@ func _blender(v: Dictionary) -> void:
 	var modelo: String = ProjectSettings.globalize_path(base.model_path)
 	var jogo: Mesh = load(base.model_path)
 	var na_caixa := _na_caixa(jogo, CAIXA)        # os do jogo (sem o corte automático)
+	var abertas_jogo := _abertas(base)
 	base.free()
 	var t0 := Time.get_ticks_msec()
 	var sem := dir.path_join("sem_mexer.obj")
@@ -180,8 +183,24 @@ func _blender(v: Dictionary) -> void:
 	if not car.corpo_editado or na_caixa.is_empty() or subiram < na_caixa.size():
 		_falha("a editada no Blender não entrou no carro")
 	car.free()
+	# a editada sem mexer: o corte automático continua nas rodas que encostam
+	var igual = _carro(v, [], sem)
+	print("  Blender  %s: editada sem mexer abre as rodas %s (o jogo %s)" % [v.id, _abertas(igual), abertas_jogo])
+	if not igual.corpo_editado or _abertas(igual) != abertas_jogo or abertas_jogo.is_empty():
+		_falha("editada sem mexer: o corte automático tinha que abrir as mesmas rodas do jogo")
+	igual.free()
 	DirAccess.remove_absolute(sem)
 	DirAccess.remove_absolute(ARQ)
+
+
+## as rodas que o corte automático abriu na carroceria (k do meta)
+static func _abertas(car) -> Array:
+	var ks := []
+	for r in car.body_mi.get_meta("paralama", []):
+		if not r.k in ks:
+			ks.append(r.k)
+	ks.sort()
+	return ks
 
 
 ## as posições da malha dentro da caixa (x0 x1 y0 y1 z0 z1), sem repetir

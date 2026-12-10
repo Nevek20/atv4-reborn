@@ -250,7 +250,9 @@ Física
   Blender (NOSSO, modelo_editado; kit: tools/kit_blender.py, fora do git):
   <modelo>_editado.obj no lugar do do jogo, lido pelo modelo_editado.gd
   (materiais pelo nome, normais do jogo onde não mexeu, camada de sujeira
-  refeita, origem e corte automático de fora; teste_modelo_editado).
+  refeita, origem do jogo; o corte automático só nas rodas que ainda
+  encostam nela; teste_modelo_editado). Testes ignoram o arquivo
+  (MODELO_EDITADO=0 no rodar_tudo).
 - Casco = esferas do VehicleWorld.hsc + roda como esfera fora do cone.
   Carro com carro = VehicleVehicle.hsc (batida_carros.gd, resolvedor NOSSO),
   lasquinha só do mais rápido, rodas não pisam no outro. FECHADO.

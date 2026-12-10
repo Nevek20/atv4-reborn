@@ -218,6 +218,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   camada aqui). teste_modelo_editado: lido x importado igual em 3 carros,
   camada refeita = a do jogo, editada sem pneu dentro e, com Blender,
   ida e volta pelo kit sem mexer = 0 triângulos diferentes.
+  1ª edição do Matheus (dez/2026, Blender 5.3; o daqui é o 4.0 e não abre
+  o .blend 5.x: lido pelo bpy 5.3 do PyPI): abriu a parte de trás do arco
+  de trás direito, mas mexeu 25 pontos de uma camada só (12 posições com a
+  de fora e a de dentro em lugares diferentes = rachadura) e apagou 1 ponto
+  (um triângulo a menos = buraco); os pontos de baixo passaram por cima dos
+  de trás (dobra). Refeito a partir do jogo com a ideia dele: a borda de
+  trás do arco vira UMA reta do canto de cima (y 1.12, z -2.05) até onde
+  ele puxou embaixo (z -2.359, 25 cm pra trás), o painel atrás dela estica
+  até z -2.50 (nada passa por cima), a conta é só pela posição (as 2
+  camadas e os 2 lados juntos: a esquerda é a direita 9 mm pro lado), o
+  canto da frente embaixo 2,5 cm pra frente (o que ele puxou). 174 pontos,
+  0 triângulo virado; folga da borda nova ao pneu parado 92 mm (o topo 7
+  a 8 cm); nenhum pneu encosta mais (os de trás 4 a 5 cm no mais perto).
+  Erro meu no caminho: a borda velha com 3 casas (2,106) deixou os pontos
+  dela (2,105695) de fora e fez um degrau: usar as coordenadas exatas.
+  Mudou a regra: com a editada o corte automático continuava fora do
+  carro INTEIRO, e um arco que ele não mexeu voltaria a ter o pneu
+  atravessando. Agora o corte entra nas rodas que ainda encostam na
+  editada (tocadas): o arco arrumado à mão fica, o resto abre como antes
+  (editada sem mexer abre as mesmas rodas do jogo, [2, 3]). E o
+  rodar_tudo põe MODELO_EDITADO=0: com o arquivo dele na pasta, o
+  teste_paralama e os outros mediriam a editada e não o jogo.
 
 - Ordem da roda no passo (out/2026): o jogo faz integra (0x2484c8, com a
   força W+0xfc do passo anterior) -> contato (0x248768) -> mola (0x248a80)
