@@ -76,10 +76,12 @@ class PilotoCpp : public RefCounted {
 	std::vector<std::vector<float>> kt;                     // [clipe] tempos
 	std::vector<float> kd;                                  // [clipe] duração
 	void clipe_moto(int c, double fr, bool espelha, Pose &o) const;
+	std::vector<int> mascara_base;                          // ossos do Mask_Base (dedos e panos)
 	static void mx(const Pose *a, const Pose *b, double w, Pose &o);
+	void saida_moto(Pose &o) const;
 	void amostra(const std::vector<Vector3> &p0, const std::vector<Vector3> &p1,
 			const std::vector<Quaternion> &r0, const std::vector<Quaternion> &r1,
-			double f, bool espelha, Pose &o) const;
+			double f, bool espelha, Pose &o, bool linear = false) const;
 
 protected:
 	static void _bind_methods();

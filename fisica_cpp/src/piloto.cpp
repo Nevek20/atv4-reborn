@@ -404,6 +404,7 @@ void PilotoCpp::clipe_atv(int c, double f, bool espelha, Pose &o) const {
 }
 
 // _clipe_moto: o clipe na fração fr da duração, entre os 2 quadros vizinhos
+// (quatérnio em linha reta sem normalizar, como o jogo)
 void PilotoCpp::clipe_moto(int c, double fr, bool espelha, Pose &o) const {
 	const std::vector<float> &tt = kt[c];
 	double t = fr * kd[c];
@@ -418,19 +419,20 @@ void PilotoCpp::clipe_moto(int c, double fr, bool espelha, Pose &o) const {
 		f = f < 0.0 ? 0.0 : (f > 1.0 ? 1.0 : f);
 	}
 	int k1 = k + 1 < nq ? k + 1 : nq - 1;
-	amostra(kp[c][k], kp[c][k1], kr[c][k], kr[c][k1], f, espelha, o);
+	amostra(kp[c][k], kp[c][k1], kr[c][k], kr[c][k1], f, espelha, o, true);
 }
 
-// _amostra: entre 2 quadros, espelhado como no STEER_LEFT
+// _amostra: entre 2 quadros, espelhado como no STEER_LEFT (linear = o
+// quatérnio em linha reta sem normalizar, a moto; senão slerp, o ATV)
 void PilotoCpp::amostra(const std::vector<Vector3> &p0, const std::vector<Vector3> &p1,
 		const std::vector<Quaternion> &r0, const std::vector<Quaternion> &r1,
-		double f, bool espelha, Pose &o) const {
+		double f, bool espelha, Pose &o, bool linear) const {
 	o.p.resize(n);
 	o.r.resize(n);
 	for (int b = 0; b < n; b++) {
 		int src = espelha ? esp[b] : b;
 		Vector3 p = p0[src].lerp(p1[src], (real_t)f);
-		Quaternion r = r0[src].slerp(r1[src], (real_t)f);
+		Quaternion r = linear ? r0[src] + (r1[src] - r0[src]) * (real_t)f : r0[src].slerp(r1[src], (real_t)f);
 		if (espelha) {
 			p.x = -p.x;
 			r = Quaternion(r.x, -r.y, -r.z, r.w);
@@ -623,6 +625,7 @@ bool PilotoCpp::configurar_moto(Object *pil) {
 	Array kts = pil->get("_kt");
 	PackedFloat32Array kds = pil->get("_kd");
 	Array bracos = pil->get("_braco_atv");
+	PackedInt32Array mb = pil->get("_mascara_base");
 	int nc = (int)kps.size();
 	if (nc != 14 || krs.size() != nc || kts.size() != nc || kds.size() != nc || bracos.size() != 2) {
 		return false;
@@ -660,6 +663,14 @@ bool PilotoCpp::configurar_moto(Object *pil) {
 			braco[m][j] = (int)(int64_t)o[j];
 		}
 	}
+	mascara_base.clear();
+	for (int64_t k = 0; k < mb.size(); k++) {
+		int b = mb.ptr()[k];
+		if (b < 0 || b >= n) {
+			return false;
+		}
+		mascara_base.push_back(b);
+	}
 	lp.assign(n, Vector3());
 	lr.assign(n, Quaternion());
 	g.assign(n, Transform3D());
@@ -667,14 +678,36 @@ bool PilotoCpp::configurar_moto(Object *pil) {
 	return true;
 }
 
-// _mx: 0x230ad8 sem calcular o lado que não entra (peso 0 ou 1)
+// _mx: 0x230ad8 sem calcular o lado que não entra (peso 0 ou 1); no meio
+// o 0x22cd08: posição e quatérnio em linha reta, sem normalizar, com o B
+// virado pro lado do A
 void PilotoCpp::mx(const Pose *a, const Pose *b, double w, Pose &o) {
 	if (w <= 0.0) {
 		o = *a;
 	} else if (w >= 1.0) {
 		o = *b;
 	} else {
-		mistura_atv(*a, *b, w, o);
+		size_t m = a->p.size();
+		o.p.resize(m);
+		o.r.resize(m);
+		real_t ww = (real_t)w;
+		for (size_t k = 0; k < m; k++) {
+			o.p[k] = a->p[k].lerp(b->p[k], ww);
+			Quaternion rb = a->r[k].dot(b->r[k]) < 0.0f ? -b->r[k] : b->r[k];
+			o.r[k] = a->r[k] + (rb - a->r[k]) * ww;
+		}
+	}
+}
+
+// _saida_moto: Merge_Mask (0x230430): os ossos da máscara base (dedos e
+// panos) vêm do TURN_CENTRE_SLOW no tempo 0; normaliza no fim
+void PilotoCpp::saida_moto(Pose &o) const {
+	for (int b : mascara_base) {
+		o.p[b] = kp[1][0][b];
+		o.r[b] = kr[1][0][b];
+	}
+	for (Quaternion &q : o.r) {
+		q = q.normalized();
 	}
 }
 
@@ -754,6 +787,7 @@ bool PilotoCpp::pose_moto(const PackedFloat32Array &st, const Array &alvos) {
 		clipe_moto(0, (1.0 - f14) * 0.5, false, n17);
 	}
 	mx(&n16, &n17, s7, out);
+	saida_moto(out);
 	double w_ik[2] = { 1.0, 1.0 };
 	aplicar_pose(sk, pil, out, alvos, w_ik);
 	return true;

@@ -3808,6 +3808,39 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Ainda sem: queda, manobras, som do motor, Lighting / HandGuard no
     guidão e save state de moto pra conferir os sinais (o espelho dos
     clipes e a rolagem).
+- Piloto x RAM (dez/2026, o Matheus mandou 5 save states "pra bater de
+  igual para igual": moto_parado, moto_andando, moto_virando (esquerda),
+  moto_empinando, moto_voando, Guv'nor 650, no atv4-dados/savestates).
+  - re/moto_ram.py lê o estado (rider+0x2d8), a mola, ARSE, origem, as
+    máscaras e o grafo inteiro (os 21 nós com A, B e peso de cada mistura)
+    -> tests/ref_ram_moto.json (9 dígitos: o s0 de 4.8e-7 do empinando
+    ESPELHA o grafo; com 6 casas virava 0 e o ROOT errava 1 mm).
+  - Sinais, estado, mola (saída 0x1a8a98), ARSE e origem já batiam. Os
+    pesos e tempos de TODOS os nós do jogo = as nossas contas (lr, fb, pe,
+    s4 |lr|, s5, s7, s19), nos 5 saves.
+  - Duas diferenças achadas e portadas: 1) a mistura (0x22cd08, VU0) e o
+    meio de 2 quadros do clipe são em LINHA RETA, sem normalizar (|q| cai
+    até 5%), com o B virado pro lado do A (o clipe espelhado do jogo sai
+    com w < 0 na RAM e a mistura com o WHEELIE sem espelho bate: o VU0
+    alinha; na nossa convenção, w >= 0, nos 5 saves nunca precisou); o
+    slerp errava até 0.44° no corpo (andando). 2) o grafo tem
+    mais 2 nós: Mask_Base (TURN_CENTRE_SLOW no tempo 0, sem espelho) e
+    Merge_Mask (0x230430): dedos e panos (23 ossos, máscara 0x7f4718 +0x20)
+    vêm do Mask_Base; os outros nós só calculam o corpo. Empinando os
+    dedos e panos estavam 19° fora (o WHEELIE mexe neles).
+  - O buffer fixo 0x134b200 da 1ª leitura era um nó do meio (no virando o
+    BACK_LEAN): a saída é o nó 18 (corpo) + o nó 19 (dedos e panos); o nó
+    20 solta o buffer dele depois de usar. Buffers dos nós do meio são
+    reaproveitados (só valem onde a máscara manda e se ainda não foram).
+  - Normaliza no fim (o Basis do Godot divide por |q|^2 e o IK precisa).
+    Como o jogo vira o |q| < 1 em matriz não foi lido (diferença só no meio
+    de misturas grandes).
+  - teste_moto_ram: pose do grafo no estado da RAM = a do jogo em 1e-6
+    (GDScript e C++), máscara pelo nome = a da RAM, ARSE, origem e mola. Com
+    o jeito antigo (slerp, sem máscara) dá FALHA nos 5.
+  - O ATV usa a mesma mistura (0x230ad8 / 0x230b70) e ainda está com slerp;
+    o grafo dele (0x18d5d0, 16 nós) não tem Mask_Base. Conferir com os
+    saves do ATV antes de trocar.
 
 ## Pista CL01 (nov/2026)
 

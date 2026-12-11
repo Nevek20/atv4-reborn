@@ -470,7 +470,12 @@ Frota
   corpo 0x1a8820 no passo da física (não por quadro). Os clipes da moto
   espelham com a direção pra DIREITA (o ATV pra esquerda): não "igualar".
   Parado = os 2 pés no chão; na curva o corpo fica em pé (motocross).
-  Ainda sem queda, manobras e som do motor.
+  Conferido com 5 saves (teste_moto_ram, 1e-6): mistura e meio de quadro
+  em LINHA RETA sem normalizar (normaliza só no fim; na mistura o B vira
+  pro lado do A) e Merge_Mask (dedos
+  e panos do TURN_CENTRE_SLOW no tempo 0). Não voltar pro slerp. Estado
+  da RAM com 9 dígitos (s0 de 4.8e-7 espelha). Ainda sem queda, manobras
+  e som do motor.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

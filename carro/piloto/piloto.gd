@@ -961,8 +961,12 @@ var _kr: Array = []               # [clipe][quadro][osso] Quaternion
 var _kt: Array = []               # [clipe] PackedFloat32Array dos tempos
 var _kd := PackedFloat32Array()   # [clipe] duração
 var _cpp_moto := false            # PilotoCpp.pose_moto (os mesmos números)
+var _mascara_base := PackedInt32Array()  # ossos do Mask_Base (_saida_moto)
 const MOTO_ARQUIVO := "piloto_moto.json"
 const MOTO_CLIPES := 14
+# máscara base do jogo (0x7f4718 +0x20, RAM dos saves da moto): os 23 ossos
+# de dedo e de pano. Pelo nome: o esqueleto do jogo é um só
+const MASCARA_BASE := ["cloth", "_index_", "_ring_", "_thumb_"]
 
 
 func carregar_atv(dir: String) -> bool:
@@ -1047,6 +1051,13 @@ func carregar_moto(dir: String) -> bool:
 	for lado in ["right", "left"]:
 		_braco_atv.append([skel.find_bone(lado + "_upper_arm"), skel.find_bone(lado + "_lower_arm"),
 			skel.find_bone(lado + "_palm")])
+	_mascara_base = PackedInt32Array()
+	for b in skel.get_bone_count():
+		var nb := skel.get_bone_name(b)
+		for m in MASCARA_BASE:
+			if nb.contains(m):
+				_mascara_base.append(b)
+				break
 	_vol = false
 	moto = true
 	_cpp_moto = _cpp != null and _cpp.configurar_moto(self)
@@ -1320,7 +1331,9 @@ func _clipe_atv(c: int, f: float, esp: bool) -> Array:
 
 
 ## um clipe da moto na fração fr da duração (0x22f200: tempo = fr x +0x40),
-## entre os 2 quadros vizinhos, espelhado como no _clipe_atv
+## entre os 2 quadros vizinhos, espelhado como no _clipe_atv. Entre os
+## quadros o quatérnio vai em LINHA RETA, sem normalizar (a RAM dos 5 saves
+## da moto bate assim, até no voando com o tempo no meio do quadro)
 func _clipe_moto(c: int, fr: float, esp: bool) -> Array:
 	var tt: PackedFloat32Array = _kt[c]
 	var t := fr * _kd[c]
@@ -1332,10 +1345,12 @@ func _clipe_moto(c: int, fr: float, esp: bool) -> Array:
 	if nq > 1 and tt[k + 1] > tt[k]:
 		f = clampf((t - tt[k]) / (tt[k + 1] - tt[k]), 0.0, 1.0)
 	var k1 := mini(k + 1, nq - 1)
-	return _amostra(_kp[c][k], _kp[c][k1], _kr[c][k], _kr[c][k1], f, esp)
+	return _amostra(_kp[c][k], _kp[c][k1], _kr[c][k], _kr[c][k1], f, esp, true)
 
 
-func _amostra(p0: Array, p1: Array, r0: Array, r1: Array, f: float, esp: bool) -> Array:
+## linear = true: o quatérnio em linha reta sem normalizar (o jogo, moto);
+## false: slerp (o ATV, ainda não conferido com a RAM)
+func _amostra(p0: Array, p1: Array, r0: Array, r1: Array, f: float, esp: bool, linear := false) -> Array:
 	var n := _pais.size()
 	var op: Array = []
 	var orr: Array = []
@@ -1344,7 +1359,11 @@ func _amostra(p0: Array, p1: Array, r0: Array, r1: Array, f: float, esp: bool) -
 	for b in n:
 		var src := _esp[b] if esp else b
 		var p: Vector3 = p0[src].lerp(p1[src], f)
-		var r: Quaternion = r0[src].slerp(r1[src], f)
+		var r: Quaternion
+		if linear:
+			r = r0[src] + (r1[src] - r0[src]) * f
+		else:
+			r = r0[src].slerp(r1[src], f)
 		if esp:
 			p.x = -p.x
 			r = Quaternion(r.x, -r.y, -r.z, r.w)
@@ -1454,13 +1473,45 @@ func _aplicar_pose(out: Array, alvos: Array, w_ik: Array) -> void:
 const ESTADO_MOTO := 21
 
 
-## 0x230ad8 sem calcular o lado que não entra (peso 0 ou 1: o outro é null)
+## 0x230ad8 sem calcular o lado que não entra (peso 0 ou 1: o outro é null).
+## No meio é o 0x230b70 -> 0x22cd08 (VU0): posição E quatérnio em linha reta,
+## sem normalizar (|q| cai até uns 5% na RAM; o slerp errava 0.03), com o B
+## virado pro lado do A (o espelho do jogo troca o sinal do quatérnio, w < 0
+## na RAM, e a mistura com um sem espelho ainda bate: o VU0 alinha)
 static func _mx(a, b, w: float) -> Array:
 	if w <= 0.0:
 		return a
 	if w >= 1.0:
 		return b
-	return _mistura_atv(a, b, w)
+	var n: int = a[0].size()
+	var op: Array = []
+	var orr: Array = []
+	op.resize(n)
+	orr.resize(n)
+	for k in n:
+		op[k] = (a[0][k] as Vector3).lerp(b[0][k], w)
+		var ra: Quaternion = a[1][k]
+		var rb: Quaternion = b[1][k]
+		if ra.dot(rb) < 0.0:
+			rb = -rb
+		orr[k] = ra + (rb - ra) * w
+	return [op, orr]
+
+
+## Merge_Mask (nó 20, 0x230430 -> 0x22dbd0): a saída do grafo (nó 18) com os
+## ossos da máscara base (0x7f4718 +0x20: dedos e panos) trocados pelo
+## Mask_Base (nó 19 = TURN_CENTRE_SLOW no tempo 0, sem espelho, 0x18eea0).
+## Os outros nós só calculam os ossos da máscara +0x2c (o resto do corpo).
+## Normaliza no fim (o Basis do Godot já divide por |q|^2; o IK precisa)
+func _saida_moto(out: Array) -> Array:
+	var op: Array = (out[0] as Array).duplicate()
+	var orr: Array = (out[1] as Array).duplicate()
+	for b in _mascara_base:
+		op[b] = _kp[1][0][b]
+		orr[b] = _kr[1][0][b]
+	for b in orr.size():
+		orr[b] = (orr[b] as Quaternion).normalized()
+	return [op, orr]
 
 
 ## pose da moto (grafo 0x18f1f8, nós da tabela 0x54d538), no estado s do
@@ -1523,7 +1574,7 @@ func pose_moto(s: PackedFloat32Array, alvos: Array = []) -> void:
 				_clipe_moto(11 if s[5] <= 0.0 else 12, f13, esp_l) if w15 > 0.0 else null, w15)
 		n16 = _mx(n12, n15, w16)
 	var n17 = _clipe_moto(0, (1.0 - f14) * 0.5, false) if s[7] > 0.0 else null
-	_aplicar_pose(_mx(n16, n17, s[7]), alvos, [1.0, 1.0])
+	_aplicar_pose(_saida_moto(_mx(n16, n17, s[7])), alvos, [1.0, 1.0])
 
 
 ## globais de _lp/_lr (frame do esqueleto)

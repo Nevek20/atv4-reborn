@@ -229,6 +229,13 @@ const MOLA_C := 7.745967       # 0x1a8670: 2 sqrt(k) x 0.5 (0x7f65b0)
 const MOLA_LIM := 0.25         # 0x7f65c0
 
 
+## 0x1a8a98: (C + 1)(1 - C / (C + |x|)) com o sinal (teste_moto_ram: os
+## 3 eixos de cada save batem com a RAM)
+static func mola_saida(x: float) -> float:
+	var o := (MOLA_LIM + 1.0) * (1.0 - MOLA_LIM / (MOLA_LIM + absf(x)))
+	return o if x >= 0.0 else -o
+
+
 func _mola_piloto_moto(dt: float) -> void:
 	var m := mola_moto
 	var p: Vector3 = model_root.global_transform * (model_offset + points.get("ARSE", Vector3.ZERO))
@@ -262,10 +269,7 @@ func _mola_piloto_moto(dt: float) -> void:
 		if x[k] > 1.0:
 			x[k] = 1.0
 			u[k] = 0.0
-		if x[k] >= 0.0:
-			o[k] = (MOLA_LIM + 1.0) * (1.0 - MOLA_LIM / (MOLA_LIM + x[k]))
-		else:
-			o[k] = -((MOLA_LIM + 1.0) * (1.0 - MOLA_LIM / (MOLA_LIM - x[k])))
+		o[k] = mola_saida(x[k])
 	m.x = x
 	m.u = e0 * u.x + e1 * u.y + e2 * u.z
 	m.out = o

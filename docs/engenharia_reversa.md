@@ -2695,8 +2695,29 @@ JSON "interativos"). tests/teste_quebra.gd.
     n8 = mist(n4, n7, |lr|); n11 = mist(AIR, FWD/BACK_AIR, |fb|); n12 =
     mist(n8, n11, pe); n15 = mist(LEAN_HARD, FWD (s5 <= 0) / BACK_LEAN_HARD,
     |s5|); n16 = mist(n12, n15, s4 |lr|); saída = mist(n16, STOP na fração
-    (1 - f14)/2 sem espelho, s7). Mistura 0x230ad8 (0 = A). 0x18eea0 é
-    outro método (máscara), não entra.
+    (1 - f14)/2 sem espelho, s7). Mistura 0x230ad8: peso == 0 passa A,
+    == 1 passa B (0x19c868 move o buffer), senão 0x230b70 -> 0x22cd08
+    (VU0): posição E quatérnio em linha reta, SEM normalizar, com o B
+    virado pro lado do A (dot < 0: o espelho 0x22df58 nega t.x, q.x e q.w,
+    então o clipe espelhado sai com w < 0 na RAM e a mistura com um sem
+    espelho ainda bate). O meio de 2 quadros do clipe também é linear (os
+    quadros seguidos nunca cruzam: menor dot 0.35). Conferido na RAM dos 5
+    saves da moto.
+  - Nós 19 e 20 (0x18eea0, montados uma vez): Mask_Base = TURN_CENTRE_SLOW
+    no tempo 0 sem espelho; Merge_Mask (0x230430 -> 0x22dbd0) = A (nó 18)
+    com os ossos da máscara de B trocados. Máscaras do 0x7f4718: +0x2c o
+    corpo (MAIN_CONTROL, ROOT, costas, pescoço, cabeça, braços, mãos,
+    palmas, pernas), entra em todos os nós do 0x18f1f8 (param_2[0x28]);
+    +0x20 dedos e panos (23 ossos: *cloth*, index, ring, thumb) no
+    Mask_Base (param_2[0x27]). O decodificador do clipe só escreve os ossos
+    da máscara do nó (o resto do buffer é lixo). O ATV (0x18d5d0, 16 nós,
+    tabela 0x54d460) não tem Mask_Base.
+  - Na RAM: objeto dos nós (0xa4, 0x18eb28) com a vtable 0x569fc8 em +4;
+    +0x94 o grafo (+0x10 = tabela dos 21 nós). Nó: +4 / +8 entradas, +0xc /
+    +0x10 os 2 slots (um por quadro: +0x18 = o novo, +0x14 o ativo), +0x28
+    buffer (+8 dados [t.xyz, 1, q.xyzw] x 0x20, +0xc máscara). Slot: [0] A,
+    [1] B, [7] peso (no clipe, o tempo), [0xa] 1, [0x23] a função (0x22f230
+    clipe, 0x230b70 mistura, 0x19c868 passa, 0x230430 merge). re/moto_ram.py.
   - Estado 0x186940: s0 += (corpo+0x3c4 - s0) dt 8.5; s1 += (0xb4 x
     2.8648 - s1) dt 14 (y da direita); s2 += (0xd4 x 3.8197 + lean 0x378
     no chão - s2) dt 14 (chão = não de ré 0x2040b8 e 0x4e4 < 0.1); s6 =
