@@ -1,6 +1,6 @@
 # Motores no Engine Simulator
 
-Um `.mr` por buggy, por truck (t01..t13) e por ATV (a01..a10) pro Engine Simulator (ATG). Cada arquivo é independente,
+Um `.mr` por buggy, por truck (t01..t13), por ATV (a01..a10) e por moto (b01..b10) pro Engine Simulator (ATG). Cada arquivo é independente,
 no mesmo formato do exemplo do EJ25 (termina com `run(...)` e `main()`).
 
 **Usar:** copia o conteúdo do arquivo pro `assets/main.mr` do engine-sim e
@@ -96,6 +96,38 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 - **Lenta x placa não é monotônica** nos monocilíndricos (aberta demais o
   motor apaga também): o ajuste varre placas de 0.9995 a 0.985 de 0.0005 em
   0.0005 e refina em volta da melhor.
+
+### Motos (b01 a b10)
+
+A moto de verdade que o modelo copia (docs/som_motor.md, Motos) com a
+potência DE VERDADE (a do jogo é ~metade; nos ATVs foi a do jogo). Massa do
+.mr = a do jogo + 80 kg de piloto, pneu de 13", ~120 km/h no corte.
+
+| moto | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
+|---|---|---|---|---|---|---|---|
+| Racoon 125 | Honda CR125R (2 tempos: 2 x 4 tempos a 360°, energia 50.29) | 250 | 1-2 | 42 | 43 @ 10000 | 1700 | 1718 |
+| Seismo 250 | Yamaha YZ250 (2 tempos: 2 x 4 tempos a 360°, energia 37.39) | 499 | 1-2 | 46 | 46 @ 8500 | 1600 | 1603 |
+| Trailhog 250 | Kawasaki KX250F | 250 | 1 | 42 | 41 @ 13000 | 2000 | 2024 |
+| Vandal 300 | Suzuki DR-Z400E | 398 | 1 | 48 | 47 @ 9500 | 1700 | 1706 |
+| RAW 450 | Honda CRF450R | 449 | 1 | 55 | 53 @ 10500 | 1800 | 1764 |
+| Woodski 450 | KTM 450 SX Racing | 449 | 1 | 56 | 54 @ 10500 | 1800 | 1849 |
+| Raider 450 | Honda CRF450X | 449 | 1 | 45 | 45 @ 10000 | 1700 | 1725 |
+| Phoenix 650 | Kawasaki KLR650 | 652 | 1 | 48 | 48 @ 6000 | 1300 | 1285 |
+| Avenger 650 | Honda XR650R | 649 | 1 | 61 | 61 @ 7000 | 1300 | 1283 |
+| Guv'nor 650 | Honda XR650L | 644 | 1 | 40 | 40 @ 5500 | 1300 | 1312 |
+
+- **Pico depois da ficha:** nos 4 tempos que giram alto (KX250F, CRF450R e
+  X, KTM) o pico sai 1000 a 2500 rpm acima do da ficha: monocilíndrico com a
+  vazão alta do gerador sobe até o corte. A potência bate; o som não muda.
+- **Queima de moto nos que giram alto:** a KX250F (13.5:1, corte 13500)
+  parava em ~34 hp com a queima dos ATVs (2.0 / 0.85) e mais vazão
+  DERRUBAVA (k 5.3 = 25 hp). Com a do 4 em linha (mte 3.0, mbe 1.0) dá a
+  potência com a vazão de 2.9. CR125R e KX250F usam essa.
+- **2 tempos de moto:** como o Misfit e o Hawk (par de 4 tempos a 360°),
+  medidos com PLACA=0.995 (com 0.998 e energia abaixo de ~48 davam 0 hp).
+  A YZ250 tem quase a medida do TRX250R: o que separa é a potência (46 x 34)
+  e o escape. A CR125R precisou de mistura NORMAL (50, não ~33): 125 cc
+  girando a 12500 com a vazão de 1.8 não chegava nos 42.
 
 - **Panther (t06) é feito à mão:** o `t06_panther_gm_ls_custom.mr` é um LS
   com coletor custom que o Matheus achou (primários desiguais, pistão e biela

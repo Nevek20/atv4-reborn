@@ -1,5 +1,5 @@
 extends SceneTree
-## Som do motor (motor_som.gd): em cada buggy, truck e ATV (+ o bônus), varre o rpm do jogo com o
+## Som do motor (motor_som.gd): em cada buggy, truck, ATV e moto (+ o bônus), varre o rpm do jogo com o
 ## acelerador solto, pela metade e todo, e confere que tocam no máximo 4 loops
 ## (2 vizinhos de cada camada), que a potência somada dá 1 (crossfade sem
 ## buraco nem estouro), que o tom fica perto de 1 nos rpm gravados e que a
@@ -24,8 +24,7 @@ func _process(_dt: float) -> bool:
 		car = null
 	i += 1
 	var frota: Array = Main.frota_jogo()
-	# motos: o motor do Engine Simulator ainda não foi feito (dez/2026)
-	while i < frota.size() and (vistos.has(frota[i].get("som", frota[i].id)) or String(frota[i].id).begins_with("BIKE")):
+	while i < frota.size() and vistos.has(frota[i].get("som", frota[i].id)):
 		i += 1
 	if i >= frota.size():
 		print("teste_som: %s (%d carros, %d falhas)" % ["ok" if falhas == 0 and feitos > 0 else "FALHA", feitos, falhas])
@@ -76,6 +75,8 @@ func _conferir() -> void:
 	var quer := 8000.0
 	if v.id.begins_with("ATV_"):
 		quer = 11000.0 if v.id in ["ATV_02", "ATV_04"] else 9000.0   # os 2 tempos (atv_NN.xml)
+	elif v.id.begins_with("BIKE_"):
+		quer = 11000.0 if v.id in ["BIKE_01", "BIKE_02"] else 9000.0  # os 2 tempos (bike_NN.xml)
 	if som.jogo_corte != quer:
 		ruim += " corte do jogo %.0f (quer %.0f)" % [som.jogo_corte, quer]
 	if not corte_ok:

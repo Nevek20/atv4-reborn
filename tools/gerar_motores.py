@@ -866,6 +866,199 @@ MOTORES.append(dict(
 # CBR650R "Tuned" e Yamaha R1 crossplane). Os gerados aqui (CBR600F4i e ZX-6R
 # 636, vazão 2.18 + energia) ficaram ruins de ouvido: reprovados.
 
+# ---------------------------------------------------------------- motos
+# Uma por moto (docs/som_motor.md, Motos). Cilindrada e tempo = LongName do
+# vehicles.xml; a moto de verdade = a que o modelo do jogo copia (prints sem
+# piloto de lado e 3/4 de frente, pela carenagem, farol e cor de fábrica).
+# cv = potência de VERDADE (a do jogo nas motos é ~metade: 22 a 42 hp; é só o
+# som, a física continua a do jogo; mesmo caso do Scorpion e do Samurai);
+# massa = a do jogo + 80 kg de piloto. Lenta e corte sem fonte = estimados.
+# 2 tempos (Racoon e Seismo): o par de 4 tempos a 360° do Misfit.
+
+MOTO = dict(massa=180, area_frente=(28, 45), cx=0.7, pneu=13.0, atrito=80, vmax=120)
+
+
+def moto(kg, vmax):
+    return dict(MOTO, massa=kg + 80, vmax=vmax)
+
+
+def mono_moto(corte, **k):
+    """monocilíndrico de moto: o do ATV com a curva de avanço até passar do
+    corte (as de giro alto passam dos 12000 do ATV). As que giram acima de
+    ~11000 (CR125R, KX250F) queimam como o 4 em linha de moto (mte 3.0,
+    mbe 1.0): com a queima do ATV a KX250F parava em ~34 hp e mais vazão
+    derrubava (5.3 = 25 hp)"""
+    base = mono_atv(avanco=[(r, min(10 + max(r - 1000, 0) * 0.0055, 32))
+                            for r in range(0, corte + 3000, 1000)])
+    base.update(k)
+    return base
+
+
+# b01 Racoon 125 (125cc 2 tempos, Amateur): Honda CR125R 2005 (vermelha, número
+# na placa da frente; a Yamaha YZ125 tem a mesma medida). 124.8 cc, 54 x 54.5,
+# 8.6:1, válvula RC, 31.3 kW (42.6 PS) a 11500 (Honda). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b01_racoon_cr125r_2t", no="cr125r", nome="Honda CR125R [1 cil, 2T]",
+    buggy="Racoon 125 (BIKE_01)", cv=42, lenta=1700, corte=12500,
+    **dois_tempos_1(30), **mono_moto(
+        12500, diam=54.0, curso=54.5, biela=105.0, alt_comp=0.8, cr=8.6,
+        massa_biela=120, massa_pistao=95, massa_vira=1.2, massa_volante=0.5, raio_volante=2.5,
+        fluxo=(60, 50), dutos=(0.75, 0.7),
+        adm=dict(dur=260, gamma=0.9, lift=280), esc=dict(dur=276, gamma=0.9, lift=290),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=110, runner=50, runner_len=3.5, lenta=0.99, plenum=0.2, decay=0.5)],
+        escapes=[dict(saida=450, prim_len=32, prim_fluxo=240, compr=28, vol=3.0, ir="sharp_0")],
+        combustivel=dict(mte=3.0, mbe=1.0), jitter=0.8, freq=36000, veiculo=moto(100, 105))))
+
+# b02 Seismo 250 (250cc 2 tempos, Amateur): Yamaha YZ250 2006 (azul e branca).
+# 249 cc, 66.4 x 72, 9.2-10.9:1 (válvula YPVS), 38 mm PWK (Yamaha); dinamômetro
+# da MXA: 46.4 hp a 8600, força até ~9700. Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b02_seismo_yz250_2t", no="yz250", nome="Yamaha YZ250 [1 cil, 2T]",
+    buggy="Seismo 250 (BIKE_02)", cv=46, lenta=1600, corte=10000,
+    **dois_tempos_1(36), **mono_moto(
+        10000, diam=66.4, curso=72.0, biela=125.0, cr=9.2,
+        massa_biela=190, massa_pistao=170, massa_vira=1.8, massa_volante=0.8, raio_volante=2.8,
+        fluxo=(90, 72), dutos=(0.95, 0.9),
+        adm=dict(dur=256, gamma=0.9, lift=330), esc=dict(dur=270, gamma=0.9, lift=340),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=170, runner=75, runner_len=4.0, lenta=0.99, plenum=0.3, decay=0.5)],
+        escapes=[dict(saida=620, prim_len=38, prim_fluxo=340, compr=32, vol=3.0, ir="minimal_muffling_03")],
+        jitter=0.8, veiculo=moto(105, 120))))
+
+# b03 Trailhog 250 (250cc 4 tempos, Amateur): Kawasaki KX250F 2006 (verde e
+# preta). 249 cc, 77 x 53.6, 13.5:1, DOHC 4 válvulas (Kawasaki); 32 kW (43 PS) a
+# 11500 (ficha sem fonte de fábrica). Lenta 2000 (manual do KX250F 2013: 2000 a
+# 2100); corte estimado (o de 2006 subiu, sem número)
+MOTORES.append(dict(
+    arq="b03_trailhog_kx250f", no="kx250f", nome="Kawasaki KX250F [1 cil, 4T]",
+    buggy="Trailhog 250 (BIKE_03)", cv=42, lenta=2000, corte=13500,
+    **mono(28), **mono_moto(
+        13500, diam=77.0, curso=53.6, biela=98.0, alt_comp=0.8, cr=13.5,
+        massa_biela=200, massa_pistao=170, massa_vira=2.6, massa_volante=0.6, raio_volante=2.8,
+        fluxo=(115, 90), dutos=(1.05, 0.95),
+        adm=dict(dur=252, gamma=1.1, lift=350), esc=dict(dur=248, gamma=1.1, lift=310),
+        centros=(102, 104),
+        admissoes=[dict(fluxo=200, runner=95, runner_len=5.0, lenta=0.99, plenum=0.4, decay=0.5)],
+        escapes=[dict(saida=700, prim_len=30, prim_fluxo=360, compr=30, vol=3.0, ir="real_engine_1")],
+        combustivel=dict(mte=3.0, mbe=1.0), freq=36000, veiculo=moto(110, 115))))
+
+# b04 Vandal 300 (300cc 4 tempos, Amateur): Suzuki DR-Z400E (amarela, farol na
+# placa da frente; o jogo não tem 300 4 tempos de verdade). 398 cc, 90 x 62.6,
+# 12.2:1, DOHC 4 válvulas (Suzuki); 48 hp a 9000 (linha DR-Z400). Lenta e corte:
+# estimados
+MOTORES.append(dict(
+    arq="b04_vandal_drz400e", no="drz400e", nome="Suzuki DR-Z400E [1 cil, 4T]",
+    buggy="Vandal 300 (BIKE_04)", cv=48, lenta=1700, corte=9500,
+    **mono(30), **mono_moto(
+        9500, diam=90.0, curso=62.6, biela=112.0, alt_comp=0.9, cr=12.2,
+        massa_biela=300, massa_pistao=250, massa_vira=3.8, massa_volante=1.5, raio_volante=3.4,
+        fluxo=(140, 108), dutos=(1.2, 1.05),
+        adm=dict(dur=236, gamma=1.1, lift=360), esc=dict(dur=236, gamma=1.1, lift=330),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=230, runner=105, runner_len=7.0, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=760, prim_len=32, prim_fluxo=380, compr=40, vol=3.0, ir="minimal_muffling_02")],
+        veiculo=moto(110, 130))))
+
+# b05 RAW 450 (450cc 4 tempos, Pro; "Team Fury MX Bike 1"): Honda CRF450R 2006
+# (vermelha e branca de motocross). 449 cc, 96 x 62.1, 12.0:1, Unicam 4 válvulas,
+# Keihin 40 mm; 55 hp a 9000 (Honda). Lenta 1800 (manual de um CRF450R antigo:
+# 1800 ± 100); corte estimado
+MOTORES.append(dict(
+    arq="b05_raw_crf450r", no="crf450r", nome="Honda CRF450R [1 cil, 4T]",
+    buggy="RAW 450 (BIKE_05)", cv=55, lenta=1800, corte=10500,
+    **mono(32), **mono_moto(
+        10500, diam=96.0, curso=62.1, biela=110.0, alt_comp=0.9, cr=12.0,
+        massa_biela=320, massa_pistao=260, massa_vira=3.8, massa_volante=1.0, raio_volante=3.3,
+        fluxo=(155, 118), dutos=(1.3, 1.1),
+        adm=dict(dur=244, gamma=1.1, lift=400), esc=dict(dur=242, gamma=1.1, lift=360),
+        centros=(102, 106),
+        admissoes=[dict(fluxo=250, runner=115, runner_len=6.5, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=820, prim_len=32, prim_fluxo=420, compr=34, vol=3.0, ir="real_engine_0")],
+        veiculo=moto(100, 135))))
+
+# b06 Woodski 450 (450cc 4 tempos, Pro): KTM 450 SX Racing 2005 (laranja de
+# motocross). 449 cc, 95 x 63.4, 12.0:1, SOHC 4 válvulas; 56 hp (fichas). Lenta e
+# corte: estimados
+MOTORES.append(dict(
+    arq="b06_woodski_ktm450sx", no="ktm450sx", nome="KTM 450 SX Racing [1 cil, 4T]",
+    buggy="Woodski 450 (BIKE_06)", cv=56, lenta=1800, corte=10500,
+    **mono(32), **mono_moto(
+        10500, diam=95.0, curso=63.4, biela=112.0, alt_comp=0.9, cr=12.0,
+        massa_biela=330, massa_pistao=270, massa_vira=4.0, massa_volante=1.2, raio_volante=3.4,
+        fluxo=(150, 115), dutos=(1.3, 1.1),
+        adm=dict(dur=240, gamma=1.0, lift=380), esc=dict(dur=238, gamma=1.0, lift=350),
+        centros=(104, 108),
+        admissoes=[dict(fluxo=250, runner=115, runner_len=7.0, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=820, prim_len=34, prim_fluxo=420, compr=38, vol=3.0, ir="minimal_muffling_01")],
+        veiculo=moto(110, 135))))
+
+# b07 Raider 450 (450cc 4 tempos, Pro; "Team Fury MX Bike 2"): Honda CRF450X
+# 2006 (vermelha com máscara de farol: o enduro da RAW). 449 cc, 96 x 62, 12.0:1,
+# Unicam 4 válvulas (Honda); ~45 hp a 7500 (fichas). Volante mais pesado que o
+# do R (enduro). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b07_raider_crf450x", no="crf450x", nome="Honda CRF450X [1 cil, 4T]",
+    buggy="Raider 450 (BIKE_07)", cv=45, lenta=1700, corte=10000,
+    **mono(32), **mono_moto(
+        10000, diam=96.0, curso=62.0, biela=110.0, alt_comp=0.9, cr=12.0,
+        massa_biela=320, massa_pistao=260, massa_vira=4.2, massa_volante=1.9, raio_volante=3.5,
+        fluxo=(145, 110), dutos=(1.2, 1.05),
+        adm=dict(dur=232, gamma=1.0, lift=360), esc=dict(dur=232, gamma=1.0, lift=330),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=230, runner=105, runner_len=7.5, lenta=0.99, plenum=0.6, decay=0.5)],
+        escapes=[dict(saida=760, prim_len=34, prim_fluxo=380, compr=42, vol=3.0, ir="default_0")],
+        veiculo=moto(105, 130))))
+
+# b08 Phoenix 650 (650cc 4 tempos, Pro): Kawasaki KLR650 2006 (verde, bolha alta,
+# carenagem de aventura, chassi próprio). 651 cc, 100 x 83, 9.5:1, DOHC 4
+# válvulas (Kawasaki); 35 kW (48 hp) a 6500 (fichas); giro máximo 7800 (ficha
+# do 2008). Lenta estimada
+MOTORES.append(dict(
+    arq="b08_phoenix_klr650", no="klr650", nome="Kawasaki KLR650 [1 cil, 4T]",
+    buggy="Phoenix 650 (BIKE_08)", cv=48, lenta=1300, corte=7800,
+    **mono(32), **mono_moto(
+        7800, diam=100.0, curso=83.0, biela=140.0, alt_comp=1.0, cr=9.5,
+        massa_biela=420, massa_pistao=360, massa_vira=6.0, massa_volante=3.0, raio_volante=4.0,
+        fluxo=(160, 120), dutos=(1.3, 1.15),
+        adm=dict(dur=222, gamma=1.0, lift=360), esc=dict(dur=226, gamma=1.0, lift=340),
+        centros=(110, 112),
+        admissoes=[dict(fluxo=280, runner=130, runner_len=8.5, lenta=0.99, plenum=0.9, decay=0.5)],
+        escapes=[dict(saida=900, prim_len=38, prim_fluxo=460, compr=46, vol=3.0, ir="real_engine_2")],
+        veiculo=moto(125, 150))))
+
+# b09 Avenger 650 (650cc 4 tempos, Pro): Honda XR650R (branca e vermelha,
+# enduro grande). 649 cc, 100 x 82.6, 10.0:1, SOHC RFVC 4 válvulas, a água
+# (Honda); 61 hp a 6750 (fichas). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b09_avenger_xr650r", no="xr650r", nome="Honda XR650R [1 cil, 4T]",
+    buggy="Avenger 650 (BIKE_09)", cv=61, lenta=1300, corte=8000,
+    **mono(34), **mono_moto(
+        8000, diam=100.0, curso=82.6, biela=140.0, alt_comp=1.0, cr=10.0,
+        massa_biela=420, massa_pistao=360, massa_vira=6.0, massa_volante=2.4, raio_volante=3.8,
+        fluxo=(175, 130), dutos=(1.4, 1.2),
+        adm=dict(dur=230, gamma=1.0, lift=400), esc=dict(dur=232, gamma=1.0, lift=370),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=310, runner=145, runner_len=8.0, lenta=0.99, plenum=0.8, decay=0.5)],
+        escapes=[dict(saida=960, prim_len=36, prim_fluxo=500, compr=40, vol=3.0, ir="sharp_0")],
+        veiculo=moto(115, 155))))
+
+# b10 Guv'nor 650 (bônus, Pro): Honda XR650L (máscara azul com farol, vermelha,
+# branca e azul). 644 cc, 100 x 82, 8.3:1, SOHC RFVC 4 válvulas, a ar, CV 42.5 mm
+# (Honda). Potência, lenta e corte: estimados (a Honda não publica)
+MOTORES.append(dict(
+    arq="b10_guvnor_xr650l", no="xr650l", nome="Honda XR650L [1 cil, 4T]",
+    buggy="Guv'nor 650 (BIKE_10)", cv=40, lenta=1300, corte=7500,
+    **mono(34), **mono_moto(
+        7500, diam=100.0, curso=82.0, biela=140.0, alt_comp=1.0, cr=8.3,
+        massa_biela=430, massa_pistao=370, massa_vira=6.5, massa_volante=3.2, raio_volante=4.0,
+        fluxo=(150, 112), dutos=(1.25, 1.1),
+        adm=dict(dur=218, gamma=1.0, lift=340), esc=dict(dur=222, gamma=1.0, lift=320),
+        centros=(110, 112),
+        admissoes=[dict(fluxo=260, runner=120, runner_len=9.0, lenta=0.99, plenum=0.9, decay=0.5)],
+        escapes=[dict(saida=860, prim_len=40, prim_fluxo=440, compr=48, vol=3.0, ir="default_0")],
+        atrito_vira=2.0, veiculo=moto(120, 150))))
+
 # Ajuste no dinamômetro sem tela (tools/engine_sim_dyno, engine-sim 85f7c3b):
 # k_fluxo escala cabeçote + admissão até a potência alvo, a placa da lenta
 # acerta a marcha lenta e "energia" é o turbo de mentira (kJ/g, normal 48.1).
@@ -908,6 +1101,17 @@ AJUSTE = {
     "a06": dict(k_fluxo=2.969, placa=0.99925),
     "a07": dict(k_fluxo=2.8897, placa=0.99925),
     "a08": dict(k_fluxo=1.6375, placa=0.998815),
+    # motos (dez/2026): potência de verdade (docs/som_motor.md, Motos)
+    "b01": dict(k_fluxo=1.8, placa=0.996125, energia=50.29),
+    "b02": dict(k_fluxo=1.8, placa=0.996315, energia=37.39),
+    "b03": dict(k_fluxo=2.9241, placa=0.999190),
+    "b04": dict(k_fluxo=3.1995, placa=0.999315),
+    "b05": dict(k_fluxo=3.8822, placa=0.999435),
+    "b06": dict(k_fluxo=3.4603, placa=0.999315),
+    "b07": dict(k_fluxo=3.1968, placa=0.999250),
+    "b08": dict(k_fluxo=1.7191, placa=0.998875),
+    "b09": dict(k_fluxo=1.9384, placa=0.999185),
+    "b10": dict(k_fluxo=1.6884, placa=0.998565),
 }
 
 

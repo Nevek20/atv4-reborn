@@ -62,7 +62,7 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/medir_cabine.gd        :: folga da cabeça até o teto, olho da câmera do piloto x cabeça e cotovelo x porta, por carro
 %GODOT% --path . -s res://tests/print_piloto.gd -- /tmp/pil          :: prints do piloto sem carroceria (VEHS=0,25 VISTAS=lado,frente,cima,maos,maos_cima,maos_lado; CORPO=1)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_treme.gd -- 0   :: volante tremendo: parado, reto, derrapando, solto
-%GODOT% --headless --path . -s res://tests/teste_som.gd           :: som do motor: loops, tom e crossfade nos 12 buggies, 12 trucks e o bônus
+%GODOT% --headless --path . -s res://tests/teste_som.gd           :: som do motor: loops, tom e crossfade nos buggies, trucks, ATVs e motos (+ o bônus)
 %GODOT% --headless --path . -s res://tests/teste_sfx.gd           :: tom do pneu x pitch das vozes do SPU em 7 save states; material da FL x RAM
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ladeira.gd -- 0   :: pneu parado em barranco: som não pode piscar
 %GODOT% --path . --write-movie cascalho.avi --fixed-fps 60 -s res://tests/gravar_cascalho.gd -- 0  :: derrapando no cascalho escuro: trocas Gravel/Dirt e áudio do pneu
@@ -236,14 +236,14 @@ python re/hud_textos.py arquivo.p2s        :: refaz tests/ref_hud_textos.json (c
 %GODOT% --headless --path . -s res://tests/teste_numero.gd           :: número do perfil (oficina): carro e piloto repintam e salva; rivais com o do AIPlayers
 %GODOT% --headless --path . -s res://tests/medir_escapes.gd -- BUGGY_10 TRUCK_12   :: direção do cano no modelo x ponto EXHAUST (RAIO=0.5, VERTICES=1)
 
-:: motores do Engine Simulator (NN buggy, tNN truck, aNN ATV) e dinamômetro sem tela (Linux)
+:: motores do Engine Simulator (NN buggy, tNN truck, aNN ATV, bNN moto) e dinamômetro sem tela (Linux)
 python tools/gerar_motores.py
 bash tools/engine_sim_dyno/preparar.sh
 tools/engine_sim_dyno/build/dyno som/engine_sim/08_mckenzies_gm_ls6.mr
 python tools/ajustar_motores.py a05 a06       :: k_fluxo pela potência e placa pela lenta (RESULTADO -> AJUSTE do gerar_motores)
 python tools/ajustar_motores.py a02:1.8       ::   2 tempos: vazão fixa, energia pela potência (PLACA=0.995 na frente)
 python tools/ajustar_motores.py a01=3.6       ::   vazão já achada, só a lenta;  a05 --medir 2.85 = só a curva
-python tools/gravar_loops.py [08 11]          :: loops de 2 s on/off a cada 500 rpm -> som/loops (ATV começa logo abaixo da lenta)
+python tools/gravar_loops.py [08 11]          :: loops de 2 s on/off a cada 500 rpm -> som/loops (ATV e moto começam logo abaixo da lenta)
 ::   os .wav não vão pro git do projeto: copie a pasta do motor pro atv4-dados/loops/<motor>/ e suba lá
 ::   (o info.csv fica no projeto); o montar_assets.py --so loops traz de volta
 ::   só os loops, sem os 3 GB do atv4-dados (clone parcial, ~170 MB, do lado do projeto):

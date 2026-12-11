@@ -5031,6 +5031,33 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     nova na ordem. motor_som.pasta_do_carro só aceita pasta com info.csv e o
     montar_assets --so loops apaga pasta sem info.csv.
     APROVADOS de ouvido no jogo pelo Matheus (dez/2026): "aprovado os dois sons".
+  Motos (dez/2026, o Matheus: "pesquise o modelo baseado da moto, veja as
+  configurações do motor da moto original e faça exatamente no Engines
+  simulator o motor da vida real"; "qualquer dúvida de qual seja a moto, me
+  manda"). Tabela e fontes no docs/som_motor.md, Motos. No caminho:
+  - identificação pelo modelo, como nos ATVs (prints sem piloto de lado e
+    3/4 de frente, PILOTO=0 CAM_FOV=20). Nada no jogo liga nome a modelo: o
+    texto só tem o nome e o som do jogo roda 5 bancos (CROSS1..5) entre as 10.
+    Mandadas pro Matheus: 02 YZ250, 03 KX250F, 05 CRF450R e 06 KTM 450 SX
+    firmes; 01, 04, 07, 08, 09 e 10 com alternativa.
+  - potência de VERDADE, não a do jogo: nas motos a do jogo é ~metade (22 a
+    42 hp; nos ATVs ela batia com a real) e o pedido foi o motor da vida
+    real. Pra 24 hp num 250 2 tempos a vazão teria que ser estrangulada.
+  - a KX250F (13.5:1, corte 13500) parava em ~34 hp com a queima do ATV e mais
+    vazão DERRUBAVA (k 5.3 = 25 hp, como o 4 em linha de moto): com a queima
+    do 4 em linha (mte 3.0, mbe 1.0) dá 44 com a vazão de 3.5. Vale pros que
+    giram acima de ~11000 (CR125R e KX250F).
+  - 2 tempos com a placa 0.998 na medida da potência não pegavam com energia
+    abaixo de ~48 (0 hp): medir com PLACA=0.995, como o LEIA-ME já dizia.
+  - resultado (dinamômetro, tabela no som/engine_sim/LEIA-ME.md): os 10 a
+    até 2 hp da ficha (CR125R 43 @ 10000, YZ250 46 @ 8500, KX250F 41 @
+    13000, DR-Z400E 47, CRF450R 53, KTM 54, CRF450X 45, KLR650 48 @ 6000,
+    XR650R 61 @ 7000, XR650L 40 @ 5500) e a lenta a menos de 40 rpm, menos
+    a KTM (1849 x 1800). O pico sai 1000 a 2500 rpm DEPOIS da ficha nos 4
+    tempos que giram alto (KX250F, CRF450R e X, KTM): o monocilíndrico com a
+    vazão alta do gerador sobe até o corte. Loops: os 4 tempos no nível dos
+    ATVs (emenda pior 0.89 a 0.99), os 2 tempos com ruído ~15% como o Misfit.
+    teste_som ok nos 45.
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).

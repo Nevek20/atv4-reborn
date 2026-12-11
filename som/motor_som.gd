@@ -52,11 +52,11 @@ var _cpp: RefCounted = null    # atualizar em C++ (fisica_cpp/src/som.cpp, a mes
 
 
 ## pasta dos loops do carro pelo id do vehicles.xml: som/loops/NN_* nos
-## buggies, som/loops/tNN_* nos trucks, som/loops/aNN_* nos ATVs (o bônus
-## passa a pasta dele, car.som_pasta)
+## buggies, som/loops/tNN_* nos trucks, som/loops/aNN_* nos ATVs,
+## som/loops/bNN_* nas motos (o bônus passa a pasta dele, car.som_pasta)
 static func pasta_do_carro(id: String) -> String:
 	var prefixo := ""
-	for classe in [["BUGGY_", ""], ["TRUCK_", "t"], ["ATV_", "a"]]:
+	for classe in [["BUGGY_", ""], ["TRUCK_", "t"], ["ATV_", "a"], ["BIKE_", "b"]]:
 		if id.begins_with(classe[0]):
 			var n := id.trim_prefix(classe[0]).to_int()
 			if n > 0:
