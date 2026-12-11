@@ -3888,6 +3888,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     Godot no Linux, ver teste_derrapagem): o detector de 60 s não pegou
     porque o processo ainda gastava um pouco de CPU (6 s em 10 min).
     Sozinho e em par passou 7 de 7.
+  - teste_moto_queda travou na suíte (dez/2026, na cena da parede, 900 s):
+    AGORA COM PROVA. Com 4 juntos trava ~1 em 60 (1 em 40, 56, 120 e 24),
+    também com o som da moto desligado (não é do motor novo). No travado,
+    kill -SEGV faz o Godot imprimir a pilha do GDScript: a thread principal
+    parada em car.gd:187 (angular_velocity = n, no _physics_process)
+    esperando numa variável de condição, e a WorkerThread 0 (onde roda a
+    física em thread separada) esperando também. Com override.cfg
+    3d/run_on_separate_thread=false: 0 em 200. É o deadlock do Godot com a
+    física em thread separada (adotada em nov/2026 pelos ~18% da corrida).
+    Desligar ou não: decisão do Matheus.
 - Queda do piloto da moto (dez/2026; o Matheus fora de casa: "oq dá pra
   agilizar enquanto isso?", a queda era a 1ª da lista).
   - O jogo usa na moto a MESMA queda do ATV. O 0x2017a8 escolhe a regra
