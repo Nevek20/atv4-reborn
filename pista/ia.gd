@@ -562,7 +562,7 @@ func criar() -> void:
 			"truques": Truques.new(Truques.grupo_do(c)),
 			# manobra no ar (ATV; 0x350858, pista/ia_manobra.gd): o piloto da IA
 			# pede como o jogador, sorteando no rng da IA
-			"manobra": IaManobra.new() if c.manobras != null else null,
+			"manobra": IaManobra.new(Truques.grupo_do(c)) if c.manobras != null else null,
 			# voltas do rival (tela de resultados): como as do jogador, a 1ª
 			# passagem pela caixa do checkpoint começa a volta 1 e cada uma fecha
 			"k_volta": -1, "t_volta": 0.0, "melhor": -1.0})

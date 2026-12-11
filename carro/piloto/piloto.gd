@@ -942,7 +942,7 @@ var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, anteb
 var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
 var _braco_rel: Array = []        # por mão: braço no frame do antebraço, pose parada (antebraco_fixo)
 var _polegar: Array = []          # [right_thumb_01, right_thumb_02, ponta no frame do _02] (polegar_em)
-# manobras (ATV_Stunts, assets/piloto/manobras_atv.json): quadros de cada
+# manobras (ATV_Stunts / Bike_Stunts, assets/piloto/manobras_<atv|moto>.json): quadros de cada
 # clipe; carro/piloto/manobra_anima.gd diz qual clipe, o tempo e a mistura
 var _mp: Array = []               # [clipe][quadro][osso] Vector3
 var _mr: Array = []               # [clipe][quadro][osso] Quaternion
@@ -951,6 +951,7 @@ var _mid := {}                    # nome -> clipe
 
 const ATV_ARQUIVO := "piloto_atv.json"
 const MANOBRAS_ARQUIVO := "manobras_atv.json"
+const MANOBRAS_MOTO := "manobras_moto.json"
 
 # moto (Bike_Riding, assets/piloto/piloto_moto.json do tools/piloto.py): os
 # 14 clipes na ordem da tabela 0x54d5e0 (o grafo 0x18f1f8 lê clipe k em
@@ -1067,6 +1068,7 @@ func carregar_moto(dir: String) -> bool:
 	_vol = false
 	moto = true
 	_carregar_queda(dir)              # o Crash é genérico (grupo Light_High, ATV e moto)
+	_carregar_manobras(dir, MANOBRAS_MOTO)
 	_cpp_moto = _cpp != null and _cpp.configurar_moto(self)
 	var zero := PackedFloat32Array()
 	zero.resize(ESTADO_MOTO)
@@ -1264,12 +1266,12 @@ func _pose_global(b: int, alvo: Transform3D) -> void:
 
 ## clipes das manobras (tools/piloto.py --so-manobras); sem o arquivo o
 ## piloto fica na pilotagem durante a manobra
-func _carregar_manobras(dir: String) -> void:
+func _carregar_manobras(dir: String, nome := MANOBRAS_ARQUIVO) -> void:
 	_mp.clear()
 	_mr.clear()
 	_mt.clear()
 	_mid.clear()
-	var arq := dir.path_join(MANOBRAS_ARQUIVO)
+	var arq := dir.path_join(nome)
 	if not FileAccess.file_exists(arq):
 		return
 	var d = JSON.parse_string(FileAccess.get_file_as_string(arq))
@@ -1472,9 +1474,13 @@ func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array 
 			n11 = _mx(_clipe_atv(lento, f, esp_r), _clipe_atv(lento + 1, f, esp_r), wv)
 		var n12 := _mx(n9, n11, r2 * lod)
 		out = _mx(n13, n12, r2 / (r2 + ia) * lod)
-	out = _saida_atv(out)
-	# manobra (nó 0x191de8): a mistura do jogo entre pilotagem, clipe
-	# principal e saída; depois o IK de cada mão com o peso da máscara
+	_manobra(_saida_atv(out), alvos, mb)
+
+
+## manobra (nó 0x191de8; a entrada base+1 = a saída do grafo de pilotagem,
+## 0x191100): a mistura do jogo entre pilotagem, clipe principal e saída;
+## depois o IK de cada mão com o peso da máscara. ATV e moto
+func _manobra(out: Array, alvos: Array, mb: Array) -> void:
 	var w_ik := [1.0, 1.0]
 	if mb.size() >= 9:
 		var pa := _entrada_manobra(int(mb[0]), out, mb)
@@ -1546,11 +1552,12 @@ func _saida_moto(out: Array) -> Array:
 
 
 ## pose da moto (grafo 0x18f1f8, nós da tabela 0x54d538), no estado s do
-## jogo. alvos = [mão direita, mão esquerda] no frame do esqueleto
-func pose_moto(s: PackedFloat32Array, alvos: Array = []) -> void:
+## jogo. alvos = [mão direita, mão esquerda] no frame do esqueleto; mb = a
+## manobra (manobra_anima.pose, como no pose_atv)
+func pose_moto(s: PackedFloat32Array, alvos: Array = [], mb: Array = []) -> void:
 	if skel == null or not moto or s.size() < ESTADO_MOTO:
 		return
-	if _cpp_moto and _cpp.pose_moto(s, alvos):
+	if _cpp_moto and _cpp.pose_moto(s, alvos, mb):
 		return
 	var f14 := -s[0]
 	var lr := clampf(s[1] * 0.75 + s[8] * 0.75, -1.0, 1.0)
@@ -1605,7 +1612,7 @@ func pose_moto(s: PackedFloat32Array, alvos: Array = []) -> void:
 				_clipe_moto(11 if s[5] <= 0.0 else 12, f13, esp_l) if w15 > 0.0 else null, w15)
 		n16 = _mx(n12, n15, w16)
 	var n17 = _clipe_moto(0, (1.0 - f14) * 0.5, false) if s[7] > 0.0 else null
-	_aplicar_pose(_saida_moto(_mx(n16, n17, s[7])), alvos, [1.0, 1.0])
+	_manobra(_saida_moto(_mx(n16, n17, s[7])), alvos, mb)
 
 
 ## globais de _lp/_lr (frame do esqueleto)

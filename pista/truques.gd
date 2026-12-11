@@ -74,6 +74,9 @@ const ANG_EMPINA := 0.2           # 0x524318: rad do bico em relação ao chão
 const ANG_ENDO := 0.25
 const FREIO_ENDO := 0.5           # corpo+0x390
 const BICI_AR := 0.2              # corpo+0x4e4: Bicycle segue logo depois de soltar
+const ANG_EMPINA_MOTO := 0.1404990  # 0x524748: 0x3e0fdefa (cos no 0x6891f8)
+const LEAN_EMPINA_MOTO := 0.2       # corpo+0x378 < isso pro Wheelie da moto
+const LEAN_ENDO_MOTO := 0.25        # corpo+0x378 > isso pro Endo da moto
 const GIRO_TRAS := 3.4557521      # 0x521828: 198° pra trás
 const GIRO_FRENTE := -5.6548667   # -324° pra frente
 const GIRO_ZERA := 5.969026       # 0x521470: 342° destrava o próximo giro pra trás
@@ -110,8 +113,12 @@ var holeshot_pts := 0             # <Prestige><Holeshot Score> do grupo (ATV / m
 # aviso pro HUD (+0x33c texto, +0x384 novo; 0x47bb58 mostra 2 s no
 # UNLATCHED_TRICK_MESSAGE): {"chave": texto do jogo, "nome": quem}
 var aviso := {}
-# ATV (0x5242a0): estado 0x524318, manobras do piloto e o giro (+0x14 = 1)
+# ATV (0x5242a0): estado 0x524318, manobras do piloto e o giro (+0x14 = 1).
+# A moto (0x5246d0, vtable 0x5fa358) é o mesmo gerente com o piloto (giro
+# ligado 0x527fa0 = 1, caiu 0x5248f8, manobra 0x5248b8, segurando
+# 0x5248d0); só o estado muda (0x524748): atv vale pros dois
 var atv := false
+var moto := false
 var aereos: Array = []            # AirTricks do grupo (carro/fisica/manobras.gd)
 var giros := {}                   # SpinTricks: 4 Backward_Flip, 5 Forward_Flip
 var stale := 0.8                  # mStalePercentage
@@ -136,7 +143,8 @@ var t_parado := 0.0               # +0x290
 func _init(grupo := "Buggy") -> void:
 	tabela = ler_tabela(grupo)
 	holeshot_pts = ler_holeshot(grupo)
-	atv = grupo == "ATV"
+	moto = grupo == "Bike"
+	atv = grupo == "ATV" or moto
 	if atv:
 		aereos = Manobras.tabela_de(grupo)
 		giros = ler_giros(grupo)
@@ -221,6 +229,8 @@ static func ler_tabela(grupo: String) -> Dictionary:
 
 static func grupo_do(car) -> String:
 	var vid := String(car.vehicle_id)
+	if vid.begins_with("BIKE"):
+		return "Bike"
 	return "Truck" if vid.begins_with("TRUCK") else ("ATV" if vid.begins_with("ATV") else "Buggy")
 
 
@@ -276,6 +286,20 @@ static func estado_carro(rodas: int, ar_: float, beta: float, v: float) -> int:
 	return 8
 
 
+## 0x524748: estado da moto. frente / tras = roda no chão (0x524230 0 e 1);
+## ang como no ATV; lean = inclinação suavizada (0x378, + = pra frente).
+## Wheelie: só a de trás no chão, sem empurrar (< 0.2) e o bico a mais de
+## 0.1405 rad (cos 0x3e0fdefa) do chão; Endo: só a da frente, empurrando
+## (> 0.25) e freando (0x390 > 0.5), sem olhar o ângulo; sem Bicycle e sem
+## o 10 (uma roda)
+func estado_moto(frente: bool, tras: bool, rodas: int, ang: float, lean: float, freio: float) -> int:
+	if not frente and tras and lean < LEAN_EMPINA_MOTO and ang > ANG_EMPINA_MOTO:
+		return 0
+	if frente and not tras and lean > LEAN_ENDO_MOTO and freio > FREIO_ENDO:
+		return 3
+	return 9 if rodas == 0 else 8
+
+
 ## 0x524318: estado do ATV. ch = rodas no chão na ordem do jogo (FL, RL, FR,
 ## RR: corpo+0x898); ang = rad entre a frente do corpo (0xd0) e a do chão
 ## (0x400); freio = 0x390; bici = 0x730 com a sobra do objeto (+0x24)
@@ -326,7 +350,11 @@ func passo(dt: float, car) -> void:
 	if fc.length_squared() > 1e-8:
 		ang = acos(clampf(f.dot(fc.normalized()), -1.0, 1.0))
 	var rodas := int(car.grounded)
-	var est := estado_atv(ch, rodas, ang, float(car.brake_in), bool(car.bici), float(car.air_time))
+	var est: int
+	if moto:
+		est = estado_moto(ch[0], ch[1], rodas, ang, float(car.lean), float(car.brake_in))
+	else:
+		est = estado_atv(ch, rodas, ang, float(car.brake_in), bool(car.bici), float(car.air_time))
 	passo_atv(dt, rodas, int(car.contatos), est, vp, car.get("manobras"), b,
 		bool(car.get("piloto_no_carro")) if car.get("piloto_no_carro") != null else true)
 

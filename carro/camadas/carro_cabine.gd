@@ -43,8 +43,8 @@ func _load_piloto() -> void:
 		piloto_moto.resize(piloto.ESTADO_MOTO)
 		piloto_moto.fill(0.0)
 		mola_moto.ok = false
-	if eh_atv:
-		manobra_anim = preload("res://carro/piloto/manobra_anima.gd").new()
+	if eh_atv or eh_moto:
+		manobra_anim = preload("res://carro/piloto/manobra_anima.gd").new(4321, "ATV" if eh_atv else "Bike")
 	piloto.name = "Piloto"
 	piloto.position = model_offset + banco() - piloto.root_pos
 	model_root.add_child(piloto)

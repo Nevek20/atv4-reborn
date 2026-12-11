@@ -2287,8 +2287,19 @@ JSON "interativos"). tests/teste_quebra.gd.
   vtable 0x5fa398): +0x14 giro ligado (0x527f98 = 1; buggy/truck 0x527fa8 =
   0), +0x1c piloto caiu (0x5246b8: piloto+0x2b8 ^ 1), +0x24 estado
   (0x524318), +0x2c manobra do piloto (0x524678: piloto+0x2dc +4), +0x34
-  segurando (0x524690 -> 0x1ab868). Moto: 0x5246d0, vtable 0x5fa358 (estado
-  0x524748).
+  segurando (0x524690 -> 0x1ab868). Moto: 0x5213a0 classe 1 -> 0x5246d0,
+  vtable 0x5fa358: giro ligado 0x527fa0 = 1, caiu 0x5248f8, manobra
+  0x5248b8, segurando 0x5248d0 (iguais aos do ATV); estado 0x524748 (roda
+  0 = frente, 1 = trás pelo 0x524230; +8 = rodas no chão): 0 Wheelie (só a
+  de trás, 0x378 < 0.2 e frente 0xd0 . frente do chão 0x400 < cos 0.1405,
+  0x3e0fdefa), 3 Endo (só a da frente, 0x378 > 0.25 e freio 0x390 > 0.5,
+  sem ângulo), senão 9 sem rodas no chão e 8 com. Classes 2 e 3: 0x524a78
+  e 0x524ab8.
+- Clipe da manobra: o MainClip / ExitClip do tricks.xml é o NOME da
+  animação; o arquivo é o Clip do <AnimationSet Name="<grupo>_Stunts"> no
+  Setup/RiderAnimation.xml (archive xml/14867_ATV_Riding.xml). Bike:
+  Heel_Clicker -> HEELCLICKER.bac. Hash = crc32((clip + ".bac").lower())
+  sem o xor final, bit 0 zerado.
 - Estado 0x524318: rodas no chão por roda (objeto +0xc.., corpo+0x898,
   ordem FL, RL, FR, RR), ângulo = acos(frente do corpo 0xd0 . frente do chão
   0x400). 0 Wheelie (FL, FR no ar, RL, RR no chão, > 0.2), 3 Endo (só as da

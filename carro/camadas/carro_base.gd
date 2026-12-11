@@ -489,7 +489,7 @@ var pl_min := 0.0             # 0x6e4: inclinação mais pra trás
 var pl_max := 0.0             # 0x6e8: inclinação mais pra frente
 var pl_espera := 0.0          # 0x6ec: Wait_time depois de soltar
 var pl_pendente := 0.0        # 0x6f0: carga pedida de fora (a IA do jogo, 0x350460)
-# manobras do piloto (só ATV; carro/fisica/manobras.gd = piloto+0x2dc e o leitor de
+# manobras do piloto (ATV e moto; carro/fisica/manobras.gd = piloto+0x2dc e o leitor de
 # botões 0x396f00) e o piloto em cima (piloto+0x2b8 / veículo+0xa78)
 const Manobras := preload("res://carro/fisica/manobras.gd")
 signal caiu(motivo: int)      # 0x159978: o piloto caiu (1 tombou, 2 batida / pouso, 3 manobra)

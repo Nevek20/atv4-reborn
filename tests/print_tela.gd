@@ -29,7 +29,7 @@ extends SceneTree
 ##   DESLIGAR=volante_nosso     desliga melhorias (nomes do car._tem) só neste print
 ##   RESGATADA=SandStorm        pintura resgatada (oficina; tools/pinturas_resgatadas.py)
 ##   PILOTO=0                   esconde o piloto (pra ver o volante)
-##   MANOBRA=No_Hander          ATV: o piloto segurando a manobra (Name do tricks.xml)
+##   MANOBRA=No_Hander          ATV e moto: o piloto segurando a manobra (Name do tricks.xml)
 ##   VOL_DIST=0.5               vista "volante" mais perto (fração da distância)
 ##   CAM_OFF=0,1.6,-4 CAM_ALVO=0,1,-2  câmera livre (frame do jogo)
 ##   CAM_MODELO=1               CAM_OFF/CAM_ALVO no frame do modelo (pontos do jogo, PICK), CAM_FOV=30
@@ -200,7 +200,7 @@ func _process(_dt: float) -> bool:
 		main.car.freeze = true
 		main.car.test_input = {"thr": float(OS.get_environment("ACEL")), "brk": 0.0,
 			"steer": float(OS.get_environment("VIRA")), "lean": 0.0}
-	# MANOBRA=No_Hander: o piloto do ATV na manobra (só a animação: o nó
+	# MANOBRA=No_Hander: o piloto do ATV ou da moto na manobra (só a animação: o nó
 	# toca e fica segurando; sem o controlador, não cai no chão)
 	if frames == 3 and OS.has_environment("MANOBRA") and main.car.manobra_anim:
 		for t in main.car.manobras.tabela:

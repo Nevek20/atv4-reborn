@@ -1,5 +1,6 @@
 extends RefCounted
-## Animação da manobra no piloto (ATV), porta do nó de manobra do jogo
+## Animação da manobra no piloto (ATV e moto: o 0x18b9a8 e o 0x18c5a0
+## atualizam o mesmo nó), porta do nó de manobra do jogo
 ## (0x191de8; docs/engenharia_reversa.md, "Manobras do ATV", animação):
 ##  - 0x192050 a cada quadro: com manobra nova no controlador (piloto+0x2dc)
 ##    e o nó parado, começa (0x1921c0); controlador voltando, solta
@@ -24,7 +25,7 @@ extends RefCounted
 ## Saída pro piloto (pose_atv): [a, b, w] da mistura (0 pilotagem, 1
 ## principal, 2 saída), clipe e tempo das 2 trilhas, peso do IK por mão.
 
-const ARQ_CLIPES := "res://data/manobras_atv.json"
+const Manobras := preload("res://carro/fisica/manobras.gd")
 const QUADRO := 0.04
 const MISTURA := 0.1            # RAM 0xd0d900 +0x4c (0x191100, 0x191738)
 const VEL_MIN := 0.1            # +0x78
@@ -35,7 +36,7 @@ const PILOTAGEM := 0
 const PRINCIPAL := 1
 const SAIDA := 2
 
-static var _clipes := {}        # nome -> {"dur", "eventos"}
+static var _grupos := {}        # grupo -> {nome -> {"dur", "eventos"}}
 
 var est := 0                    # +0x1c
 var pedido := 0                 # +0x20: 0 nada, 1 tocando, 2 soltou
@@ -46,19 +47,32 @@ var ik := PackedFloat32Array([1.0, 1.0])   # peso do IK: [mão direita, mão esq
 var trilhas := [{}, {}]         # principal, saída: clipe, t, alvo, vel, tras, avisa, eventos
 var mix := {"a": PILOTAGEM, "b": PILOTAGEM, "w": 0.0, "dur": 0.0, "t": 0.0, "fim": 0}
 var rng := RandomNumberGenerator.new()
+var _clipes := {}               # os clipes do grupo (ATV_Stunts / Bike_Stunts)
 
 
-func _init(semente := 4321) -> void:
+func _init(semente := 4321, grupo := "ATV") -> void:
 	rng.seed = semente            # cosmético (velocidade do vai e volta)
-	if _clipes.is_empty():
-		var f := FileAccess.open(ARQ_CLIPES, FileAccess.READ)
+	_clipes = clipes_de(grupo)
+
+
+## data/manobras_<atv|moto>.json: duração e eventos de cada clipe
+static func clipes_de(grupo: String) -> Dictionary:
+	if not _grupos.has(grupo):
+		_grupos[grupo] = {}
+		var f := FileAccess.open(String(Manobras.ARQ_CLIPES.get(grupo, "")), FileAccess.READ) \
+			if Manobras.ARQ_CLIPES.has(grupo) else null
 		if f:
 			var js = JSON.parse_string(f.get_as_text())
 			if js is Dictionary:
-				_clipes = js.get("clipes", {})
+				_grupos[grupo] = js.get("clipes", {})
+	return _grupos[grupo]
 
 
-static func dur(nome: String) -> float:
+static func dur(nome: String, grupo := "ATV") -> float:
+	return float(clipes_de(grupo).get(nome, {}).get("dur", 0.0))
+
+
+func _dur(nome: String) -> float:
 	return float(_clipes.get(nome, {}).get("dur", 0.0))
 
 
@@ -134,15 +148,15 @@ func _avancar() -> void:
 			else:
 				est = 3
 				_fixar(PRINCIPAL)
-				_tocar(PRINCIPAL, String(dados.clipe), int(dados.q_ida) * QUADRO, dur(dados.clipe),
+				_tocar(PRINCIPAL, String(dados.clipe), int(dados.q_ida) * QUADRO, _dur(dados.clipe),
 					float(dados.vel_ida) * (VEL_MIN + 0.1 + (VEL_MAX - VEL_MIN) * rng.randf()), false, true)
 		2:
 			est = 3
-			_tocar(PRINCIPAL, String(dados.clipe), int(dados.q_loop) * QUADRO, dur(dados.clipe),
+			_tocar(PRINCIPAL, String(dados.clipe), int(dados.q_loop) * QUADRO, _dur(dados.clipe),
 				float(dados.vel_ida) * (VEL_MIN + (VEL_MAX - VEL_MIN) * rng.randf()), false, true)
 		3:
 			est = 2
-			_tocar(PRINCIPAL, String(dados.clipe), int(dados.q_loop) * QUADRO, dur(dados.clipe),
+			_tocar(PRINCIPAL, String(dados.clipe), int(dados.q_loop) * QUADRO, _dur(dados.clipe),
 				float(dados.vel_ida) * (VEL_MIN + (VEL_MAX - VEL_MIN) * rng.randf()), true, true)
 		4:
 			est = 5
@@ -151,18 +165,18 @@ func _avancar() -> void:
 			if int(dados.reverso) == 1:      # 0x1918d8
 				_tocar(SAIDA, s, int(dados.q_mistura) * QUADRO, int(dados.q_volta) * QUADRO, float(dados.vel_volta), true, true)
 			else:
-				_tocar(SAIDA, s, int(dados.q_volta) * QUADRO, dur(s) - int(dados.q_mistura) * QUADRO,
+				_tocar(SAIDA, s, int(dados.q_volta) * QUADRO, _dur(s) - int(dados.q_mistura) * QUADRO,
 					float(dados.vel_volta), false, true)
 		5:
 			est = 6
 			var s := String(dados.saida)
 			var bf := int(dados.q_mistura) * QUADRO
 			if int(dados.q_mistura) < 1:     # 0x191a48
-				_parar(SAIDA, s, 0.0 if int(dados.reverso) == 1 else dur(s))
+				_parar(SAIDA, s, 0.0 if int(dados.reverso) == 1 else _dur(s))
 			elif int(dados.reverso) == 1:
 				_tocar(SAIDA, s, 0.0, bf, float(dados.vel_volta), true, false)
 			else:
-				_tocar(SAIDA, s, dur(s) - bf, dur(s), float(dados.vel_volta), false, false)
+				_tocar(SAIDA, s, _dur(s) - bf, _dur(s), float(dados.vel_volta), false, false)
 			_misturar(SAIDA, PILOTAGEM, bf + MISTURA, 1)   # 0x191c30
 		6:
 			est = 0                       # 0x192118

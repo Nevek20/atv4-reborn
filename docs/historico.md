@@ -3920,6 +3920,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     acelerador 0, reposição pedida 2.00 s depois e, reposto, a cabeça
     volta pro lugar no banco. print_levantar ganhou VEICULO= (prints da
     moto no RX01: ragdoll, Post_Crash, reposto).
+- Manobras da moto (dez/2026). Tudo o que o ATV já tinha, com o grupo Bike:
+  - Exe: o update do piloto da moto (0x18c5a0) é o do ATV (0x18b9a8) com
+    o MESMO nó de manobra (+0x20, 0x191de8 / 0x192050); a entrada base+1
+    da mistura (0x191100) é a saída inteira do grafo de pilotagem (na moto,
+    depois do Merge_Mask). Gerente de truques da moto (0x5213a0 classe 1 ->
+    0x5246d0, vtable 0x5fa358) = o do ATV (giro ligado 0x527fa0 = 1, piloto
+    caiu, manobra do piloto e segurando iguais); só o estado muda
+    (0x524748): Wheelie só a de trás no chão, inclinação 0x378 < 0.2 e o
+    bico a > 0.1405 rad (cos 0x3e0fdefa) do chão; Endo só a da frente,
+    0x378 > 0.25 e freio 0x390 > 0.5 (sem olhar o ângulo, o ATV olha);
+    rodas 0 -> 9, senão 8 (sem Bicycle e sem o 10).
+  - Clipes: Bike/Stunts (33). O tricks.xml pede o NOME da animação e o
+    AnimationSet <grupo>_Stunts do Setup/RiderAnimation.xml dá o arquivo:
+    o Bike pede "Heel_Clicker" e o arquivo é HEELCLICKER (o tools/piloto.py
+    hasheava o nome e perdia esse). data/manobras_moto.json (no git) e
+    assets/piloto/manobras_moto.json.
+  - Código: manobras.gd e manobra_anima.gd por grupo; piloto.gd e
+    piloto.cpp: a mistura da manobra (_manobra / manobra) serve o pose_atv e
+    o pose_moto; truques.gd com o grupo Bike (estado_moto); a IA de moto
+    pede manobra como a do ATV (IaManobra do grupo).
+  - teste_moto_manobras: tabela (24 ligadas), estados 0x524748, gerente,
+    No Hander na moto (mãos saem e voltam), C++ = GDScript, moto caindo de
+    8 m (Nac-Nac solto soma; segurando até o chão cai, motivo 3).
+  - Ainda sem: save state com a moto fazendo manobra (a mistura da
+    manobra é slerp como no ATV, sem RAM).
 
 ## Pista CL01 (nov/2026)
 

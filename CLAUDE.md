@@ -482,7 +482,11 @@ Frota
   0x2017a8 manda a moto pro 0x201f30, +0x18 = 1 na RAM; Crash genérico;
   teste_moto_queda). Sem piloto a moto parada deita ~50° e balança: é a
   mola do jogo (W+0x10 5 a 9 mm de lado do CoM), não "corrigir" sem prova.
-  Ainda sem manobras e som do motor.
+  Manobras = as do ATV com o grupo Bike (mesmo nó 0x191de8, mesmo gerente
+  0x5246d0 com o estado 0x524748: Wheelie e Endo pela inclinação, sem
+  Bicycle; teste_moto_manobras). Clipe = Animation Name -> Clip do
+  AnimationSet (Heel_Clicker = HEELCLICKER), nunca o nome direto.
+  Ainda sem som do motor.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

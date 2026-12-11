@@ -226,8 +226,9 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . -s res://tests/medir_fp_atv.gd -- ATV_10  :: primeira pessoa do ATV: olho x antebraços virando e inclinando
 %GODOT% --headless --path . -s res://tests/teste_braco_guidao.gd -- [ATV_10] [aspecto]  :: câmera do guidão: corte das luvas na tela (pose, manobras, mapa do olhar livre com o limite); PARTE=antebraço, LIMITE=0 (mapa cru), COTOVELO=55,60, MANOBRAS=0
 print_tela "jogo" com CAM_MODO=4 ou 2 (guidão do ATV): LIVRE=lado,cima (graus, olhar livre; -60 = pra baixo; no guidão passa pelo limite), FP_OSSOS=osso,-osso (ossos_fp), FP_FADE=some,aparece (m)
-%GODOT% --headless --path . -s res://tests/teste_manobra_anima.gd  :: animação da manobra: fases e tempos, máscara do IK pelos eventos, mãos fora do guidão no No Hander, C++ = GDScript
-set MANOBRA=No_Hander & %GODOT% --path . --fixed-fps 50 -s res://tests/print_tela.gd -- p.png lado ATV_10   :: print do piloto segurando a manobra
+%GODOT% --headless --path . -s res://tests/teste_manobra_anima.gd  :: animação da manobra: fases e tempos, máscara do IK pelos eventos, mãos fora do guidão no No Hander, C++ = GDScript, soltar segurando em qualquer quadro volta misturando
+%GODOT% --headless --path . -s res://tests/teste_moto_manobras.gd  :: manobras da moto: tabela do Bike, estados 0x524748, gerente, No Hander, C++ = GDScript, queda segurando
+set MANOBRA=No_Hander & %GODOT% --path . --fixed-fps 50 -s res://tests/print_tela.gd -- p.png lado ATV_10   :: print do piloto segurando a manobra (ATV ou moto: BIKE_10)
 python re/hud_ram.py arquivo.p2s           :: HUD na RAM do save state: matrizes, ponteiro, números, barras x rpm/marcha/velocidade do carro
 python re/hud_ref.py arquivo.p2s           :: refaz tests/ref_hud_4x3.json (matriz de cada quadro do HUD_CIRCUIT na RAM)
 python re/hud_textos.py arquivo.p2s        :: refaz tests/ref_hud_textos.json (cada letra dos textos do HUD na RAM + a fonte carregada; sem o nome do perfil)

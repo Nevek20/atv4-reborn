@@ -47,8 +47,13 @@ func _ready() -> void:
 	_load_model()                 # antes da física: define model_offset
 	_marca("modelo")
 	_load_physics()
+	# manobras no ar do piloto: AirTricks do grupo ATV / Bike (o mesmo
+	# controlador 0x1ab..., o nó de animação 0x191de8 e o gerente de
+	# truques com o estado de cada um)
 	if String(vehicle_id).begins_with("ATV"):
 		manobras = Manobras.new("ATV")
+	elif String(vehicle_id).begins_with("BIKE"):
+		manobras = Manobras.new("Bike")
 	# 0x2017a8: (veículo+0xa6c)+0x8c -> +0x18 = 1 no ATV e na moto (RAM dos
 	# saves), 0 no buggy e no truck (0x205270, nunca caem)
 	if String(vehicle_id).begins_with("ATV") or String(vehicle_id).begins_with("BIKE"):

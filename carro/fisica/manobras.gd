@@ -18,7 +18,8 @@ extends RefCounted
 ## (+0x4c); direção = analógico esquerdo ou direcional (+0x54..+0x60).
 
 const ARQ := "res://data/tricks.xml"
-const ARQ_CLIPES := "res://data/manobras_atv.json"
+# duração e eventos dos clipes por grupo (tools/piloto.py --so-manobras)
+const ARQ_CLIPES := {"ATV": "res://data/manobras_atv.json", "Bike": "res://data/manobras_moto.json"}
 const QUADRO := 0.04            # s por quadro do XML (0x1a2d70, 0x1ab8c8)
 const JANELA := 0.4             # s pra achar a combinação (0x396f00, estado 2)
 const PICO := 0.92              # DAT_007d19b8: analógico no fundo (0x3971e0)
@@ -65,7 +66,7 @@ func _init(grupo := "ATV") -> void:
 ## AirTricks do grupo (0x1a3130 / 0x1a2b20): combinação, pontos (com o
 ## mínimo do desgaste, mTerminalStalePercentage) e a animação (0x1a2790,
 ## padrões do 0x1a2748); tempos do 0x1a2d70 com a duração do clipe de saída
-## (data/manobras_atv.json). Sem os 2 clipes a manobra fica desligada (+0x50).
+## (data/manobras_<atv|moto>.json). Sem os 2 clipes a manobra fica desligada (+0x50).
 static func tabela_de(grupo: String) -> Array:
 	if _tabelas.has(grupo):
 		return _tabelas[grupo]
@@ -83,7 +84,7 @@ static func tabela_de(grupo: String) -> Array:
 	if j < 0 or j > x.find("</Group>", i):
 		return out
 	var durs := {}
-	var fc := FileAccess.open(ARQ_CLIPES, FileAccess.READ)
+	var fc := FileAccess.open(String(ARQ_CLIPES.get(grupo, "")), FileAccess.READ) if ARQ_CLIPES.has(grupo) else null
 	if fc:
 		var js = JSON.parse_string(fc.get_as_text())
 		if js is Dictionary:
