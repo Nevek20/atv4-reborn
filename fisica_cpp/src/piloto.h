@@ -61,13 +61,15 @@ class PilotoCpp : public RefCounted {
 	void saida_atv(Pose &o) const;
 	static void mistura_atv(const Pose &a, const Pose &b, double w, Pose &o);
 	void ik_mao(const int *ossos, const Vector3 &alvo, double peso = 1.0);
-	// manobras (ATV_Stunts; carro/piloto/manobra_anima.gd diz clipe, tempo e mistura)
+	// manobras (ATV_Stunts / Bike_Stunts; carro/piloto/manobra_anima.gd diz clipe, tempo e mistura)
 	std::vector<std::vector<std::vector<Vector3>>> mp;      // [clipe][quadro][osso]
 	std::vector<std::vector<std::vector<Quaternion>>> mr;
 	std::vector<std::vector<float>> mt;                     // [clipe] tempos
 	Dictionary mid;                                          // nome -> clipe
 	void clipe_manobra(int c, double t, Pose &o) const;
 	void entrada_manobra(int k, const Pose &pil, const Array &mb, Pose &o) const;
+	void carregar_manobras(Object *pil);
+	void manobra(Pose &out, const Array &mb, double *w_ik) const;
 	// a pose do grafo no esqueleto, com o IK de cada mão (_aplicar_pose)
 	void aplicar_pose(Object *sk, Object *pil, const Pose &out, const Array &alvos, const double *w_ik);
 	// piloto da moto (pose_moto do piloto.gd: Bike_Riding, grafo do 0x18f1f8)
@@ -94,7 +96,7 @@ public:
 	bool configurar_atv(Object *piloto);
 	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb, double lod = 1.0);
 	bool configurar_moto(Object *piloto);
-	bool pose_moto(const PackedFloat32Array &s, const Array &alvos);
+	bool pose_moto(const PackedFloat32Array &s, const Array &alvos, const Array &mb = Array());
 };
 
 } // namespace godot

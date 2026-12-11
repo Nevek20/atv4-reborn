@@ -340,18 +340,26 @@ def eventos_bac(d):
     return out
 
 
-def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
-    """Clipes das manobras do ATV (AnimGroup ATV_Stunts do data/tricks.xml,
-    pasta HighDetail/AtV/Stunts). Nome do arquivo = #crc32("clipe.bac"
-    minúsculo, sem o xor final) sem o bit 0 (o mesmo do ATV_Riding).
-    data/manobras_atv.json (no git): só a duração de cada clipe, que o
-    0x1a2d70 usa no tempo de volta (+0x58) quando o ReverseOut não é 1.
-    assets/piloto/manobras_atv.json: os quadros (carro/piloto/piloto.gd)."""
+# grupo do tricks.xml -> (pasta HighDetail/<pasta>/Stunts, sufixo dos json)
+MANOBRAS = {"ATV": ("AtV", "atv"), "Bike": ("Bike", "moto")}
+
+
+def manobras_atv(ler, out_assets, grupo="ATV"):
+    """Clipes das manobras (AnimGroup ATV_Stunts / Bike_Stunts do
+    data/tricks.xml, pasta HighDetail/AtV/Stunts ou Bike/Stunts). Nome do
+    arquivo = #crc32("clipe.bac" minúsculo, sem o xor final) sem o bit 0 (o
+    mesmo do ATV_Riding). data/manobras_<atv|moto>.json (no git): só a
+    duração de cada clipe, que o 0x1a2d70 usa no tempo de volta (+0x58)
+    quando o ReverseOut não é 1, e os eventos.
+    assets/piloto/manobras_<atv|moto>.json: os quadros (carro/piloto/piloto.gd)."""
     import re
     import zlib
+    pasta, suf = MANOBRAS[grupo]
+    out_dados = "data/manobras_%s.json" % suf
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     x = open(os.path.join(raiz, "data", "tricks.xml"), encoding="latin-1").read()
-    g = x[x.find('<Group Name="ATV">'):x.find("</Group>", x.find('<Group Name="ATV">'))]
+    gi = x.find('<Group Name="%s">' % grupo)
+    g = x[gi:x.find("</Group>", gi)]
     nomes = []
     for m in re.finditer(r'MainClip="(\w+)" ExitClip="(\w+)"', g):
         for nm in m.groups():
@@ -359,12 +367,23 @@ def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
                 nomes.append(nm)
     tsv = {}
     for ln in open(os.path.join(raiz, "data", "arquivos.tsv"), encoding="latin-1"):
-        if "HighDetail/AtV/Stunts/#" in ln:
+        if "HighDetail/%s/Stunts/#" % pasta in ln:
             p = ln.rstrip("\n").split("\t")
             tsv[p[0].split("#")[1]] = p[4]
+    # nome da animação -> arquivo pelo AnimationSet <grupo>_Stunts do
+    # Setup/RiderAnimation.xml (o Bike pede "Heel_Clicker" e o arquivo é
+    # HEELCLICKER); sem a linha, o próprio nome
+    arq = {}
+    for ln in open(os.path.join(raiz, "data", "arquivos.tsv"), encoding="latin-1"):
+        if ln.startswith("Setup/RiderAnimation.xml\t"):
+            rx = ler(ln.rstrip("\n").split("\t")[4]).decode("latin-1")
+            i = rx.find('<AnimationSet Name="%s_Stunts"' % grupo)
+            if i >= 0:
+                for m in re.finditer(r'<Animation Name="(\w+)" Clip="(\w+)"', rx[i:rx.find("</AnimationSet>", i)]):
+                    arq[m.group(1)] = m.group(2)
     dur, quadros = {}, {}
     for nm in nomes:
-        h = "%08x" % ((zlib.crc32((nm + ".bac").lower().encode()) ^ 0xFFFFFFFF) & 0xFFFFFFFE)
+        h = "%08x" % ((zlib.crc32((arq.get(nm, nm) + ".bac").lower().encode()) ^ 0xFFFFFFFF) & 0xFFFFFFFE)
         if h not in tsv:
             print("[!] manobra: clipe %s (#%s) não achado" % (nm, h))
             continue
@@ -373,13 +392,13 @@ def manobras_atv(ler, out_assets, out_dados="data/manobras_atv.json"):
         dur[nm] = {"arquivo": tsv[h], "dur": round(b["dur"], 6), "quadros": len(b["tempos"]),
                    "eventos": eventos_bac(bruto)}
         quadros[nm] = b
-    json.dump({"fonte": "tools/piloto.py manobras_atv: HighDetail/AtV/Stunts (ATV_Stunts do tricks.xml)",
+    json.dump({"fonte": "tools/piloto.py manobras_atv: HighDetail/%s/Stunts (%s_Stunts do tricks.xml)" % (pasta, grupo),
                "clipes": dur}, open(os.path.join(raiz, out_dados), "w"), indent=1, sort_keys=True)
     if out_assets:
         os.makedirs(out_assets, exist_ok=True)
         json.dump({"fonte": "tools/piloto.py manobras_atv", "clipes": quadros},
-                  open(os.path.join(out_assets, "manobras_atv.json"), "w"), separators=(",", ":"))
-    print("[+] manobras do ATV: %d clipes (%s)" % (len(dur), out_dados))
+                  open(os.path.join(out_assets, "manobras_%s.json" % suf), "w"), separators=(",", ":"))
+    print("[+] manobras (%s): %d clipes (%s)" % (grupo, len(dur), out_dados))
 
 
 QUEDA = ["CRASH_FORWARD", "CRASH_FORWARD_FINISH", "CRASH_BACKWARD", "CRASH_BACKWARD_FINISH",
@@ -449,18 +468,20 @@ def main():
     ap.add_argument("unpacked")
     ap.add_argument("--out", default="assets/piloto")
     ap.add_argument("--so-manobras", action="store_true",
-                    help="só os clipes das manobras e da queda do ATV (data/ e assets/piloto/)")
+                    help="só os clipes das manobras (ATV e moto) e da queda (data/ e assets/piloto/)")
     ap.add_argument("--so-moto", action="store_true", help="só os clipes do piloto da moto")
     a = ap.parse_args()
     ler = lambda p: open(os.path.join(a.unpacked, p), "rb").read()
     if a.so_manobras:
         manobras_atv(ler, a.out)
+        manobras_atv(ler, a.out, "Bike")
         queda(ler, a.out)
         return
     if a.so_moto:
         moto(ler, a.out)
         return
     manobras_atv(ler, a.out)
+    manobras_atv(ler, a.out, "Bike")
     queda(ler, a.out)
     moto(ler, a.out)
     nomes, pais, espelho = ler_skl(ler(SKL))

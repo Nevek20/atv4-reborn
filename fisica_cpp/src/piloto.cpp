@@ -31,7 +31,7 @@ void PilotoCpp::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("configurar_atv", "piloto"), &PilotoCpp::configurar_atv);
 	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos", "mb", "lod"), &PilotoCpp::pose_atv, DEFVAL(1.0));
 	ClassDB::bind_method(D_METHOD("configurar_moto", "piloto"), &PilotoCpp::configurar_moto);
-	ClassDB::bind_method(D_METHOD("pose_moto", "s", "alvos"), &PilotoCpp::pose_moto);
+	ClassDB::bind_method(D_METHOD("pose_moto", "s", "alvos", "mb"), &PilotoCpp::pose_moto, DEFVAL(Array()));
 }
 
 bool PilotoCpp::configurar(Object *pil) {
@@ -331,7 +331,14 @@ bool PilotoCpp::configurar_atv(Object *pil) {
 	lp.assign(n, Vector3());
 	lr.assign(n, Quaternion());
 	g.assign(n, Transform3D());
-	// manobras (piloto.gd _carregar_manobras): pode faltar (sem o arquivo)
+	carregar_manobras(pil);
+	atv = true;
+	return true;
+}
+
+// manobras (piloto.gd _carregar_manobras: ATV_Stunts no ATV, Bike_Stunts
+// na moto): pode faltar (sem o arquivo)
+void PilotoCpp::carregar_manobras(Object *pil) {
 	mp.clear();
 	mr.clear();
 	mt.clear();
@@ -362,8 +369,6 @@ bool PilotoCpp::configurar_atv(Object *pil) {
 		const float *pt = tt.ptr();
 		mt.push_back(std::vector<float>(pt, pt + tt.size()));
 	}
-	atv = true;
-	return true;
 }
 
 // _clipe_manobra: o clipe no tempo t, entre os 2 quadros vizinhos
@@ -596,25 +601,31 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 		mx(&n13, &n12, r2 / (r2 + ia) * lod, out);
 	}
 	saida_atv(out);
-	// manobra (nó 0x191de8): mistura pilotagem / principal / saída, depois
-	// o IK de cada mão com o peso da máscara (piloto.gd pose_atv)
 	double w_ik[2] = { 1.0, 1.0 };
-	if (mb.size() >= 9) {
-		Pose pa, pb, mixo;
-		int ka = (int)(int64_t)mb[0], kb = (int)(int64_t)mb[1];
-		entrada_manobra(ka, out, mb, pa);
-		if (kb == ka) {
-			pb = pa;
-		} else {
-			entrada_manobra(kb, out, mb, pb);
-		}
-		mistura_atv(pa, pb, (double)mb[2], mixo);
-		out = mixo;
-		w_ik[0] = (double)mb[7];
-		w_ik[1] = (double)mb[8];
-	}
+	manobra(out, mb, w_ik);
 	aplicar_pose(sk, pil, out, alvos, w_ik);
 	return true;
+}
+
+// manobra (nó 0x191de8, a entrada base+1 = a saída do grafo de pilotagem):
+// mistura pilotagem / principal / saída, depois o IK de cada mão com o peso
+// da máscara (piloto.gd _manobra)
+void PilotoCpp::manobra(Pose &out, const Array &mb, double *w_ik) const {
+	if (mb.size() < 9) {
+		return;
+	}
+	Pose pa, pb, mixo;
+	int ka = (int)(int64_t)mb[0], kb = (int)(int64_t)mb[1];
+	entrada_manobra(ka, out, mb, pa);
+	if (kb == ka) {
+		pb = pa;
+	} else {
+		entrada_manobra(kb, out, mb, pb);
+	}
+	mistura_atv(pa, pb, (double)mb[2], mixo);
+	out = mixo;
+	w_ik[0] = (double)mb[7];
+	w_ik[1] = (double)mb[8];
 }
 
 // _aplicar_pose
@@ -698,6 +709,7 @@ bool PilotoCpp::configurar_moto(Object *pil) {
 	lp.assign(n, Vector3());
 	lr.assign(n, Quaternion());
 	g.assign(n, Transform3D());
+	carregar_manobras(pil);
 	moto = true;
 	return true;
 }
@@ -735,8 +747,9 @@ void PilotoCpp::saida_moto(Pose &o) const {
 	}
 }
 
-// pose_moto (grafo 0x18f1f8): false = não configurado (o GDScript faz)
-bool PilotoCpp::pose_moto(const PackedFloat32Array &st, const Array &alvos) {
+// pose_moto (grafo 0x18f1f8): false = não configurado (o GDScript faz).
+// mb = a manobra (manobra_anima.pose), como no pose_atv
+bool PilotoCpp::pose_moto(const PackedFloat32Array &st, const Array &alvos, const Array &mb) {
 	if (!moto || st.size() < 21) {
 		return false;
 	}
@@ -813,6 +826,7 @@ bool PilotoCpp::pose_moto(const PackedFloat32Array &st, const Array &alvos) {
 	mx(&n16, &n17, s7, out);
 	saida_moto(out);
 	double w_ik[2] = { 1.0, 1.0 };
+	manobra(out, mb, w_ik);
 	aplicar_pose(sk, pil, out, alvos, w_ik);
 	return true;
 }
