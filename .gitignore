@@ -8,7 +8,10 @@ assets/pintura/
 assets/hud/
 assets/ui/
 assets/pista/rx01/
+assets/pista/cl01/
 assets/pista/terreno/hd/
+# terreno das pistas novas: gerado no PC pelo tools/extrair_material.py (docs/comandos.md)
+assets/pista/terreno/cl01_*
 assets/**/*.import
 # pastas antigas (até nov/2026; tools/migrar_assets.py move pras novas)
 assets/renegade/
@@ -32,6 +35,12 @@ tools/engine_sim_dyno/build/
 *.gd.uid
 *.translation
 som/loops/**/*.import
+# menos o do info.csv: "keep" (fica como está). Sem ele o Godot importa o csv
+# como tradução (cada coluna vira um idioma) e às vezes cai no import
+!som/loops/*/info.csv.import
+# os .wav dos motores ficam no atv4-dados/loops (tools/montar_assets.py copia);
+# o info.csv de cada motor fica aqui
+som/loops/**/*.wav
 assets/escort/
 assets/rx01/
 assets/terrain/
@@ -46,3 +55,5 @@ fisica_cpp/src/*.obj
 fisica_cpp/.sconsign.dblite
 *.lib
 *.exp
+# kit do Blender (tools/kit_blender.py): tem os modelos do jogo
+kit_blender/

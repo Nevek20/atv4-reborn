@@ -1,13 +1,22 @@
 """
 extrair_material.py
 ===================
-Lê o stream da pista (STREAMT/RX/RX01.000) e gera o mapa de MATERIAL do chão
-(índice 0..15 do Materials.xml da pista) na mesma grade do
-assets/pista/terreno/rx01_height.bin: 1025 x 1025 pontos, 1 m, linha = z, coluna = x,
-pixel (gx, gz) = ponto do mundo do jogo (x = gx, z = 1024 + gz).
+Lê o stream da pista (STREAMT/RX/RX01.000, STREAMT/CL/CL01.001...) e gera o
+relevo e o mapa de MATERIAL do chão (índice 0..15 do Materials.xml da pista)
+numa grade de 1 m: N x 128 + 1 pontos por lado (N = tiles por lado: 8 no
+RX01, 12 na CL01), linha = z, coluna = x, pixel (gx, gz) = ponto do mundo do
+jogo (x = gx, z = Z0 + gz), Z0 = N x 128 (a struct do relevo, *0x7f48dc:
+x 0..N x 128, z N x 128..2 N x 128; RAM do RX01 e dos saves da CL01).
 
 Uso (na pasta do projeto):
     python tools/extrair_material.py <RX01.000> assets/pista/terreno
+    python tools/extrair_material.py <CL01.001> assets/pista/terreno --textura
+        [--nome cl01]                      prefixo dos arquivos (padrão: o nome
+                                           do stream em minúsculas)
+        [--textura]                        grava <nome>_terrain.jpg: o mosaico
+                                           das texturas dos tiles (GOB 256x256,
+                                           tile (tx, tz) no pixel (256 tx,
+                                           256 tz); a rx01_terrain.jpg é isso)
         --materiais <unpacked>/xml/12280   Materials.xml do RX_01 (nomes e
                                            WheelJitter no JSON; pode ser só o
                                            prefixo, o unpacked põe sufixo)
@@ -17,11 +26,11 @@ Uso (na pasta do projeto):
         [--ref tests/ref_ram_chao.json]    grava o contato e o material das
                                            rodas dessas RAMs (mundo do jogo)
 
-Sai na pasta:
-    rx01_material.bin  u8 1025x1025 (linha = z), índice do material
-    rx01_material.json contagem por material e a regra de alinhamento
-    rx01_height.bin    float32 1025x1025 (linha = z), altura do jogo
-    rx01_height.json   tamanho e min/max
+Sai na pasta (<nome> = rx01, cl01...; TAM = N x 128 + 1):
+    <nome>_material.bin  u8 TAM x TAM (linha = z), índice do material
+    <nome>_material.json contagem por material e a regra de alinhamento
+    <nome>_height.bin    float32 TAM x TAM (linha = z), altura do jogo
+    <nome>_height.json   tamanho, Z0 e min/max
 Os .bin ficam no layout do jogo (linha = z, coluna = x). terrain.gd lê com
 FileAccess e transpõe pro remake (X = z - 1024, Z = x), por causa da mão
 (o jogo é mão esquerda).
@@ -63,9 +72,10 @@ import struct
 import sys
 import zlib
 
-TAM = 1025
 TILE = 128
-Z0 = 1024.0          # z do mundo na linha 0 da grade
+N = 8                # tiles por lado (main() acerta pelo stream)
+TAM = N * TILE + 1
+Z0 = float(N * TILE)  # z do mundo na linha 0 da grade
 
 # índice (j*9 + i) -> u16 (pontos pares) ou s8 (+0x30) dentro do patch de 0x70
 # bytes (tabela do exe em 0x550c00)
@@ -173,6 +183,28 @@ def achar_tiles(buf):
     return hi, lo
 
 
+def gravar_textura(buf, hi, caminho):
+    """mosaico das texturas dos tiles (bloco D: GOB 256x256 com mipmap; o
+    tile (tx, tz) vai no pixel (256 tx, 256 tz)): a rx01_terrain.jpg"""
+    import tempfile
+    from PIL import Image
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from gob_tex2png import convert
+    out = Image.new("RGB", (N * 256, N * 256))
+    with tempfile.TemporaryDirectory() as tmp:
+        p = os.path.join(tmp, "tile.gob")
+        for (tx, tz), off in hi.items():
+            h = struct.unpack_from("<10I", buf, off)
+            with open(p, "wb") as f:
+                f.write(buf[off + h[6]:off + h[6] + h[7]])
+            im, info = convert(p)
+            if im is None:
+                sys.exit(f"textura do tile {tx},{tz}: {info}")
+            out.paste(im.convert("RGB").resize((256, 256)), (256 * tx, 256 * tz))
+    out.save(caminho, quality=92)
+    print(f"gravei {caminho} ({out.size[0]} x {out.size[1]})")
+
+
 def gravar_png(caminho, w, h, linhas):
     """PNG 8 bits cinza sem depender do Pillow"""
     cru = b"".join(b"\0" + bytes(l) for l in linhas)
@@ -220,7 +252,7 @@ def conferir_ram(caminho, tiles):
         W = rd(corpo + 0x254 + 4 * i)
         x, y, z = struct.unpack_from("<3f", r, W + 0x130)
         gx, gz = int(x), int(z - Z0)
-        tx, tz = min(gx // TILE, 7), min(gz // TILE, 7)
+        tx, tz = min(gx // TILE, N - 1), min(gz // TILE, N - 1)
         t = tiles[(tx, tz)]
         lx, lz = x - tx * TILE, z - Z0 - tz * TILE
         mat = t.entrada_e(lx, lz)[0] & 0xF
@@ -255,25 +287,34 @@ def main():
     ap.add_argument("--png")
     ap.add_argument("--ram", nargs="*", default=[])
     ap.add_argument("--ref")
+    ap.add_argument("--nome")
+    ap.add_argument("--textura", action="store_true")
     a = ap.parse_args()
+    global N, TAM, Z0
 
     buf = open(a.stream, "rb").read()
     hi, lo = achar_tiles(buf)
-    if len(hi) != 64 or set(hi) != {(x, z) for x in range(8) for z in range(8)}:
-        sys.exit(f"esperava 64 tiles hi 8x8, achei {len(hi)}")
+    N = int(round(len(hi) ** 0.5))
+    if N * N != len(hi) or set(hi) != {(x, z) for x in range(N) for z in range(N)}:
+        sys.exit(f"esperava N x N tiles hi, achei {len(hi)}")
+    TAM = N * TILE + 1
+    Z0 = float(N * TILE)
+    nome = a.nome or os.path.basename(a.stream).split(".")[0].lower()
     tiles = {k: Tile(buf, off) for k, off in hi.items()}
-    print(f"{len(hi)} tiles hi, {len(lo)} tiles lo")
+    print(f"{len(hi)} tiles hi, {len(lo)} tiles lo: {N} x {N}, grade {TAM}, Z0 {Z0:.0f}, nome {nome}")
     os.makedirs(a.pasta, exist_ok=True)
+    if a.textura:
+        gravar_textura(buf, hi, os.path.join(a.pasta, nome + "_terrain.jpg"))
 
     # material: pixel (gx, gz) = entrada E da célula de 2 m que contém o ponto
     mat = [[0] * TAM for _ in range(TAM)]
     for gz in range(TAM):
-        tz = min(gz // TILE, 7)
+        tz = min(gz // TILE, N - 1)
         lz = gz - tz * TILE
         for gx in range(TAM):
-            tx = min(gx // TILE, 7)
+            tx = min(gx // TILE, N - 1)
             mat[gz][gx] = tiles[(tx, tz)].entrada_e(gx - tx * TILE, lz)[0] & 0xF
-    sai = os.path.join(a.pasta, "rx01_material.bin")
+    sai = os.path.join(a.pasta, nome + "_material.bin")
     with open(sai, "wb") as f:
         f.write(b"".join(bytes(l) for l in mat))
     print(f"gravei {sai} (u8 {TAM}x{TAM}, linha = z)")
@@ -284,26 +325,26 @@ def main():
     for linha in mat:
         for v in linha:
             cont[v] = cont.get(v, 0) + 1
-    # contagem por célula de 2 m de verdade (512 x 512 no mundo de 1024 m)
+    # contagem por célula de 2 m de verdade (N x 64 por lado)
     cel = {}
-    for gz in range(0, 1024, 2):
-        for gx in range(0, 1024, 2):
+    for gz in range(0, N * TILE, 2):
+        for gx in range(0, N * TILE, 2):
             v = mat[gz][gx]
             cel[v] = cel.get(v, 0) + 1
     nomes = ler_materiais(a.materiais) if a.materiais else {}
     info = {
-        "arquivo": "rx01_material.bin",
+        "arquivo": nome + "_material.bin",
         "tamanho": TAM,
         "espacamento_m": 1.0,
         "origem_mundo_xz": [0.0, Z0],
-        "orientacao": "byte (coluna gx, linha gz) = mundo do jogo (x = gx, z = 1024 + gz), igual ao "
-                      "rx01_height.bin; no remake (espelho, terrain.gd) X = gz, Z = gx",
-        "regra": "material no ponto (x, z) do jogo = byte (floor(x), floor(z - 1024)); "
+        "orientacao": "byte (coluna gx, linha gz) = mundo do jogo (x = gx, z = %d + gz), igual ao "
+                      "%s_height.bin; no remake (espelho, terrain.gd) X = gz, Z = gx" % (int(Z0), nome),
+        "regra": "material no ponto (x, z) do jogo = byte (floor(x), floor(z - %d)); " % int(Z0) +
                  "células de 2 m (byte0 & 0xF da entrada E int(lx/2), int(lz/2) do tile); "
                  "índice i = Material_(i+1) do Materials.xml da pista",
         "materiais": {},
     }
-    total_cel = 512 * 512
+    total_cel = (N * TILE // 2) ** 2
     for k in sorted(set(cont) | set(cel)):
         e = {"pixels": cont.get(k, 0), "celulas_2m": cel.get(k, 0),
              "porcento": round(100.0 * cel.get(k, 0) / total_cel, 3)}
@@ -312,7 +353,7 @@ def main():
             e["WheelJitter"] = float(nomes[k].get("WheelJitter", "nan"))
             e["SFX"] = nomes[k].get("SFX")
         info["materiais"][str(k)] = e
-    js = os.path.join(a.pasta, "rx01_material.json")
+    js = os.path.join(a.pasta, nome + "_material.json")
     with open(js, "w", encoding="utf-8") as f:
         json.dump(info, f, indent=1, ensure_ascii=False)
     print(f"gravei {js}")
@@ -322,17 +363,17 @@ def main():
     import array
     alt = array.array("f")
     for gz in range(TAM):
-        tz = min(gz // TILE, 7)
+        tz = min(gz // TILE, N - 1)
         for gx in range(TAM):
-            tx = min(gx // TILE, 7)
+            tx = min(gx // TILE, N - 1)
             alt.append(tiles[(tx, tz)].altura(gx - tx * TILE, gz - tz * TILE))
     if sys.byteorder != "little":
         alt.byteswap()
-    sai = os.path.join(a.pasta, "rx01_height.bin")
+    sai = os.path.join(a.pasta, nome + "_height.bin")
     with open(sai, "wb") as f:
         alt.tofile(f)
-    with open(os.path.join(a.pasta, "rx01_height.json"), "w") as f:
-        json.dump({"size": TAM, "spacing": 1.0, "min": min(alt), "max": max(alt)}, f)
+    with open(os.path.join(a.pasta, nome + "_height.json"), "w") as f:
+        json.dump({"size": TAM, "spacing": 1.0, "z0": Z0, "min": min(alt), "max": max(alt)}, f)
     print(f"gravei {sai} (min {min(alt):.3f}, max {max(alt):.3f})")
 
     ref = {}

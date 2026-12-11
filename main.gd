@@ -8,6 +8,7 @@ extends Node3D
 # Os 3 primeiros ficam fixos (os testes usam --veh 0/1/2).
 # "fp" = câmera do piloto [altura, distância, inclinação] em relação ao volante
 # (car.gd FP_UP/FP_BACK/FP_PITCH), ajustada pelo Matheus carro a carro no jogo.
+# ATVs: em relação ao meio das manoplas (medidas dele, dez/2026; inclinação 0.19).
 # Trucks: números dele (out/2026); o do Chimera foi medido com o volante pela
 # metade (tools/volante.py antigo, centro 1.4 cm mais baixo e 1.2 cm mais pra
 # frente) e foi refeito pro mesmo olho com o centro novo (0.32, 0.47 -> 0.31, 0.46).
@@ -91,64 +92,88 @@ const TRUCKS := [
 		"data": "res://data/vehicles/lazarus.xml", "points": "res://data/vehicles/truck_bonus_points.bin",
 		"base": BASE_TRUCK, "fp": [0.36, 0.47, 0.00], "bonus": true, "som": "res://som/loops/t13_silverado_chevy_53_vortec"},
 ]
-# carros extras NOSSOS (não existem no jogo): modelo .glb no padrão do Assetto
-# Corsa convertido pelo tools/carro_glb.py (pontos, casco e física medidos no
-# modelo). "tune_id" = peças de fábrica de um carro do jogo; "desligar" =
-# melhorias que não servem (o modelo já tem volante e relógios próprios, não
-# tem a 2ª textura da sujeira); "motor_escondido" = só a ponta do escape treme.
-# Escort RS1600 Mk1 1974: modelo de vecarz no Sketchfab (CC-BY-NC-SA 4.0,
-# assets/carros/escort/pecas.json "fonte"); física de partida = a do Storm (o rally
-# do jogo) com rodas, curso, massa, CoM e caixa do Escort. Mão inglesa (o
-# volante fica na direita, como no modelo). Som: o I4 do Storm por enquanto
 # ATVs (nov/2026, etapa 1: o modelo e a física de hoje; tools/gerar_buggies.py
 # --classe atv). Ficam fora do frota() (os testes da frota percorrem ela) até a
 # física e o piloto do ATV fecharem: o jogo (menu, V, câmera) usa frota_jogo().
 # Desligado o que é de carro (volante, painel, motor, luzes, fumaça) e o
-# piloto (o do ATV é outro: etapa 3); sem som de motor gravado pro ATV
+# piloto (o do ATV é outro: etapa 3)
 const BASE_ATV := "res://data/vehicles/atv_base.xml"      # Setup/VehicleParams/AtV/ATV.xml
-# as nossas da cabine e o piloto (etapa 1c) ficam desligados no ATV
-const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos", "painel", "motor_treme",
-	"motor_anima", "luzes", "farol", "fumaca", "som_motor"]
+# as nossas da cabine do buggy ficam desligadas no ATV (lanterna, farol,
+# fumaça e motor tremendo valem: dez/2026, pedido do Matheus; o som do motor
+# também, um motor do Engine Simulator por ATV: docs/som_motor.md)
+const DESLIGAR_ATV := ["volante_nosso", "volante_gira", "volante_treme", "maos", "painel",
+	"motor_anima"]
 # ordem da lista do jogo (vehicles.xml FEOrder); o ATV_08 (Wildcat) é o
 # ATVCompMap_A (com para-lamas)
 const ATVS := [
 	{"name": "Nomad 250", "id": "ATV_01", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_01",
 		"data": "res://data/vehicles/atv_01.xml", "points": "res://data/vehicles/atv_01_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.46, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Misfit 250", "id": "ATV_02", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_02",
 		"data": "res://data/vehicles/atv_02.xml", "points": "res://data/vehicles/atv_02_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Warthog 350", "id": "ATV_03", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_03",
 		"data": "res://data/vehicles/atv_03.xml", "points": "res://data/vehicles/atv_03_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Hawk 350", "id": "ATV_04", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_04",
 		"data": "res://data/vehicles/atv_04.xml", "points": "res://data/vehicles/atv_04_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.48, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Ikon 450", "id": "ATV_05", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_05",
 		"data": "res://data/vehicles/atv_05.xml", "points": "res://data/vehicles/atv_05_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.48, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Baron 450", "id": "ATV_06", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_06",
 		"data": "res://data/vehicles/atv_06.xml", "points": "res://data/vehicles/atv_06_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Wickeedo 500", "id": "ATV_07", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_07",
 		"data": "res://data/vehicles/atv_07.xml", "points": "res://data/vehicles/atv_07_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.48, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Wildcat 650", "id": "ATV_08", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_08",
 		"data": "res://data/vehicles/atv_08.xml", "points": "res://data/vehicles/atv_08_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.49, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Scorpion 650", "id": "ATV_09", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_09",
 		"data": "res://data/vehicles/atv_09.xml", "points": "res://data/vehicles/atv_09_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 	{"name": "Samurai 650", "id": "ATV_10", "cams": "ATVCamSet_Generic", "dir": "res://assets/carros/atv_10",
 		"data": "res://data/vehicles/atv_10.xml", "points": "res://data/vehicles/atv_10_points.bin", "base": BASE_ATV,
-		"atv": true, "desligar": DESLIGAR_ATV},
+		"atv": true, "fp": [0.51, 0.50, 0.19], "desligar": DESLIGAR_ATV},
 ]
-const EXTRAS := [
-	{"name": "Escort RS1600", "id": "ESCORT", "tune_id": "BUGGY_12", "cams": "LanciaCam",
-		"dir": "res://assets/carros/escort", "data": "res://data/vehicles/escort.xml",
-		"points": "res://data/vehicles/escort_points.json", "fp": [0.36, 0.50, 0.00], "extra": true,
-		"motor_escondido": true, "desligar": ["volante_nosso", "painel", "sujeira", "farol"],
-		"som": "res://som/loops/12_storm_lancia_delta_s4"},
+# motos (dez/2026, ciclo 1: modelo e física, com o equilíbrio do jogo
+# 0x2138e8; o piloto Bike_Riding, garfo e balança vêm depois). Fora do
+# frota() como os ATVs. Ordem = FEOrder do vehicles.xml
+const BASE_BIKE := "res://data/vehicles/bike_base.xml"    # Setup/VehicleParams/Bike/Bike.xml
+# + o para-lama aberto (NOSSO) até o garfo e a balança se mexerem (ciclo 2)
+const DESLIGAR_MOTO := DESLIGAR_ATV + ["paralama_aberto"]
+const MOTOS := [
+	{"name": "Racoon 125", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_01",
+		"data": "res://data/vehicles/bike_01.xml", "points": "res://data/vehicles/bike_01_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Seismo 250", "id": "BIKE_02", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_02",
+		"data": "res://data/vehicles/bike_02.xml", "points": "res://data/vehicles/bike_02_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Trailhog 250", "id": "BIKE_03", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_03",
+		"data": "res://data/vehicles/bike_03.xml", "points": "res://data/vehicles/bike_03_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Vandal 300", "id": "BIKE_04", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_04",
+		"data": "res://data/vehicles/bike_04.xml", "points": "res://data/vehicles/bike_04_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "RAW 450", "id": "BIKE_05", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_05",
+		"data": "res://data/vehicles/bike_05.xml", "points": "res://data/vehicles/bike_05_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Woodski 450", "id": "BIKE_06", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_06",
+		"data": "res://data/vehicles/bike_06.xml", "points": "res://data/vehicles/bike_06_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Raider 450", "id": "BIKE_07", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_07",
+		"data": "res://data/vehicles/bike_07.xml", "points": "res://data/vehicles/bike_07_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Phoenix 650", "id": "BIKE_08", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_08",
+		"data": "res://data/vehicles/bike_08.xml", "points": "res://data/vehicles/bike_08_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Avenger 650", "id": "BIKE_09", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_09",
+		"data": "res://data/vehicles/bike_09.xml", "points": "res://data/vehicles/bike_09_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
+	{"name": "Guv'nor 650", "id": "BIKE_10", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_10",
+		"data": "res://data/vehicles/bike_10.xml", "points": "res://data/vehicles/bike_10_points.bin", "base": BASE_BIKE,
+		"desligar": DESLIGAR_MOTO},
 ]
 var veh_idx := 0
 # largada do RX_01: centro das 4 rodas e direção do carro nos 6 save states
@@ -157,15 +182,49 @@ var veh_idx := 0
 # É asfalto (COMMON_3 TARMAC), então ali a roda não treme.
 const SPAWN_XZ := Vector2(540.3, 580.8)
 const SPAWN_YAW := -154.9                 # graus, frente = +Z do carro
+# pistas do treino livre (F4 troca e recarrega a cena; PISTA=cl01 abre direto;
+# até ter o menu). Largada da CL_01 = centro das 4 rodas do atv_cl01_largada.p2s
+# (jogo (832.3, z 2400.7), chão plano a 4.0 m, a altura do stream bate com a
+# RAM a 0.1 mm). Ambiente = o Env do evento: Supercross na CL_01 (o dos saves).
+# Objetos e céu em todas (CL01 etapa 2); corrida em toda pista com o
+# data/<pista>_corrida.json (CL01 etapa 3a)
+const PISTAS := {
+	"rx01": {"nome": "RX_01", "spawn": SPAWN_XZ, "yaw": SPAWN_YAW,
+		"ambiente": "res://data/environment_rx01.xml"},
+	"cl01": {"nome": "CL_01", "spawn": Vector2(864.7, 832.33), "yaw": -89.1,
+		"ambiente": "res://data/environment_cl01.xml"},
+}
+static var pista_atual := ""
+
+
+## a pista desta cena: a do F4, senão PISTA=, senão o RX01; sem o terreno
+## gerado (tools/extrair_material.py) volta pro RX01
+static func pista() -> String:
+	if pista_atual == "":
+		pista_atual = OS.get_environment("PISTA").to_lower() if OS.has_environment("PISTA") else "rx01"
+	if not PISTAS.has(pista_atual) or not FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % pista_atual):
+		pista_atual = "rx01"
+	return pista_atual
+
+
+func spawn_xz() -> Vector2:
+	return PISTAS[pista()].spawn
+
+
+func spawn_yaw() -> float:
+	return PISTAS[pista()].yaw
 
 const Car := preload("res://carro/car.gd")
 const Terrain := preload("res://pista/terrain.gd")
+const Melhorias := preload("res://melhorias.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
 const CameraPiloto := preload("res://camera/camera_piloto.gd")
 const CameraOrbita := preload("res://camera/camera_orbita.gd")
-const Farol := preload("res://carro/farol.gd")
+const GuidaoLivre := preload("res://camera/guidao_livre.gd")
+const Farol := preload("res://carro/visual/farol.gd")
 const ObjetosRX01 := preload("res://pista/objetos_rx01.gd")
 const Ceu := preload("res://pista/ceu.gd")
+const ReporCarro := preload("res://pista/repor_carro.gd")
 
 var car  # instância de car.gd (sem tipo estático de propósito: métodos próprios do script)
 var cam: Camera3D
@@ -174,6 +233,7 @@ var fps_label: Label                     # contador de FPS (F2 liga e desliga); 
 var hud_basico                           # menu/hud_basico.gd: marcha e velocidade (NOSSO, sem assets/hud)
 var resultados                           # menu/resultados.gd: tela de resultados da corrida (PostRace.fex)
 var fader                                # menu/fader.gd: tela preta da reposição do jogador
+var repor_livre = null                   # pista/repor_carro.gd da queda no treino livre (com o fader)
 var _resultado_visto := false            # já mostrou nesta chegada
 var _resultado_t := 0.0                  # relógio da tabela (0x4c18e0: refaz a cada 2 s)
 var hud_jogo                             # menu/hud_jogo.gd: o HUD do jogo (HUD_CIRCUIT.xml)
@@ -186,16 +246,19 @@ var ceu                                  # ceu.gd (null sem assets/pista/rx01/ce
 var cam_piloto                           # camera_piloto.gd: efeitos de velocidade e olhar livre
 # órbita da câmera de corrida pelo analógico direito / mouse (melhoria nossa,
 # o Forza; camera_orbita.gd). false = só a câmera do jogo
-const ORBITA := true
+var ORBITA := Melhorias.ligada("orbita")
 var orbita = CameraOrbita.new()
 
 
 func _ready() -> void:
+	Terrain.usar_pista(pista())
+	var rx01 := pista() == "rx01"
 	_make_environment()
 	terrain = Terrain.new()
 	add_child(terrain)
 	# casas, arquibancadas, placas, guard-rail, pedras, árvores... do evento
-	# Rallycross do RX01 (porta do jogo, objetos_rx01.gd)
+	# da pista (porta do jogo, objetos_rx01.gd; RX01 Rallycross, CL01
+	# Supercross)
 	objetos = ObjetosRX01.new()
 	objetos.name = "Objetos"
 	add_child(objetos)
@@ -208,7 +271,8 @@ func _ready() -> void:
 		ceu.queue_free()
 		ceu = null
 
-	spawn_vehicle(0, spawn_point(), deg_to_rad(SPAWN_YAW))
+	spawn_vehicle(0, spawn_point(), deg_to_rad(spawn_yaw()))
+	# corrida em toda pista com data/<pista>_corrida.json (corrida.montar)
 	corrida = preload("res://pista/corrida.gd").new()
 	corrida.name = "Corrida"
 	add_child(corrida)
@@ -282,15 +346,14 @@ func _ready() -> void:
 	cam_piloto.car = car
 
 
-## buggies + trucks + extras nossos (menu, V, print_tela); os testes dos
-## buggies usam só VEHICLES
+## buggies + trucks (menu, V, print_tela); os testes dos buggies usam só VEHICLES
 static func frota() -> Array:
-	return VEHICLES + TRUCKS + EXTRAS
+	return VEHICLES + TRUCKS
 
 
 ## a frota do jogo (menu, V, câmera): a de cima + os ATVs (ainda em obras)
 static func frota_jogo() -> Array:
-	return frota() + ATVS
+	return frota() + ATVS + MOTOS
 
 
 ## carro pronto pra entrar na cena (main, print_tela e testes da frota)
@@ -302,8 +365,6 @@ static func configurar(c, v: Dictionary) -> void:
 	c.som_pasta = v.get("som", "")
 	c.tune_override = v.get("tune", {})
 	c.livery_file = v.get("livery", "pintura.png")
-	c.tuning_id = v.get("tune_id", "")
-	c.motor_escondido = v.get("motor_escondido", false)
 	if v.has("fp"):
 		c.FP_UP = v.fp[0]
 		c.FP_BACK = v.fp[1]
@@ -328,9 +389,9 @@ func spawn_vehicle(i: int, pos: Vector3, yaw: float) -> void:
 	var v: Dictionary = frota_jogo()[i]
 	car = Car.new()
 	configurar(car, v)
-	car.cores_pintura = preload("res://carro/pintura.gd").salvas(car.chave())   # oficina (só o jogador)
-	car.piloto_escolhas = preload("res://carro/piloto_pintura.gd").salvas()
-	car.pecas_escolhidas = preload("res://carro/pecas.gd").salvas(car.chave())     # oficina, Upgrade
+	car.cores_pintura = preload("res://carro/visual/pintura.gd").salvas(car.chave())   # oficina (só o jogador)
+	car.piloto_escolhas = preload("res://carro/piloto/piloto_pintura.gd").salvas()
+	car.pecas_escolhidas = preload("res://carro/dados/pecas.gd").salvas(car.chave())     # oficina, Upgrade
 	car.terrain = terrain
 	car.objetos = objetos
 	if objetos:
@@ -342,8 +403,42 @@ func spawn_vehicle(i: int, pos: Vector3, yaw: float) -> void:
 	if gt != "":
 		car.manual = gt.ends_with("Manual")
 	car.reset_to(pos, yaw)
+	car.repor_queda.connect(_piloto_caido)
 	gcams.clear()
 	cam_ready = false
+
+
+## o piloto está no chão há mais de 2 s (0x1833d8 -> 0x15bd28): na corrida
+## a reposição do jogo (espera 0.3 s e a tela preta; sem efeito com uma
+## andando). No treino livre (NOSSO, o jogo não tem) repõe no lugar, como o
+## R, mas com a mesma espera e tela preta da corrida (repor_carro.gd; o
+## Matheus pediu, dez/2026)
+func _piloto_caido() -> void:
+	if corrida and corrida.ia and corrida.ia.repor_jog:
+		corrida.ia.pedir_repor_jogador()
+		return
+	if repor_livre == null or repor_livre.car != car:
+		repor_livre = ReporCarro.new(car, _repor_no_lugar, func() -> Array: return [], Callable(), fader)
+	repor_livre.pedir()
+
+
+## treino livre: de pé no mesmo lugar (NOSSO)
+func _repor_no_lugar() -> void:
+	var p: Vector3 = car.global_position
+	car.reset_to(Vector3(p.x, terrain.height_at(p.x, p.z) + 1.5, p.z), car.global_rotation.y)
+
+
+## reposição da queda no treino livre (0x15c0e8 no passo, como o ia.gd faz
+## com a da corrida); a corrida começando derruba a do treino
+func _physics_process(dt: float) -> void:
+	if repor_livre == null:
+		return
+	if (corrida and corrida.ia and corrida.ia.repor_jog) or repor_livre.car != car:
+		repor_livre.terminar()
+		repor_livre = null
+		return
+	if repor_livre.estado != 0:
+		repor_livre.passo(dt)
 
 
 ## luz e névoa da pista (PORTA, nov/2026; docs Luz e névoa): o leitor do
@@ -399,7 +494,7 @@ static func ler_ambiente(caminho: String = AMBIENTE_XML) -> Dictionary:
 
 
 func _make_environment() -> void:
-	var amb := ler_ambiente()
+	var amb := ler_ambiente(PISTAS[pista()].ambiente)
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.36, 0.52, 0.74)
 	sky_mat.sky_horizon_color = Color(0.78, 0.74, 0.66)
@@ -444,7 +539,8 @@ func _make_environment() -> void:
 
 
 func spawn_point() -> Vector3:
-	return Vector3(SPAWN_XZ.x, terrain.height_at(SPAWN_XZ.x, SPAWN_XZ.y) + 1.5, SPAWN_XZ.y)
+	var p := spawn_xz()
+	return Vector3(p.x, terrain.height_at(p.x, p.y) + 1.5, p.y)
 
 
 func _input(event: InputEvent) -> void:
@@ -476,7 +572,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), fps_label.visible)
 			KEY_F3:
 				_troca_cpp()
-			KEY_C:
+			KEY_F4:
+				_troca_pista()
+			KEY_V:                      # (era o C; o C virou manobra nas setas, o Matheus pediu)
 				_troca_camera()
 			KEY_G:
 				cam_piloto.ligado = not cam_piloto.ligado
@@ -489,7 +587,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				car.reset_to(Vector3(p.x, terrain.height_at(p.x, p.z) + 1.5, p.z), car.global_rotation.y)
 				reset_camera()
 			KEY_T:
-				car.reset_to(spawn_point(), deg_to_rad(SPAWN_YAW))
+				car.reset_to(spawn_point(), deg_to_rad(spawn_yaw()))
 				car.limpar_sujeira()        # recomeço da corrida: o jogo zera (0x223db0)
 				reset_camera()
 			KEY_ENTER, KEY_KP_ENTER:
@@ -500,8 +598,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_BACKSPACE:
 				if corrida:
 					corrida.parar()
-			KEY_V:
-				_swap_vehicle((veh_idx + 1) % frota_jogo().size())
 			KEY_F:
 				car.flip_model()
 			KEY_B:
@@ -539,14 +635,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		cam_piloto.mouse_botao(event.pressed and cam_mode == 4)
 		orbita.mouse_botao(event.pressed and cam_mode <= 1 and ORBITA)
+		guidao_livre.mouse_botao(event.pressed and _guidao_gira())
 	elif event is InputEventMouseMotion and cam_mode == 4:
 		cam_piloto.mouse_arrasto(event.relative)
+	elif event is InputEventMouseMotion and _guidao_gira():
+		guidao_livre.mouse_arrasto(event.relative)
 	elif event is InputEventMouseMotion and cam_mode <= 1:
 		orbita.mouse_arrasto(event.relative)
 
 
+## câmera do guidão do ATV com o olhar livre (NOSSO)
+func _guidao_gira() -> bool:
+	return cam_leve and cam_mode == 2 and GUIDAO_LIVRE
+
+
 func _troca_camera() -> void:
-	cam_mode = (cam_mode + 1) % 5
+	# ATV e moto: perto, longe, guidão (a do jogo) e para-choque; a nossa do
+	# piloto (4) é só dos buggies e trucks (o Matheus, dez/2026: a primeira
+	# pessoa do ATV é a do guidão do jogo, melhorada)
+	cam_mode = (cam_mode + 1) % (4 if cam_leve else 5)
 	orbita.reiniciar()
 
 
@@ -572,9 +679,7 @@ func _make_menu(layer: CanvasLayer) -> void:
 	order.sort_custom(func(a, b): return [_grupo(todos[a]), todos[a].id, a] < [_grupo(todos[b]), todos[b].id, b])
 	for i in order:
 		var v: Dictionary = todos[i]
-		if v.get("extra", false):
-			menu.add_item("Extra. %s" % v.name)
-		elif v.get("bonus", false):
+		if v.get("bonus", false):
 			menu.add_item("Bônus. %s" % v.name)
 		else:
 			menu.add_item("%s%d. %s" % ["Truck " if v.id.begins_with("TRUCK") else "", v.id.to_int(), v.name])
@@ -585,10 +690,8 @@ func _make_menu(layer: CanvasLayer) -> void:
 	layer.add_child(menu)
 
 
-## ordem do menu: jogo, bônus, extras nossos
+## ordem do menu: jogo, depois o bônus
 static func _grupo(v: Dictionary) -> int:
-	if v.get("extra", false):
-		return 2
 	return 1 if v.get("bonus", false) else 0
 
 
@@ -667,10 +770,10 @@ func _process(delta: float) -> void:
 			car.FP_UP, car.FP_BACK, car.FP_PITCH, car.FP_FOV, "ligados" if cam_piloto.ligado else "desligados"]
 		if car.painel:
 			fp += "\npainel: lado %+.2f (-/=)  altura %+.2f (9/0)" % [car.painel.ajuste.x, car.painel.ajuste.y]
-	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s (%s)\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nP: pneus portados/antigos   L: lateral jogo/remendo   M: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nC ou Select: câmera (%s)%s   V: próximo carro   Tab: menu de carros   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   Esc: sair" % [
-		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, ("pneus portados do jogo" if car.use_ported else "pneus antigos") + (", lateral do jogo" if car.lateral_game else ", lateral remendo"), CAM_NAMES[cam_mode],
+	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nM: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nV ou Select: câmera (%s)%s   Tab: menu de carros   J/K/L ou Z/X/C: manobras   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   F4: pista (%s)   Esc: sair" % [
+		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, CAM_NAMES[cam_mode],
 		" (analógico direito ou botão direito do mouse: girar em volta do carro)" if ORBITA and cam_mode <= 1 else "", car.volante_estilo if car.sw_malha else "do jogo", ("mudo" if AudioServer.is_bus_mute(0) else (car.som.pasta.get_file() if car.som else "sem loops")),
-		("ligado" if Farol.ligado else "desligado") if car.farol else "(sem farol no modelo)"]
+		("ligado" if Farol.ligado else "desligado") if car.farol else "(sem farol no modelo)", PISTAS[pista()].nome]
 	hud.text += fp
 	var aviso_som: String = SomJogo.aviso()
 	if aviso_som != "":
@@ -697,20 +800,42 @@ func _chao() -> String:
 const GameCamera := preload("res://camera/game_camera.gd")
 const CAM_XML := "res://data/cameras.xml"
 const CAM_NAMES := ["perto", "longe", "capô", "para-choque", "piloto"]
+# CameraSet Type="Light" (ATV, moto): no xml 14837 o On_Hood não é do
+# jogador e o Handlebars é (MountOnHandlebars, mRenderPOV 1): o 2 deles é a
+# do guidão (até dez/2026 ficava fora do V, com o sinal da inclinação trocado)
+var cam_leve := false
+var _fp_compensa := 0.0                 # ATV: ângulo extra da câmera (rad, + = olha pra baixo)
+# a do guidão olha um pouco pra baixo empinando e pra cima no endo, e mostra
+# as luvas nas manoplas (NOSSO)
+var GUIDAO_OLHA := Melhorias.ligada("guidao_olha")
+var LUVAS_GUIDAO := Melhorias.ligada("luvas_guidao")
+# e gira com o mouse (botão direito) ou o analógico direito até antes do corte
+# das luvas aparecer (NOSSO, camera/guidao_livre.gd)
+var GUIDAO_LIVRE := Melhorias.ligada("guidao_livre")
+var guidao_livre = GuidaoLivre.new()
+var _luvas := false                     # câmera do guidão com as luvas
+# a borda do corte das luvas entrou na tela mesmo assim (manobra: as mãos
+# saem do guidão e as pernas chegam a 16 cm da câmera): as luvas somem, como
+# o jogo esconde o piloto nessa câmera, e voltam com a borda a FOLGA da beira
+var _luvas_some := false
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
-const TREMIDA_PILOTO := true
+var TREMIDA_PILOTO := Melhorias.ligada("tremida_piloto")
 var jit_piloto
 var jit_acc := 0.0                        # passos de 1/60 das câmeras presas
+var cam_queda = null                      # FollowOrbitNear no corpo do piloto caído (entrada 15)
 
 
 func _make_cameras() -> void:
 	var cs: String = frota_jogo()[veh_idx].cams
+	cam_leve = GameCamera.tipo_do_set(CAM_XML, cs) == "Light"
+	if cam_leve and cam_mode == 4:      # vinha da do piloto de um buggy: a do guidão
+		cam_mode = 2
 	gcams = [
 		GameCamera.load_set(CAM_XML, cs, "FollowOrbitNear"),
 		GameCamera.load_set(CAM_XML, cs, "FollowOrbitFar"),
-		GameCamera.load_set(CAM_XML, cs, "MountOnHood"),
+		GameCamera.load_set(CAM_XML, cs, "MountOnHandlebars" if cam_leve else "MountOnHood"),
 		GameCamera.load_set(CAM_XML, cs, "MountOnFront"),
 	]
 
@@ -749,8 +874,21 @@ func ground_normal(x: float, z: float) -> Vector3:
 
 ## F3: liga/desliga a física, o visual e o som em C++ em todos os carros, na
 ## hora (comparar o F2 no mesmo lugar). Sem a biblioteca não faz nada.
+## F4: próxima pista do PISTAS (só as com o terreno gerado) e recarrega a cena
+func _troca_pista() -> void:
+	var nomes: Array = PISTAS.keys()
+	var i := nomes.find(pista())
+	for k in range(1, nomes.size() + 1):
+		var n: String = nomes[(i + k) % nomes.size()]
+		if FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % n):
+			if n != pista():
+				pista_atual = n
+				get_tree().reload_current_scene()
+			return
+
+
 func _troca_cpp() -> void:
-	var Base := preload("res://carro/carro_base.gd")
+	var Base := preload("res://carro/camadas/carro_base.gd")
 	if not Base.cpp_carregou():
 		return
 	Base.usar_cpp = not Base.usar_cpp
@@ -767,7 +905,7 @@ func _troca_cpp() -> void:
 
 ## linha do C++ no F2
 func _cpp_txt() -> String:
-	var Base := preload("res://carro/carro_base.gd")
+	var Base := preload("res://carro/camadas/carro_base.gd")
 	if not Base.cpp_carregou():
 		return "C++: NÃO CARREGOU (falta a biblioteca em bin/ ou o Godot recusou: veja o Output)"
 	return "C++: %s (%s)   F3 liga/desliga" % ["ligado" if Base.usar_cpp else "DESLIGADO",
@@ -832,20 +970,46 @@ func reset_camera() -> void:
 	cam_ready = true
 
 
+## tudo do carro e o piloto à vista (introdução e câmera da queda)
+func _mostrar_carro() -> void:
+	car.model_root.visible = true
+	if car.susp_vis:
+		car.susp_vis.visible = true
+	for w in car.wheels:
+		if w.has("pivot"):
+			w.pivot.visible = true
+	if car.piloto:
+		car.piloto.visible = true
+		car.piloto.sem_cabeca = false
+		car.piloto.so_fp(false)
+
+
 func _update_camera(delta: float) -> void:
 	if not cam_ready:
 		reset_camera()
 	if corrida and corrida.camera_intro(cam):
-		car.model_root.visible = true
-		if car.susp_vis:
-			car.susp_vis.visible = true
-		for w in car.wheels:
-			if w.has("pivot"):
-				w.pivot.visible = true
-		if car.piloto:
-			car.piloto.visible = true
-			car.piloto.sem_cabeca = false
+		_mostrar_carro()
 		return
+	# piloto no chão: a câmera da queda (0x3901c0 / 0x390298) no corpo dele;
+	# de volta no carro, a normal ativada de novo (0x390350: reset)
+	var sq: Dictionary = car.camera_queda() if car.has_method("camera_queda") else {}
+	if not sq.is_empty():
+		sq.ground_n = ground_normal(sq.tp.x, sq.tp.z)
+		if cam_queda == null:
+			cam_queda = GameCamera.load_set(CAM_XML, frota_jogo()[veh_idx].cams, "FollowOrbitNear")
+			cam_queda.reset(sq, terrain)
+			cam_queda.prender()
+		cam_queda.update(delta, sq, terrain)
+		_mostrar_carro()
+		cam.near = 0.1
+		cam_queda.apply(cam, sq.tp)
+		return
+	if cam_queda != null:
+		cam_queda = null
+		var s0 := cam_state()
+		for g in gcams:
+			if not g.mount:
+				g.reset(s0, terrain)
 	var s := cam_state(_algum_passo(delta))
 	# as câmeras de órbita rodam sempre (como no jogo, trocar não dá tranco)
 	for i in 2:
@@ -862,10 +1026,21 @@ func _update_camera(delta: float) -> void:
 		if w.has("pivot"):
 			w.pivot.visible = cam_mode != 3
 	# mRenderRider (xml 14837): 0 em On_Hood e On_Front. Na nossa câmera do
-	# piloto ele aparece sem o capacete (braços e mãos no volante)
+	# piloto ele aparece sem o capacete (braços e mãos no volante). Na do
+	# guidão do ATV o jogo não mostra o piloto (vídeo do Matheus); com
+	# "luvas_guidao" (NOSSO) aparecem só os antebraços e as mãos (malha_fp)
 	if car.piloto:
-		car.piloto.visible = cam_mode <= 1 or cam_mode == 4
-		car.piloto.sem_cabeca = cam_mode == 4
+		# piloto jogado (queda): fora do carro, aparece em todas as câmeras
+		var caido: bool = car.has_method("piloto_fora") and car.piloto_fora()
+		_luvas = cam_leve and cam_mode == 2 and LUVAS_GUIDAO and car.piloto.malha_fp != null and not caido
+		car.piloto.visible = cam_mode <= 1 or cam_mode == 4 or _luvas or caido
+		car.piloto.sem_cabeca = cam_mode == 4      # antes do so_fp (ele esconde o rabo)
+		car.piloto.so_fp(_luvas)
+		if not _luvas:
+			car.luvas_olho = null
+			_luvas_some = false
+		elif _luvas_some:
+			car.piloto.malha_fp.visible = false
 
 	# borrão da câmera do piloto: apaga em qualquer outra câmera (antes ficava
 	# congelado na tela ao trocar de câmera em alta, Matheus nov/2026)
@@ -906,20 +1081,66 @@ func _update_camera(delta: float) -> void:
 	# teto da cabine (chapa a 3 cm) e tampava a tela; o que está a menos de
 	# 20 cm da câmera é sempre chapa dentro dela
 	cam.near = 0.2 if cam_mode == 2 else 0.1
-	# MountOnHood / MountOnFront: presa no carro, PosOffset no frame do modelo,
-	# Orientation.X = inclinação em graus, FOV = zoom fixo
+	# MountOnHood / MountOnFront / MountOnHandlebars (construtor 0x38e580):
+	# presa no veículo (0x382f60 modo 2), PosOffset no frame do modelo
+	# (0x383020), Orientation em graus (0x380a88 / 0x61e390: a linha da
+	# frente fica (0, -sen X, cos X), X > 0 OLHA PRA BAIXO; até dez/2026 o
+	# sinal estava trocado), tremida (0x380348) e FOV = zoom fixo (0x380810).
+	# NearClip e MaxSteerAngle o exe lê do XML (0x38d358, +0x24 / +0x28) mas
+	# não passa pra câmera: o MaxSteerAngle não faz nada; o NearClip 0.28 do
+	# guidão fica (sem ele o corte é o 0.1 sem fonte)
 	var g = gcams[cam_mode]
+	if g.p.has("NearClip"):
+		cam.near = float(g.p.NearClip)
 	_passo_tremida(delta, g.jit, s)
 	var xf: Transform3D = car.get_global_transform_interpolated()
 	var bb := xf.basis.orthonormalized()
 	var pos: Vector3 = xf * (car.corpo(Vector3.ZERO) + g.pos_off)
 	var o: Vector3 = g.p.get("orient", Vector3.ZERO)
-	var fwd := bb.z.rotated(bb.x, deg_to_rad(-o.x))
+	var olha := 0.0
+	if cam_leve and cam_mode == 2 and GUIDAO_OLHA:
+		# guidão do ATV (NOSSO, o Matheus pediu "pelo menos ver a estrada"):
+		# empinou, olha mais pra baixo; bico pra baixo (endo), mais pra cima.
+		# Fração do ângulo do bico com o chão, suavizada; a câmera fica no
+		# lugar do jogo, só gira
+		var a := asin(clampf(bb.z.dot(car.n_chao), -1.0, 1.0))
+		_fp_compensa += (a * car.FP_COMPENSA_ATV - _fp_compensa) * (1.0 - exp(-delta / car.FP_COMPENSA_SUAVE))
+		olha = _fp_compensa
+	var fwd := bb.z.rotated(bb.x, deg_to_rad(o.x) + olha)
+	var cima := bb.y
+	cam.fov = g.fov_deg(g.p.FOV)
+	var gl := Vector2.ZERO
+	var base := Transform3D(Basis.looking_at(fwd, bb.y), pos)
+	var cortes := PackedVector3Array()
+	var tv := tan(deg_to_rad(cam.fov * 0.5))
+	var tela := get_viewport().get_visible_rect().size
+	var aspecto := tela.x / maxf(tela.y, 1.0)
+	if _luvas:
+		# luvas: a câmera sem o olhar livre e sem a tremida, no frame do carro
+		# (o cotovelo vai pra fora da tela dela: piloto.antebraco_fixo)
+		var fl := Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(o.x) + olha)
+		car.luvas_olho = Transform3D(Basis.looking_at(fl, Vector3.UP), car.corpo(Vector3.ZERO) + g.pos_off)
+		var sk: Transform3D = car.piloto.skel.get_global_transform_interpolated()
+		for c in car.piloto.cortes_fp():
+			cortes.append(sk * c)
+	if _guidao_gira():
+		# olhar livre (NOSSO): para antes da borda do corte das luvas entrar
+		gl = guidao_livre.passo(delta, base, PackedVector3Array() if _luvas_some else cortes, tv, aspecto, cam.near)
+		var bl: Basis = GuidaoLivre.girar(base.basis, gl)
+		fwd = -bl.z
+		cima = bl.y
+	elif guidao_livre.livre != Vector2.ZERO:
+		guidao_livre.reiniciar()
+	if _luvas:
+		if _luvas_some:
+			_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, GuidaoLivre.FOLGA)
+		else:
+			_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, 0.0)
+		car.piloto.malha_fp.visible = not _luvas_some
 	fwd = GameCamera.CameraJitter.aplicar(fwd, g.jit.n)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.global_position = pos
-	cam.look_at(pos + fwd * 10.0, bb.y)
-	cam.fov = g.fov_deg(g.p.FOV)
+	cam.look_at(pos + fwd * 10.0, cima)
 
 
 ## tremida das câmeras presas no passo de 1/60 do jogo

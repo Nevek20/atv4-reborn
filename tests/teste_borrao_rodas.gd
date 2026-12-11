@@ -1,5 +1,5 @@
 extends SceneTree
-## Borrão de movimento das rodas (NOSSO, carro/roda_borrao.gd): todas as rodas
+## Borrão de movimento das rodas (NOSSO, carro/visual/roda_borrao.gd): todas as rodas
 ## do carro usam o shader, o giro do quadro = |ω| x dt (preso em GIRO_MAX) e
 ## segue a velocidade: parado 0, andando > 0. A roda do jogador tem COPIAS-1
 ## cópias (borrão da forma: cravos, contorno) escondidas parado e visíveis
@@ -53,6 +53,12 @@ func _process(_d: float) -> bool:
 				for c in f.get_children():
 					if c.name == "Camada":
 						_falha("cópia ganhou a camada de lama")
+				# antes dos outros transparentes (a poeira é 0): com prioridade
+				# positiva as cópias pintavam a roda por cima da poeira na frente
+				for i in f.mesh.get_surface_count():
+					var m = f.get_surface_override_material(i)
+					if m and (m.render_priority >= 0 or m.render_priority <= main.car.RodaBorrao.PRIORIDADE_LAMA):
+						_falha("cópia com render_priority %d (tem que ficar entre a lama e 0)" % m.render_priority)
 		parado = _giro()
 		main.car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 0.0}
 	if q == 160:

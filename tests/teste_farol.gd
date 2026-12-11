@@ -9,8 +9,8 @@ extends SceneTree
 ## Uso: godot --headless --path . -s res://tests/teste_farol.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
-const Farol := preload("res://carro/farol.gd")
-const Luzes := preload("res://carro/luzes.gd")
+const Farol := preload("res://carro/visual/farol.gd")
+const Luzes := preload("res://carro/visual/luzes.gd")
 # lâmpadas por carro, pelo nome (o bônus tem o id do Jericho)
 const ESPERADO := {"Hurricane": 2, "Storm": 6,
 	"Shockwave": 2, "Jericho": 2, "Goliath": 2, "Chimera": 2, "Lazarus": 2}

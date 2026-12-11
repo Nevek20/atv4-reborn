@@ -1,4 +1,4 @@
-// Curvas dos XMLs do jogo (as do carro/vehicle_data.gd), em C++.
+// Curvas dos XMLs do jogo (as do carro/dados/vehicle_data.gd), em C++.
 // As contas são em double como no GDScript (float do GDScript = 64 bits);
 // os valores das curvas vêm de PackedFloat32Array (32 bits) e sobem pra
 // double na leitura, igual ao GDScript. Assim os números batem bit a bit.

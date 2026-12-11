@@ -18,7 +18,7 @@ extends RefCounted
 ## volta pro 1 com o tempo que estava (só o objeto parado começa em 0.3 s).
 ##
 ## Fantasma = sem batida carro com carro (o 0x151028 só cria o contato se os
-## dois veículos têm +0xb28 != 0): carro/batida_carros.gd pula o par.
+## dois veículos têm +0xb28 != 0): carro/fisica/batida_carros.gd pula o par.
 ## O +0x68 (1 -> 0 na espera, (1 - cos(178 t)) / 2 no fantasma) NÃO é
 ## portado: nenhum código do exe lê esse campo (varredura do ELF inteiro), o
 ## carro não pisca no PAL.

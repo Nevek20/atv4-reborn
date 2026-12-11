@@ -44,6 +44,8 @@ CARROS = {"buggy_%02d" % n: "Buggy/Buggy_%02d" % n for n in range(1, 13)}
 CARROS.update({"truck_%02d" % n: "Truck/Truck_%02d" % n for n in range(1, 13)})
 # ATVs: o jogo só tem a pasta Generic (sem a do veículo, 0x1fed48 usa ela)
 CARROS.update({"atv_%02d" % n: "AtV/Generic" for n in range(1, 11)})
+# motos: idem, só a Bike/Generic
+CARROS.update({"bike_%02d" % n: "Bike/Generic" for n in range(1, 11)})
 
 
 def ler_indice():

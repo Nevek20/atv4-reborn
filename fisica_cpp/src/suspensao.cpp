@@ -1,4 +1,4 @@
-// Suspensão visual em C++ (porta do carro/suspension_visual.gd: update, pose,
+// Suspensão visual em C++ (porta do carro/visual/suspension_visual.gd: update, pose,
 // pose_truck, _inclinacao, pose_telescopio, pose_barra, haste_estica, _about,
 // _place). Só o desenho; as contas na mesma ordem do GDScript.
 #include "suspensao.h"
@@ -154,7 +154,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 	Dictionary tr = susp->get("truck");
 	truck = !tr.is_empty();
 	frame_l = frame_r = brake_l = brake_r = axle = livre = PecaTruck();
-	shock_l = shock_r = guidao = coroa = disco = PecaTruck();
+	shock_l = shock_r = guidao = coroa = disco = garfo = PecaTruck();
 	if (truck) {
 		auto ler = [&](const char *nome, PecaTruck &p) {
 			p.nome = nome;
@@ -207,6 +207,10 @@ bool SuspensaoCpp::configurar(Object *susp) {
 				p.wl = t["wl"];
 				p.wr = t["wr"];
 			}
+			if (t.has("hl")) {
+				p.hl = t["hl"];
+				p.hr = t["hr"];
+			}
 			if (t.has("rodas")) {
 				Array rs = t["rodas"];
 				for (int64_t i = 0; i < rs.size(); i++) {
@@ -225,6 +229,7 @@ bool SuspensaoCpp::configurar(Object *susp) {
 		ler("LeftShocks", shock_l);
 		ler("RightShocks", shock_r);
 		ler("Handlebar", guidao);
+		ler("FrontShock", garfo);
 		ler("Sprocket", coroa);
 		ler("Disco", disco);
 		rodas_truck.clear();
@@ -332,6 +337,9 @@ bool SuspensaoCpp::update(double steer) {
 		xs[i] = rodas_truck.has(nomes[i]) ? curso(rodas_truck[nomes[i]]) : 0.0;
 	}
 	double fl = xs[0], fr = xs[1], rl = xs[2], rr = xs[3];
+	if (!rodas_truck.has("RR")) {
+		rr = rl;   // moto: o eixo de trás só pela roda 1 (0x21e838)
+	}
 	bool inclina = car->call("_tem", "eixo_rigido");
 	bool usa_desloca = !desloca.is_empty() && (bool)car->call("_tem", "balanca_desloca");
 	auto coloca = [&](const PecaTruck &t, Transform3D xf) {
@@ -426,6 +434,10 @@ bool SuspensaoCpp::update(double steer) {
 	if (guidao.tem) {
 		coloca(guidao, about(guidao.pivot, Basis(guidao.eixo, (real_t)steer)));
 	}
+	if (garfo.tem) {
+		// moto: o giro do guidão e desce o curso da roda 0 em (0, 1, 0)
+		coloca(garfo, Transform3D(Basis(), Vector3(0, (real_t)fl, 0)) * about(garfo.pivot, Basis(garfo.eixo, (real_t)steer)));
+	}
 	if (coroa.tem) {
 		Node3D *sp = Object::cast_to<Node3D>(ObjectDB::get_instance(coroa.spin));
 		double giro = sp != nullptr ? (double)sp->get_rotation().x : 0.0;
@@ -473,7 +485,7 @@ bool SuspensaoCpp::update(double steer) {
 	}
 	// NOSSO (nosso_eixo): as rodas de trás presas na ponta do eixo
 	if (nosso_eixo && axle.tem && axle.rodas.size() == 2) {
-		Vector3 ps[2] = { axle_xf.xform(axle.wl), axle_xf.xform(axle.wr) };
+		Vector3 ps[2] = { axle_xf.xform(axle.hl), axle_xf.xform(axle.hr) };
 		for (int i = 0; i < 2; i++) {
 			Node3D *pv = Object::cast_to<Node3D>(ObjectDB::get_instance(axle.rodas[i]));
 			if (pv != nullptr) {

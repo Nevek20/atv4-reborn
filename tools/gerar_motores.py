@@ -679,6 +679,386 @@ MOTORES.append(dict(
     partida=(200, 200), embreagem=420, veiculo=caminhao(1600),
 ))
 
+# ---------------------------------------------------------------- ATVs
+# Um motor por ATV (docs/som_motor.md, ATVs). Cilindrada e tempo (2 ou 4) =
+# LongName do vehicles.xml (dado do jogo). O ATV de verdade = o que o modelo do
+# jogo copia (a frente de cada um; o Matheus confirmou, docs/som_motor.md).
+# cv = HP de fábrica do jogo (Drive_torque x 250 com as peças de fábrica,
+# atv_NN.xml), menos no Scorpion e no Samurai (moto, potência de verdade);
+# massa = a do jogo + 80 kg de piloto.
+#
+# 2 tempos (Misfit e Hawk): o engine-sim só faz 4 tempos. Um cilindro de 2
+# tempos dispara uma vez por volta e aspira o volume dele a cada volta; 2
+# cilindros de 4 tempos com a MESMA medida no mesmo moente (um a 360° do
+# outro) fazem igual: mesmo intervalo de pulso e mesma vazão. Então cada
+# cilindro de 2 tempos vira um par de 4 tempos (NOSSO, o jeito de fazer no
+# engine-sim). Comando com muito cruzamento faz o papel das janelas.
+
+ATV = dict(massa=250, area_frente=(45, 45), cx=0.6, pneu=11.0, atrito=150, vmax=110)
+
+
+def atv(kg):
+    return dict(ATV, massa=kg + 80)
+
+
+def mono(prim):
+    """1 cilindro."""
+    return dict(tdc=90, bancadas=[(0, False)], pinos=[0], cil={1: cil(0, 0, 0, prim)}, ordem=[1])
+
+
+def dois_tempos_1(prim):
+    """1 cilindro de 2 tempos = 2 de 4 tempos no mesmo moente (360°)."""
+    return dict(tdc=90, bancadas=[(0, False)], pinos=[0],
+                cil={1: cil(0, 0, 0, prim), 2: cil(0, 0, 0, prim)}, ordem=[1, 2])
+
+
+def dois_tempos_2(prim):
+    """2 cilindros de 2 tempos a 180° = 4 de 4 tempos disparando a cada 180°:
+    1 e 4 são o cilindro A (escape e carburador 0), 2 e 3 o B (1)."""
+    return dict(tdc=90, bancadas=[(0, False)], pinos=[0, 180, 180, 0],
+                cil={1: cil(0, 0, 0, prim), 2: cil(0, 1, 1, prim, 1), 3: cil(0, 2, 1, prim, 1),
+                     4: cil(0, 3, 0, prim)}, ordem=[1, 3, 4, 2])
+
+
+def v2_90(prim):
+    """V2 a 90° de moente comum: ignição 270/450."""
+    return dict(tdc=45, bancadas=[(-45, False), (45, True)], pinos=[0],
+                cil={1: cil(0, 0, 0, prim), 2: cil(1, 0, 0, prim)}, ordem=[1, 2])
+
+
+def mono_atv(**k):
+    """o que muda pouco entre os monocilíndricos de ATV"""
+    base = dict(alt_comp=1.0, atrito_vira=1.5, lift_scale=1.0, raio_base=0.5,
+                # amostras a cada 1000 rpm: o function(1000 rpm) do engine-sim com
+                # amostras espaçadas errado dava buracos de torque (4500 e 7500)
+                avanco=[(r, min(10 + max(r - 1000, 0) * 0.0055, 32)) for r in range(0, 13000, 1000)],
+                combustivel=dict(mte=2.0, mbe=0.85), jitter=0.4, freq=30000, limitador=0.08,
+                # partida forte: com (25 lb.ft, 500 rpm) os de taxa alta não pegavam e
+                # o dinamômetro media só o atrito
+                partida=(60, 1200), embreagem=60, outros=(1.0, 4.0))
+    base.update(k)
+    return base
+
+
+# a01 Nomad 250 (250cc 4 tempos): Honda TRX250EX Sportrax pela frente (2 faróis
+# retangulares com a grade no meio, a cara dos EX). 229 cc, 68.5 x 62.2, 9.2:1,
+# OHV 2 válvulas a ar, corte 8750 (Honda). Lenta 1400 e biela: NOSSO (sem fonte)
+MOTORES.append(dict(
+    arq="a01_nomad_trx250ex", no="trx250ex", nome="Honda TRX250EX [1 cil, 4T]",
+    buggy="Nomad 250 (ATV_01)", cv=36, lenta=1400, corte=8750,
+    **mono(30), **mono_atv(
+        diam=68.5, curso=62.2, biela=105.0, cr=9.2,
+        massa_biela=240, massa_pistao=190, massa_vira=3.5, massa_volante=1.8, raio_volante=3.5,
+        fluxo=(90, 70), dutos=(0.95, 0.85),
+        adm=dict(dur=218, gamma=1.0, lift=270), esc=dict(dur=222, gamma=1.0, lift=260),
+        centros=(108, 110),
+        admissoes=[dict(fluxo=140, runner=60, runner_len=6.0, lenta=0.99, plenum=0.4, decay=0.5)],
+        escapes=[dict(saida=600, prim_len=30, prim_fluxo=260, compr=36, vol=3.0, ir="real_engine_0")],
+        veiculo=atv(170))))
+
+# a02 Misfit 250 (250cc 2 tempos): Honda TRX250R (246 cc, 66 x 72)
+MOTORES.append(dict(
+    arq="a02_misfit_trx250r_2t", no="trx250r", nome="Honda TRX250R [1 cil, 2T]",
+    buggy="Misfit 250 (ATV_02)", cv=34, lenta=1500, corte=9500,
+    **dois_tempos_1(36), **mono_atv(
+        diam=66.0, curso=72.0, biela=125.0, cr=9.0,
+        massa_biela=200, massa_pistao=180, massa_vira=2.0, massa_volante=1.0, raio_volante=3.0,
+        fluxo=(85, 70), dutos=(0.95, 0.9),
+        adm=dict(dur=250, gamma=0.9, lift=320), esc=dict(dur=262, gamma=0.9, lift=330),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=160, runner=70, runner_len=4.0, lenta=0.99, plenum=0.3, decay=0.5)],
+        escapes=[dict(saida=600, prim_len=36, prim_fluxo=320, compr=30, vol=3.0, ir="sharp_0")],
+        jitter=0.8, veiculo=atv(165))))
+
+# a03 Warthog 350 (350cc 4 tempos): Yamaha Warrior 350 / Raptor 350 (o mesmo motor:
+# 348 cc, 83 x 64.5, SOHC, a ar; o único 350 4 tempos esportivo da época)
+MOTORES.append(dict(
+    arq="a03_warthog_raptor_350", no="raptor_350", nome="Yamaha Raptor 350 [1 cil, 4T]",
+    buggy="Warthog 350 (ATV_03)", cv=39, lenta=1500, corte=8500,
+    **mono(28), **mono_atv(
+        diam=83.0, curso=64.5, biela=118.0, cr=9.2,
+        massa_biela=320, massa_pistao=280, massa_vira=4.5, massa_volante=2.2, raio_volante=3.8,
+        fluxo=(115, 88), dutos=(1.1, 1.0),
+        adm=dict(dur=222, gamma=1.0, lift=330), esc=dict(dur=226, gamma=1.0, lift=320),
+        centros=(108, 110),
+        admissoes=[dict(fluxo=190, runner=85, runner_len=6.5, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=750, prim_len=32, prim_fluxo=340, compr=40, vol=3.0, ir="default_0")],
+        veiculo=atv(175))))
+
+# a04 Hawk 350 (350cc 2 tempos): Yamaha Banshee 350 (347 cc, 2 cilindros 64 x 54,
+# virabrequim a 180°: escolha nossa, o comum nos 2 tempos de 2 cilindros)
+MOTORES.append(dict(
+    arq="a04_hawk_banshee_2t", no="banshee_350", nome="Yamaha Banshee 350 [2 cil, 2T]",
+    buggy="Hawk 350 (ATV_04)", cv=37, lenta=1500, corte=9500,
+    **dois_tempos_2(34), **mono_atv(
+        diam=64.0, curso=54.0, biela=110.0, cr=9.0,
+        massa_biela=180, massa_pistao=160, massa_vira=3.5, massa_volante=1.2, raio_volante=3.2,
+        fluxo=(75, 62), dutos=(0.9, 0.85),
+        adm=dict(dur=250, gamma=0.9, lift=300), esc=dict(dur=262, gamma=0.9, lift=310),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=130, runner=60, runner_len=4.0, lenta=0.99, plenum=0.3, decay=0.5)] * 2,
+        escapes=[dict(saida=550, prim_len=34, prim_fluxo=300, compr=28, vol=2.5, ir="minimal_muffling_01"),
+                 dict(saida=550, prim_len=34, prim_fluxo=300, compr=30, vol=2.5, ir="minimal_muffling_01")],
+        jitter=0.7, veiculo=atv(170))))
+
+# a05 Ikon 450 (450cc 4 tempos, Pro): Yamaha YFZ450 (439 cc, 95 x 62, DOHC 5 válvulas)
+MOTORES.append(dict(
+    arq="a05_ikon_yfz450", no="yfz450", nome="Yamaha YFZ450 [1 cil, 4T]",
+    buggy="Ikon 450 (ATV_05)", cv=44, lenta=1700, corte=11000,
+    **mono(30), **mono_atv(
+        diam=95.0, curso=62.0, biela=108.0, alt_comp=0.9, cr=11.9,
+        massa_biela=320, massa_pistao=260, massa_vira=3.8, massa_volante=1.3, raio_volante=3.4,
+        fluxo=(155, 112), dutos=(1.3, 1.05),
+        adm=dict(dur=240, gamma=1.1, lift=390), esc=dict(dur=236, gamma=1.1, lift=340),
+        centros=(102, 106),
+        admissoes=[dict(fluxo=240, runner=110, runner_len=6.5, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=800, prim_len=30, prim_fluxo=400, compr=32, vol=3.0, ir="real_engine_1")],
+        veiculo=atv(160))))
+
+# a06 Baron 450 (450cc 4 tempos, Pro): Honda TRX450R (449 cc, 96 x 62, Unicam 4 válvulas)
+MOTORES.append(dict(
+    arq="a06_baron_trx450r", no="trx450r", nome="Honda TRX450R [1 cil, 4T]",
+    buggy="Baron 450 (ATV_06)", cv=45, lenta=1700, corte=10500,
+    **mono(32), **mono_atv(
+        diam=96.0, curso=62.0, biela=110.0, alt_comp=0.9, cr=12.0,
+        massa_biela=330, massa_pistao=270, massa_vira=4.0, massa_volante=1.4, raio_volante=3.5,
+        fluxo=(150, 115), dutos=(1.25, 1.1),
+        adm=dict(dur=236, gamma=1.1, lift=380), esc=dict(dur=238, gamma=1.1, lift=350),
+        centros=(104, 106),
+        admissoes=[dict(fluxo=240, runner=110, runner_len=7.0, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=800, prim_len=34, prim_fluxo=400, compr=36, vol=3.0, ir="minimal_muffling_02")],
+        veiculo=atv(158))))
+
+# a07 Wickeedo 500 (500cc 4 tempos, Pro): Polaris Predator 500 (499 cc, 99.2 x 64.6,
+# 10.8:1, DOHC 4 válvulas a água, Fuji; lenta 1600 e limite ~9000 do manual de
+# serviço 2003). Biela e comando: NOSSO
+MOTORES.append(dict(
+    arq="a07_wickeedo_predator_500", no="predator_500", nome="Polaris Predator 500 [1 cil, 4T]",
+    buggy="Wickeedo 500 (ATV_07)", cv=46, lenta=1600, corte=9000,
+    **mono(32), **mono_atv(
+        diam=99.2, curso=64.6, biela=115.0, alt_comp=0.95, cr=10.8,
+        massa_biela=350, massa_pistao=300, massa_vira=4.5, massa_volante=1.8, raio_volante=3.6,
+        fluxo=(155, 115), dutos=(1.3, 1.1),
+        adm=dict(dur=232, gamma=1.1, lift=360), esc=dict(dur=234, gamma=1.1, lift=340),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=250, runner=115, runner_len=7.5, lenta=0.99, plenum=0.6, decay=0.5)],
+        escapes=[dict(saida=825, prim_len=34, prim_fluxo=420, compr=40, vol=3.0, ir="default_0")],
+        veiculo=atv(165))))
+
+# a08 Wildcat 650 (650cc 4 tempos, Pro): Bombardier DS650, Rotax (653 cc, 100 x 83)
+MOTORES.append(dict(
+    arq="a08_wildcat_ds650", no="ds650", nome="Bombardier DS650 Rotax [1 cil, 4T]",
+    buggy="Wildcat 650 (ATV_08)", cv=49, lenta=1400, corte=8000,
+    **mono(32), **mono_atv(
+        diam=100.0, curso=83.0, biela=140.0, alt_comp=1.0, cr=10.0,
+        massa_biela=420, massa_pistao=360, massa_vira=6.0, massa_volante=2.8, raio_volante=4.0,
+        fluxo=(170, 125), dutos=(1.35, 1.2),
+        adm=dict(dur=226, gamma=1.0, lift=380), esc=dict(dur=230, gamma=1.0, lift=360),
+        centros=(108, 110),
+        admissoes=[dict(fluxo=300, runner=140, runner_len=8.0, lenta=0.99, plenum=0.8, decay=0.5)],
+        escapes=[dict(saida=950, prim_len=38, prim_fluxo=480, compr=44, vol=3.0, ir="real_engine_2")],
+        veiculo=atv(170))))
+
+# a09 Scorpion e a10 Samurai (bônus, Pro): .mr feitos à mão, fora do gerador
+# (som/engine_sim/a09_scorpion_cbr650r.mr e a10_samurai_r1_crossplane.mr).
+# No jogo não são ATV de verdade e o som deles é diferente de todo o resto:
+# motor de moto 4 em linha. São os .mr que o Matheus achou na internet (dez/2026,
+# CBR650R "Tuned" e Yamaha R1 crossplane). Os gerados aqui (CBR600F4i e ZX-6R
+# 636, vazão 2.18 + energia) ficaram ruins de ouvido: reprovados.
+
+# ---------------------------------------------------------------- motos
+# Uma por moto (docs/som_motor.md, Motos). Cilindrada e tempo = LongName do
+# vehicles.xml; a moto de verdade = a que o modelo do jogo copia (prints sem
+# piloto de lado e 3/4 de frente, pela carenagem, farol e cor de fábrica).
+# cv = potência de VERDADE (a do jogo nas motos é ~metade: 22 a 42 hp; é só o
+# som, a física continua a do jogo; mesmo caso do Scorpion e do Samurai);
+# massa = a do jogo + 80 kg de piloto. Lenta e corte sem fonte = estimados.
+# 2 tempos (Racoon e Seismo): o par de 4 tempos a 360° do Misfit.
+
+MOTO = dict(massa=180, area_frente=(28, 45), cx=0.7, pneu=13.0, atrito=80, vmax=120)
+
+
+def moto(kg, vmax):
+    return dict(MOTO, massa=kg + 80, vmax=vmax)
+
+
+def mono_moto(corte, **k):
+    """monocilíndrico de moto: o do ATV com a curva de avanço até passar do
+    corte (as de giro alto passam dos 12000 do ATV). As que giram acima de
+    ~11000 (CR125R, KX250F) queimam como o 4 em linha de moto (mte 3.0,
+    mbe 1.0): com a queima do ATV a KX250F parava em ~34 hp e mais vazão
+    derrubava (5.3 = 25 hp)"""
+    base = mono_atv(avanco=[(r, min(10 + max(r - 1000, 0) * 0.0055, 32))
+                            for r in range(0, corte + 3000, 1000)])
+    base.update(k)
+    return base
+
+
+# b01 Racoon 125 (125cc 2 tempos, Amateur): Honda CR125R 2005 (vermelha, número
+# na placa da frente; a Yamaha YZ125 tem a mesma medida). 124.8 cc, 54 x 54.5,
+# 8.6:1, válvula RC, 31.3 kW (42.6 PS) a 11500 (Honda). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b01_racoon_cr125r_2t", no="cr125r", nome="Honda CR125R [1 cil, 2T]",
+    buggy="Racoon 125 (BIKE_01)", cv=42, lenta=1700, corte=12500,
+    **dois_tempos_1(30), **mono_moto(
+        12500, diam=54.0, curso=54.5, biela=105.0, alt_comp=0.8, cr=8.6,
+        massa_biela=120, massa_pistao=95, massa_vira=1.2, massa_volante=0.5, raio_volante=2.5,
+        fluxo=(60, 50), dutos=(0.75, 0.7),
+        adm=dict(dur=260, gamma=0.9, lift=280), esc=dict(dur=276, gamma=0.9, lift=290),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=110, runner=50, runner_len=3.5, lenta=0.99, plenum=0.2, decay=0.5)],
+        escapes=[dict(saida=450, prim_len=32, prim_fluxo=240, compr=28, vol=3.0, ir="sharp_0")],
+        combustivel=dict(mte=3.0, mbe=1.0), jitter=0.8, freq=36000, veiculo=moto(100, 105))))
+
+# b02 Seismo 250 (250cc 2 tempos, Amateur): Yamaha YZ250 2006 (azul e branca).
+# 249 cc, 66.4 x 72, 9.2-10.9:1 (válvula YPVS), 38 mm PWK (Yamaha); dinamômetro
+# da MXA: 46.4 hp a 8600, força até ~9700. Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b02_seismo_yz250_2t", no="yz250", nome="Yamaha YZ250 [1 cil, 2T]",
+    buggy="Seismo 250 (BIKE_02)", cv=46, lenta=1600, corte=10000,
+    **dois_tempos_1(36), **mono_moto(
+        10000, diam=66.4, curso=72.0, biela=125.0, cr=9.2,
+        massa_biela=190, massa_pistao=170, massa_vira=1.8, massa_volante=0.8, raio_volante=2.8,
+        fluxo=(90, 72), dutos=(0.95, 0.9),
+        adm=dict(dur=256, gamma=0.9, lift=330), esc=dict(dur=270, gamma=0.9, lift=340),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=170, runner=75, runner_len=4.0, lenta=0.99, plenum=0.3, decay=0.5)],
+        escapes=[dict(saida=620, prim_len=38, prim_fluxo=340, compr=32, vol=3.0, ir="minimal_muffling_03")],
+        jitter=0.8, veiculo=moto(105, 120))))
+
+# b03 Trailhog 250 (250cc 4 tempos, Amateur): Kawasaki KX250F 2006 (verde e
+# preta). 249 cc, 77 x 53.6, 13.5:1, DOHC 4 válvulas (Kawasaki); 32 kW (43 PS) a
+# 11500 (ficha sem fonte de fábrica). Lenta 2000 (manual do KX250F 2013: 2000 a
+# 2100); corte estimado (o de 2006 subiu, sem número)
+MOTORES.append(dict(
+    arq="b03_trailhog_kx250f", no="kx250f", nome="Kawasaki KX250F [1 cil, 4T]",
+    buggy="Trailhog 250 (BIKE_03)", cv=42, lenta=2000, corte=13500,
+    **mono(28), **mono_moto(
+        13500, diam=77.0, curso=53.6, biela=98.0, alt_comp=0.8, cr=13.5,
+        massa_biela=200, massa_pistao=170, massa_vira=2.6, massa_volante=0.6, raio_volante=2.8,
+        fluxo=(115, 90), dutos=(1.05, 0.95),
+        adm=dict(dur=252, gamma=1.1, lift=350), esc=dict(dur=248, gamma=1.1, lift=310),
+        centros=(102, 104),
+        admissoes=[dict(fluxo=200, runner=95, runner_len=5.0, lenta=0.99, plenum=0.4, decay=0.5)],
+        escapes=[dict(saida=700, prim_len=30, prim_fluxo=360, compr=30, vol=3.0, ir="real_engine_1")],
+        combustivel=dict(mte=3.0, mbe=1.0), freq=36000, veiculo=moto(110, 115))))
+
+# b04 Vandal 300 (300cc 4 tempos, Amateur): Suzuki DR-Z400E (amarela, farol na
+# placa da frente; o jogo não tem 300 4 tempos de verdade). 398 cc, 90 x 62.6,
+# 12.2:1, DOHC 4 válvulas (Suzuki); 48 hp a 9000 (linha DR-Z400). Lenta e corte:
+# estimados
+MOTORES.append(dict(
+    arq="b04_vandal_drz400e", no="drz400e", nome="Suzuki DR-Z400E [1 cil, 4T]",
+    buggy="Vandal 300 (BIKE_04)", cv=48, lenta=1700, corte=9500,
+    **mono(30), **mono_moto(
+        9500, diam=90.0, curso=62.6, biela=112.0, alt_comp=0.9, cr=12.2,
+        massa_biela=300, massa_pistao=250, massa_vira=3.8, massa_volante=1.5, raio_volante=3.4,
+        fluxo=(140, 108), dutos=(1.2, 1.05),
+        adm=dict(dur=236, gamma=1.1, lift=360), esc=dict(dur=236, gamma=1.1, lift=330),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=230, runner=105, runner_len=7.0, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=760, prim_len=32, prim_fluxo=380, compr=40, vol=3.0, ir="minimal_muffling_02")],
+        veiculo=moto(110, 130))))
+
+# b05 RAW 450 (450cc 4 tempos, Pro; "Team Fury MX Bike 1"): Honda CRF450R 2006
+# (vermelha e branca de motocross). 449 cc, 96 x 62.1, 12.0:1, Unicam 4 válvulas,
+# Keihin 40 mm; 55 hp a 9000 (Honda). Lenta 1800 (manual de um CRF450R antigo:
+# 1800 ± 100); corte estimado
+MOTORES.append(dict(
+    arq="b05_raw_crf450r", no="crf450r", nome="Honda CRF450R [1 cil, 4T]",
+    buggy="RAW 450 (BIKE_05)", cv=55, lenta=1800, corte=10500,
+    **mono(32), **mono_moto(
+        10500, diam=96.0, curso=62.1, biela=110.0, alt_comp=0.9, cr=12.0,
+        massa_biela=320, massa_pistao=260, massa_vira=3.8, massa_volante=1.0, raio_volante=3.3,
+        fluxo=(155, 118), dutos=(1.3, 1.1),
+        adm=dict(dur=244, gamma=1.1, lift=400), esc=dict(dur=242, gamma=1.1, lift=360),
+        centros=(102, 106),
+        admissoes=[dict(fluxo=250, runner=115, runner_len=6.5, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=820, prim_len=32, prim_fluxo=420, compr=34, vol=3.0, ir="real_engine_0")],
+        veiculo=moto(100, 135))))
+
+# b06 Woodski 450 (450cc 4 tempos, Pro): KTM 450 SX Racing 2005 (laranja de
+# motocross). 449 cc, 95 x 63.4, 12.0:1, SOHC 4 válvulas; 56 hp (fichas). Lenta e
+# corte: estimados
+MOTORES.append(dict(
+    arq="b06_woodski_ktm450sx", no="ktm450sx", nome="KTM 450 SX Racing [1 cil, 4T]",
+    buggy="Woodski 450 (BIKE_06)", cv=56, lenta=1800, corte=10500,
+    **mono(32), **mono_moto(
+        10500, diam=95.0, curso=63.4, biela=112.0, alt_comp=0.9, cr=12.0,
+        massa_biela=330, massa_pistao=270, massa_vira=4.0, massa_volante=1.2, raio_volante=3.4,
+        fluxo=(150, 115), dutos=(1.3, 1.1),
+        adm=dict(dur=240, gamma=1.0, lift=380), esc=dict(dur=238, gamma=1.0, lift=350),
+        centros=(104, 108),
+        admissoes=[dict(fluxo=250, runner=115, runner_len=7.0, lenta=0.99, plenum=0.5, decay=0.5)],
+        escapes=[dict(saida=820, prim_len=34, prim_fluxo=420, compr=38, vol=3.0, ir="minimal_muffling_01")],
+        veiculo=moto(110, 135))))
+
+# b07 Raider 450 (450cc 4 tempos, Pro; "Team Fury MX Bike 2"): Honda CRF450X
+# 2006 (vermelha com máscara de farol: o enduro da RAW). 449 cc, 96 x 62, 12.0:1,
+# Unicam 4 válvulas (Honda); ~45 hp a 7500 (fichas). Volante mais pesado que o
+# do R (enduro). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b07_raider_crf450x", no="crf450x", nome="Honda CRF450X [1 cil, 4T]",
+    buggy="Raider 450 (BIKE_07)", cv=45, lenta=1700, corte=10000,
+    **mono(32), **mono_moto(
+        10000, diam=96.0, curso=62.0, biela=110.0, alt_comp=0.9, cr=12.0,
+        massa_biela=320, massa_pistao=260, massa_vira=4.2, massa_volante=1.9, raio_volante=3.5,
+        fluxo=(145, 110), dutos=(1.2, 1.05),
+        adm=dict(dur=232, gamma=1.0, lift=360), esc=dict(dur=232, gamma=1.0, lift=330),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=230, runner=105, runner_len=7.5, lenta=0.99, plenum=0.6, decay=0.5)],
+        escapes=[dict(saida=760, prim_len=34, prim_fluxo=380, compr=42, vol=3.0, ir="default_0")],
+        veiculo=moto(105, 130))))
+
+# b08 Phoenix 650 (650cc 4 tempos, Pro): Kawasaki KLR650 2006 (verde, bolha alta,
+# carenagem de aventura, chassi próprio). 651 cc, 100 x 83, 9.5:1, DOHC 4
+# válvulas (Kawasaki); 35 kW (48 hp) a 6500 (fichas); giro máximo 7800 (ficha
+# do 2008). Lenta estimada
+MOTORES.append(dict(
+    arq="b08_phoenix_klr650", no="klr650", nome="Kawasaki KLR650 [1 cil, 4T]",
+    buggy="Phoenix 650 (BIKE_08)", cv=48, lenta=1300, corte=7800,
+    **mono(32), **mono_moto(
+        7800, diam=100.0, curso=83.0, biela=140.0, alt_comp=1.0, cr=9.5,
+        massa_biela=420, massa_pistao=360, massa_vira=6.0, massa_volante=3.0, raio_volante=4.0,
+        fluxo=(160, 120), dutos=(1.3, 1.15),
+        adm=dict(dur=222, gamma=1.0, lift=360), esc=dict(dur=226, gamma=1.0, lift=340),
+        centros=(110, 112),
+        admissoes=[dict(fluxo=280, runner=130, runner_len=8.5, lenta=0.99, plenum=0.9, decay=0.5)],
+        escapes=[dict(saida=900, prim_len=38, prim_fluxo=460, compr=46, vol=3.0, ir="real_engine_2")],
+        veiculo=moto(125, 150))))
+
+# b09 Avenger 650 (650cc 4 tempos, Pro): Honda XR650R (branca e vermelha,
+# enduro grande). 649 cc, 100 x 82.6, 10.0:1, SOHC RFVC 4 válvulas, a água
+# (Honda); 61 hp a 6750 (fichas). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b09_avenger_xr650r", no="xr650r", nome="Honda XR650R [1 cil, 4T]",
+    buggy="Avenger 650 (BIKE_09)", cv=61, lenta=1300, corte=8000,
+    **mono(34), **mono_moto(
+        8000, diam=100.0, curso=82.6, biela=140.0, alt_comp=1.0, cr=10.0,
+        massa_biela=420, massa_pistao=360, massa_vira=6.0, massa_volante=2.4, raio_volante=3.8,
+        fluxo=(175, 130), dutos=(1.4, 1.2),
+        adm=dict(dur=230, gamma=1.0, lift=400), esc=dict(dur=232, gamma=1.0, lift=370),
+        centros=(106, 108),
+        admissoes=[dict(fluxo=310, runner=145, runner_len=8.0, lenta=0.99, plenum=0.8, decay=0.5)],
+        escapes=[dict(saida=960, prim_len=36, prim_fluxo=500, compr=40, vol=3.0, ir="sharp_0")],
+        veiculo=moto(115, 155))))
+
+# b10 Guv'nor 650 (bônus, Pro): Honda XR650L (máscara azul com farol, vermelha,
+# branca e azul). 644 cc, 100 x 82, 8.3:1, SOHC RFVC 4 válvulas, a ar, CV 42.5 mm
+# (Honda). Potência, lenta e corte: estimados (a Honda não publica)
+MOTORES.append(dict(
+    arq="b10_guvnor_xr650l", no="xr650l", nome="Honda XR650L [1 cil, 4T]",
+    buggy="Guv'nor 650 (BIKE_10)", cv=40, lenta=1300, corte=7500,
+    **mono(34), **mono_moto(
+        7500, diam=100.0, curso=82.0, biela=140.0, alt_comp=1.0, cr=8.3,
+        massa_biela=430, massa_pistao=370, massa_vira=6.5, massa_volante=3.2, raio_volante=4.0,
+        fluxo=(150, 112), dutos=(1.25, 1.1),
+        adm=dict(dur=218, gamma=1.0, lift=340), esc=dict(dur=222, gamma=1.0, lift=320),
+        centros=(110, 112),
+        admissoes=[dict(fluxo=260, runner=120, runner_len=9.0, lenta=0.99, plenum=0.9, decay=0.5)],
+        escapes=[dict(saida=860, prim_len=40, prim_fluxo=440, compr=48, vol=3.0, ir="default_0")],
+        atrito_vira=2.0, veiculo=moto(120, 150))))
+
 # Ajuste no dinamômetro sem tela (tools/engine_sim_dyno, engine-sim 85f7c3b):
 # k_fluxo escala cabeçote + admissão até a potência alvo, a placa da lenta
 # acerta a marcha lenta e "energia" é o turbo de mentira (kJ/g, normal 48.1).
@@ -709,6 +1089,29 @@ AJUSTE = {
     "t11": dict(k_fluxo=1.0359, placa=0.997276),
     "t12": dict(k_fluxo=1.3, placa=0.999031, energia=69.55),  # turbo de mentira ~1.45x
     "t13": dict(k_fluxo=0.6217, placa=0.994802),
+    # ATVs (dez/2026): vazão alta nos monocilíndricos (o cabeçote do gerador é
+    # de carro); lenta pela grade de placas (não é monotônica: aberta demais
+    # também apaga). 2 tempos: vazão fixa em 1.8 (abaixo não pega) e a energia
+    # da mistura acerta a potência (o 2 tempos perde mistura pelo escape)
+    "a01": dict(k_fluxo=3.4, placa=0.99931, energia=50.68),  # trava em ~33 hp com mais vazão
+    "a02": dict(k_fluxo=1.8, placa=0.996065, energia=32.91),
+    "a03": dict(k_fluxo=2.6485, placa=0.999125),
+    "a04": dict(k_fluxo=1.8, placa=0.9965, energia=33.39),
+    "a05": dict(k_fluxo=2.991, placa=0.99925),
+    "a06": dict(k_fluxo=2.969, placa=0.99925),
+    "a07": dict(k_fluxo=2.8897, placa=0.99925),
+    "a08": dict(k_fluxo=1.6375, placa=0.998815),
+    # motos (dez/2026): potência de verdade (docs/som_motor.md, Motos)
+    "b01": dict(k_fluxo=1.8, placa=0.996125, energia=50.29),
+    "b02": dict(k_fluxo=1.8, placa=0.996315, energia=37.39),
+    "b03": dict(k_fluxo=2.9241, placa=0.999190),
+    "b04": dict(k_fluxo=3.1995, placa=0.999315),
+    "b05": dict(k_fluxo=3.8822, placa=0.999435),
+    "b06": dict(k_fluxo=3.4603, placa=0.999315),
+    "b07": dict(k_fluxo=3.1968, placa=0.999250),
+    "b08": dict(k_fluxo=1.7191, placa=0.998875),
+    "b09": dict(k_fluxo=1.9384, placa=0.999185),
+    "b10": dict(k_fluxo=1.6884, placa=0.998565),
 }
 
 
@@ -917,8 +1320,9 @@ def montar(m):
     w("    label flywheel_moment(")
     w("        disk_moment_of_inertia(mass: flywheel_mass, radius: flywheel_radius)")
     w("    )")
+    om, orr = m.get("outros", (10, 6.0))
     w("    label other_moment( // comando, polias etc [estimado]")
-    w("        disk_moment_of_inertia(mass: 10 * units.kg, radius: 6.0 * units.cm)")
+    w("        disk_moment_of_inertia(mass: %s * units.kg, radius: %.1f * units.cm)" % (g(om, 1), orr))
     w("    )")
     w("")
     w("    crankshaft c0(")
@@ -1058,7 +1462,7 @@ def montar(m):
     # buggy e câmbio: relação final dá ~170 km/h na 5ª no corte
     V = dict(m.get("veiculo", BUGGY))
     r_m = V["pneu"] * 0.0254
-    final = (m["corte"] / 60 * 2 * math.pi * r_m) / (170 / 3.6)
+    final = (m["corte"] / 60 * 2 * math.pi * r_m) / (V.get("vmax", 170) / 3.6)
     lw, lh = V["area_frente"]
     w("private node %s_buggy {" % no)
     w("    alias output __out:")

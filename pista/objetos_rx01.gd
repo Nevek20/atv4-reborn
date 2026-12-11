@@ -25,8 +25,13 @@ extends Node3D
 ## pontos "particle Hay"): ficam sem colisão até portar isso.
 
 const Terrain := preload("res://pista/terrain.gd")
-const ARQ := "res://data/rx01_objetos.json"
-const PASTA := "res://assets/pista/rx01/"
+const Melhorias := preload("res://melhorias.gd")
+## por pista (Terrain.pista): data/<pista>_objetos.json e assets/pista/<pista>/
+## (tools/rx01_objetos.py --pista <pista>)
+static var ARQ: String:
+	get: return "res://data/%s_objetos.json" % Terrain.pista
+static var PASTA: String:
+	get: return "res://assets/pista/%s/" % Terrain.pista
 const COR_K_SRGB := 255.0 / 128.0       # car.gd: no albedo vira o COR_K do pingu2obj
 
 var instancias := 0
@@ -41,6 +46,10 @@ const POCA_ALFA := 0.5                   # NOSSO (ver _materiais), calibrado no 
 const CAMADAS_SEM_ALFA := ["Crowd_ColourChange"]   # sem o "tris" do modelos.json (ver _desenha_camadas)
 var _camadas := {}                       # modelo -> [{obj, textura}] (2ª textura pelo 2º UV)
 var _misturadas := {}                    # materiais de lote transparente no .pingu (modelos.json)
+var _partes := {}                        # modelo -> [<modelo>_parte0.obj, _parte1.obj] (modelos.json)
+const Portao := preload("res://pista/portao.gd")
+const PORTAO_MODELO := "GEN_STARTTRAP.PINGU"   # instance_database.xml <StartTrap ModelName="Gen_StartTrap">
+var portao = null                        # portao.gd (só a CL01)
 ## água (0x1bb098): uma caixa por instância WATER_* = a caixa do modelo (x, z)
 ## no frame da instância, superfície = o y mais alto dela. Na RAM do Matheus
 ## (Renegade_dentro_da_agua.p2s) o objeto em 0x10cad20 tem centro, giro (15°),
@@ -114,8 +123,14 @@ func montar() -> bool:
 					_misturadas[nome] = true
 				if info[m].has("camadas"):
 					_camadas[m] = info[m].camadas
+				if info[m].has("partes"):
+					_partes[m] = info[m].partes
 	var por := {}
 	for it in j.instancias:
+		# 2ª parte da mesma instância (só o GEN_StartTrap da CL01: portão e
+		# base, a mesma matriz no evento): o portao.gd desenha as 2
+		if int(it.get("parte", 0)) > 0:
+			continue
 		if not por.has(it.modelo):
 			por[it.modelo] = []
 		por[it.modelo].append(it)
@@ -141,6 +156,9 @@ func montar() -> bool:
 					"y": (x * Vector3(c.x, bb.end.y, c.z)).y, "cor": COR_AGUA})
 		_materiais(malha, bantam)
 		modelos += 1
+		if String(modelo).to_upper() == PORTAO_MODELO:
+			_monta_portao(lista[0], modelo, malha)
+			continue
 		if INTERATIVOS and j.get("interativos", {}).has(modelo):
 			for it in lista:
 				_interativo(it, j.interativos[modelo], malha, j.colisao)
@@ -221,25 +239,62 @@ func montar() -> bool:
 ## camada perde o alfa do vértice (o import do Godot não lê): modelos.json
 ## "tris" traz a malha com ele; sem ele (rx01_objetos.py antigo) só as
 ## camisetas, como antes
+## malha e material de uma camada do modelos.json ([] sem ela)
+func _camada(c: Dictionary) -> Array:
+	var caminho: String = PASTA + String(c.obj)
+	var tex_c: String = PASTA + "tex/" + String(c.textura)
+	if not ResourceLoader.exists(tex_c):
+		return []
+	var malha: Mesh = null
+	if c.has("tris"):
+		malha = _malha_camada(c.tris)
+	elif String(c.textura).get_basename() in CAMADAS_SEM_ALFA and ResourceLoader.exists(caminho):
+		malha = load(caminho)
+	if malha == null:
+		return []
+	var tex: Texture2D = load(tex_c)
+	var m := ShaderMaterial.new()
+	m.shader = _shader_camada()
+	m.set_shader_parameter("tex", tex)
+	m.set_shader_parameter("k", pow((COR_K_SRGB + 0.055) / 1.055, 2.4))
+	m.render_priority = 1
+	return [malha, m]
+
+
+## portão da largada (CL01, cObjectStartTrap: pista/portao.gd). Com as
+## partes do rx01_objetos.py (<modelo>_parte0/1.obj) o portão cai; sem elas
+## (assets antigos) o modelo inteiro fica parado em pé, a corrida igual
+func _monta_portao(it: Dictionary, modelo: String, inteiro: Mesh) -> void:
+	var partes := []
+	for nome in _partes.get(modelo, []):
+		var caminho: String = PASTA + String(nome)
+		var m: Mesh = load(caminho) if ResourceLoader.exists(caminho) else null
+		if m == null:
+			partes.clear()
+			break
+		_materiais(m, false)
+		partes.append(m)
+	if partes.is_empty():
+		push_warning("portão da largada sem as partes: rode tools/rx01_objetos.py --pista %s" % Terrain.pista)
+	var cams := []
+	for c in _camadas.get(modelo, []):
+		var mc := _camada(c)
+		if not mc.is_empty():
+			cams.append([mc[0], mc[1], int(c.get("parte", 0))])
+	portao = Portao.new()
+	portao.name = "Portao"
+	add_child(portao)
+	portao.montar(xf(it), partes, inteiro, cams, _espelhada)
+	instancias += 2                      # os 2 registros (portão e base)
+
+
 func _desenha_camadas(modelo: String, lista: Array) -> void:
 	for c in _camadas.get(modelo, []):
-		var caminho: String = PASTA + String(c.obj)
-		var tex_c: String = PASTA + "tex/" + String(c.textura)
-		if not ResourceLoader.exists(tex_c):
+		var mc := _camada(c)
+		if mc.is_empty():
 			continue
-		var malha: Mesh = null
-		if c.has("tris"):
-			malha = _malha_camada(c.tris)
-		elif String(c.textura).get_basename() in CAMADAS_SEM_ALFA and ResourceLoader.exists(caminho):
-			malha = load(caminho)
-		if malha == null:
-			continue
-		var tex: Texture2D = load(tex_c)
-		var m := ShaderMaterial.new()
-		m.shader = _shader_camada()
-		m.set_shader_parameter("tex", tex)
-		m.set_shader_parameter("k", pow((COR_K_SRGB + 0.055) / 1.055, 2.4))
-		m.render_priority = 1
+		var malha: Mesh = mc[0]
+		var m: ShaderMaterial = mc[1]
 		if lista.size() == 1:
 			var mi := MeshInstance3D.new()
 			mi.name = "Camada_" + String(c.obj).get_basename()
@@ -501,7 +556,28 @@ func _forma(col: Dictionary, chave: String, x: Transform3D, corpo_xf: Transform3
 	return f
 
 
-func _malha_no(malha: Mesh, it: Dictionary, local: Transform3D) -> MeshInstance3D:
+## malha de um objeto interativo (fardo, bloco, cerca e as peças dela). Bantam
+## leva a cor de luz da instância (+0x40) como os fixos: na CL01 ela vai de
+## 0.3 (sombra) a 0.85 x a luz Bantam do Environment.xml (0.78, 0.69, 0.64) e
+## os fardos do jogo saem nessa cor (print do atv_empinando: 0.43 / 0.50 /
+## 0.65 do nosso, as cores 0.35..0.46 / 0.46 / 0.70 deles). Até nov/2026 os
+## interativos saíam com 1.0 (no RX01 também: lá os fardos vão de 0.3 a 1.0)
+func _malha_no(malha: Mesh, it: Dictionary, local: Transform3D) -> GeometryInstance3D:
+	if it.get("tipo", "") == "bantam":
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = malha
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		var c: Array = it.get("cor", [1, 1, 1, 1])
+		mm.set_instance_color(0, Color(c[0], c[1], c[2], 1.0))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.set_meta("cor", Color(c[0], c[1], c[2], 1.0))   # o renderer sem tela não devolve (teste_cl01)
+		mmi.transform = local
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return mmi
 	var mi := MeshInstance3D.new()
 	mi.mesh = malha
 	mi.transform = local
@@ -570,18 +646,26 @@ func _interativo(it: Dictionary, q: Dictionary, malha: Mesh, col: Dictionary) ->
 		# relevo, simulados a cada passo) e uns 10 escorregavam mais de 0.5 m
 		# sozinhos em 10 s. No jogo o fardo fica parado até alguém bater
 		rb.transform = global_transform.affine_inverse() * cx
+		# parado (estático) até alguém ir encostar: ver CONGELA_BLOCOS
+		rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+		rb.freeze = CONGELA_BLOCOS
+		_congelados += 1 if CONGELA_BLOCOS else 0
 		add_child(rb)
 		rb.sleeping = true
 		_fardos_assentar = PASSOS_ASSENTAR
 		var pq: Dictionary = q.get("particula", {})
-		if not pq.get("pontos", []).is_empty():
-			rb.contact_monitor = true         # impulso dos contatos (ParticleTrigger)
-			rb.max_contacts_reported = 8
+		# contatos: o impulso da palha (ParticleTrigger) e o bloco solto que
+		# encosta num congelado solta ele
+		rb.contact_monitor = true
+		rb.max_contacts_reported = 8
+		_bloco_do_corpo[rb.get_instance_id()] = blocos.size()
 		rb.sleeping_state_changed.connect(_bloco_acordou.bind(blocos.size()))
-		_blocos_ativos.append(blocos.size())
-		blocos.append({"corpo": rb, "xf0": cx, "mexido": false, "t": 0.0,
+		if not CONGELA_BLOCOS:
+			_blocos_ativos.append(blocos.size())
+		blocos.append({"corpo": rb, "xf0": cx, "mexido": false, "t": 0.0, "forma": forma,
 			"reset": float(q.get("reset", 0.0)), "q": q, "malha_local": cx.affine_inverse() * x,
-			"acum": [0.0, 0.0, 0.0, 0.0], "emite": 0.0, "som_t": 0.0})
+			"acum": [0.0, 0.0, 0.0, 0.0], "emite": 0.0, "som_t": 0.0,
+			"palha": not pq.get("pontos", []).is_empty()})
 		if palha == null and not pq.get("pontos", []).is_empty() and Palha.pronta():
 			palha = Palha.new()
 			palha.name = "Palha"
@@ -601,8 +685,11 @@ func _physics_process(dt: float) -> void:
 		if is_instance_valid(r):
 			carro = r
 			_cercas(dt)
+			_soltar_blocos(dt)
 	carro = jog
 	_cercas(dt)
+	_soltar_blocos(dt)
+	_rede_congelados()
 	_resto(dt)
 
 
@@ -767,8 +854,16 @@ func _resto(dt: float) -> void:
 	for i in _blocos_ativos:
 		var b: Dictionary = blocos[i]
 		var rb: RigidBody3D = b.corpo
+		if rb.freeze:
+			continue
 		_bloco_batida(b, dt)
 		_fardo_dorme(b, rb, dt)
+		# dormiu perto do lugar (não mexido) e sem palha saindo: congela onde
+		# está (num morro ele escorregaria depois sozinho)
+		if CONGELA_BLOCOS and rb.sleeping and not b.mexido and b.emite <= 0.0:
+			rb.freeze = true
+			_congelados += 1
+			continue
 		if _bloco_parado(b, rb):
 			continue
 		fica.append(i)
@@ -789,6 +884,9 @@ func _resto(dt: float) -> void:
 				rb.linear_velocity = Vector3.ZERO
 				rb.angular_velocity = Vector3.ZERO
 				b.mexido = false
+				if CONGELA_BLOCOS:
+					rb.freeze = true
+					_congelados += 1
 	_blocos_ativos = fica
 	if palha:
 		palha.passo(dt)
@@ -803,6 +901,152 @@ var _blocos_ativos: Array[int] = []
 # passos depois de montar, quem ninguém mexeu volta a dormir
 const PASSOS_ASSENTAR := 5
 var _fardos_assentar := 0
+
+
+## Blocos soltos (fardo, TrackBlox) PARADOS até alguém ir encostar (o
+## Matheus, nov/2026: "pode deixar eles parados e só mexerem depois que
+## alguém encostar?"; no jogo ficam no lugar). Nos morros da CL01 eles
+## escorregavam e caíam sozinhos, e o ActiveResetTimeout devolvia pro lugar
+## de 10 em 10 s (no RX01 um ou outro). Agora: congelado (estático) na pose
+## do evento; solto ANTES do passo em que um carro (casco ou roda) vai
+## encostar, pela mesma varredura das cercas (a forma do bloco andando
+## contra o carro, cast_motion); qualquer corpo que encoste num congelado
+## solta ele (_rede_congelados); e congela de novo quando o
+## ActiveResetTimeout devolve pro lugar (ou quando dorme sem ter saído dele).
+## Rede: se mesmo assim o carro bateu num congelado (a previsão errou),
+## solta e devolve a velocidade de antes do passo (senão era uma parede).
+## NOSSO: o jeito de prever (o jogo olha os contatos de verdade, 0x153390)
+var CONGELA_BLOCOS := Melhorias.ligada("congela_blocos")
+var _congelados := 0                     # blocos congelados agora
+var rede_blocos := 0                     # vezes que a rede pegou (a previsão errou; teste_quebra)
+var _bloco_do_corpo := {}                # id do RigidBody3D -> índice em blocos
+var _vel_ant_blocos := {}                # id do carro -> [v, w] antes do último passo
+const RAIO_BLOCOS := 8.0                 # m em volta do carro (o casco + o TrackBlox_Long, 3.7 m de meio)
+const GRADE_BLOCO := 16.0
+var _grade_blocos := {}                  # Vector2i -> [índices em blocos]
+var _grade_blocos_n := -1
+
+
+func _blocos_perto(p: Vector3, r: float) -> Array:
+	if _grade_blocos_n != blocos.size():
+		_grade_blocos.clear()
+		for i in blocos.size():
+			var o: Vector3 = (blocos[i].xf0 as Transform3D).origin
+			var k := Vector2i(floori(o.x / GRADE_BLOCO), floori(o.z / GRADE_BLOCO))
+			if not _grade_blocos.has(k):
+				_grade_blocos[k] = []
+			(_grade_blocos[k] as Array).append(i)
+		_grade_blocos_n = blocos.size()
+	var out: Array = []
+	for gx in range(floori((p.x - r) / GRADE_BLOCO), floori((p.x + r) / GRADE_BLOCO) + 1):
+		for gz in range(floori((p.z - r) / GRADE_BLOCO), floori((p.z + r) / GRADE_BLOCO) + 1):
+			var l = _grade_blocos.get(Vector2i(gx, gz))
+			if l:
+				out.append_array(l)
+	return out
+
+
+func soltar_bloco(i: int) -> void:
+	var rb: RigidBody3D = blocos[i].corpo
+	if not rb.freeze:
+		return
+	rb.freeze = false
+	rb.sleeping = false
+	_congelados -= 1
+	_bloco_acordou(i)
+
+
+## antes do passo, pro carro atual (o jogador ou um rival)
+func _soltar_blocos(dt: float) -> void:
+	if carro == null or not is_instance_valid(carro) or blocos.is_empty():
+		return
+	var id := carro.get_instance_id()
+	# rede: contato do passo anterior com bloco congelado
+	var ant = _vel_ant_blocos.get(id)
+	var st := PhysicsServer3D.body_get_direct_state(carro.get_rid())
+	if st and _congelados > 0:
+		var bateu := false
+		for k in st.get_contact_count():
+			var o := st.get_contact_collider_object(k)
+			if o is RigidBody3D and (o as RigidBody3D).freeze:
+				var j: int = _bloco_do_corpo.get(o.get_instance_id(), -1)
+				if j >= 0:
+					soltar_bloco(j)
+					bateu = true
+		if bateu:
+			rede_blocos += 1
+		if bateu and ant != null:
+			carro.linear_velocity = ant[0]
+			carro.angular_velocity = ant[1]
+			if _dbg:
+				print("    rede: carro bateu em bloco congelado (%.1f km/h)" % ((ant[0] as Vector3).length() * 3.6))
+	_vel_ant_blocos[id] = [carro.linear_velocity, carro.angular_velocity]
+	if _congelados <= 0:
+		return
+	var v: Vector3 = carro.linear_velocity
+	var pc: Vector3 = carro.global_position
+	var raio := RAIO_BLOCOS + v.length() * dt * 1.5
+	var perto := _blocos_perto(pc, raio)
+	if perto.is_empty():
+		return
+	var espaco := get_world_3d().direct_space_state
+	carro.collision_layer |= BIT_CARRO
+	var rodas := _rodas_tocam(espaco, v * dt)
+	for i in perto:
+		var b: Dictionary = blocos[i]
+		var rb: RigidBody3D = b.corpo
+		# sem camada = sem colisão (ninguém encosta; o medir_perda faz isso)
+		if not rb.freeze or rb.collision_layer == 0 or rb.global_position.distance_to(pc) > raio:
+			continue
+		if rodas.has(rb.get_instance_id()):
+			soltar_bloco(i)
+			continue
+		# a forma do bloco andando contra o carro = o carro andando até ele
+		var qp := PhysicsShapeQueryParameters3D.new()
+		qp.shape = b.forma
+		qp.transform = rb.global_transform
+		qp.collision_mask = BIT_CARRO
+		qp.motion = -v * dt * 1.5
+		var f: PackedFloat32Array = espaco.cast_motion(qp)
+		if f.size() >= 2 and f[1] < 1.0:
+			soltar_bloco(i)
+
+
+## ids dos corpos que os raios das rodas do carro acertam no passo seguinte
+## (a roda é raio, não forma: em cima de bloco congelado ela só empurraria o
+## carro)
+func _rodas_tocam(espaco: PhysicsDirectSpaceState3D, passo: Vector3) -> Dictionary:
+	var out := {}
+	var ws = carro.get("wheels")
+	if ws == null:
+		return out
+	var up: Vector3 = carro.global_transform.basis.y
+	var q := PhysicsRayQueryParameters3D.new()
+	q.exclude = [carro.get_rid()]
+	for w in ws:
+		var top: Vector3 = carro.global_transform * Vector3(w.px, w.y0 + w.max, w.pz) + passo
+		q.from = top
+		q.to = top - up * ((w.max - w.min) + w.r + 0.05)
+		var hit := espaco.intersect_ray(q)
+		if not hit.is_empty() and hit.collider:
+			out[(hit.collider as Object).get_instance_id()] = true
+	return out
+
+
+## rede geral: bloco congelado com contato no passo anterior (carro que o
+## objetos não conhece, peça de cerca, bloco vizinho já solto) é solto um
+## passo depois. Congelado não tem contato com o chão nem com os objetos
+## fixos (estático com estático não vira par no motor), só com corpo andando
+func _rede_congelados() -> void:
+	if _congelados <= 0:
+		return
+	for i in blocos.size():
+		var rb: RigidBody3D = blocos[i].corpo
+		if not rb.freeze:
+			continue
+		var st := PhysicsServer3D.body_get_direct_state(rb.get_rid())
+		if st and st.get_contact_count() > 0:
+			soltar_bloco(i)
 
 
 func _bloco_acordou(i: int) -> void:
@@ -892,7 +1136,7 @@ func _som(o: Dictionary, amostra: String) -> void:
 var _gravidade = null                    # CPU: o default_gravity, lido uma vez
 func _bloco_batida(b: Dictionary, dt: float) -> void:
 	var rb: RigidBody3D = b.corpo
-	if not rb.contact_monitor:
+	if not b.get("palha", false):
 		return
 	# CPU: já dormindo no passo anterior = a velocidade é a mesma (o motor não
 	# integra corpo dormindo; mexer nela acorda), o v_ant já é ela e o impulso
@@ -1033,8 +1277,19 @@ const SOBE_PECA := 0.1           # fração da velocidade da batida pra cima
 const GIRO_PECA := 0.3           # rad/s por m/s de batida (máximo)
 const FREIO_PECA := 1.5          # linear_damp da peça (arrasto/chão: para em poucos metros)
 # sorteio próprio: o randf global é o mesmo da poeira e mudava a corrida do
-# bench_corrida entre C++ e GDScript (a poeira do GDScript sorteia nele)
-var _rng := RandomNumberGenerator.new()
+# bench_corrida entre C++ e GDScript (a poeira do GDScript sorteia nele).
+# Semente FIXA: o RandomNumberGenerator.new() do Godot 4 nasce com semente
+# aleatória, e o chute das peças mudava de uma rodada pra outra (o carro que
+# encostava numa peça seguia outro caminho: teste_batida_carros falhava 3 em
+# 4 vezes, nov/2026). Cada recomeço monta o objetos de novo = mesma sequência
+const SEMENTE_PECAS := 1
+var _rng := _rng_fixo()
+
+
+static func _rng_fixo() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = SEMENTE_PECAS
+	return r
 func _chutar(rb: RigidBody3D, vp: Vector3, n: Vector3, e: float) -> float:
 	var rel := vp - rb.linear_velocity
 	var vn := -rel.dot(n)             # quanto o carro entra na peça
@@ -1124,9 +1379,13 @@ func _dormir_pecas(dt: float) -> void:
 ## aviso pro HUD (vazio = tudo carregado)
 func aviso() -> String:
 	if instancias == 0:
-		return "objetos da pista: rode tools/rx01_objetos.py <unpacked>"
+		return "objetos da pista: rode tools/rx01_objetos.py <unpacked>%s" % _opcao_pista()
 	var f := Array(faltando).filter(func(m): return not String(m).ends_with(".wahoo"))
-	return "" if f.is_empty() else "objetos da pista: faltam %d modelos (rode tools/rx01_objetos.py)" % f.size()
+	return "" if f.is_empty() else "objetos da pista: faltam %d modelos (rode tools/rx01_objetos.py%s)" % [f.size(), _opcao_pista()]
+
+
+static func _opcao_pista() -> String:
+	return "" if Terrain.pista == "rx01" else " --pista " + Terrain.pista
 
 
 ## KDt de cada instância no mundo, num corpo estático só

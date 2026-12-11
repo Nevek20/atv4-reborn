@@ -222,8 +222,8 @@ func _initialize() -> void:
 		print("  %d rpm: ponteiro %.4f rad (RAM %.4f)" % [caso[0], -h.agulha, caso[1]])
 		if absf(-h.agulha - caso[1]) > 0.01:     # o save state pega o ponteiro andando (10 rad/s)
 			_falha("ponteiro em %d rpm" % caso[0])
-	print("  freio 0.20: %d blocos (RAM 3); velocidade %s (RAM 128)" % [h._barra_estado.y, h.valores.SPEED])
-	if h._barra_estado.y != 3 or h.valores.SPEED != 128:
+	print("  freio 0.20: %d blocos (RAM 3); velocidade %s (RAM 128)" % [h._barra_estado[1], h.valores.SPEED])
+	if h._barra_estado[1] != 3 or h.valores.SPEED != 128:
 		_falha("barra do freio ou velocidade")
 	# 4) kerning
 	var k: Dictionary = h.info.texturas.FONT_SMALL.kern
@@ -238,6 +238,12 @@ func _initialize() -> void:
 	print("  POSITION: %.0f px sem kerning, %.0f com (fonte de 22 px)" % [bruto, junto])
 	if not (junto < bruto - 8.0):
 		_falha("kerning não encurtou o texto")
+	# 5) avisos do gerente de truques traduzidos (não a chave crua)
+	var far: String = h._txt("HOLESHOT_FAR")
+	var got: String = h._txt("HOLESHOT_GOT")
+	print("  Holeshot: \"%s\" / \"%s\"" % [far % "Rival", got])
+	if not far.contains("%s") or got == "HOLESHOT_GOT":
+		_falha("aviso do Holeshot sem tradução (aparecia HOLESHOT_FAR)")
 	print("teste_hud: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
 	h.free()
 	quit()
@@ -385,6 +391,10 @@ class Corrida:
 	var voltas := 5
 	var t_rapido := 0.0
 	var ia := IaFalsa.new()
+
+	# como o corrida.gd (RX01: a chegada a voltas x comp da linha)
+	func prog_chegada(comp: float) -> float:
+		return float(voltas) * comp
 
 
 ## carro de mentira com o que o HUD lê

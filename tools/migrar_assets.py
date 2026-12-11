@@ -3,7 +3,7 @@ migrar_assets.py
 ================
 Arruma a pasta assets/ do jeito novo (nov/2026), sem gerar nada de novo:
 
-    assets/carros/buggy_01..12, truck_01..12, truck_bonus, escort, rodas
+    assets/carros/buggy_01..12, truck_01..12, truck_bonus, rodas
     assets/piloto
     assets/pista/rx01, assets/pista/terreno
     assets/efeitos   (era fx)
@@ -32,7 +32,7 @@ ASSETS = os.path.join(PROJ, "assets")
 
 def mapa() -> list:
     m = [("renegade", "carros/buggy_10"), ("sphinx", "carros/buggy_04"),
-         ("escort", "carros/escort"), ("rodas", "carros/rodas"), ("truck_bonus", "carros/truck_bonus"),
+         ("rodas", "carros/rodas"), ("truck_bonus", "carros/truck_bonus"),
          ("fx", "efeitos"), ("sfx", "sons"), ("rx01", "pista/rx01"), ("terrain", "pista/terreno")]
     for d in sorted(glob.glob(os.path.join(ASSETS, "buggy_*")) + glob.glob(os.path.join(ASSETS, "truck_[0-9]*"))):
         m.append((os.path.basename(d), "carros/" + os.path.basename(d)))

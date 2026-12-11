@@ -1,6 +1,7 @@
 extends Node
-## Modo corrida do RX01 (Enter no jogo; o treino livre continua sendo o
-## padrão). Dados do jogo em data/rx01_corrida.json (tools/rx01_corrida.py):
+## Modo corrida (Enter no jogo; o treino livre continua sendo o padrão). RX01
+## e CL01 (nov/2026, etapa 3a). Dados do jogo em data/<pista>_corrida.json
+## (tools/rx01_corrida.py --pista); abaixo, os números do RX01:
 ## grid (8 cStartPosition), linha de chegada (o checkpoint do evento, caixa
 ## 15.8 x 5.9 x 1.4 m), traçado da IA (75 links) e 5 voltas (eventos
 ## Rallycross Amateur, xml 14840).
@@ -29,7 +30,8 @@ extends Node
 ## Checkpoint" (reposição tipo 3). Sem a IA (reserva): a caixa e o atalho
 ## pelos links (AVANCO_MIN links desde a última passagem).
 
-const ARQ := "res://data/rx01_corrida.json"
+# dados da pista (tools/rx01_corrida.py --pista <pista>): data/<pista>_corrida.json
+var arq := "res://data/rx01_corrida.json"
 # largada do vídeo do speedrun (Amateur National, Hunter Valley; a intro
 # pulada): a câmera de corrida entra com "Get Ready" por 2.25 s, 2.75 s sem
 # nada, "Go!" com o sinal verde e o cronômetro começa
@@ -60,7 +62,28 @@ var dados := {}
 var voltas := 5
 var links: Array = []           # centros no mundo (Godot), na ordem da corrida
 var sentido := 1                # o arquivo do RX01 tem os links ao contrário da corrida
-var t := 0.0                    # cronômetro da corrida (desde o VAI)
+var volta_largada := false      # a 1ª volta sai da largada e conta (checkpoint da volta tipo 3/4, CL01)
+# cHoleshotBox (0x546d08; só onde o evento tem: CL01): posição +0x60, eixos
+# +0x70..+0x90 (Z = dir, X = cima x Z), MEIAS medidas +0xa0 = o tamanho do
+# XML (RAM do atv_cl01_largada, 0x108bd60), +0xb0 pego
+var _hs_pos := Vector3.ZERO
+var _hs_eixos: Array = []
+var _hs_meia := Vector3.ZERO
+var holeshot_de := ""           # quem pegou ("" = ninguém ainda; o +0xb0)
+var t := 0.0                    # relógio da corrida (desde o VAI; DAT_007f4820+0x24)
+# portão da largada (CL01, pista/portao.gd): com ele o Go! não solta ninguém;
+# todos saem quando ele cai (0x15fa08) e o relógio de cada corredor começa
+# ali (0x4d1058 grava o relógio da corrida da soltura). Sem portão, no Go!
+var portao = null
+var largou := false             # 0x15fa08 já soltou os corredores
+# com portão, passado 1 s da largada parada (relógio 0x17b118 no estado 6,
+# 0x17b098 > 1) o 0x17b760 troca a espera de todos pela 0x205230 (0x15f9a8 ->
+# 0x159650): o carro anda e bate no portão (o Matheus: "anda pra frente,
+# bate no portão e volta"; car.largada_trava). A nossa contagem (CONTAGEM)
+# faz o papel do estado 6
+const TRAVA_PORTAO := 1.0
+var travou := false
+var t0 := 0.0                   # relógio da corrida na soltura
 var t_conta := 0.0
 var volta := 0                  # 0 = ainda não cruzou a linha
 var t_volta := 0.0              # início da volta atual
@@ -94,7 +117,7 @@ var _arco_alvo: Array = []
 
 ## jogo (x, y, z) -> mundo do Godot (z - 1024, y, x)
 static func mundo(p: Array) -> Vector3:
-	return Vector3(p[2] - 1024.0, p[1], p[0])
+	return Vector3(p[2] - preload("res://pista/terrain.gd").Z0, p[1], p[0])
 
 
 static func dir_mundo(d: Array) -> Vector3:
@@ -103,18 +126,31 @@ static func dir_mundo(d: Array) -> Vector3:
 
 func montar(m) -> bool:
 	main = m
-	if not FileAccess.file_exists(ARQ):
+	arq = "res://data/%s_corrida.json" % m.pista()
+	if not FileAccess.file_exists(arq):
 		return false
-	dados = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
+	dados = JSON.parse_string(FileAccess.get_file_as_string(arq))
 	voltas = int(dados.voltas)
-	for l in dados.links:
-		links.append(mundo(l.centro))
-	# a direção de cada link aponta no sentido da corrida; no RX01 ela vai
-	# pro link anterior (o índice cresce ao contrário): inverte a lista
-	var l0: Dictionary = dados.links[0]
-	if dir_mundo(l0.dir).dot(links[1] - links[0]) < 0.0:
-		sentido = -1
-		links.reverse()
+	# checkpoint da volta tipo 3/4 (CL01): a 1ª volta sai da largada e já
+	# conta (0x4d1598), sem valer como melhor; tipo 2 (RX01): a 1ª passagem
+	# pela linha é a largada
+	var cps: Array = dados.get("checkpoints", [])
+	var i_cp := int(dados.get("checkpoint_volta", 0))
+	volta_largada = i_cp < cps.size() and int(cps[i_cp].get("tipo", 2)) in [3, 4]
+	if not (dados.get("largada_links", []) as Array).is_empty():
+		# rota em grafo (CL01): o anel da "rota" na ordem da corrida (a reta
+		# da largada fica na linha da IA, ia.gd)
+		for k in dados.rota:
+			links.append(mundo(dados.links[k].centro))
+	else:
+		for l in dados.links:
+			links.append(mundo(l.centro))
+		# a direção de cada link aponta no sentido da corrida; no RX01 ela vai
+		# pro link anterior (o índice cresce ao contrário): inverte a lista
+		var l0: Dictionary = dados.links[0]
+		if dir_mundo(l0.dir).dot(links[1] - links[0]) < 0.0:
+			sentido = -1
+			links.reverse()
 	var cp: Dictionary = dados.checkpoint
 	_cp_pos = mundo(cp.pos)
 	_cp_lado = dir_mundo(cp.row0).normalized()
@@ -134,6 +170,14 @@ func montar(m) -> bool:
 		var xx := Vector3.UP.cross(z)
 		var xf := Transform3D(Basis(xx, Vector3.UP, z), mundo(c.pos))
 		caixas.append([xf.affine_inverse(), Vector3(c.tamanho[0], c.tamanho[1], c.tamanho[2]) * 0.5])
+	if dados.has("holeshot"):
+		var hz: Array = dados.holeshot.dir
+		var gz := Vector3(hz[0], hz[1], hz[2]).normalized()
+		var gx := Vector3.UP.cross(gz).normalized()
+		_hs_pos = mundo(dados.holeshot.pos)
+		_hs_eixos = [dir_mundo([gx.x, gx.y, gx.z]), Vector3.UP, dir_mundo([gz.x, gz.y, gz.z])]
+		var t: Array = dados.holeshot.tamanho
+		_hs_meia = Vector3(t[0], t[1], t[2])
 	if dados.has("intro"):
 		for q in dados.intro.caminho:
 			_intro_cam.append(mundo(q))
@@ -257,10 +301,19 @@ func comecar() -> void:
 	_lado_ant = _lado(main.car.global_position)
 	main.car.test_input = null
 	main.car.largada_presa = true
+	main.car.largada_trava = false
 	truques = Truques.new(Truques.grupo_do(main.car))
 	hud.visible = true
 	if ia and RIVAIS:
 		ia.criar()
+	largou = false
+	travou = false
+	t0 = 0.0
+	portao = main.objetos.portao if main.objetos else null
+	if portao:
+		portao.armar(ia.rng if ia else RandomNumberGenerator.new())
+		if ia:
+			ia.esperas(portao.espera)
 
 
 func _fim_intro() -> void:
@@ -292,6 +345,8 @@ func camera_descida(cam: Camera3D, car: Node3D) -> void:
 
 func parar() -> void:
 	estado = LIVRE
+	if portao and is_instance_valid(portao):
+		portao.baixar()             # fora da corrida o portão fica no chão (modo 6)
 	if main.car:
 		main.car.longe_som = false
 	truques = null
@@ -301,6 +356,7 @@ func parar() -> void:
 	if main.car:
 		main.car.test_input = null
 		main.car.largada_presa = false
+		main.car.largada_trava = false
 
 
 func _mais_perto(p: Vector3) -> int:
@@ -325,6 +381,26 @@ func na_caixa(p: Vector3) -> bool:
 
 
 ## caiu numa caixa de reposição: volta pra linha (pista/ia.gd repor_em)
+## 0x546d08, a cada passo até alguém pegar: com mais de 1 corredor, o 1º
+## (na ordem da lista) com o veículo dentro da caixa (|local . eixo| <= meia
+## medida nos 3 eixos) pega; todo gerente de truques recebe (0x523338)
+func _holeshot() -> void:
+	if _hs_eixos.is_empty() or holeshot_de != "" or ia == null or ia.rivais.is_empty():
+		return
+	var todos: Array = [{"nome": "Você", "car": main.car, "tr": truques}]
+	for x in ia.rivais:
+		todos.append({"nome": x.nome, "car": x.car, "tr": x.get("truques")})
+	for c in todos:
+		var r: Vector3 = (c.car as Node3D).global_position - _hs_pos
+		if absf(r.dot(_hs_eixos[0])) <= _hs_meia.x and absf(r.dot(_hs_eixos[1])) <= _hs_meia.y \
+				and absf(r.dot(_hs_eixos[2])) <= _hs_meia.z:
+			holeshot_de = c.nome
+			for d in todos:
+				if d.tr:
+					d.tr.holeshot(d == c, c.nome)
+			return
+
+
 func _caixas() -> void:
 	if ia == null or caixas.is_empty():
 		return
@@ -387,27 +463,37 @@ func _physics_process(dt: float) -> void:
 			t_desce -= dt           # a câmera descendo: a contagem ainda não anda
 			return
 		t_conta -= dt
+		if portao and is_instance_valid(portao):
+			if not travou and CONTAGEM - t_conta > TRAVA_PORTAO:
+				travou = true
+				for c in _corredores():
+					c.largada_presa = false
+					c.largada_trava = true
+			portao.batente(_corredores())   # 0x5433c8: de pé, todo passo
 		if t_conta <= 0.0:
 			estado = CORRENDO
-			car.largada_presa = false
-			if truques:
-				truques.ligado = true   # 0x523a20: os truques contam desde a largada
-			if ia:
-				ia.soltar()
+			if portao == null:
+				_largar()               # 0x17b8f0: sem portão o Go! solta todos
 		return
 	if estado == CHEGOU:
 		t_conta += dt
 		t += dt                     # os rivais ainda chegando
 		return
 	t += dt
+	if portao and is_instance_valid(portao):
+		if portao.passo(dt, true):
+			_largar()
+		portao.batente(_corredores())
 	_caixas()
+	_holeshot()
 	if truques:
 		truques.passo(dt, car)
 	var p: Vector3 = car.global_position
 	if ia and not ia.rivais.is_empty() and ia.vigia_jogador:
 		# a volta conta na passagem pela caixa do checkpoint (0x4d43f0 /
-		# 0x4d50d0, pista/reposicao.gd voltas); a 1ª passagem começa a volta 1
-		var k: int = int(ia.vigia_jogador.voltas) - 1
+		# 0x4d50d0 / 0x4d1598, pista/reposicao.gd passagens); no RX01 (tipo 2)
+		# a 1ª passagem começa a volta 1
+		var k: int = ia.vigia_jogador.passagens()
 		while _k_volta < k and estado == CORRENDO:
 			_k_volta += 1
 			_passou_linha()
@@ -453,6 +539,32 @@ func tabela() -> Array:
 	return ia.classificacao()
 
 
+## 0x15fa08: solta todos os corredores (0x159698: espera 0x205250 desligada,
+## truques 0x523a20) e começa o relógio de cada um (0x4d1058)
+func _largar() -> void:
+	largou = true
+	t0 = t
+	main.car.largada_presa = false
+	main.car.largada_trava = false
+	if truques:
+		truques.ligado = true       # 0x523a20: os truques contam desde a largada
+	if ia:
+		ia.soltar()
+
+
+## tempo do corredor (o do HUD e da chegada): desde a soltura
+func tempo() -> float:
+	return t - t0 if largou else 0.0
+
+
+func _corredores() -> Array:
+	var l := [main.car]
+	if ia:
+		for x in ia.rivais:
+			l.append(x.car)
+	return l
+
+
 ## passou pela linha: a 1ª vez começa a volta 1, depois fecha uma volta
 func _passou_linha() -> void:
 	if volta == 0:
@@ -462,13 +574,14 @@ func _passou_linha() -> void:
 		return
 	ultima = t - t_volta
 	tempos.append(ultima)
-	melhor = minf(melhor, ultima)
+	if not (volta_largada and volta == 1):
+		melhor = minf(melhor, ultima)      # 0x4d1598: a volta da largada não vale
 	avanco = 0
 	t_volta = t
 	if volta >= voltas:
 		estado = CHEGOU
 		t_conta = 0.0
-		t_fim = t
+		t_fim = tempo()
 		if truques:
 			truques.parar()         # 0x1596d8: na chegada o combo aberto se perde
 		# no jogo a IA passa a pilotar o seu carro (o Matheus); sem rivais
@@ -479,6 +592,18 @@ func _passou_linha() -> void:
 			main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0}
 		return
 	volta += 1
+
+
+## progresso da chegada (m desde a linha da volta): RX01 a 1ª passagem é a
+## largada, a chegada é na 6ª (5 x comp); CL01 a volta da largada já conta,
+## a chegada é na 5ª passagem (4 x comp)
+func prog_chegada(comp: float) -> float:
+	return float(voltas - (1 if volta_largada else 0)) * comp
+
+
+## volta em que alguém com esse progresso está (1..voltas)
+func volta_do_prog(prog: float, comp: float) -> int:
+	return clampi(floori(prog / comp) + 1 + (1 if volta_largada else 0), 1, voltas)
 
 
 static func relogio(s: float) -> String:
@@ -528,7 +653,7 @@ func _process(dt: float) -> void:
 			if t < 1.0 and not main.hud_jogo:
 				hud.text = "Go!"
 				return
-			var txt := "Volta %d/%d   %s" % [maxi(volta, 1), voltas, relogio(t)]
+			var txt := "Volta %d/%d   %s" % [maxi(volta, 1), voltas, relogio(tempo())]
 			if ia and not ia.rivais.is_empty():
 				txt = "Pos %d/%d   " % [ia.posicao_jogador(), ia.rivais.size() + 1] + txt
 			if volta > 0:
@@ -556,6 +681,6 @@ func _process(dt: float) -> void:
 				var cl: Array = ia.classificacao()
 				for i in cl.size():
 					var e: Dictionary = cl[i]
-					var tt: String = relogio(e.fim) if e.fim >= 0.0 else "volta %d" % clampi(int(e.prog / ia.comp) + 1, 1, voltas)
+					var tt: String = relogio(e.fim) if e.fim >= 0.0 else "volta %d" % volta_do_prog(e.prog, ia.comp)
 					txt += "\n%d. %s   %s" % [i + 1, e.nome, tt]
 			hud.text = txt + "\nEnter: correr de novo   Backspace: treino livre"

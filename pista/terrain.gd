@@ -1,6 +1,9 @@
 extends Node3D
-## Terreno da pista RX_01 tirado do stream do jogo (STREAMT/RX/RX01.000) por
-## tools/extrair_material.py. Grade de SIZE x SIZE pontos, 1 m entre eles.
+## Terreno da pista tirado do stream do jogo (STREAMT/RX/RX01.000,
+## STREAMT/CL/CL01.001...) por tools/extrair_material.py. Grade de SIZE x SIZE
+## pontos, 1 m entre eles. Uma pista por vez: Terrain.pista ("rx01", "cl01")
+## e Terrain.Z0 (= N x 128, N tiles por lado: 8 no RX01, 12 na CL01) valem
+## pro jogo todo (do_jogo / pro_jogo); main.gd acerta antes de criar o nó.
 ## Bate com a RAM dos save states da largada: altura do contato das rodas a
 ## 0.1 mm e material igual (tests/teste_chao.gd).
 ##   rx01_height.bin   float32, altura do jogo (FUN_00299a60)
@@ -15,22 +18,35 @@ extends Node3D
 ## continua pela diagonal (i+1, j)-(i, j+1), igual ao jogo e ao
 ## HeightMapShape3D do Godot (Godot Physics e Jolt, testado). Inverter só o x
 ## trocaria a diagonal.
+const Melhorias := preload("res://melhorias.gd")
 
-@export var height_path := "res://assets/pista/terreno/rx01_height.bin"
-@export var material_path := "res://assets/pista/terreno/rx01_material.bin"
-@export var materials_xml := "res://data/materials_rx01.xml"
-@export var texture_path := "res://assets/pista/terreno/rx01_terrain.jpg"
+static var pista := "rx01"
+var height_path := ""
+var material_path := ""
+var materials_xml := ""
+var texture_path := ""
 ## melhoria nossa: textura do chão ampliada (Upscayl do Matheus) em
 ## assets/pista/terreno/hd/ com o nome da original, .png ou .jpg (fora do git); sem
 ## ela (ou false) usa a do jogo (2048 x 2048, ~1 m por pixel)
-const CHAO_HD := true
+var CHAO_HD := Melhorias.ligada("chao_hd")
 @export var size := 1025          # pontos por lado
 @export var mesh_step := 2        # malha visual usa 1 ponto a cada N (colisão usa todos)
 
 var heights := PackedFloat32Array()   # já no remake: [Z * size + X]
 var mat_map := PackedByteArray()
 var materials := []               # atributos de cada Material_N do XML (N - 1)
-const Z0 := 1024.0                # z do jogo na linha 0 dos .bin
+static var Z0 := 1024.0           # z do jogo na linha 0 dos .bin (N x 128)
+
+
+## escolhe a pista antes de criar o nó (lê o Z0 do <pista>_height.json)
+static func usar_pista(nome: String) -> void:
+	pista = nome
+	var js := "res://assets/pista/terreno/%s_height.json" % nome
+	Z0 = 1024.0
+	if FileAccess.file_exists(js):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(js))
+		if d is Dictionary:
+			Z0 = float(d.get("z0", float(d.get("size", 1025)) - 1.0))
 
 
 ## ponto do mundo do jogo -> remake
@@ -49,6 +65,12 @@ static func pro_jogo(p: Vector3) -> Vector3:
 
 
 func _ready() -> void:
+	var base := "res://assets/pista/terreno/" + pista
+	height_path = base + "_height.bin"
+	material_path = base + "_material.bin"
+	materials_xml = "res://data/materials_%s.xml" % pista
+	texture_path = base + "_terrain.jpg"
+	size = int(Z0) + 1
 	var f := FileAccess.open(height_path, FileAccess.READ)
 	if f == null:
 		push_error("Não achei %s" % height_path)
@@ -320,7 +342,9 @@ static var _sh_chao: Shader = null
 ## prints do jogo (perto do carro ~13 de 255, largada ~11). DETALHE=x e
 ## DETALHE_M=x trocam (diagnóstico). Sem assets/pista/terreno/rx01_detalhe.png
 ## (tools/rx01_objetos.py) o chão fica liso como antes.
-const DETALHE_ARQ := "res://assets/pista/terreno/rx01_detalhe.png"
+## (por pista: <pista>_detalhe.png; a CL01 tem o DETAIL.bog "PlaceHolder")
+static var DETALHE_ARQ: String:
+	get: return "res://assets/pista/terreno/%s_detalhe.png" % pista
 const DETALHE_M := 2.4
 const DETALHE_FORCA := 0.55
 const DETALHE_SOME := Vector2(4.0, 20.0)    # NOSSO: apaga de 4 a 20 m (o grão do jogo some antes que o nosso)

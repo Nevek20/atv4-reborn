@@ -46,7 +46,12 @@ extends Control
 ## +0x380 / +0x390); cores do XML (mActiveColour / mInactiveColour) x 128
 ## (verde 0,128,0; vermelho 255,0,0; apagado 38,38,38, como na RAM), alfa da
 ## paleta. PRELOAD_BAR: não existe nos buggies (a RAM tem o quadro mas o
-## objeto foi liberado).
+## objeto foi liberado). No ATV (0x477fc0, por quadro): o vermelho (ativa) =
+## int(pico x 10) blocos; o pico pega o 0x6dc (quanto o PreLoad soltou),
+## segura 0.4 s e desce 1/s. O resto da barra (0x489968) = mistura da
+## apagada com a mInactiveColour2 (azul) por um nível que sobe 2/s com o
+## 0x6d4 (subida liberada) e desce 2/s sem ele. Entradas 0..39 da paleta,
+## 4 por bloco.
 ##
 ## Mensagens (OBJECT_MESSAGE, fila 0x48a160 / 0x48a3b0 / 0x48a5c8): cada
 ## objeto tem uma fila de mQueueSize textos com duração (-1 = até limpar); o
@@ -71,6 +76,7 @@ extends Control
 ##
 ## NOSSO / ainda não portado: a conta do LEAD (diferença pro líder); seta
 ## sem luz (só a cor do vértice, como a print do PAL no seta.p2s).
+const Melhorias := preload("res://melhorias.gd")
 
 const LAYOUT := "res://data/hud_circuit.xml"
 const DIR := "res://assets/hud/"
@@ -85,9 +91,9 @@ const SO_CORRIDA := ["LEFT_BORDER", "RIGHT_BORDER", "LeadPosFrm", "LapTimeFrm", 
 const COR_JOGADOR := Color(1.0, 1.0, 0.2)   # nome e ponto do jogador (print do PAL: 248,248,44)
 const NOME_JOGADOR := "PLAYER"            # o nome do perfil do jogo (NOSSO: ainda sem perfil)
 # melhorias NOSSAS (pedido do Matheus; no PAL o número sai torto/vaza da caixa):
-const SCORE_CENTRADO := true              # o SCORE embaixo do meio do rótulo
+var SCORE_CENTRADO := Melhorias.ligada("score_centrado")             # o SCORE embaixo do meio do rótulo
 const VELOCIDADE_CABE := 0.8              # 3 dígitos: largura x 0.8 (cabem na caixa)
-const BEST_LAP_ALINHADO := true           # "BEST LAP" termina onde o "Total" termina (no PAL fica longe do tempo)
+var BEST_LAP_ALINHADO := Melhorias.ligada("best_lap_alinhado")          # "BEST LAP" termina onde o "Total" termina (no PAL fica longe do tempo)
 # LEAD: atrás do líder vermelho com "-" (print do PAL: 248,44,44); na frente
 # verde (vídeo NTSC ~30,208,24; o par do vermelho). NOSSO: a conta (o tempo
 # que o outro passou no mesmo ponto da pista; o exe não foi lido)
@@ -97,7 +103,20 @@ const COR_FRENTE := Color8(44, 248, 44)
 # grava em hud.json "textos"; sem ela, o inglês do text/15205_en.txt)
 const TEXTOS_CORRIDA := {"Get_Ready": "Get Ready", "Go_": "Go!", "GET_ON_THE_GAS": "GET ON THE GAS!",
 	"Lap_Complete": "Lap Complete", "Final_Lap": "Final Lap", "Race_Complete": "Race Complete",
-	"Too_Fast_For_Respot": "Too Fast For Respot", "Slide": "Slide", "AirTime": "Air Time"}
+	"Too_Fast_For_Respot": "Too Fast For Respot", "Slide": "Slide", "AirTime": "Air Time",
+	# Holeshot (0x523338: nome 0x38b; aviso 0x38e pra quem pegou, 0x38d pros outros)
+	"Holeshot": "Holeshot", "HOLESHOT_GOT": "You Got The Holeshot", "HOLESHOT_FAR": "%s Got Holeshot",
+	# ATV (pista/truques.gd): chão, giros e as manobras do piloto (Name do tricks.xml)
+	"Wheelie": "Wheelie", "Bicycle_Left": "Bicycle Left", "Bicycle_Right": "Bicycle Right",
+	"Endo": "Endo", "Backward_Flip": "Backflip", "Forward_Flip": "Frontflip",
+	"BarHop_Starfish": "BarHop Starfish", "Heel_Clicker": "Heel Clicker", "Nac_Nac": "Nac-Nac",
+	"No_Hander": "No Hander", "Indian_Air": "Indian Air", "Nothing": "Nothing",
+	"Point_Back": "Point Back", "Rodeo": "Rodeo", "Superman": "Superman",
+	"No_Footed_Nac": "No Footed Nac", "Pendulum": "Pendulum", "HartAttack": "Hart Attack",
+	"Cliffhanger": "Cliffhanger", "LazyBoy": "Lazy Boy", "Saran_Wrap": "Saran Wrap",
+	"Stripper": "One Footed Cordova", "Holyman": "Holy Man", "Tsunami": "Tsunami",
+	"Three60_Body_Varial": "360 Body Varial", "DeadBody": "Flat Out", "Front_Varial": "Front Varial",
+	"Running_Man": "Running Man", "Rock_Solid": "Rock Solid", "Tweak_Air": "Tweak Air"}
 const T_GET_READY := 2.5          # DAT_00567758 (0x479688)
 const T_GO := 4.0                 # 0x4796c0 caso 6: bandeira verde e "Go!"
 const T_BANDEIRA := 3.0           # 0x47e560: inteira 3 s, depois some em 1 s
@@ -149,9 +168,14 @@ var freio := 0.0
 var _barra_img: Image
 var _barra_idx: PackedByteArray
 var _barra_tex: ImageTexture
-var _barra_estado := Vector2i(-1, -1)
-var _pix_barra: Array = []         # [x, y, alfa, 0 acel / 1 freio, bloco]
+var _barra_estado: Array = []
+var _pix_barra: Array = []         # [x, y, alfa, 0 acel / 1 freio / 2 preload, bloco]
 var _cores_barra := {}             # "ACCEL_BAR" -> [ativa, apagada]
+var _pre_cores: Array = [Color(2, 0, 0), Color(0.3, 0.3, 0.3), Color(0.5, 0.5, 2.0)]  # XML cru
+var preload_on := false            # o carro tem PreLoad (ATV / moto): a barra existe
+var pl_azul := 0.0                 # nível do azul (0..1)
+var pl_pico := 0.0                 # vermelho: o maior 0x6dc recente
+var pl_relogio := 0.0              # desde o último pico (segura 0.4 s)
 var _dt := 0.0
 
 
@@ -811,10 +835,44 @@ static func escala_ponto(altura: float) -> float:
 ## (corpo+0x8a8 = 0), a altura do corpo acima do chão por um raio de 10 m pra
 ## baixo (sem chão no alcance = 0); com roda no chão, 0 (RAM dos 4 save states
 ## parados: 0). Só pro tamanho do ponto no minimapa
+## O HUD anda no quadro (_process) e a física numa thread separada: fora do
+## passo o direct_space_state dá erro ("Space state is inaccessible", milhares
+## por corrida). O raio vai pro _physics_process (_alturas) e o quadro lê a
+## última altura medida de cada carro
 var _q_alt: PhysicsRayQueryParameters3D = null
+var _alturas := {}                       # id do carro -> [carro, altura do último passo]
 func _altura_mapa(c: Node) -> float:
 	if not (c is RigidBody3D) or int(c.get("grounded")) > 0:
 		return 0.0
+	if not Engine.is_in_physics_frame():
+		var id := c.get_instance_id()
+		if not _alturas.has(id):
+			_alturas[id] = [c, _altura_relevo(c)]
+		return _alturas[id][1]
+	return _altura_raio(c)
+
+
+func _physics_process(_dt: float) -> void:
+	for id in _alturas.keys():
+		var e: Array = _alturas[id]
+		if not is_instance_valid(e[0]):
+			_alturas.erase(id)
+			continue
+		var c: Node = e[0]
+		e[1] = 0.0 if int(c.get("grounded")) > 0 else _altura_raio(c)
+
+
+## sem o espaço da física (pausado ou fora da árvore): só o relevo
+func _altura_relevo(c: Node) -> float:
+	var t = c.get("terrain")
+	if t == null:
+		return 0.0
+	var p: Vector3 = c.global_position
+	var a: float = p.y - t.height_at(p.x, p.z)
+	return a if a <= 10.0 else 0.0
+
+
+func _altura_raio(c: Node) -> float:
 	var p: Vector3 = c.global_position
 	var ss: PhysicsDirectSpaceState3D = c.get_world_3d().direct_space_state if c.is_inside_tree() else null
 	if ss == null:
@@ -901,32 +959,63 @@ func _preparar_barras() -> void:
 			var pxv := Vector2i(i % w, i / w)
 			_pix_barra.append([pxv.x, pxv.y, _barra_img.get_pixelv(pxv).a, 0 if k <= 239 else 1,
 				(239 - k) if k <= 239 else (255 - k)])
+		elif k < 40:               # PRELOAD 0 -> 39, 4 entradas por bloco
+			var pxv := Vector2i(i % w, i / w)
+			_pix_barra.append([pxv.x, pxv.y, _barra_img.get_pixelv(pxv).a, 2, k / 4])
 	_cores_barra = {"ACCEL_BAR": [Color8(0, 128, 0), Color8(38, 38, 38)],
 		"BRAKE_BAR": [Color8(255, 0, 0), Color8(38, 38, 38)]}
 	_achar_cores(raiz)
 
 
+## cor do XML x 128, presa em 255 (0x489ad0 / 0x489968)
+static func cor_ps2(k: Color) -> Color:
+	return Color8(mini(int(k.r * 128.0), 255), mini(int(k.g * 128.0), 255), mini(int(k.b * 128.0), 255))
+
+
 ## cores das barras do XML x 128, presas em 255 (0x489ad0)
 func _achar_cores(no: Dictionary) -> void:
+	if no.nome == "PRELOAD_BAR":
+		var c: Dictionary = no.cores
+		for i in 3:
+			var k: String = ["mActiveColour", "mInactiveColour", "mInactiveColour2"][i]
+			if c.has(k):
+				_pre_cores[i] = c[k]
 	if no.nome in _cores_barra:
 		var c: Dictionary = no.cores
-		var ps2 := func(k: Color) -> Color:
-			return Color8(mini(int(k.r * 128.0), 255), mini(int(k.g * 128.0), 255), mini(int(k.b * 128.0), 255))
 		if c.has("mActiveColour"):
-			_cores_barra[no.nome][0] = ps2.call(c.mActiveColour)
+			_cores_barra[no.nome][0] = cor_ps2(c.mActiveColour)
 		if c.has("mInactiveColour"):
-			_cores_barra[no.nome][1] = ps2.call(c.mInactiveColour)
+			_cores_barra[no.nome][1] = cor_ps2(c.mInactiveColour)
 	for f in no.filhos:
 		_achar_cores(f)
 
 
-## pinta os blocos acesos/apagados das 2 barras (só quando muda)
+## 0x477fc0: a barra do PreLoad por quadro (pl_ok = 0x6d4, pl_solta = 0x6dc)
+func passo_preload(dt: float, ok: bool, solta: float) -> void:
+	if pl_pico < solta:
+		pl_pico = solta
+		pl_relogio = 0.0
+	if pl_relogio > 0.4:
+		pl_pico = maxf(pl_pico - dt, 0.0)
+	pl_relogio += dt
+	pl_azul = clampf(pl_azul + dt * (2.0 if ok else -2.0), 0.0, 1.0)
+
+
+## 0x489968: o apagado do PreLoad = apagada -> mInactiveColour2 pelo azul
+func cor_preload_apagada() -> Color:
+	return cor_ps2(_pre_cores[1] * (1.0 - pl_azul) + _pre_cores[2] * pl_azul)
+
+
+## pinta os blocos acesos/apagados das barras (só quando muda)
 func _pintar_barras() -> void:
 	if _barra_img == null:
 		return
 	var n_acel := int(acel * 16.0)       # 0x4898a8: parte inteira
 	var n_freio := int(freio * 16.0)
-	var est := Vector2i(n_acel, n_freio)
+	var n_pre := int(pl_pico * 10.0)
+	var cp_ativa := cor_ps2(_pre_cores[0])
+	var cp_apagada := cor_preload_apagada()
+	var est := [n_acel, n_freio, n_pre, cp_apagada.to_rgba32()]
 	if est == _barra_estado:
 		return
 	_barra_estado = est
@@ -936,15 +1025,20 @@ func _pintar_barras() -> void:
 		var cor: Color
 		if p[3] == 0:
 			cor = ca[0] if p[4] < n_acel else ca[1]
-		else:
+		elif p[3] == 1:
 			cor = cf[0] if p[4] < n_freio else cf[1]
+		else:
+			cor = cp_ativa if p[4] < n_pre else cp_apagada
 		_barra_img.set_pixel(p[0], p[1], Color(cor.r, cor.g, cor.b, p[2]))
 	_barra_tex.update(_barra_img)
 
 
 func _barra(no: Dictionary, r: Rect2) -> void:
-	if _barra_tex == null or not (no.nome in _cores_barra):
-		return                       # PRELOAD_BAR: não existe nos buggies (RAM)
+	if no.nome == "PRELOAD_BAR":
+		if _barra_tex == null or not preload_on:
+			return                   # não existe nos buggies (RAM: objeto liberado)
+	elif _barra_tex == null or not (no.nome in _cores_barra):
+		return
 	draw_texture_rect_region(_barra_tex, _tela(r), _caixa("hud_tpage_bar", String(no.at.get("mBedBox", ""))))
 
 
@@ -968,6 +1062,9 @@ func atualizar(dt: float, car, corrida) -> void:
 	agulha = move_toward(agulha, alvo, passo * AGULHA_VEL)
 	acel = clampf(car.throttle, 0.0, 1.0)      # pedais suavizados (+0x380 / +0x390)
 	freio = clampf(car.brake_in, 0.0, 1.0)
+	preload_on = bool(car.P.get("pl_on", false))
+	if preload_on:
+		passo_preload(passo, car.pl_ok, car.pl_solta)
 	valores.SPEED = clampi(int(absf(car.linear_velocity.dot(car.global_transform.basis.z)) * 3.6), 0, 999)
 	var g: int = car.gear
 	valores.GEAR = null if g == 0 else g       # neutro: em branco (0x474f58)
@@ -976,9 +1073,10 @@ func atualizar(dt: float, car, corrida) -> void:
 		valores.CURRENT_LAP = maxi(corrida.volta, 1)
 		valores.TOTAL_LAPS = corrida.voltas
 		var correndo: bool = corrida.estado >= corrida.CORRENDO
-		# PAL: a 1ª volta conta desde o VAI (TIME = TOTAL até cruzar a linha)
-		valores.LAP_TIMER = (corrida.t - corrida.t_volta if corrida.volta > 1 else corrida.t) if correndo else null
-		valores.TOTAL_TIMER = corrida.t if correndo else null
+		# PAL: a 1ª volta conta desde o VAI (TIME = TOTAL até cruzar a linha);
+		# com o portão da CL01, desde a queda dele (corrida.tempo())
+		valores.LAP_TIMER = (corrida.t - corrida.t_volta if corrida.volta > 1 else corrida.tempo()) if correndo else null
+		valores.TOTAL_TIMER = corrida.tempo() if correndo else null
 		valores.BEST_LAP_TIMER = corrida.melhor if corrida.melhor != INF else null
 		valores.LEAD_TIMER = null
 		lista.clear()
@@ -1063,7 +1161,7 @@ static func _quando(h: Array, p: float) -> float:
 
 ## mundo do Godot -> (x, z) do jogo: mundo = (z - 1024, y, x) do jogo
 static func _jogo_xz(p: Vector3) -> Array:
-	return [p.z, p.x + 1024.0]
+	return [p.z, p.x + preload("res://pista/terrain.gd").Z0]
 
 
 var _cache_nos := {}
@@ -1173,6 +1271,12 @@ func passo_truques(dt: float, tr) -> void:
 			_tr = {"ant": "", "cadeia": "", "dc": 0.0, "perdeu": false, "cor": COR_TRUQUE}
 		return
 	valores.TOTAL_TRICK_SCORE = clampi(int(tr.total), 0, 9999999)
+	# aviso do gerente (0x47bb58: +0x384 novo -> o texto do +0x33c por 2 s no
+	# UNLATCHED_TRICK_MESSAGE): o Holeshot
+	if not (tr.aviso as Dictionary).is_empty():
+		var t: String = _txt(String(tr.aviso.chave))
+		mensagem("UNLATCHED_TRICK_MESSAGE", t % String(tr.aviso.nome) if t.contains("%s") else t, 2.0)
+		tr.aviso = {}
 	var ev: Dictionary = tr.ler_evento()
 	if not ev.is_empty():
 		var tipo := int(ev.tipo)
@@ -1312,7 +1416,7 @@ func _eventos(dt: float, car, corrida) -> void:
 	var ia = corrida.ia
 	if est == corrida.CORRENDO and v == corrida.voltas and not _ev.get("quadriculada", false) \
 			and ia != null and ia.jogador != null and float(ia.comp) > 0.0:
-		if corrida.voltas * float(ia.comp) - float(ia.jogador.prog) < QUADRICULADA_M:
+		if corrida.prog_chegada(float(ia.comp)) - float(ia.jogador.prog) < QUADRICULADA_M:
 			_ev.quadriculada = true
 			mostrar_bandeira("CHECK_FLAG")
 	for nome in ["WHITE_FLAG", "CHECK_FLAG"]:

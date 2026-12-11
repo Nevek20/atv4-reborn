@@ -1,5 +1,5 @@
 extends SceneTree
-## Batida carro com carro (carro/batida_carros.gd): começa a corrida com os
+## Batida carro com carro (carro/fisica/batida_carros.gd): começa a corrida com os
 ## rivais, para o jogador no grid e solta um rival atrás dele a VEL km/h
 ## (padrão 50) em linha reta. Confere: os cascos do VehicleVehicle não se
 ## atravessam (penetração máxima pequena), o jogador é empurrado pra frente,
@@ -51,6 +51,12 @@ func _physics_process(_dt: float) -> bool:
 		0:
 			if q < 20:
 				return false
+			# o rival da conta é o Bulldog (BUGGY_05), o carro de quando os casos
+			# foram montados: com a IA sorteando no gerador dela (ia.rng) o
+			# sorteio da frota mudou e o Viper caía num morro a 25 m/s (5 m/s
+			# de subida pelo chão, não pela batida; nov/2026)
+			if not OS.has_environment("RIVAL_CARRO"):
+				OS.set_environment("RIVAL_CARRO", "Bulldog")
 			seed(3)
 			c.comecar()
 			c.comecar()
@@ -76,6 +82,7 @@ func _physics_process(_dt: float) -> bool:
 				if k > 0:
 					y.car.reset_to(main.car.global_position + Vector3(0, 0, 60 + 8 * k), 0.0)
 			x = ia.rivais[0]
+			print("rival: %s (%s)" % [x.car.vehicle_id, x.nome])
 			var eu = main.car
 			var b: Basis = eu.global_transform.basis
 			var p: Vector3 = eu.global_position - b.z * 9.0

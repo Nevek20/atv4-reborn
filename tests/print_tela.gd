@@ -18,13 +18,18 @@ extends SceneTree
 ##   MEDIR=1                    imprime as medidas de cada canto em cada curso e
 ##                              salva <saida>_medidas.json (ver _medir/_estatico)
 ##   CORPO=0                    esconde a carroceria em todas as vistas
-##   CAM_MODO=3                 vista "jogo" com outra câmera do main (2 capô, 3 para-choque)
+##   CAM_MODO=3                 vista "jogo" com outra câmera do main (2 capô / guidão no ATV, 3 para-choque)
+##   HUD=0                      sem o texto de ajuda e o FPS (o HUD do jogo fica)
+##   PRELOAD=1,0.6              ATV: barra do PreLoad forçada (azul 0..1, pico vermelho 0..1)
+##   ARFAR=30                   carro congelado com o bico 30° pra cima (- = pra baixo)
 ##   VIRA=1                     direção forçada (-1..1, + = esquerda) antes dos
 ##                              prints (só no print simples, sem VISTAS)
 ##   VOLANTE_COR=1              pinta o volante solto de vermelho (vista "volante")
 ##   VOLANTE=kart               troca o estilo do volante gerado (volantes.gd)
 ##   DESLIGAR=volante_nosso     desliga melhorias (nomes do car._tem) só neste print
+##   RESGATADA=SandStorm        pintura resgatada (oficina; tools/pinturas_resgatadas.py)
 ##   PILOTO=0                   esconde o piloto (pra ver o volante)
+##   MANOBRA=No_Hander          ATV e moto: o piloto segurando a manobra (Name do tricks.xml)
 ##   VOL_DIST=0.5               vista "volante" mais perto (fração da distância)
 ##   CAM_OFF=0,1.6,-4 CAM_ALVO=0,1,-2  câmera livre (frame do jogo)
 ##   CAM_MODELO=1               CAM_OFF/CAM_ALVO no frame do modelo (pontos do jogo, PICK), CAM_FOV=30
@@ -90,6 +95,9 @@ func _initialize() -> void:
 		view = args[1]
 	if args.size() > 2:
 		veh = int(args[2])
+		if not args[2].is_valid_int():        # id do jogo (ATV_10, BUGGY_10...)
+			var ids: Array = preload("res://main.gd").frota_jogo().map(func(x): return x.id)
+			veh = maxi(ids.find(args[2]), 0)
 	if OS.has_environment("VISTAS"):
 		vistas = OS.get_environment("VISTAS").split(",", false)
 	if OS.has_environment("CURSOS"):
@@ -106,12 +114,18 @@ func _initialize() -> void:
 		for c in cursos:
 			for v in vistas:
 				shots.append([c, v])
+	# FP_OSSOS=right_shoulder,left_thigh...: ossos da primeira pessoa do ATV (piloto.ossos_fp)
+	if OS.has_environment("FP_OSSOS"):
+		load("res://carro/piloto/piloto.gd").ossos_fp = PackedStringArray(OS.get_environment("FP_OSSOS").split(",", false))
+	if OS.has_environment("FP_FADE"):          # FP_FADE=some,aparece (m)
+		var fd := OS.get_environment("FP_FADE").split(",")
+		load("res://carro/piloto/piloto.gd").fade_fp = Vector2(float(fd[0]), float(fd[1]))
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 
 
 func _overrides() -> bool:
-	for k in ["PASTA", "PONTOS", "RODA_F", "RODA_T", "DESLIGAR", "PECAS"]:
+	for k in ["PASTA", "PONTOS", "RODA_F", "RODA_T", "DESLIGAR", "PECAS", "RESGATADA"]:
 		if OS.has_environment(k):
 			return true
 	return false
@@ -135,12 +149,14 @@ func _spawn(i: int) -> void:
 	if OS.has_environment("PECAS"):             # PECAS=Bumper:BUMPER_03_HEAVYCLASS_LARGE,Tire:MUD_PREMIUM
 		for par in OS.get_environment("PECAS").split(",", false):
 			c.pecas_escolhidas[par.get_slice(":", 0)] = par.get_slice(":", 1)
+	if OS.has_environment("RESGATADA"):         # RESGATADA=SandStorm: pintura resgatada (oficina)
+		c.cores_pintura = {"resgatada": OS.get_environment("RESGATADA")}
 	if OS.has_environment("DESLIGAR"):          # DESLIGAR=volante_nosso,luzes: melhorias fora só neste print
 		c.desligadas = c.desligadas + Array(OS.get_environment("DESLIGAR").split(","))
 	c.terrain = main.terrain
 	main.add_child(c)
 	main.car = c
-	c.reset_to(main.spawn_point(), deg_to_rad(main.SPAWN_YAW))
+	c.reset_to(main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 	main.gcams.clear()
 	main.cam_ready = false
 
@@ -152,14 +168,56 @@ func _process(_dt: float) -> bool:
 			_spawn(veh)
 		else:
 			main.car.queue_free()
-			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.SPAWN_YAW))
+			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 	if multi:
 		return _process_multi()
 	if frames == 3 and OS.has_environment("CAM_MODO"):     # vista "jogo": 0 perto, 1 longe, 2 capô, 3 para-choque, 4 piloto
 		main.cam_mode = int(OS.get_environment("CAM_MODO"))
+	if frames == 3 and OS.get_environment("HUD") == "0":   # sem o texto de ajuda e o FPS (o HUD do jogo fica)
+		main.hud.visible = false
+		if main.fps_label:
+			main.fps_label.visible = false
+	# LIVRE=lado,cima (graus): olhar livre da câmera do piloto e da do guidão (como o mouse; -60 = pra baixo)
+	if frames >= 3 and OS.has_environment("LIVRE"):
+		var lv := OS.get_environment("LIVRE").split(",")
+		main.cam_piloto._mouse = true
+		main.cam_piloto._livre_alvo = Vector2(deg_to_rad(float(lv[0])), deg_to_rad(float(lv[1])))
+		main.guidao_livre.forcar(Vector2(deg_to_rad(float(lv[0])), deg_to_rad(float(lv[1]))))
 	if frames == 3 and (OS.has_environment("VIRA") or OS.has_environment("INCLINA")):
 		main.car.test_input = {"thr": 0.0, "brk": 0.0, "steer": float(OS.get_environment("VIRA")),
 			"lean": float(OS.get_environment("INCLINA"))}
+	# PRELOAD=azul,pico: barra do PreLoad do HUD do jogo forçada (ATV; azul 0..1
+	# = subida liberada, pico 0..1 = blocos vermelhos)
+	if frames >= 3 and OS.has_environment("PRELOAD") and main.hud_jogo:
+		var pl := OS.get_environment("PRELOAD").split(",")
+		main.hud_jogo.pl_azul = float(pl[0])
+		main.hud_jogo.pl_pico = float(pl[1]) if pl.size() > 1 else 0.0
+		main.hud_jogo.pl_relogio = 0.0
+		main.hud_jogo._pintar_barras()
+		main.hud_jogo.queue_redraw()
+	# ACEL=1: acelerando com o carro congelado (a alavanca e o polegar do ATV)
+	if frames == 3 and OS.has_environment("ACEL"):
+		main.car.freeze = true
+		main.car.test_input = {"thr": float(OS.get_environment("ACEL")), "brk": 0.0,
+			"steer": float(OS.get_environment("VIRA")), "lean": 0.0}
+	# MANOBRA=No_Hander: o piloto do ATV ou da moto na manobra (só a animação: o nó
+	# toca e fica segurando; sem o controlador, não cai no chão)
+	if frames == 3 and OS.has_environment("MANOBRA") and main.car.manobra_anim:
+		for t in main.car.manobras.tabela:
+			if t.nome == OS.get_environment("MANOBRA"):
+				main.car.manobra_anim.comecar(t)
+		main.car.manobras = null
+	# ARFAR=30: carro congelado com o bico 30° pra cima (empinando; - = endo),
+	# girando na origem, pra ver as câmeras presas (a do guidão olha, NOSSO)
+	if frames == 50 and OS.has_environment("ARFAR"):
+		var c = main.car
+		c.freeze = true
+		var xf: Transform3D = c.global_transform
+		var ang := deg_to_rad(float(OS.get_environment("ARFAR")))
+		xf.basis = Basis(xf.basis.x.normalized(), -ang) * xf.basis
+		c.global_transform = xf
+		c.reset_physics_interpolation()
+		print("ARFAR: bico y = %.3f" % c.global_transform.basis.z.normalized().y)
 	if frames == 90 and view != "jogo":
 		_camera(view)
 	if frames == 94:

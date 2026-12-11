@@ -77,22 +77,35 @@ func _em(tt: float) -> Array:
 	return curva[curva.size() - 1]
 
 
+# conferência (dez/2026, rodar_tudo; só o reto): na 1ª e na 2ª do vídeo o
+# HUD desse truck mostra a velocidade direto, então compara com o |v| (entre
+# parênteses). Da 3ª em diante não compara: o jogo sai da pista e sobe um
+# morro, o remake segue no asfalto (docs/historico.md, Referências).
+const LIM_12_KMH := 3.0           # |v| x vídeo na 1ª e 2ª (hoje 2)
+
+
 func _comparar() -> void:
 	var tab: Array = ref.curva if vira != 0.0 else ref.reto
 	var txt := []
 	var pior := 0.0
+	var pior_12 := 0.0
 	var soma := 0.0
 	for p in tab:
 		if vira != 0.0 and p[0] < float(ref.vira_em) - 0.4:
 			continue
 		var r := _em(p[0])
 		pior = maxf(pior, absf(r[1] - p[1]))
+		if int(p[2]) <= 2:
+			pior_12 = maxf(pior_12, absf(r[2] - p[1]))
 		soma += absf(r[1] - p[1])
 		txt.append("%.1f %d/%.0f(%.0f) %s/%s" % [p[0], p[1], r[1], r[2], str(p[2]), r[3]])
 	print("%s | vídeo/remake km/h (|v|) marcha:" % ("curva" if vira != 0.0 else "reto"))
 	for i in range(0, txt.size(), 6):
 		print("  " + "   ".join(txt.slice(i, i + 6)))
 	print("  maior diferença %.1f km/h, média %.1f" % [pior, soma / maxf(1, txt.size())])
+	if vira == 0.0:
+		print("teste_truck_video: %s (1ª e 2ª, |v| x vídeo: pior %.1f km/h, limite %.1f)" % [
+			"ok" if pior_12 <= LIM_12_KMH else "FALHA", pior_12, LIM_12_KMH])
 	if vira != 0.0:
 		var g := _em(float(ref.vira_em) + 1.0)
 		var g2 := _em(float(ref.vira_em) + 2.0)

@@ -1,6 +1,6 @@
 # Motores no Engine Simulator
 
-Um `.mr` por buggy e por truck (t01..t13) pro Engine Simulator (ATG). Cada arquivo é independente,
+Um `.mr` por buggy, por truck (t01..t13), por ATV (a01..a10) e por moto (b01..b10) pro Engine Simulator (ATG). Cada arquivo é independente,
 no mesmo formato do exemplo do EJ25 (termina com `run(...)` e `main()`).
 
 **Usar:** copia o conteúdo do arquivo pro `assets/main.mr` do engine-sim e
@@ -53,11 +53,96 @@ fábrica do truck, pneu de 17".
 | Chimera | Mitsubishi 6G74 3.5 V6 60° (turbo de mentira) | 3497 | 1-2-3-4-5-6 | 695 | 689 @ 7000 | 850 | 909 |
 | Silverado (bônus) | Chevy 5.3 Vortec LM7 | 5327 | 1-8-7-2-6-5-4-3 | 288 | 294 @ 4000 | 650 | 625 |
 
+### ATVs (a01 a a10)
+
+Cilindrada e tempo do LongName do jogo + o ATV de verdade que o modelo copia
+(docs/som_motor.md, ATVs; Scorpion e Samurai = .mr de moto feitos à mão).
+Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
+
+| ATV | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
+|---|---|---|---|---|---|---|---|
+| Nomad 250 | Honda TRX250EX (energia 50.68) | 229 | 1 | 36 | 36 @ 8500 | 1400 | 1403 |
+| Misfit 250 | Honda TRX250R (2 tempos: 2 x 4 tempos a 360°) | 493 | 1-2 | 34 | 35 @ 7500 | 1500 | 1498 |
+| Warthog 350 | Yamaha Warrior / Raptor 350 | 349 | 1 | 39 | 39 @ 8500 | 1500 | 1539 |
+| Hawk 350 | Yamaha Banshee (2 tempos: 4 x 4 tempos a 180°) | 695 | 1-3-4-2 | 37 | 36 @ 8500 | 1500 | 1495 |
+| Ikon 450 | Yamaha YFZ450 | 439 | 1 | 44 | 44 @ 10500 | 1700 | 1735 |
+| Baron 450 | Honda TRX450R | 449 | 1 | 45 | 45 @ 10000 | 1700 | 1714 |
+| Wickeedo 500 | Polaris Predator 500 | 499 | 1 | 46 | 45 @ 9000 | 1600 | 1609 |
+| Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 6000 | 1400 | 1421 |
+| Scorpion 650 | Honda CBR650R "Tuned" (.mr à mão, achado pelo Matheus) | 649 | 1-2-4-3 | - | 137 @ 14500 | - | 1132 |
+| Samurai 650 | Yamaha R1 crossplane (.mr à mão, achado pelo Matheus) | 998 | 1-3-2-4 (270/180/90/180) | - | 184 @ 13000 | - | 1123 |
+
+- **Monocilíndrico pede vazão alta:** o cabeçote do gerador é de carro (k_fluxo
+  1.6 a 3.6 nos ATVs) e o escape de 1 cilindro foi aberto como o do TRX520 do
+  engine-sim (saída ~650-950, primário ~300-480).
+- **2 tempos:** o engine-sim só tem 4 tempos. O cilindro de 2 tempos virou um
+  par de 4 tempos com a mesma medida a 360° (mesmo pulso e mesma vazão). Só
+  pegam com vazão alta (k_fluxo 1.8; com 1.0-1.4 não pegam); a potência
+  sai pela energia da mistura (~33 kJ/g, normal 48: o 2 tempos perde mistura
+  pelo escape). Medir com a placa 0.995 (com 0.998 às vezes não pega).
+- **Curva de ignição a cada 1000 rpm:** com amostras espaçadas errado (0,
+  1000, 3000, 6000, 12000) o function(1000 rpm) do engine-sim dava buracos de
+  2/3 do torque em 4500 e 7500.
+- **Partida 60 lb.ft a 1200 rpm:** com 25 a 500 os de taxa alta não pegavam e
+  o dinamômetro media só o atrito (torque negativo reto em todo rpm).
+- **TRX250EX trava em ~33 hp:** mais vazão não passa disso (OHV 2 válvulas,
+  corte 8750; o de verdade tem ~18 hp e o jogo pede 36): vazão 3.4 e a energia
+  da mistura acerta (50.68, ~1.05x).
+- **4 em linha de moto pelo gerador (reprovado de ouvido):** com a queima dos
+  ATVs (2.0 / 0.85) parava em ~71 hp por mais vazão que desse; com 3.0 / 1.0
+  vai a ~96 (CBR) e ~106 (ZX). Vazão acima de ~2.2 DERRUBA a potência (CBR:
+  2.6 = 88 hp, 3.2 = 57, 5.6 = 18). Ficaram ruins de ouvido e foram trocados
+  pelos .mr à mão (abaixo).
+- **Lenta x placa não é monotônica** nos monocilíndricos (aberta demais o
+  motor apaga também): o ajuste varre placas de 0.9995 a 0.985 de 0.0005 em
+  0.0005 e refina em volta da melhor.
+
+### Motos (b01 a b10)
+
+A moto de verdade que o modelo copia (docs/som_motor.md, Motos) com a
+potência DE VERDADE (a do jogo é ~metade; nos ATVs foi a do jogo). Massa do
+.mr = a do jogo + 80 kg de piloto, pneu de 13", ~120 km/h no corte.
+
+| moto | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
+|---|---|---|---|---|---|---|---|
+| Racoon 125 | Honda CR125R (2 tempos: 2 x 4 tempos a 360°, energia 50.29) | 250 | 1-2 | 42 | 43 @ 10000 | 1700 | 1718 |
+| Seismo 250 | Yamaha YZ250 (2 tempos: 2 x 4 tempos a 360°, energia 37.39) | 499 | 1-2 | 46 | 46 @ 8500 | 1600 | 1603 |
+| Trailhog 250 | Kawasaki KX250F | 250 | 1 | 42 | 41 @ 13000 | 2000 | 2024 |
+| Vandal 300 | Suzuki DR-Z400E | 398 | 1 | 48 | 47 @ 9500 | 1700 | 1706 |
+| RAW 450 | Honda CRF450R | 449 | 1 | 55 | 53 @ 10500 | 1800 | 1764 |
+| Woodski 450 | KTM 450 SX Racing | 449 | 1 | 56 | 54 @ 10500 | 1800 | 1849 |
+| Raider 450 | Honda CRF450X | 449 | 1 | 45 | 45 @ 10000 | 1700 | 1725 |
+| Phoenix 650 | Kawasaki KLR650 | 652 | 1 | 48 | 48 @ 6000 | 1300 | 1285 |
+| Avenger 650 | Honda XR650R | 649 | 1 | 61 | 61 @ 7000 | 1300 | 1283 |
+| Guv'nor 650 | Honda XR650L | 644 | 1 | 40 | 40 @ 5500 | 1300 | 1312 |
+
+- **Pico depois da ficha:** nos 4 tempos que giram alto (KX250F, CRF450R e
+  X, KTM) o pico sai 1000 a 2500 rpm acima do da ficha: monocilíndrico com a
+  vazão alta do gerador sobe até o corte. A potência bate; o som não muda.
+- **Queima de moto nos que giram alto:** a KX250F (13.5:1, corte 13500)
+  parava em ~34 hp com a queima dos ATVs (2.0 / 0.85) e mais vazão
+  DERRUBAVA (k 5.3 = 25 hp). Com a do 4 em linha (mte 3.0, mbe 1.0) dá a
+  potência com a vazão de 2.9. CR125R e KX250F usam essa.
+- **2 tempos de moto:** como o Misfit e o Hawk (par de 4 tempos a 360°),
+  medidos com PLACA=0.995 (com 0.998 e energia abaixo de ~48 davam 0 hp).
+  A YZ250 tem quase a medida do TRX250R: o que separa é a potência (46 x 34)
+  e o escape. A CR125R precisou de mistura NORMAL (50, não ~33): 125 cc
+  girando a 12500 com a vazão de 1.8 não chegava nos 42.
+
 - **Panther (t06) é feito à mão:** o `t06_panther_gm_ls_custom.mr` é um LS
   com coletor custom que o Matheus achou (primários desiguais, pistão e biela
   leves, `noise` 1.0, peso de som por cilindro). Escolhido de ouvido em
   nov/2026 contra 2JZ, V8 383 (escape comum e coletor 180°) e diesel
   Duramax. Fica fora do `gerar_motores.py`: mexer no próprio arquivo.
+- **Scorpion (a09) e Samurai (a10) são feitos à mão:** os .mr que o Matheus
+  achou na internet (dez/2026): CBR650R "Tuned" (sim. 9000 Hz, cabeçote no
+  formato antigo `cylinder_head`) e Yamaha R1 crossplane (moentes
+  0/90/270/180). Vieram de uma versão mais nova do engine-sim: fim de linha
+  CRLF (o compilador dá "Unidentified token" na linha 1) e parâmetros que o
+  nosso não tem (folga da embreagem e do veículo, `max_brake_force`,
+  `convolution`), tirados. Fora isso, como vieram. Potência de verdade de
+  moto (só o som). Aprovados de ouvido no jogo (dez/2026). Fora do
+  `gerar_motores.py`.
 - **Lenta alta de propósito** (Punisher, Herbst TT, Hammerhead):
   comando grande, abaixo de ~1000 apagam. A placa tem margem: fechando
   0.0001 a mais ainda não apaga (os buggies Renegade e Hurricane estavam a

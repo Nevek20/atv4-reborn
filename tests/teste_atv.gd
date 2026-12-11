@@ -90,10 +90,10 @@ func _frota() -> void:
 		Main.configurar(c, v)
 		c.terrain = terrain
 		root.add_child(c)
-		var nomes := []
+		# peças da carroceria pelo registro (o Exhaust vai pro escape que treme, motor_treme)
+		var nomes: Array = c.pecas_corpo.keys()
 		var pinta := 0
 		for n in c.model_root.get_children():
-			nomes.append(String(n.name))
 			if n.name == "Fairing" and n is MeshInstance3D:
 				for i in n.mesh.get_surface_count():
 					if c._mats_pintura.has(n.get_surface_override_material(i)):
@@ -189,9 +189,7 @@ func _montagem() -> void:
 	if absf(car.P.final - FINAL_FABRICA) > 1e-4 or absf(car.P.gear_r - RE_RAM) > 1e-4:
 		_falha("final %.3f / ré %.1f (fábrica %.2f / RAM %.0f)" % [car.P.final, car.P.gear_r, FINAL_FABRICA, RE_RAM])
 	print("  câmbio %s final %.2f ré %.0f, massa %.0f kg" % [str(Array(car.gears).slice(1)), car.P.final, car.P.gear_r, car.mass])
-	var nomes := []
-	for n in car.model_root.get_children():
-		nomes.append(String(n.name))
+	var nomes: Array = car.pecas_corpo.keys()
 	for k in ["Fairing", "Exhaust", "Nerfbar"]:
 		if not k in nomes:
 			_falha("sem a peça %s na carroceria" % k)
@@ -305,8 +303,8 @@ func _physics_process(dt: float) -> bool:
 			if sv.nosso_eixo:
 				var ax: Dictionary = sv.truck.RearAxle
 				var px: Transform3D = sv.truck.RearAxle.mis[0].transform
-				erro_nosso = maxf(erro_nosso, (ax.rodas[0].pivot.position - px * ax.wl).length())
-				erro_nosso = maxf(erro_nosso, (ax.rodas[1].pivot.position - px * ax.wr).length())
+				erro_nosso = maxf(erro_nosso, (ax.rodas[0].pivot.position - px * ax.hl).length())
+				erro_nosso = maxf(erro_nosso, (ax.rodas[1].pivot.position - px * ax.hr).length())
 			for mi in a:
 				var d: Transform3D = mi.transform
 				maxd = maxf(maxd, (a[mi].origin - d.origin).length() + (a[mi].basis.x - d.basis.x).length()

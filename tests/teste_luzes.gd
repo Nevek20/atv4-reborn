@@ -7,7 +7,7 @@ extends SceneTree
 ## Uso: godot --headless --path . -s res://tests/teste_luzes.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
-const Luzes := preload("res://carro/luzes.gd")
+const Luzes := preload("res://carro/visual/luzes.gd")
 
 var i := -1
 var car = null
@@ -49,8 +49,6 @@ func _conferir() -> void:
 			mats += 1
 			com_cor += 1 if m.vertex_color_use_as_albedo else 0
 	var ok_cor: bool = com_cor == mats and car.cor_k() > 4.0
-	if v.get("extra", false):
-		ok_cor = com_cor == 0          # carro extra (.glb): materiais PBR do modelo, sem cor de vértice
 	var linha := "%-9s %-10s cor do vértice %d/%d (k %.2f)" % [v.id, v.name, com_cor, mats, car.cor_k()]
 	if lz == null:
 		print(linha + "  sem lente achada  %s" % ("ok" if ok_cor else "FALHA"))

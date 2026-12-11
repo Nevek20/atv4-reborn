@@ -48,6 +48,10 @@ func _carro(i: int, susp: bool):
 	c.vehicle_id = v.id
 	c.suspension = susp
 	c.freeze = true               # sem chão: fica parado onde nasceu
+	# um longe do outro: todos no mesmo ponto, a batida carro com carro
+	# empurrava um pro outro num passo qualquer do começo e o olho (posição
+	# INTERPOLADA) ficava até 2 passos atrás (falhava às vezes, 9 a 16 cm)
+	c.position = Vector3(20.0 * root.get_child_count(), 0.0, 0.0)
 	root.add_child(c)
 	return c
 
@@ -59,9 +63,7 @@ func _falha(s: String) -> void:
 
 func _process(_dt: float) -> bool:
 	frames += 1
-	# espera uns passos de física: o olho usa a posição INTERPOLADA do modelo,
-	# que no 3º quadro às vezes ainda estava 1 passo atrás (falhava ~1 em 2
-	# vezes no Bulldog, 8.5 cm, sem nada errado no carro)
+	# espera uns passos de física: o olho usa a posição INTERPOLADA do modelo
 	if frames < 12:
 		return false
 	for p in carros:

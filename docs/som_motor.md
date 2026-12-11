@@ -72,6 +72,103 @@ som/loops/tNN_* e o tocador acha pela id (o bônus pela entrada "som" do
 main.gd). O som do motor vale nos trucks mesmo com as outras melhorias
 desligadas neles.
 
+## Motor por ATV (dez/2026)
+
+Cilindrada e tempo (2 ou 4) = LongName do data/vehicles.xml (dado do jogo:
+"250cc 4 Stroke", "350cc 2 Stroke"...). O ATV de verdade = o que o modelo do
+jogo copia, pela frente de cada um (prints 3/4 de frente sem piloto); o jogo
+não tem marca em lugar nenhum e na web não tem fonte ligando nome a modelo
+(só fã dizendo que dá pra reconhecer Banshee, 450R, YFZ e DS650 [23]). O
+Matheus achou 5 e confirmou o resto (dez/2026). Scorpion e Samurai são
+criação deles e o som deles no jogo é diferente de todo o resto: motor de
+moto esportiva, 4 em linha (escolha do Matheus). HP = o de fábrica do jogo
+(Drive_torque x 250 com as peças de fábrica), menos nas 2 motos (potência de
+verdade: é só o som, a física continua a do jogo); massa = a do jogo + 80 kg
+de piloto no .mr.
+
+| ATV | LongName | HP / kg | Motor (por que) | Medidas (fonte) | Faixa |
+|---|---|---|---|---|---|
+| Nomad 250 (01) | 250cc 4 Stroke - Amateur | 36 / 170 | Honda TRX250EX Sportrax, OHV 2 válvulas, a ar (2 faróis retangulares com a grade no meio, a cara dos EX) | 68.5 x 62.2, 229 cc, 9.2:1 [13] | 1400 (NOSSO) - 8750 [13] |
+| Misfit 250 (02) | 250cc 2 Stroke - Amateur | 34 / 165 | Honda TRX250R, 2 tempos (Matheus) | 66 x 72, 246 cc [14] | 1500-9500 (estimada) |
+| Warthog 350 (03) | 350cc 4 Stroke - Amateur | 39 / 175 | Yamaha Warrior 350 / Raptor 350, a ar (o único 350 4 tempos esportivo; o motor é o mesmo nos dois) | 83 x 64.5, 348 cc [15] | 1500-8500 (estimada) |
+| Hawk 350 (04) | 350cc 2 Stroke - Amateur | 37 / 170 | Yamaha Banshee, 2 cilindros 2 tempos (Matheus; grade com 2 faróis redondos) | 64 x 54, 347 cc [16] | 1500-9500 (estimada) |
+| Ikon 450 (05) | 450cc 4 Stroke - Pro | 44 / 160 | Yamaha YFZ450, DOHC 5 válvulas (Matheus; 2 faróis embaixo do bico) | 95 x 62, 439 cc [18] | 1700-11000 (estimada) |
+| Baron 450 (06) | 450cc 4 Stroke - Pro | 45 / 158 | Honda TRX450R, Unicam 4 válvulas (Matheus) | 96 x 62, 449 cc [17] | 1700-10500 (estimada) |
+| Wickeedo 500 (07) | 500cc 4 Stroke - Pro | 46 / 165 | Polaris Predator 500, DOHC 4 válvulas a água (Matheus) | 99.2 x 64.6, 499 cc, 10.8:1 [19] | 1600-9000 [19] |
+| Wildcat 650 (08) | 650cc 4 Stroke - Pro | 49 / 170 | Bombardier DS650 (Rotax) (Matheus) | 100 x 83, 653 cc [20] | 1400-8000 (estimada) |
+| Scorpion 650 (09) | Bonus - Pro | 110 / 160 | Honda CBR650R "Tuned", 4 em linha (moto; .mr achado pelo Matheus) | 67 x 46, 649 cc, 137 hp @ 14500 no dinamômetro | 1132-16200 (do .mr) |
+| Samurai 650 (10) | Bonus - Pro | 130 / 155 | Yamaha R1 crossplane, 4 em linha (moto; .mr achado pelo Matheus) | 79 x 50.9, 998 cc, 184 hp @ 13000 no dinamômetro | 1123-14300 (do .mr) |
+
+- **Antes (reprovado pelo Matheus):** a 1ª versão escolheu o motor só pela
+  classe (Raptor 250, KTM 525, Raptor 660R, KFX700 e o TRX450R / YFZ450
+  trocados), sem olhar o modelo. Ikon e Baron só trocaram de lugar: o YFZ450
+  gravado foi pro a05 (44 hp, o alvo do Ikon); o TRX450R foi reajustado pros
+  45 hp do Baron e gravado de novo.
+- **Scorpion e Samurai (dez/2026):** os gerados (CBR600F4i [21] e ZX-6R 636
+  [22], 4 em linha com virabrequim plano, vazão 2.18 + energia) ficaram ruins
+  de ouvido (Matheus: "todos os audios estão bonitinhos e legais, apenas o
+  Samurai e o Scorpion q estão ruins"). Trocados pelos .mr que ele achou na
+  internet: CBR650R "Tuned" no Scorpion (Honda, 4 em linha plano) e R1
+  crossplane no Samurai (ronco de V4, bem diferente do resto). Feitos à mão
+  como o Panther (som/engine_sim/LEIA-ME.md). Aprovados de ouvido no jogo
+  (dez/2026).
+- **Corte do jogo por carro:** o atv_base.xml tem lenta 1000 e limitador
+  9000 (buggy e truck: 8000), e o atv_02/atv_04 (os 2 tempos) sobem pra
+  11000. O tocador estica do 1000 até o corte DO CARRO (car.P.lim_on ->
+  motor_som.jogo_corte).
+- **2 tempos (NOSSO, o jeito de fazer no engine-sim):** o engine-sim só tem 4
+  tempos. Um cilindro de 2 tempos dispara a cada volta e aspira o volume dele
+  a cada volta; 2 cilindros de 4 tempos com a MESMA medida no mesmo moente
+  (360°) fazem igual (mesmo pulso, mesma vazão). Misfit = 2 x 66 x 72; Hawk =
+  4 x 64 x 54 disparando a cada 180° (Banshee com virabrequim de 180°:
+  escolha nossa, não achei a fonte; é o comum nos 2 tempos de 2 cilindros),
+  2 escapes e 2 carburadores como o de verdade. Comando com muito cruzamento
+  faz o papel das janelas.
+- Faixa: lenta de ATV ~1300-1700. Corte com fonte só no TRX250EX (8750,
+  Honda), no Predator (~9000, manual de serviço) e nas 2 motos; o resto é
+  estimativa (não achei o limitador de fábrica).
+
+## Motor por moto (dez/2026)
+
+O Matheus: "pesquise o modelo baseado da moto, veja as configurações do motor
+da moto original e faça exatamente no Engines simulator o motor da vida real".
+Como nos ATVs: cilindrada e tempo = LongName do vehicles.xml; a moto de
+verdade = a que o modelo copia (prints sem piloto, de lado e 3/4 de frente:
+carenagem, farol e cor de fábrica). O jogo não tem marca nem descrição das
+motos e o som dele não separa uma da outra (5 bancos CROSS1..CROSS5 em
+rodízio). Mandadas pro Matheus conferir: 02, 03, 05 e 06 firmes; 01, 04, 07,
+08, 09 e 10 com alternativa (dez/2026, esperando a resposta).
+
+- **Potência de VERDADE** (diferente dos ATVs): a do jogo nas motos é uns 50
+  a 60% da real (coluna "jogo") e o pedido foi o motor da vida real. Estrangular
+  a vazão pra dar 24 hp num 250 2 tempos muda o ronco. É só o som: a física
+  continua a do jogo (como no Scorpion e no Samurai).
+- Massa do .mr = a do jogo + 80 kg de piloto; pneu de 13".
+- Corte do jogo: bike_01 e bike_02 (os 2 tempos) 11000, o resto 9000 (o
+  bike_base). O tocador estica do 1000 até esse corte, como nos ATVs.
+- Lenta e corte de fábrica quase nunca saem na ficha: sem fonte = estimado.
+
+| Moto | LongName | Jogo HP / kg | Moto de verdade (por que) | Medidas (fonte) | Alvo | Faixa |
+|---|---|---|---|---|---|---|
+| Racoon 125 (01) | 125cc 2 Stroke - Amateur | 22 / 100 | Honda CR125R 2005 (vermelha, camuflado azul; a YZ125 tem a mesma medida) | 54 x 54.5, 124.8 cc, 8.6:1, válvula RC [28] | 42 hp @ 11500 [28] | 1700-12500 (estimada) |
+| Seismo 250 (02) | 250cc 2 Stroke - Amateur | 24 / 105 | Yamaha YZ250 2006 (azul e branca, tanque e aba da Yamaha) | 66.4 x 72, 249 cc, 9.2-10.9:1, YPVS [24] | 46 hp @ 8600 (dinamômetro MXA) [24] | 1600-10000 (estimada; força até ~9700 [24]) |
+| Trailhog 250 (03) | 250cc 4 Stroke - Amateur | 24 / 110 | Kawasaki KX250F 2006 (verde e preta) | 77 x 53.6, 249 cc, 13.5:1, DOHC 4 válvulas [25] | 42 hp @ 11500 [25] | 2000 [25] - 13500 (estimada) |
+| Vandal 300 (04) | 300cc 4 Stroke - Amateur | 26 / 110 | Suzuki DR-Z400E (amarela, farol na placa da frente; não existe 300 4 tempos de verdade) | 90 x 62.6, 398 cc, 12.2:1, DOHC 4 válvulas [29] | 48 hp @ 9000 [29] | 1700-9500 (estimada) |
+| RAW 450 (05) | 450cc 4 Stroke - Pro | 29 / 100 | Honda CRF450R 2006 (vermelha e branca de motocross; "Team Fury MX Bike 1") | 96 x 62.1, 449 cc, 12.0:1, Unicam 4 válvulas [26] | 55 hp @ 9000 [26] | 1800 [26] - 10500 (estimada) |
+| Woodski 450 (06) | 450cc 4 Stroke - Pro | 32 / 110 | KTM 450 SX Racing 2005 (laranja de motocross) | 95 x 63.4, 449 cc, 12.0:1, SOHC 4 válvulas [27] | 56 hp [27] | 1800-10500 (estimada) |
+| Raider 450 (07) | 450cc 4 Stroke - Pro | 30 / 105 | Honda CRF450X 2006 (vermelha com máscara de farol: o enduro da RAW; "Team Fury MX Bike 2") | 96 x 62, 449 cc, 12.0:1, Unicam 4 válvulas [30] | 45 hp @ 7500 [30] | 1700-10000 (estimada) |
+| Phoenix 650 (08) | 650cc 4 Stroke - Pro | 37 / 125 | Kawasaki KLR650 2006 (verde, bolha alta, carenagem de aventura, chassi próprio) | 100 x 83, 651 cc, 9.5:1, DOHC 4 válvulas [31] | 48 hp @ 6500 [31] | 1300 (estimada) - 7800 [31] |
+| Avenger 650 (09) | 650cc 4 Stroke - Pro | 34 / 115 | Honda XR650R (branca e vermelha, enduro grande) | 100 x 82.6, 649 cc, 10.0:1, SOHC RFVC a água [32] | 61 hp @ 6750 [32] | 1300-8000 (estimada) |
+| Guv'nor 650 (10) | Bonus - Pro | 42 / 120 | Honda XR650L (máscara azul com farol; vermelha, branca e azul) | 100 x 82, 644 cc, 8.3:1, SOHC RFVC a ar, CV 42.5 [33] | 40 hp (estimada) | 1300-7500 (estimada) |
+
+- Alternativas mandadas pro Matheus: 01 Yamaha YZ125; 04 Kawasaki KLX300R;
+  07 Husqvarna TE450; 08 KTM 640 Adventure; 09 Husqvarna TE610; 10 Suzuki
+  DR650. Trocar = mexer na entrada bNN do gerar_motores.py, ajustar e gravar
+  de novo só ela.
+- 2 tempos (01 e 02): o mesmo par de 4 tempos a 360° do Misfit. A YZ250 tem
+  quase a medida do TRX250R (66 x 72): o que separa é a potência (46 x 34 hp)
+  e o escape.
+
 ## Gravação (Matheus)
 
 - Uma pasta por carro, `som/buggy_NN/`, com `on_<rpm>.ogg` (acelerando,
@@ -95,12 +192,39 @@ desligadas neles.
 10. Subaru EJ25 (limitador 6500, ordem 1-3-2-4): https://thinktuning.com/subaru-ej25-engine/
 11. Lancia Delta S4: https://en.wikipedia.org/wiki/Lancia_Delta_S4
 12. engine-sim: https://github.com/ange-yaghi/engine-sim
+13. Honda TRX250EX (229 cc, 68.5 x 62.2, 9.2:1, OHV): https://hondanews.com/en-US/powersports/releases/release-949ca084c8a63df9e7b455004c34c5d2-2004-honda-sportrax-250ex-specifications ; limitador 8750: https://hondanews.com/en-US/powersports/releases/release-0f0fccfc85773f5f028a7e004c34c010-2007-honda-trx250ex-features-benefits
+14. Honda TRX250R (2 tempos, 66 x 72, 246 cc): https://en.wikipedia.org/wiki/Honda_TRX250R
+15. Yamaha Raptor 350 (83 x 64.5, 348 cc, ar, SOHC): https://www.atv.com/specs/yamaha/sport/2011/raptor/350.html ; Warrior 350 (o mesmo motor): https://www.webbikeworld.com/yamaha-warrior-350-specs-hp-weight-and-top-speed
+16. Yamaha Banshee 350 (2 cilindros 2 tempos, 64 x 54, 347 cc): https://redo-parts.com/blogs/banshee-parts-reference/banshee-engine-displacement
+17. Honda TRX450R (96 x 62, 12:1, Unicam): https://hondanews.com/en-US/releases/release-b2203e435d7d58c8124276004c34c00d-2007-honda-trx450r-trx450er-specifications
+18. Yamaha YFZ450 (439 cc, 95 x 62, DOHC 5 válvulas, 2 faróis): https://off-road.com/atv/tech/2004-yamaha-yfz450-specs-30497.html
+19. Polaris Predator 500 (99.2 x 64.6, 499 cc, 10.8:1, DOHC): https://webbikeworld.com/polaris-predator-500-specs-hp-weight-and-top-speed ; lenta 1600 e limite ~9000 do manual de serviço 2003 (trecho da busca, a página bloqueia leitura automática): https://manualmachine.com/polaris/predator2003/20593129-service-manual
+20. Bombardier DS650 (Rotax 100 x 83): https://cdn-fastly.atv.com/specs/bombardier/sport/2005/ds/650/detail.html
+21. Honda CBR600F4i (67 x 42.5, 12:1, 110 hp a 12500): https://hondanews.com/en-US/powersports/releases/release-c0ffa21a5a82175a475247004c34c53d-2004-honda-cbr600f4i-specifications ; corte 14200: https://en.wikipedia.org/wiki/Honda_CBR600F ; lenta 1250: https://maintenanceschedule.com/honda-cbr600f4i-maintenance-schedule/
+22. Kawasaki ZX-6R 636 2005 (636 cc, ~130 hp, luz de troca ~15000; a página diz 68.9 de diâmetro, que não fecha 636 cc: o 68 x 43.8 é o das outras): https://www.motorcyclespecs.co.za/model/kawasaki/kawasaki_zx6r%2005.htm ; 12.9:1: https://www.totalmotorcycle.com/photos/2005models/2005models-Kawasaki-Ninja-ZX-6R
+23. Fãs reconhecendo os modelos: https://www.bansheehq.com/forums/topic/68860-atv-off-road-fury-4/ e https://www.ebay.com/itm/314397882867
+24. Yamaha YZ250 2006 (66.4 x 72, 9.2-10.9:1, YPVS, PWK 38): https://global.yamaha-motor.com/news/2005/0613/yz_series.html ; dinamômetro da MXA (46.4 hp a 8600, força até ~9700): https://motocrossactionmag.com/two-stroke-tuesday-we-test-the-2006-yamaha-yz250
+25. Kawasaki KX250F 2006 (77 x 53.6, 13.5:1, DOHC): https://www.motorcycle.com/specs/kawasaki/off-road/2006/kx/250f/detail.html ; 32 kW (43 PS) a 11500 (ficha sem fonte de fábrica): https://motovies.blogspot.com/2013/01/kawasaki-kx250f-249-2006-2007.html ; lenta 2000-2100 (manual do 2013): https://www.manualowl.com/am/Kawasaki/2013-KX250F/Manual/10568?page=56
+26. Honda CRF450R 2006 (96 x 62.1, 12:1, Unicam, Keihin 40 mm): https://hondanews.com/en-US/powersports/releases/release-5c9b21973351d1201aaf6a004c34c204-2006-honda-crf450r-specifications ; 55 hp a 9000: https://bikez.com/motorcycles/honda_crf_450_r_2006.php ; lenta 1800 ± 100 (manual de um CRF450R anterior, cópia no bike-parts.fr, CRF450RB)
+27. KTM 450 SX Racing 2005 (95 x 63.4, 12:1, SOHC 4 válvulas): https://bikez.com/motorcycles/ktm_450_sx_racing_2005.php ; 56 hp: https://www.motorcycle.com/specs/ktm/off-road/2005/sx/450-racing/detail.html
+28. Honda CR125R 2005 (54 x 54.5, 8.6:1, válvula RC): https://hondanews.com/en-US/powersports/releases/release-12f1522fc584988ca8df17004c34c31c-2005-honda-cr125r-specifications ; 31.3 kW (42.6 PS) a 11500: https://global.honda/newsroom/news/2004/2041122-cr125r-eng.html
+29. Suzuki DR-Z400E (90 x 62.6, 12.2:1, DOHC): https://www.totalmotorcycle.com/photos/2007models/2007models-Suzuki-DR-Z400E ; 48 hp a 9000 (linha DR-Z400): https://suzukicycles.org/DR-series/DR-Z400-a.shtml
+30. Honda CRF450X (96 x 62, 12:1, Unicam): https://hondanews.com/en-US/powersports/releases/release-5a2c640c6e113080a6fad9004c34bff8-2007-honda-crf450x-specifications ; 44.8 hp a 7500: https://moto-data.net/honda/crf-450x-2005-2006
+31. Kawasaki KLR650 2006 (100 x 83, 9.5:1, DOHC): https://www.totalmotorcycle.com/photos/2006models/2006models-Kawasaki-KLR650 ; 35 kW (48 hp) a 6500: https://www.moto-data.net/kawasaki/klr-650-2006-2007 ; giro máximo 7800 (2008): https://www.ultimatespecs.com/motorcycles-specs/kawasaki/kawasaki-klr-650-2008
+32. Honda XR650R (100 x 82.6, 10:1, RFVC a água): https://hondanews.com/en-US/releases/release-830e7f8b6c3ae5cc542e50004c34c3f1-2005-honda-xr650r-specifications ; 61 hp a 6750: https://www.ultimatespecs.com/motorcycles-specs/honda/honda-xr-650-r-2001
+33. Honda XR650L (100 x 82, 8.3:1, RFVC a ar, CV 42.5): https://hondanews.com/en-US/powersports/releases/release-8952349198b42b1ae9f70e004c34bea3-2008-honda-xr650l-specifications
 
 ## Tocador no Godot (motor_som.gd)
 
-- Pasta pelo id: BUGGY_07 -> `som/loops/07_*`. Um AudioStreamPlayer por loop
+- Os .wav ficam no `atv4-dados/loops` (107 MB, fora do git do projeto desde
+  dez/2026); `python tools/montar_assets.py --so loops` copia pra
+  `som/loops`. O `info.csv` de cada motor fica no projeto, com o
+  `info.csv.import` ("keep": sem ele o Godot importa como tradução).
+- Pasta pelo id: BUGGY_07 -> `som/loops/07_*`, TRUCK_07 -> `t07_*`, ATV_07 -> `a07_*`, BIKE_07 -> `b07_*`. Um AudioStreamPlayer por loop
   (sem posição 3D), só os que têm peso tocam (no máximo 4).
-- rpm real = lenta gravada + (rpm do jogo - 1000) / 7000 x (último on - lenta).
+- rpm real = lenta gravada + (rpm do jogo - 1000) / (corte do jogo - 1000) x
+  (último on - lenta). Corte do jogo = o limitador do XML do carro (8000
+  buggy e truck, 9000 ATV e moto, 11000 ATV e moto de 2 tempos).
 - Camada acelerando = on_RRRR; camada soltando = off_RRRR + lenta.wav (no rpm
   medido dela). Em cada uma, os 2 loops vizinhos do rpm real com pitch =
   rpm / rpm gravado e crossfade de potência constante.

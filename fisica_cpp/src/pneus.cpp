@@ -1,8 +1,8 @@
-// Pneus em C++ (porta linha a linha do carro/car.gd: _tires, _powerslide,
+// Pneus em C++ (porta linha a linha do carro/camadas/carro_pneus.gd: _tires, _powerslide,
 // _corte_recuperacao, _side_to_fwd, _h_lat, _arrasto). Mesmos números do
 // GDScript: escalar em double, vetor em Vector3 (float), mesma ordem das
 // contas e das forças aplicadas. Os comentários com endereço do exe estão no
-// car.gd; aqui só o que ajuda a ler.
+// carro_pneus.gd; aqui só o que ajuda a ler.
 #include "fisica_carro.h"
 
 #include <godot_cpp/classes/rigid_body3d.hpp>
@@ -24,8 +24,9 @@ struct Roda {
 struct EstadoPneu {
 	double stf_blend, sideslip, steer, steer_cx, ps_qtd, ps_esc, ps_emb_ant, drive_slip;
 	double throttle, brake_in, mu_medio, amort_medio, air_time, emb_in, mult_sub, esc_dir;
+	bool trava = false;  // largada_trava (0x5b4)
 	int64_t ps_estado, gear, grounded;
-	bool rtc_patinou, lateral_game;
+	bool rtc_patinou;
 };
 
 static bool motriz(const Roda &w, const FisicaCarro::Params &p) {
@@ -210,11 +211,11 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	e.ps_estado = c->get(N.ps_estado);
 	e.gear = c->get(N.gear);
 	e.grounded = c->get(N.grounded);
-	e.lateral_game = c->get(N.lateral_game);
 	e.drive_slip = c->get(N.drive_slip);
 	e.rtc_patinou = c->get(N.rtc_patinou);
 	e.mult_sub = c->get(N.mult_sub);
 	e.esc_dir = c->get(N.esc_dir);
+	e.trava = c->get(N.largada_trava);
 
 	Array wd = c->get(N.wheels);
 	std::vector<Roda> ws((size_t)wd.size());
@@ -261,6 +262,9 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	if (absd(v_f) < 0.223472) {
 		kappa *= absd(v_f) / 0.223472;
 	}
+	if (e.trava) {
+		kappa = 0.0;  // 0x20ede8: com a 0x5b4 (espera do portão) não vira
+	}
 
 	int nf = 0, nr = 0;
 	for (Roda &w : ws) {
@@ -297,7 +301,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	double brk = e.brake_in;
 	if (brk > 0.0 && (nf + nr) > 0) {
 		double dmax = brk * MPH_G * p.brake_decel * brake_fscale.eval(mu);
-		double f_prev = mass * (double)b->get_gravity().dot(fwd) * gravity_scale;
+		double f_prev = mass * 9.81 * gravity_scale * -(double)fwd.y;   // corpo+0x710 deste passo (o get_gravity() do Godot já tem a escala)
 		double spd = v.length();
 		if (spd > 1e-6) {
 			f_prev -= arrasto_de(c, e.amort_medio, (int64_t)ws.size(), spd, dt) * v_f / spd;
@@ -457,8 +461,6 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	powerslide(e, ws, dt, v_p);
 
 	// elipse de atrito
-	double lat_dem = 0.0;
-	double lat_got = 0.0;
 	for (Roda &w : ws) {
 		const Elipse &el = w.front ? p.ell_f : p.ell_r;
 		double mu_w = mind(w.mu, 1.0);
@@ -496,8 +498,6 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 			min_scale *= p.ps_ellipse;
 		}
 		w.sat = clamped;
-		lat_dem += absd(fx);
-		lat_got += absd(w.fx);
 		if (clamped) {
 			w.grip = maxd(w.grip - el.shrink * dt, min_scale);
 		} else {
@@ -587,7 +587,8 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 			beta_rate = ((v_f * sx - v_l * sz) / mass / (v_p * v_p) - yaw_now) * sgn_v;
 		}
 		if (v_f > 0.0 && v_p < 30.0 * MPH_G && e.steer != 0.0 && yaw_now * e.steer > 0.0) {
-			const Roda &fw = e.steer > 0.0 ? ws[0] : ws[1];
+			// 0x210ce0: com uma roda na frente (moto, 0x3a0 < 2) é sempre ela
+			const Roda &fw = (e.steer <= 0.0 && ws[1].front) ? ws[1] : ws[0];
 			Vector3 r_fw = Vector3((real_t)fw.px, 0.0f, (real_t)fw.pz) - Vector3(com.x, 0.0f, com.z);
 			Vector3 dir_loc = Vector3((real_t)v_l, 0.0f, (real_t)v_f).normalized();
 			if ((double)dir_loc.dot(r_fw.normalized()) < 0.8660254) {
@@ -637,25 +638,15 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	double hl = e.stf_blend * p.h_long_stf + (1.0 - e.stf_blend) * p.h_long;
 	double h_lat = h_lat_de(p, b, left);
 	Vector3 base = com_w - b->get_global_position();
-	double lat_sum = 0.0;
 	for (Roda &w : ws) {
 		double az = w.front ? p.axle_f : p.axle_r;
 		double sy = w.front ? sum_f : sum_r;
 		if (w.fx != 0.0) {
-			if (e.lateral_game) {
-				b->apply_force(left * (real_t)w.fx, base + n * (real_t)(sy * h_lat) + fwd * (real_t)az);
-			} else {
-				lat_sum += w.fx;
-			}
+			b->apply_force(left * (real_t)w.fx, base + n * (real_t)(sy * h_lat) + fwd * (real_t)az);
 		}
 		if (w.fz != 0.0) {
 			b->apply_force(fwd * (real_t)w.fz, base + n * (real_t)(sy * hl) + fwd * (real_t)az);
 		}
-	}
-	if (!e.lateral_game) {
-		double keep = lat_dem < 1.0 ? 1.0 : lat_got / lat_dem;
-		b->apply_force(left * (real_t)lat_sum, base + n * (real_t)(sum_r * h_lat));
-		b->apply_torque(n * (real_t)torque * (real_t)keep);
 	}
 
 	// atrito interno
@@ -692,7 +683,7 @@ double FisicaCarro::pneus(double dt, Vector3 v, Vector3 fwd, Vector3 left, Vecto
 	return f_int;
 }
 
-// car.gd _agua_passo + objetos_rx01.agua_em: profundidade de cada roda na
+// carro_rodas.gd _agua_passo + objetos_rx01.agua_em: profundidade de cada roda na
 // água (fundo = centro - raio em y) e a água da última roda. Mesma ordem do
 // GDScript, inclusive a profundidade da última caixa quando não está em
 // nenhuma (os testes leem)

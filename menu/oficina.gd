@@ -2,11 +2,11 @@ extends PanelContainer
 ## Oficina (O; provisório até ter a Garagem: Veículo -> Pintura e Logos,
 ## Piloto -> Gear e Paint Shop).
 ## Do jogo: as 3 cores (base, primária, secundária), as 128 da paleta dele
-## (16 x 8, carro/pintura.gd), os logos por lugar (áreas do carro, 1º, 2º...,
+## (16 x 8, carro/visual/pintura.gd), os logos por lugar (áreas do carro, 1º, 2º...,
 ## logo da folha ou nenhum) e voltar pro de fábrica. A tela é NOSSA. Trocou,
 ## pinta na hora (car.pintar) e salva por carro (user://oficina.json).
 
-const P := preload("res://carro/pintura.gd")
+const P := preload("res://carro/visual/pintura.gd")
 const NOMES := {"base": "Base", "primary": "Primária", "secondary": "Secundária"}
 const AREAS := {"Hood": "Capô", "Side": "Lateral", "Roof": "Teto", "Rear Wing": "Asa",
 	"RearWing": "Asa", "Rearwing": "Asa", "FrontWing": "Asa da frente", "Wing": "Asa",
@@ -14,7 +14,9 @@ const AREAS := {"Hood": "Capô", "Side": "Lateral", "Roof": "Teto", "Rear Wing":
 	"Windscreen": "Para-brisa", "Intake": "Entrada de ar", "Intakes": "Entradas de ar",
 	"Front": "Frente", "Rear": "Traseira", "Back": "Traseira"}
 const LADO := 26                  # px de cada quadrinho da paleta
-const PP := preload("res://carro/piloto_pintura.gd")
+const PP := preload("res://carro/piloto/piloto_pintura.gd")
+const Melhorias := preload("res://melhorias.gd")
+const VD := preload("res://carro/dados/vehicle_data.gd")
 const PECAS := {"roupa": "Roupa", "capacete": "Capacete", "oculos": "Óculos", "luva": "Luva", "bota": "Bota"}
 const CORES_PILOTO := {"base": "Base", "primary": "Primária", "secondary": "Secundária", "text": "Texto"}
 
@@ -24,13 +26,15 @@ var paleta: Array[Color] = []
 var _abas := {}                   # camada -> Button
 var _quadros: Array[Button] = []
 var _amostra: ColorRect
+var _linha_resg: HBoxContainer       # pintura resgatada (só nos carros que têm)
+var _nome_resg: Label
 var _aviso: Label
 var _pag_pintura: VBoxContainer
 var _pag_logos: VBoxContainer
 var _lista_logos: VBoxContainer
 var _nomes_lugar := {}            # chave do lugar -> Label com o logo escolhido
 var _pag_piloto: VBoxContainer
-var _pp = null                     # carro/piloto_pintura.gd (as camadas)
+var _pp = null                     # carro/piloto/piloto_pintura.gd (as camadas)
 var _nomes_peca := {}              # peça -> Label com o modelo
 var camada_piloto := "base"
 var _abas_piloto := {}
@@ -44,7 +48,7 @@ var _aj_dados = null               # VehicleData do carro (relação de cada mar
 var _aj_fab := {}                  # factory_tuning sem troca (marchas e final do perfil)
 var _lista_upg: VBoxContainer
 var _resumo_upg: Label
-var _upg := {}                     # opções da classe (carro/pecas.gd opcoes)
+var _upg := {}                     # opções da classe (carro/dados/pecas.gd opcoes)
 var _upg_fab := {}                 # DefaultConfig do carro
 var _upg_esc := {}                 # escolha ainda não aplicada {slot: peça}
 var _upg_veh := ""
@@ -110,6 +114,26 @@ func _init(m) -> void:
 
 
 func _montar_pintura() -> void:
+	# pintura resgatada (tools/pinturas_resgatadas.py): pronta do jogo, que
+	# ele não usa; no lugar da montada pelas camadas
+	_linha_resg = HBoxContainer.new()
+	_pag_pintura.add_child(_linha_resg)
+	var lr := Label.new()
+	lr.text = "Pintura"
+	lr.custom_minimum_size.x = 90
+	_linha_resg.add_child(lr)
+	for d in [-1, 0, 1]:
+		if d == 0:
+			_nome_resg = Label.new()
+			_nome_resg.custom_minimum_size.x = 220
+			_nome_resg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_linha_resg.add_child(_nome_resg)
+			continue
+		var b := Button.new()
+		b.text = "◀" if d < 0 else "▶"
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_passo_resgatada.bind(d))
+		_linha_resg.add_child(b)
 	var abas := HBoxContainer.new()
 	_pag_pintura.add_child(abas)
 	var grupo := ButtonGroup.new()
@@ -193,6 +217,7 @@ func abrir() -> void:
 		camada = "base"
 	_abas[camada].button_pressed = true
 	_atualizar()
+	_mostrar_resgatada()
 	_refazer_logos()
 	_mostrar_piloto()
 	_abrir_upgrade()
@@ -232,11 +257,43 @@ func _atualizar() -> void:
 		s.border_color = Color.WHITE
 
 
-## pinta e salva (cores e logos juntos, no car.cores_pintura)
-func _aplicar(estado: Dictionary) -> void:
+## pinta e salva (cores e logos juntos, no car.cores_pintura). Mexer em
+## cor ou logo volta pra pintura montada (sai da resgatada)
+func _aplicar(estado: Dictionary, manter_resgatada := false) -> void:
 	var car = main.car
+	if not manter_resgatada:
+		estado.erase("resgatada")
 	if car.pintar(estado):
 		P.salvar(car.chave(), estado)
+	_mostrar_resgatada()
+
+
+## "" = a montada, depois as resgatadas do carro em ordem
+func _resgatadas() -> Array:
+	var n: Array = main.car.pinturas_resgatadas().keys()
+	n.sort()
+	return [""] + n
+
+
+func _mostrar_resgatada() -> void:
+	var lista := _resgatadas()
+	_linha_resg.visible = lista.size() > 1
+	var r := String(main.car.cores_pintura.get("resgatada", ""))
+	# a Fury é a pintura do modo história (0x17cc90), não abandonada; bônus
+	# travado até terminar o modo história quando ele existir (Pendente)
+	_nome_resg.text = "Montada (cores e logos)" if r == "" else "%s (%s)" % [r, "modo história" if r == "Fury" else "resgatada"]
+
+
+func _passo_resgatada(d: int) -> void:
+	var lista := _resgatadas()
+	var r := String(main.car.cores_pintura.get("resgatada", ""))
+	var i := posmod(maxi(lista.find(r), 0) + d, lista.size())
+	var estado: Dictionary = main.car.cores_pintura.duplicate()
+	if lista[i] == "":
+		estado.erase("resgatada")
+	else:
+		estado["resgatada"] = lista[i]
+	_aplicar(estado, true)
 
 
 func _escolher(i: int) -> void:
@@ -584,7 +641,7 @@ func _input(event: InputEvent) -> void:
 ## Garage > Vehicle > Upgrade do jogo: uma peça por slot (upgrades.xml da
 ## classe). Mexer nas setas só escolhe; "Aplicar" salva e monta o carro de
 ## novo no lugar (a física lê as peças no _ready). NOSSO: a tela
-const PECAS_UPG := preload("res://carro/pecas.gd")
+const PECAS_UPG := preload("res://carro/dados/pecas.gd")
 
 
 func _montar_upgrade() -> void:
@@ -610,7 +667,7 @@ func _montar_upgrade() -> void:
 
 func _abrir_upgrade() -> void:
 	var car = main.car
-	var veh: String = car.tuning_id if car.tuning_id != "" else car.vehicle_id
+	var veh: String = car.vehicle_id
 	# reabrir no mesmo carro mantém a escolha que ainda não foi aplicada (no
 	# jogo, ir trocando peça fazia outra voltar: aqui cada slot é só dele)
 	var mesmo: bool = veh == _upg_veh and car.chave() == _upg_chave
@@ -623,12 +680,25 @@ func _abrir_upgrade() -> void:
 	if _upg.slots.has("Lighting"):
 		var lz: Dictionary = car.pecas.get("luzes", {})
 		_upg.slots.Lighting = _upg.slots.Lighting.filter(func(p): return p == "NOT_INSTALLED" or lz.has(p))
+	# aro: só os que o gerar_buggies copiou (pecas.json "aros"; pasta antiga
+	# do ATV não tinha nenhum e escolher não mudava nada)
+	if _upg.slots.has("Alloy"):
+		var ar: Dictionary = car.pecas.get("aros", {})
+		_upg.slots.Alloy = _upg.slots.Alloy.filter(func(p): return ar.has(p))
+	# nerf bar (ATV): só os que o gerar_buggies converteu (pecas.json "nerfbars")
+	if _upg.slots.has("Nerfbar"):
+		var nb: Dictionary = car.pecas.get("nerfbars", {})
+		_upg.slots.Nerfbar = _upg.slots.Nerfbar.filter(func(p): return nb.has(p))
+	# chassi (ATV, NOSSO): os que o gerar_buggies converteu (pecas.json "chassis_atv")
+	if _upg.slots.has("Chassis"):
+		var ch: Dictionary = car.pecas.get("chassis_atv", {}) if car._tem("chassi_escolha") else {}
+		_upg.slots.Chassis = _upg.slots.Chassis.filter(func(p): return ch.has(p))
 	if not mesmo:
 		_upg_esc = (car.pecas_escolhidas as Dictionary).duplicate()
 	for c in _lista_upg.get_children():
 		c.queue_free()
 	for slot in PECAS_UPG.SLOTS:
-		if not _upg.slots.has(slot) or not _upg_fab.has(slot):
+		if not _upg.slots.has(slot) or not _upg_fab.has(slot) or (_upg.slots[slot] as Array).is_empty():
 			continue
 		if car.ACESSORIOS.has(slot) and not car.tem_acessorio(slot):
 			continue                     # Storm e Chimera (RallyCompMap): sem para-choque e barra
@@ -680,11 +750,13 @@ func _mostrar_upgrade() -> void:
 				txt.append("%s %s" % [k, fx[k]])
 			elif String(fx[k]) == "":
 				txt.append(k)
-		if slot in ["Bumper", "Lighting"] and p != "NOT_INSTALLED":
+		if slot in ["Bumper", "Lighting", "Nerfbar"] and p != "NOT_INSTALLED":
 			txt.append("só visual (no jogo não mexe na física)")
+		if slot == "Chassis":
+			txt.append("melhoria nossa, só visual" + ("" if p in ["CHASSIS_ATV_01", "CHASSIS_ATV_02"] else "; o jogo não usa esse chassi"))
 		(linha.get_node("Efeito") as Label).text = ", ".join(txt)
 	# o que a física vai usar (0..1 entre _non_tuned e _fully_tuned)
-	var t: Dictionary = preload("res://carro/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh, _upg_esc)
+	var t: Dictionary = preload("res://carro/dados/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh, _upg_esc)
 	_resumo_upg.text = "Motor %.2f   Freio %.2f   Suspensão %.2f (subesterço %.2f)   Final %.2f   Embreagem %.2f   Peso %.2f" % [
 		t.engine, t.brake, t.susp, t.understeer, t.final, t.shift, t.mass]
 	var mudou: bool = _upg_esc != main.car.pecas_escolhidas
@@ -785,14 +857,23 @@ func _linha_aj(rotulo: String, chave: String) -> void:
 
 func _abrir_ajuste() -> void:
 	var car = main.car
-	_aj_dados = preload("res://carro/vehicle_data.gd").new()
+	_aj_dados = preload("res://carro/dados/vehicle_data.gd").new()
 	_aj_dados.load_files(car.data_files)
-	_aj_fab = preload("res://carro/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh)
+	if _aj_livre_atv():
+		_aj_dados.marchas_atv()          # NOSSO: o ATV ganha a faixa de marchas do buggy
+	_aj_fab = preload("res://carro/dados/vehicle_data.gd").factory_tuning(PECAS_UPG.VEICULOS, PECAS_UPG.UPGRADES, _upg_veh)
 	for c in _lista_aj.get_children():
 		c.queue_free()
+	var atv := String(car.vehicle_id).begins_with("ATV")
 	for slot in PECAS_UPG.AJUSTE_SLOTS:
+		if slot == "FinalDriveRatio" and _aj_livre_atv():
+			continue                     # a final contínua entra no lugar da peça
 		if _upg.slots.has(slot) and _upg_fab.has(slot):
 			_linha_aj(PECAS_UPG.AJUSTE_NOMES[slot], slot)
+	# ATV no modo fiel: marchas fixas (non = fully no XML) e a final é a peça
+	if atv and not _aj_livre_atv():
+		_mostrar_ajuste()
+		return
 	var n: int = int(_aj_dados.f("Gearbox", "Number_of_forward_gears", 5))
 	for g in range(1, n + 1):
 		_linha_aj("Marcha %d" % g, "Gear%d" % g)
@@ -800,11 +881,22 @@ func _abrir_ajuste() -> void:
 	_mostrar_ajuste()
 
 
+## ATV: quanto o câmbio escolhido libera (0 = bloqueado, 1 = a faixa toda)
+func _aj_faixa() -> float:
+	return VD.faixa_atv(_upg_peca("GearboxLevel"))
+
+
+## ATV com a melhoria atv_marchas: marchas e final como nos buggies
+func _aj_livre_atv() -> bool:
+	return String(main.car.vehicle_id).begins_with("ATV") and Melhorias.ligada("atv_marchas")
+
+
 ## fração 0..1 de uma marcha ou da final (escolha pendente ou a do perfil)
 func _aj_valor(chave: String) -> float:
 	var gt: Dictionary = _upg_esc.get("GearRatioTuning", {})
 	if gt.has(chave):
-		return float(gt[chave])
+		# ATV: o que vale é o preso na faixa do câmbio de agora (a física prende igual)
+		return VD.prende_atv(float(gt[chave]), _aj_faixa()) if _aj_livre_atv() else float(gt[chave])
 	if chave == "FinalDrive":
 		return float(_aj_fab.get("final_custom", 0.5))
 	return float(_aj_fab.gears[int(chave.substr(4)) - 1])
@@ -814,6 +906,10 @@ func _mostrar_ajuste() -> void:
 	if _aj_dados == null:
 		return
 	var lib: Dictionary = PECAS_UPG.ajuste_libera(_upg_peca("GearboxLevel"))
+	if _aj_livre_atv():
+		# NOSSO: qualquer câmbio melhorado libera tudo; a faixa cresce com o nível
+		var livre: bool = _aj_faixa() > 0.0
+		lib = {"final": livre, "marchas": livre}
 	for linha in _lista_aj.get_children():
 		if not linha.has_meta("chave"):
 			continue
@@ -833,8 +929,13 @@ func _mostrar_ajuste() -> void:
 		nome.modulate = Color(1, 1, 1, 1.0 if livre else 0.4)
 	# textos do jogo (TUNING_INFO_*), em português
 	var info: Array = []
-	if not lib.marchas:
-		info.append("Pra ajustar as marchas precisa do câmbio Nível 3 ou Protótipo%s." % ("" if lib.final else "; a final, Nível 2 ou mais"))
+	if _aj_livre_atv():
+		info.append("ATV: marchas e final ajustáveis é melhoria nossa (no jogo as marchas são fixas e a final é Curta/Média/Longa).")
+		var fx := _aj_faixa()
+		info.append("Câmbio de fábrica: bloqueado. Nível 1: metade da faixa, Nível 2: três quartos, Protótipo: toda." if fx <= 0.0
+			else "Este câmbio deixa ajustar de %d%% a %d%%." % [roundi((0.5 - fx * 0.5) * 100.0), roundi((0.5 + fx * 0.5) * 100.0)])
+	elif not lib.marchas:
+		info.append("Pra ajustar as marchas precisa do câmbio %s%s." % ["Protótipo" if String(main.car.vehicle_id).begins_with("ATV") else "Nível 3 ou Protótipo", "" if lib.final else "; a final, Nível 2 ou mais"])
 	info.append("Marchas altas: mais aceleração (pistas curtas e travadas). Baixas: mais velocidade final (retas longas).")
 	info.append("Amortecedor mole: anda mais macio, menos estável em alta. Duro: mais seco, mais estável em alta.")
 	_info_aj.text = "\n".join(info)
@@ -854,7 +955,10 @@ func _aj_passo(chave: String, d: int) -> void:
 			_upg_esc[chave] = lista[i]
 	else:
 		var gt: Dictionary = (_upg_esc.get("GearRatioTuning", {}) as Dictionary).duplicate()
-		gt[chave] = snappedf(clampf(_aj_valor(chave) + d * PECAS_UPG.PASSO_AJUSTE, 0.0, 1.0), 0.001)
+		var v := clampf(_aj_valor(chave) + d * PECAS_UPG.PASSO_AJUSTE, 0.0, 1.0)
+		if _aj_livre_atv():
+			v = VD.prende_atv(v, _aj_faixa())
+		gt[chave] = snappedf(v, 0.001)
 		_upg_esc["GearRatioTuning"] = gt
 	_mostrar_ajuste()
 

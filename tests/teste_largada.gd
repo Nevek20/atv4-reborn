@@ -86,6 +86,14 @@ func _troca(g: String) -> float:
 	return NAN
 
 
+# trava de regressão (dez/2026, rodar_tudo): os números de hoje + uma folga
+# pequena. Não quer dizer "bate com o jogo" (a referência é o vídeo, acima);
+# só pega quando piorar. Hoje: pior 4.3 km/h, 1ª 1.24 s, 2ª 2.48, 3ª 3.64.
+const LIM_KMH := 5.0              # maior diferença x vídeo
+const LIM_1A := 0.10              # 1ª de 30 a 60 km/h x 1.25 s
+const LIM_TROCA := 0.20           # 2ª e 3ª aparecendo x 2.60 e 3.70 s
+
+
 func _comparar() -> void:
 	var txt := []
 	var pior := 0.0
@@ -115,3 +123,13 @@ func _comparar() -> void:
 				txt.append("%.1f: %.2f/%.2f %d/%d" % [r[0], r[1], lerpf(a[3], b[3], f), r[2], lerpf(a[4], b[4], f)])
 				break
 	print("save states (km/h: patinada jogo/remake, rpm jogo/remake): %s" % "  ".join(txt))
+	var falhas := []
+	if pior > LIM_KMH:
+		falhas.append("maior diferença %.1f km/h > %.1f" % [pior, LIM_KMH])
+	if t30 < 0.0 or t60 < 0.0 or absf(t60 - t30 - 1.25) > LIM_1A:
+		falhas.append("1ª de 30 a 60 em %.2f s (vídeo 1.25)" % (t60 - t30))
+	for g in [["2", 2.60], ["3", 3.70]]:
+		var tt := _troca(g[0])
+		if is_nan(tt) or absf(tt - g[1]) > LIM_TROCA:
+			falhas.append("%sª em %.2f s (vídeo %.2f)" % [g[0], tt, g[1]])
+	print("teste_largada: %s" % ("ok (pior %.1f km/h)" % pior if falhas.is_empty() else "FALHA (%s)" % "; ".join(falhas)))

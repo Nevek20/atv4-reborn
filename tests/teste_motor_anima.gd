@@ -7,7 +7,7 @@ extends SceneTree
 ## Uso: godot --headless --path . -s res://tests/teste_motor_anima.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
-const MotorAnima := preload("res://carro/motor_anima.gd")
+const MotorAnima := preload("res://carro/visual/motor_anima.gd")
 
 # esperado (levantamento das texturas, out/2026): placas de ventoinha e pares de polias
 const ESPERADO := {"BUGGY_10": [2, 0], "BUGGY_04": [2, 0], "BUGGY_01": [2, 0], "BUGGY_02": [2, 0],
@@ -37,8 +37,7 @@ func _process(_dt: float) -> bool:
 	if OS.has_environment("VEHS"):        # VEHS=13,14: só esses índices da frota
 		for x in OS.get_environment("VEHS").split(","):
 			so.append(int(x))
-	while i < frota.size() and (vistos.has(frota[i].dir) or frota[i].get("extra", false) \
-			or (not so.is_empty() and not (i in so))):
+	while i < frota.size() and (vistos.has(frota[i].dir) or (not so.is_empty() and not (i in so))):
 		i += 1
 	if i >= frota.size():
 		print("teste_motor_anima: %s" % ("ok" if falhas == 0 else "FALHA"))

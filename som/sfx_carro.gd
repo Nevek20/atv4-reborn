@@ -37,10 +37,13 @@ extends Node
 ## cada quadro.
 
 const SomJogo := preload("res://som/som_jogo.gd")
+const Melhorias := preload("res://melhorias.gd")
 const XML := "res://data/sound_database.xml"
 const GANHO := 1.0                # suspensão e pouso
 const GANHO_PNEU := 0.6           # loops das rodas (estavam altos)
-const SO_DERRAPANDO := true
+const GANHO_DOR := 0.5            # voz de dor do piloto caído (o Matheus: alta demais)
+var VOZ_TROCADA := Melhorias.ligada("voz_dor_trocada")   # homem com a voz MALE do banco
+var SO_DERRAPANDO := Melhorias.ligada("so_derrapando")   # o C++ lê (som.cpp)
 const ROLAGEM := 0.0              # quanto do pneu rolando reto fica (0 = nada)
 const DERRAPA_SIDE := 4.0         # side 0.25 (~15 mph de lado) = derrapagem cheia
 const DERRAPA_SOBE := 0.05        # s
@@ -68,6 +71,11 @@ var _bat_ret := 0.0               # som+0x498: espera do MinRetriggerTime
 var _raspa_t := 0.0               # som+0x49c: raspão tocando (MinScrapeTime)
 var _raspa_patch := "Default"     # som+0x494
 var raspa: SomJogo                # loop do raspão (Scraping)
+# voz de dor do piloto caído (0x36ee70): patch RiderM / RiderF
+var dor_tocadas: Array = []       # [patch, sample, volume] (testes)
+var _dor_ret := 0.0               # som+0x4a0: espera do MinRetriggerTime
+var _dor_raspa_t := 0.0           # som+0x4a4: piloto raspando no chão (MinScrapeTime)
+var raspa_piloto: SomJogo         # loop do raspão do piloto (Scraping do patch)
 var spd := 0.0
 var side := 0.0
 var ws := 0.0
@@ -139,6 +147,11 @@ func carregar(c) -> bool:
 	raspa.ganho = GANHO
 	raspa.ancora = _ancora()
 	add_child(raspa)
+	raspa_piloto = SomJogo.new()
+	raspa_piloto.name = "RaspaoPiloto"
+	raspa_piloto.ganho = GANHO
+	raspa_piloto.ancora = _ancora()
+	add_child(raspa_piloto)
 	_prepara()
 	liga_cpp()
 	return not patches.is_empty()
@@ -147,7 +160,7 @@ func carregar(c) -> bool:
 ## (re)liga o laço das rodas em C++ conforme o carro_base.usar_cpp (F3)
 func liga_cpp() -> void:
 	_cpp = null
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("SomPneuCpp"):
+	if preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("SomPneuCpp"):
 		_cpp = ClassDB.instantiate("SomPneuCpp")
 		if not _cpp.configurar(self):
 			_cpp = null
@@ -340,7 +353,7 @@ func batida_objeto(amostra: String) -> void:
 ##  - |r̂ . v̂| > 0.7 (o contato na direção do movimento): raspão por
 ##    MinScrapeTime (0.25 s).
 ## Objetos interativos (outro tipo 9) são o batida_objeto; carro x carro (tipo
-## 2, patch Vehicle) chega pelo car.contato_carro (carro/batida_carros.gd).
+## 2, patch Vehicle) chega pelo car.contato_carro (carro/fisica/batida_carros.gd).
 func batida_passo(dt: float, c: Dictionary, v: Vector3) -> void:
 	var livre := true
 	if _bat_ret > 0.0:
@@ -381,7 +394,66 @@ func batida_passo(dt: float, c: Dictionary, v: Vector3) -> void:
 		_raspa_t = _f(colisoes, "MinScrapeTime", 0.25)
 
 
-func _tocar_uma(b: String, n: String, vol: float, tom: float) -> void:
+## 0x36ee70 (a cada quadro, no objeto de som do veículo): voz de dor e
+## raspão do piloto caído. O piloto é o que a câmera da 1ª tela segue (lista
+## de viewports DAT_007f48b4 +0x10, [0] +0x100 -> +0xf4): só o do jogador.
+##  - espera do retrigger (som+0x4a0) desce dt; livre quando passa de 0;
+##  - com o piloto fora (veículo+0xa78 = 0), a espera livre, o ragdoll
+##    (piloto+0x2e8) e contato no tronco (corpo do membro 0 +0x18c):
+##    |vn| > RiderThreshold (0.7) toca o Small do patch RiderM (perfil+0x68
+##    = 0, 0x1a59d0) ou RiderF; nunca o Large. Volume = CollisionVolume x
+##    SFXVolume (x o do patch). Espera = MinRetriggerTime (0.2);
+##  - no mesmo bloco: |normal . v̂| < 0.25 (deslizando pelo chão) e |v| do
+##    tronco > 2.5 mph (1.1173611): raspão por MinScrapeTime (0.25 s);
+##  - raspão > 0: desce dt e o loop Scraping toca; 0: solta (key-off). O
+##    raspão pega o patch TROCADO (0x36f14c: RiderF pro masculino); os dois
+##    são Surface Dirt 0.5.
+## O som 0 do banco Damage (RiderM no SampleBanks.xml) o próprio banco chama
+## de FEMALE e o 1 de MALE, mas é o 0 que o jogo toca pro piloto homem (vídeo
+## atv_queda_1_feno: correlação 0.94 com o 00_RiderM_3). A melhoria
+## voz_dor_trocada (NOSSA, o Matheus: "é um bug do jogo original") troca o
+## patch da voz; o raspão fica (os dois são iguais).
+## GANHO_DOR (NOSSO) só abaixa a voz; dor_tocadas guarda o volume do jogo.
+## ativo = piloto fora e no ragdoll; contato, vn e n = ragdoll.contato_tronco,
+## vn_tronco, n_tronco; v = velocidade do tronco.
+func piloto_passo(dt: float, ativo: bool, contato: bool, vn: float, n: Vector3, v: Vector3,
+		feminino: bool) -> void:
+	var livre := true
+	if _dor_ret > 0.0:
+		_dor_ret -= dt
+		if _dor_ret < 0.0:
+			_dor_ret = 0.0
+		else:
+			livre = false
+	var vol_bat := _m_coll * _m_sfx
+	if ativo and livre and contato:
+		var spd := v.length()
+		var dir := v / spd if spd > 1e-6 else Vector3.ZERO
+		if absf(vn) > _f(colisoes, "RiderThreshold", 0.7):
+			var patch := "RiderF" if feminino != VOZ_TROCADA else "RiderM"
+			var e: Dictionary = batida_patches.get(patch, {}).get("Small", {})
+			if not e.is_empty():
+				var vol := _f(e, "Volume", 1.0) * vol_bat
+				dor_tocadas.append([patch, e.get("FirstSample", ""), vol])
+				_tocar_uma(e.get("Bank", "Damage"), e.get("FirstSample", ""), vol, _f(e, "Pitch", 1.0), GANHO_DOR)
+			_dor_ret = _f(colisoes, "MinRetriggerTime", 0.2)
+		if absf(n.dot(dir)) < 0.25 and spd > 2.5 * 0.44694445:
+			_dor_raspa_t = _f(colisoes, "MinScrapeTime", 0.25)
+	if _dor_raspa_t == 0.0:
+		if raspa_piloto.tocando:
+			raspa_piloto.parar()
+		return
+	_dor_raspa_t = maxf(_dor_raspa_t - dt, 0.0)
+	var sc: Dictionary = batida_patches.get("RiderM" if feminino else "RiderF", {}).get("Scraping", {})
+	var b := String(sc.get("Bank", ""))
+	var nm := String(sc.get("Sample", ""))
+	if raspa_piloto.nome != nm or not raspa_piloto.tocando:
+		raspa_piloto.tocar(b, nm)
+	raspa_piloto.volume = _f(sc, "Volume", 1.0) * vol_bat
+	raspa_piloto.tom = _f(sc, "Pitch", 1.0)
+
+
+func _tocar_uma(b: String, n: String, vol: float, tom: float, ganho := GANHO) -> void:
 	var vivos: Array = []
 	for s in _uma_vez:
 		if s.tocando:
@@ -392,7 +464,7 @@ func _tocar_uma(b: String, n: String, vol: float, tom: float) -> void:
 	if not SomJogo.existe(b, n):
 		return
 	var s := SomJogo.new()
-	s.ganho = GANHO
+	s.ganho = ganho
 	s.volume = vol
 	s.tom = tom
 	s.ancora = _ancora()
@@ -410,6 +482,8 @@ func calar() -> void:
 		o.som.calar()
 	if raspa:
 		raspa.calar()
+	if raspa_piloto:
+		raspa_piloto.calar()
 	for s in _uma_vez:
 		if is_instance_valid(s):
 			s.queue_free()

@@ -28,13 +28,15 @@ extends SceneTree
 ##    _vivas byte a byte, quadro a quadro, com key-off e player parando.
 ## Uso: godot --headless --path . -s res://tests/teste_cpp.gd
 
-const VD := preload("res://carro/vehicle_data.gd")
+const VD := preload("res://carro/dados/vehicle_data.gd")
 
 var main
 var q := 0
 var falhas := 0
 var contas := 0
-var carros := ["Renegade", "Jericho", "Lazarus", "Mosquito", "Storm", "Hammerhead", "Fireball"]
+# + um ATV e uma moto (guidão, garfo e braço de trás com 1 roda: suspension_visual)
+var carros := ["Renegade", "Jericho", "Lazarus", "Mosquito", "Storm", "Hammerhead", "Fireball",
+	"Nomad 250", "Guv'nor 650"]
 var k := 0
 var espera := 0
 const TOL_POSE := 1e-5
@@ -272,14 +274,14 @@ func _linha_ia() -> void:
 	while s < 2.0 * ia.comp + 5.0:
 		var p: Vector3 = ia.ponto(s) + Vector3(2.7, 0.4, -1.9)
 		ia._cpp = null
-		var g := [ia._seg(fposmod(s, ia.comp)), ia.ponto(s), ia._v_curva(s), ia._lateral(p, s)]
+		var g := [ia._seg(fposmod(s, ia.comp)), ia.ponto(s), ia._lateral(p, s)]
 		ia.ponto(s)
 		var xg := {"lat": 1.3, "r": {"prog": s - ia.s_linha}}
 		ia._direcao(xg, main.car)
 		var rg := {"prog": s - ia.s_linha + 7.5, "dist": 0.0}
 		ia.rastrear(rg, p)
 		ia._cpp = cpp
-		var c := [ia._seg(fposmod(s, ia.comp)), ia.ponto(s), ia._v_curva(s), ia._lateral(p, s)]
+		var c := [ia._seg(fposmod(s, ia.comp)), ia.ponto(s), ia._lateral(p, s)]
 		var xc := {"lat": 1.3, "r": {"prog": s - ia.s_linha}}
 		ia._direcao(xc, main.car)
 		var rc := {"prog": s - ia.s_linha + 7.5, "dist": 0.0}
@@ -538,7 +540,7 @@ func _physics_process(_dt: float) -> bool:
 			print("  %s: curvas conferidas" % main.car.vehicle_name)
 		return false
 	if k < carros.size():
-		var lista: Array = main.frota()
+		var lista: Array = main.frota_jogo()
 		for i in lista.size():
 			if lista[i].name == carros[k]:
 				main._swap_vehicle(i)
@@ -552,7 +554,7 @@ func _physics_process(_dt: float) -> bool:
 	_agua(main.car)
 	_som_jogo()
 	# F3: desliga e religa tudo na hora
-	var Base := preload("res://carro/carro_base.gd")
+	var Base := preload("res://carro/camadas/carro_base.gd")
 	main._troca_cpp()
 	if Base.usar_cpp or main.car.cpp != null or main.car.sfx._cpp != null:
 		_falha("F3 não desligou o C++")

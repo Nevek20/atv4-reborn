@@ -26,7 +26,6 @@ public:
 	bool configurar(const Array &linha, const Array &acc, double comp);
 	int64_t seg(double s) const;
 	Vector3 ponto(double s) const;
-	double v_curva(double s) const;
 	double lateral(Vector3 p, double s) const;
 	double direcao_ang(double s, double lat, Transform3D xf) const;
 	PackedFloat64Array rastrear(double prog, double s_linha, Vector3 p) const;

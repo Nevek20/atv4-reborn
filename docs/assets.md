@@ -9,16 +9,20 @@ o `unpacked`). As texturas PNG vêm do `gob_tex2png.py` (pasta `texturas`).
 ```
 assets/carros/buggy_01..12   o número do jogo (BUGGY_NN): buggy_10 = Renegade, buggy_04 = Sphinx
 assets/carros/truck_01..12   trucks (TRUCK_NN), truck_bonus = Lazarus
-assets/carros/escort         carro extra nosso (tools/carro_glb.py)
 assets/carros/rodas          rodas de todos (o pecas.json aponta "../rodas/...")
-assets/carros/parachoques    para-choques compráveis, buggy e truck (pecas.json "parachoques" -> "../parachoques/...")
-assets/carros/luzes          barras de luz do teto, LARGE e SMALL (pecas.json "luzes" -> "../luzes/...")
+assets/carros/parachoques    para-choques compráveis, buggy, truck e ATV (pecas.json "parachoques" -> "../parachoques/...")
+assets/carros/luzes          barras de luz do teto, LARGE e SMALL; as 3 do ATV sem tamanho (pecas.json "luzes" -> "../luzes/...")
+assets/carros/escapes        ATV: os 8 escapes do catálogo (pecas.json "escapes", pela peça Exhaust)
+assets/carros/nerfbars       ATV: os 8 nerf bars (pecas.json "nerfbars")
+assets/carros/chassis_atv    ATV: os 8 CHASSIS_ATV (peças do quadro + <bloco>_pontos.bin; pecas.json "chassis_atv")
 assets/hud                   HUD do jogo: texturas com alfa, hud.json (caixas, kerning, textos en/pt) (tools/hud_jogo.py)
 assets/piloto                piloto (tools/piloto.py)
 assets/pista/rx01            objetos e céu do RX01 (tools/rx01_objetos.py)
 assets/pista/terreno         relevo, material e textura do chão (no git; hd/ fora)
 assets/efeitos               texturas de efeito (tools/fx_jogo.py)
 assets/sons                  sons do jogo (tools/sfx_jogo.py)
+assets/carros/<pasta>/<modelo>_editado.obj  carroceria editada no Blender (NOSSO, modelo_editado): vem do
+                             atv4-dados/modelos_editados/<pasta> pelo montar_assets (o .blend vai pro kit_blender/)
 ```
 Dentro de cada carro os arquivos guardam o número do bloco do archive
 (`20800_bloco.obj`, `15199_white.png`): dá pra voltar no `data/arquivos.tsv`
@@ -125,6 +129,11 @@ carro fantasma do replay: o jogo usa.
   ou 02 e as carenagens FAIRING_ATV_01..10, todas usadas):
   - CHASSIS_ATV_03 a 08: quadro, motor, guidão e suspensão completos (20
     arquivos cada no 4K), sem carenagem. Variações do quadro dos usados.
+    Abandonados mesmo (dez/2026): nenhum veículo, upgrade ou string do exe
+    cita; têm 4K, 2K, 1K e 500 mas não o 5K da garagem que o 01 e o 02
+    têm; o Body.pts é do formato antigo (sem A_FRAME_FRONT_* e
+    A_FRAME_END_*). Palpite: um por ATV de série, juntados depois em 01
+    (2 tempos) e 02 (4 tempos). Na oficina como "Chassi" (NOSSO).
   - CHASSIS_AI_2STROKE / AI_4STROKE e #9731c529 (crc de "CHASSIS_Mid"): os
     mesmos quadros com nerf bar, para-choque e escape já na malha.
   - Carenagens SandStorm e WolfTrekker: só pintura, sem modelo próprio. O
@@ -134,6 +143,18 @@ carro fantasma do replay: o jogo usa.
     branca/vermelha/laranja). As 14 caixas do .bed delas batem com as do
     FAIRING_ATV_04 (WolfTrekker até 0.03 da textura): são pinturas da
     carenagem 04.
+  - Fury: Fairing/ATV_06_fury e ATV_08_fury (256, e a _ui em 512 do menu),
+    pinturas prontas das carenagens 06 e 08. Nenhum XML cita, mas o exe usa:
+    é a pintura do modo história (0x17cc90 monta <classe>_<NN>_fury pros 8
+    veículos com P2PStoryMode="TRUE"; o piloto vai de rider_fury).
+  - Usadas (dez/2026) como "pinturas resgatadas" na oficina:
+    tools/pinturas_resgatadas.py copia pra assets/carros/<atv>/resgatadas.
+  - Bumper, NerfBar e Exhaust com nome em crc (10, 10 e 3 sem par igual;
+    outros 6 escapes # são cópias byte a byte dos Exhaust_ATV_0N): versões
+    antigas das peças do catálogo, formas parecidas (alguns para-choques
+    diferentes: #5fde2e4a escada, #b8e072e6 só o aro). Não usados.
+  - Peças do catálogo (para-choque, barra, nerf bar, escape) usadas desde
+    dez/2026: assets/carros/parachoques, luzes, escapes, nerfbars.
 - **Motos** (as 10 usam CHASSIS_Bike_2Stroke, 4Stroke ou 08 + carenagem):
   #73f00a07 = **CHASSIS_Bike_01** e #eaf95bbd = **CHASSIS_Bike_02**, nomes
   que nenhum arquivo do jogo cita. Completos em todas as resoluções (500 a

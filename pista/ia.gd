@@ -53,8 +53,9 @@ const ARQ := "res://data/ia.json"
 const Reposicao := preload("res://pista/reposicao.gd")
 const ReporCarro := preload("res://pista/repor_carro.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
-const VehicleData := preload("res://carro/vehicle_data.gd")
+const VehicleData := preload("res://carro/dados/vehicle_data.gd")
 const Ultrapassar := preload("res://pista/ia_ultrapassar.gd")
+const IaManobra := preload("res://pista/ia_manobra.gd")
 const Truques := preload("res://pista/truques.gd")
 const N_RIVAIS := 7
 # save state com rivais (objeto do piloto, vtable 0x5ae0d0): o alvo (+0x30)
@@ -72,6 +73,15 @@ const BONUS_SKILL := 0.4         # (Skill - 0.5) x 2 x 0.2
 # desvio dos pilotos fracos (0x360550 / 0x3603d0): (0.5 - Skill) x 2 x sorteio
 # de 0 a 10 m, lado sorteado; nos primeiros 5 s do relógio fica no zero
 const SKILL_DESVIO := 10.0
+## Sorteios da IA (rivais e carros do grid, desvio da Skill, relógio do #5)
+## num gerador PRÓPRIO, semeado uma vez na largada (criar) com um número do
+## gerador global. Antes iam no randf global, que os efeitos visuais (motor
+## tremendo, tremida, som) também gastam a cada QUADRO: as decisões dos
+## rivais mudavam com o FPS (nov/2026). Agora: corrida diferente a cada
+## largada, mas, dada a semente, a mesma em qualquer FPS. NOSSO o gerador (o
+## sorteio do jogo é o do exe, não lido)
+var rng := RandomNumberGenerator.new()
+var semente := 0                         # a da largada atual (diagnóstico / replay)
 const SKILL_T := 5.0
 const ESPERA_T := 2.0            # 0x364b08: o "esperar" solta a 2 s do Go! (save idle_antes_do_Go)
 const FATOR_ATRAS := [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0]
@@ -84,9 +94,6 @@ const LAT_RETA := 4.0            # 0x5506c8: alvo a menos disso pro lado = reta
 const OLHA_VEL := [1.0, 15.0, 100.0]  # 0x35a040: clamp(v x 1 s, 15, 100) m à frente
 const MPH_G := 0.44694445
 const DEG := 0.017453294
-# só pro _v_curva antigo (NOSSO, fora do uso; teste_cpp compara o C++)
-const A_LAT := 14.0
-const A_FRENA := 8.0
 # #2 preso (0x356e38 / 0x364640): a menos de 2 m (3D) da âncora querendo
 # andar por mais de 3 s -> repõe (0x3646d0 -> 0x15bd28)
 const PRESO_T := 3.0
@@ -120,10 +127,15 @@ var dir: Array = []              # direita (+) (+0x68 / +0x6c), na ordem da corr
 var vigia_jogador                # pista/reposicao.gd do jogador
 var comp := 0.0
 var s_linha := 0.0               # onde a linha de chegada cai na linha da IA
+# reta da largada (CL01: links 37, 38 antes do anel, data "largada_links"):
+# os nós dela vêm DEPOIS dos do anel em linha/acc, com s negativo até o nó 0
+# do anel (onde ela entra). Sem reta (RX01) n_anel = linha.size()
+var n_anel := 0
+var _no_link := {}               # link do AIT -> nó da linha (checkpoints)
 var rivais: Array = []           # {car, nome, skill, numero, r (rastreio), ...}
 var jogador := {}                # rastreio do jogador
 var catchup := {}
-var batidas                      # carro/batida_carros.gd
+var batidas                      # carro/fisica/batida_carros.gd
 
 
 func montar(c) -> bool:
@@ -132,15 +144,40 @@ func montar(c) -> bool:
 	if not FileAccess.file_exists(ARQ):
 		return false
 	dados = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
-	var ls: Array = c.dados.links.duplicate()
-	if c.sentido < 0:
-		ls.reverse()
+	# sem reta da largada (RX01): o anel na ordem dos índices (ao contrário,
+	# c.sentido); com reta (CL01, rota em grafo): o anel da "rota" e a reta
+	# depois dele (tools/rx01_corrida.py rota)
+	var reta: Array = c.dados.get("largada_links", [])
+	var idx: Array = []
+	if reta.is_empty():
+		idx = range(c.dados.links.size())
+		if c.sentido < 0:
+			idx.reverse()
+	else:
+		idx = c.dados.rota.duplicate()
+	var ls: Array = idx.map(func(k): return c.dados.links[k])
 	for l in ls:
 		linha.append(c.mundo(l.p))
+	n_anel = linha.size()
 	comp = 0.0
-	for i in linha.size():
+	for i in n_anel:
 		acc.append(comp)
-		comp += _plano(linha[(i + 1) % linha.size()] - linha[i]).length()
+		comp += _plano(linha[(i + 1) % n_anel] - linha[i]).length()
+	if not reta.is_empty():
+		var pts: Array = reta.map(func(k): return c.mundo(c.dados.links[k].p))
+		var ss: Array = []
+		var tot := 0.0
+		for j in range(pts.size() - 1, -1, -1):
+			var prox_p: Vector3 = linha[0] if j == pts.size() - 1 else pts[j + 1]
+			tot += _plano(prox_p - pts[j]).length()
+			ss.push_front(-tot)
+		for j in pts.size():
+			linha.append(pts[j])
+			acc.append(ss[j])
+			ls.append(c.dados.links[reta[j]])
+		idx += reta
+	for i in idx.size():
+		_no_link[int(idx[i])] = i
 	liga_cpp()
 	s_linha = _projetar(c._cp_pos)[0]
 	for i in ls.size():
@@ -155,11 +192,11 @@ func montar(c) -> bool:
 		b_hi.append(maxf(e1, e2))
 	if _cpp:
 		_cpp.bordas(esq, dir)
-	batidas = preload("res://carro/batida_carros.gd").new()
+	batidas = preload("res://carro/fisica/batida_carros.gd").new()
 	batidas.name = "BatidaCarros"
 	batidas.carros = func(): return [main.car] + rivais.map(func(y): return y.car)
 	add_child(batidas)
-	var ev: Dictionary = dados.eventos.get("RALLYCROSS", {})
+	var ev: Dictionary = dados.eventos.get(String(corrida.dados.get("evento", "RALLYCROSS")), {})
 	catchup = dados.catchup.get(ev.get("NORMAL", "STDH_04"), {})
 	return true
 
@@ -171,7 +208,9 @@ var _cpp: RefCounted = null
 
 func liga_cpp() -> void:
 	_cpp = null
-	if preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("LinhaIA") and not linha.is_empty():
+	# a reta da largada ainda não está no linha_ia.cpp: com ela, GDScript
+	if preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("LinhaIA") and not linha.is_empty() \
+			and n_anel == linha.size():
 		_cpp = ClassDB.instantiate("LinhaIA")
 		if not _cpp.configurar(linha, acc, comp):
 			_cpp = null
@@ -187,10 +226,9 @@ static func _plano(v: Vector3) -> Vector3:
 func _projetar(p: Vector3) -> Array:
 	var best := INF
 	var best_s := 0.0
-	var n := linha.size()
-	for i in n:
+	for i in linha.size():
 		var a: Vector3 = linha[i]
-		var ab := _plano(linha[(i + 1) % n] - a)
+		var ab := _plano(linha[prox(i)] - a)
 		var t := clampf(_plano(p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
 		var d := _plano(p - (a + ab * t)).length()
 		if d < best:
@@ -203,12 +241,42 @@ func _projetar(p: Vector3) -> Array:
 func ponto(s: float) -> Vector3:
 	if _cpp:
 		return _cpp.ponto(s)
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
 	var a: Vector3 = linha[i]
-	var b: Vector3 = linha[(i + 1) % linha.size()]
+	var b: Vector3 = linha[prox(i)]
 	var l := _plano(b - a).length()
 	return a.lerp(b, (s - acc[i]) / maxf(l, 1e-6))
+
+
+## o nó depois do i: no anel dá a volta; o último da reta vai pro nó 0
+func prox(i: int) -> int:
+	if i < n_anel:
+		return (i + 1) % n_anel
+	return i + 1 if i + 1 < linha.size() else 0
+
+
+## s da conta: na reta da largada (s < 0 e ela existe) fica como está, preso
+## no começo dela; no anel, na volta
+func s_loc(s: float) -> float:
+	if s < 0.0 and n_anel < linha.size():
+		return maxf(s, float(acc[n_anel]))
+	return fposmod(s, comp)
+
+
+## nó da linha de um link do AIT (-1 = fora da rota)
+func no_do_link(k: int) -> int:
+	return int(_no_link.get(k, -1))
+
+
+## os nós que vêm antes do i (o 0 do anel tem 2 com a reta da largada: o
+## fim do anel e o fim da reta; o 1º da reta não tem)
+func anteriores(i: int) -> Array:
+	if i == 0:
+		return [n_anel - 1] + ([linha.size() - 1] if n_anel < linha.size() else [])
+	if i < n_anel:
+		return [i - 1]
+	return [] if i == n_anel else [i - 1]
 
 
 ## bordas do link (coordenadas do jogo): o 0x3525f8 liga DAT_0055155c = 1
@@ -242,9 +310,9 @@ static func _zero_jogo(l: Dictionary) -> Vector3:
 
 ## zero da IA em s: m pro lado da linha (o sinal do _lateral), entre os links
 func lat_zero(s: float) -> float:
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
-	var j := (i + 1) % linha.size()
+	var j := prox(i)
 	var l := _plano(linha[j] - linha[i]).length()
 	return lerpf(lat0[i], lat0[j], (s - acc[i]) / maxf(l, 1e-6))
 
@@ -258,9 +326,9 @@ func ponto_zero(s: float) -> Vector3:
 
 ## bordas da pista em s (m pro lado da linha), entre os links
 func bordas(s: float) -> Vector2:
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
-	var j := (i + 1) % linha.size()
+	var j := prox(i)
 	var t: float = (s - acc[i]) / maxf(_plano(linha[j] - linha[i]).length(), 1e-6)
 	return Vector2(lerpf(b_lo[i], b_lo[j], t), lerpf(b_hi[i], b_hi[j], t))
 
@@ -268,9 +336,9 @@ func bordas(s: float) -> Vector2:
 ## zero da IA e bordas em s numa conta só (CPU: o cérebro pede os dois toda
 ## hora): x = lat_zero, y / z = as bordas (as nossas, da linha)
 func zero_bordas(s: float) -> Vector3:
-	s = fposmod(s, comp)
+	s = s_loc(s)
 	var i := _seg(s)
-	var j := (i + 1) % linha.size()
+	var j := prox(i)
 	var t: float = (s - acc[i]) / maxf(_plano(linha[j] - linha[i]).length(), 1e-6)
 	return Vector3(lerpf(lat0[i], lat0[j], t), lerpf(b_lo[i], b_lo[j], t), lerpf(b_hi[i], b_hi[j], t))
 
@@ -298,8 +366,13 @@ func ponto_lat(s: float, lat: float) -> Vector3:
 func _seg(s: float) -> int:
 	if _cpp:
 		return _cpp.seg(s)
+	if s < 0.0 and n_anel < linha.size():
+		var j := n_anel                  # na reta da largada
+		while j + 1 < linha.size() and acc[j + 1] <= s:
+			j += 1
+		return j
 	var lo := 0
-	var hi := acc.size() - 1
+	var hi := n_anel - 1
 	while lo < hi:
 		var m := (lo + hi + 1) / 2
 		if acc[m] <= s:
@@ -314,7 +387,9 @@ func _seg(s: float) -> int:
 func novo_rastreio(p: Vector3) -> Dictionary:
 	var s: float = _projetar(p)[0]
 	var prog := s - s_linha
-	prog -= comp * roundf(prog / comp)          # perto da linha: -comp/2..comp/2
+	if s >= 0.0:
+		prog -= comp * roundf(prog / comp)      # perto da linha: -comp/2..comp/2
+	# na reta da largada (s < 0): antes do anel, a 1ª volta inteira pela frente
 	return {"prog": prog, "dist": 0.0, "fim": -1.0}
 
 
@@ -330,12 +405,28 @@ func rastrear(r: Dictionary, p: Vector3) -> void:
 	var s0: float = r.prog + s_linha
 	var lo := s0 - RASTREIO
 	var hi := s0 + RASTREIO
-	var n := linha.size()
+	var n := n_anel
+	var best := INF
+	var best_s := s0
+	if lo < 0.0 and n_anel < linha.size():
+		# a janela pega a reta da largada (s < 0): os trechos dela e o anel
+		# a partir do nó 0 (onde ela entra)
+		for j in range(n_anel, linha.size()):
+			var a: Vector3 = linha[j]
+			var ab := _plano(linha[prox(j)] - a)
+			var l := ab.length()
+			var si: float = acc[j]
+			if si + l < lo or si > hi:
+				continue
+			var sj := clampf(si + _plano(p - a).dot(ab) / maxf(l, 1e-6), maxf(si, lo), minf(si + l, hi))
+			var e := _plano(p - (a + ab * ((sj - si) / maxf(l, 1e-6)))).length()
+			if e < best:
+				best = e
+				best_s = sj
+		lo = 0.0
 	var lo_m := fposmod(lo, comp)
 	var volta := lo - lo_m              # início da volta em que lo cai
 	var i := _seg(lo_m)
-	var best := INF
-	var best_s := s0
 	var s_ini: float = volta + acc[i]
 	while s_ini <= hi:
 		var a: Vector3 = linha[i]
@@ -419,14 +510,18 @@ static func aplicar_catchup(car, s: float) -> void:
 ## 7 rivais nas posições 2..8 do grid, da classe do carro do jogador
 func criar() -> void:
 	limpar()
-	var truck: bool = main.car.vehicle_id.begins_with("TRUCK")
-	var classe := "Truck" if truck else "Buggy"
-	var frota: Array = (main.TRUCKS if truck else main.VEHICLES).filter(
+	# SEMENTE_IA=n fixa (diagnóstico); senão um número do global na largada
+	semente = int(OS.get_environment("SEMENTE_IA")) if OS.has_environment("SEMENTE_IA") else randi()
+	rng.seed = semente
+	# rivais da classe do jogador (AIPlayers.xml classes): buggy, truck ou ATV
+	var vid: String = main.car.vehicle_id
+	var classe := "Truck" if vid.begins_with("TRUCK") else ("ATV" if vid.begins_with("ATV") else "Buggy")
+	var frota: Array = ({"Truck": main.TRUCKS, "ATV": main.ATVS}.get(classe, main.VEHICLES) as Array).filter(
 		func(v): return v.id != main.car.vehicle_id and not v.get("so_jogador", false))
 	var pilotos: Array = dados.pilotos.filter(
 		func(p): return p.rivalry == "POTENTIAL" and classe in p.classes)
-	pilotos.shuffle()
-	frota.shuffle()
+	_embaralhar(pilotos)
+	_embaralhar(frota)
 	# diagnóstico (docs/comandos.md): RIVAL_CARRO=nome põe os 7 no mesmo carro
 	if OS.has_environment("RIVAL_CARRO"):
 		var so: Array = frota.filter(func(v): return v.name == OS.get_environment("RIVAL_CARRO"))
@@ -439,8 +534,9 @@ func criar() -> void:
 		main.configurar(c, v)
 		c.som_3d = true
 		c.rodas_fantasma = false        # borrão das rodas só de textura nos rivais
+		c.rival_ia = true
 		c.direcao_direta = true
-		c.desligadas = c.desligadas + ["painel"] + (Array(OS.get_environment("IA_DESL").split(",")) if OS.has_environment("IA_DESL") else [])
+		c.desligadas = c.desligadas + ["painel", "painel_moto"] + (Array(OS.get_environment("IA_DESL").split(",")) if OS.has_environment("IA_DESL") else [])
 		c.terrain = main.terrain
 		c.objetos = main.objetos
 		c.name = "Rival%d" % (k + 1)
@@ -448,6 +544,8 @@ func criar() -> void:
 		# número do rival (AIPlayers.xml Number): costas do piloto e quadros do carro
 		c.piloto_escolhas = {"numero": "%02d" % (int(pl.numero) % 100)}
 		main.add_child(c)
+		# rival de ATV: piloto no chão há 2 s pede a reposição (0x1833d8)
+		c.repor_queda.connect(_rival_caido.bind(c))
 		# carro com carro só pelas esferas do VehicleVehicle (batida_carros.gd)
 		batidas.separar(c, main.car)
 		for y in rivais:
@@ -456,12 +554,15 @@ func criar() -> void:
 			main.objetos.rivais.append(c)
 		rivais.append({"car": c, "nome": pl.nome, "skill": float(pl.skill), "numero": int(pl.numero),
 			"carro": v.name, "r": {}, "preso": 0.0,
-			"desvio": desvio_skill(float(pl.skill)), "repostos": 0, "res": 0, "lod": 0, "lat": 0.0,
+			"desvio": desvio_skill(float(pl.skill), rng), "repostos": 0, "res": 0, "lod": 0, "lat": 0.0,
 			"bonus": maxf(float(pl.skill) - 0.5, 0.0) * BONUS_SKILL, "cu": 0.0,
 			# Score do rival: o mesmo gerente de truques do jogador (no jogo
 			# cada corredor tem o seu, corredor+0x15c; a RAM mostra os 8
 			# contando). Aparece na tela de resultados
 			"truques": Truques.new(Truques.grupo_do(c)),
+			# manobra no ar (ATV; 0x350858, pista/ia_manobra.gd): o piloto da IA
+			# pede como o jogador, sorteando no rng da IA
+			"manobra": IaManobra.new(Truques.grupo_do(c)) if c.manobras != null else null,
 			# voltas do rival (tela de resultados): como as do jogador, a 1ª
 			# passagem pela caixa do checkpoint começa a volta 1 e cada uma fecha
 			"k_volta": -1, "t_volta": 0.0, "melhor": -1.0})
@@ -472,11 +573,20 @@ func criar() -> void:
 ## (0.5 - Skill) x 2 x [0, 10) m pra um lado sorteado; Skill >= 0.5 fica no
 ## zero (na RAM, 4 dos 5 rivais assim miravam a 0.0 m do centro). O jogo
 ## sorteia quando o comportamento de corrida começa; NOSSO: 1 vez por corrida
-static func desvio_skill(skill: float) -> float:
+static func desvio_skill(skill: float, r: RandomNumberGenerator) -> float:
 	if skill >= 0.5:
 		return 0.0
-	var d := (0.5 - skill) * 2.0 * randf_range(0.0, SKILL_DESVIO)
-	return -d if randf() < 0.5 else d
+	var d := (0.5 - skill) * 2.0 * r.randf_range(0.0, SKILL_DESVIO)
+	return -d if r.randf() < 0.5 else d
+
+
+## Array.shuffle() usa o gerador global: embaralha com o da IA (Fisher-Yates)
+func _embaralhar(a: Array) -> void:
+	for i in range(a.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = a[i]
+		a[i] = a[j]
+		a[j] = t
 
 
 ## LOD e sombra dos rivais (ver LOD_LOW)
@@ -582,7 +692,21 @@ func pilotar_jogador() -> void:
 func soltar() -> void:
 	for x in rivais:
 		x.car.largada_presa = false
+		x.car.largada_trava = false
 		x.truques.ligado = true
+
+
+## com o portão da largada (CL01, pista/portao.gd): demora de cada rival
+## (0x353750, corredor+0x150) = espera do portão + 1.2 / 4 + sorteio [-0.15,
+## 0.15) s, no mínimo 0. Até o relógio da corrida passar dela o "esperar"
+## (0x364b08) segura o rival: na contagem não ronca e depois do Go! fica
+## parado até o portão cair. Sem portão (RX01) é 0 (o jogo só grava com
+## DAT_00553dd0 = número de portões >= 1)
+const DEMORA_BASE := 1.2 / 4.0          # DAT_005ffaa8 / DAT_005ffab0
+const DEMORA_SORTEIO := 0.15
+func esperas(espera_portao: float) -> void:
+	for x in rivais:
+		x.espera = maxf(espera_portao + DEMORA_BASE + rng.randf() * 2.0 * DEMORA_SORTEIO - DEMORA_SORTEIO, 0.0)
 
 
 func _physics_process(dt: float) -> void:
@@ -616,10 +740,11 @@ func _physics_process(dt: float) -> void:
 		rastrear(x.r, x.car.global_position)
 		if est == corrida.CORRENDO or est == corrida.CHEGOU:
 			# como o jogador: a volta conta passando pela caixa do checkpoint
-			# (reposicao.gd voltas; a 1ª passagem começa a volta 1)
-			var kv: int = int(x.vigia.voltas) - 1
+			# (reposicao.gd passagens; no RX01 a 1ª passagem começa a volta 1)
+			var kv: int = x.vigia.passagens()
 			if kv > int(x.k_volta) and int(x.k_volta) < corrida.voltas:
-				if int(x.k_volta) >= 0:
+				# a volta da largada (checkpoint tipo 4, CL01) não vale como melhor (0x4d1598)
+				if int(x.k_volta) >= 0 and not (corrida.volta_largada and int(x.k_volta) == 0):
 					var lap: float = corrida.t - float(x.t_volta)
 					x.melhor = lap if float(x.melhor) < 0.0 else minf(float(x.melhor), lap)
 				x.k_volta = kv
@@ -638,13 +763,21 @@ func _physics_process(dt: float) -> void:
 			# o "esperar" (0x364b08 / 0x3649d0: alvo 0, pedais 0) segura o rival
 			# enquanto faltam mais de ESPERA_T pro Go! (0x17aff0); depois o de
 			# corrida pisa com o carro travado (lei 0x34ed10 parado = 1): o ronco.
-			# Sai no Go! junto com todos (offline o 0x353750 deixa +0x150 = 0)
+			# Sem portão (RX01) o 0x353750 deixa +0x150 = 0 e ele sai no Go!
+			# junto com todos. Com o portão (CL01: +0x150 > 0 e relógio da
+			# corrida 0) o "esperar" vale a contagem toda: não ronca
 			var thr := 1.0 if est == corrida.CONTANDO and corrida.t_desce <= 0.0 \
-				and corrida.t_conta <= ESPERA_T else 0.0
+				and corrida.t_conta <= ESPERA_T and float(x.get("espera", 0.0)) <= 0.0 else 0.0
 			car.test_input = {"thr": thr, "brk": 0.0, "steer": 0.0}
 			continue
-		if x.r.fim < 0.0 and int(x.vigia.voltas) > corrida.voltas:
-			x.r.fim = corrida.t
+		if float(x.get("espera", 0.0)) > 0.0:
+			# 0x364b08: +0x150 > relógio da corrida -> esperar; passou, zera
+			if corrida.t < float(x.espera):
+				car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0}
+				continue
+			x.espera = 0.0
+		if x.r.fim < 0.0 and int(x.vigia.voltas_corrida) >= corrida.voltas:     # 0x4d1148
+			x.r.fim = corrida.tempo()       # relógio do corredor (desde a soltura)
 			x.truques.parar()          # 0x1596d8: na chegada o combo aberto se perde
 		if x.r.fim < 0.0:
 			x.truques.passo(dt, car)
@@ -653,7 +786,7 @@ func _physics_process(dt: float) -> void:
 			continue
 		if x.vigia.passo(x.r, car, dt):
 			if OS.has_environment("IA_LOG"):
-				print("IA pede reposição de %s em %.0f m (regra do jogo, t %.1f)" % [x.nome, x.vigia.aceito, corrida.t])
+				print("IA pede reposição de %s em %.0f m (regra do jogo, tipo %d, fora %.1f m, t %.1f)" % [x.nome, x.vigia.aceito, x.vigia.ultimo_tipo, x.vigia.fora, corrida.t])
 			x.repor.pedir(false, true)      # 0x4d3538: 0.3 s andando e repõe (repor_carro.gd)
 		_dirigir(x, car, dt)
 	if piloto_jogador != null and est == corrida.CHEGOU:
@@ -728,6 +861,10 @@ func _dirigir(x: Dictionary, car, dt: float) -> void:
 	thr = roundf(thr * 7.0) / 7.0
 	brk = roundf(brk * 7.0) / 7.0
 	car.test_input = {"thr": thr, "brk": brk, "steer": st}
+	if x.get("manobra") != null:
+		var ped: int = x.manobra.passo(dt, car, rng)
+		if ped != IaManobra.Manobras.NADA:
+			car.test_input["manobra"] = ped
 	if _ia_trace == x.nome and (_ia_trace_tudo or Engine.get_physics_frames() % 5 == 0):
 		var alvo: float = x.get("v_alvo", 0.0)
 		var f5: Dictionary = x.get("f5", {})
@@ -812,25 +949,6 @@ func _v_alvo(x: Dictionary, car, xf: Transform3D, lv: Vector3) -> float:
 	return minf(v2, v1)
 
 
-## NOSSO (fora do uso desde nov/2026, o jogo usa o _v_alvo; teste_cpp compara o
-## C++): raio = 30 m / (quanto a linha vira em 30 m), v = sqrt(A_LAT x raio),
-## mais o que dá pra frear até lá
-func _v_curva(s: float) -> float:
-	if _cpp:
-		return _cpp.v_curva(s)
-	var v_max := INF
-	var d := 5.0
-	while d <= 65.0:
-		var a := _plano(ponto(s + d + 3.0) - ponto(s + d)).normalized()
-		var b := _plano(ponto(s + d + 33.0) - ponto(s + d + 30.0)).normalized()
-		var vira := absf(a.signed_angle_to(b, Vector3.UP))
-		if vira > 0.05:
-			var vc := sqrt(A_LAT * 30.0 / vira)
-			v_max = minf(v_max, sqrt(vc * vc + 2.0 * A_FRENA * d))
-		d += 10.0
-	return v_max
-
-
 ## cérebro (0x3668d0) a cada passo: percepção dos vizinhos, depois quem
 ## dirige (0x35e8a0). O #5 (ultrapassar, pista/ia_ultrapassar.gd) segura a
 ## vez enquanto a máquina de fases roda; quando acaba, a saída fica a do
@@ -863,7 +981,7 @@ func _pensar(x: Dictionary, car, dt: float) -> bool:
 		return false
 	if comp != 7:
 		x.comp = 7
-		x.desvio = desvio_skill(float(x.get("skill", 1.0)))
+		x.desvio = desvio_skill(float(x.get("skill", 1.0)), rng)
 	# #7 (0x3603d0): nos primeiros 5 s do relógio (0 até o Go!) o modo 0 do
 	# 0x359730 (o ponto da direção na fração lateral do próprio carro: cada um
 	# segue na faixa do grid); depois o modo 1 com o desvio da Skill
@@ -1027,6 +1145,15 @@ func pedir_repor_jogador() -> void:
 		repor_jog.pedir()
 
 
+## piloto do rival no chão há mais de 2 s (0x1833d8 -> 0x15bd28(-1, corredor,
+## 0, 0, 0)): o pedido de sempre, sem forçar
+func _rival_caido(c) -> void:
+	for x in rivais:
+		if x.car == c and x.has("repor"):
+			x.repor.pedir()
+			return
+
+
 ## os carros da corrida (o jogador e os rivais)
 func _todos_carros() -> Array:
 	var l: Array = [main.car]
@@ -1060,8 +1187,10 @@ func _preso_jogador(dt: float) -> void:
 		_ar_jog = 0.0
 	else:
 		_ar_jog += dt
+	# veículo+0xa78: só com o piloto em cima (no chão quem repõe é a queda)
 	var preso: bool = car.grounded < rodas and car.linear_velocity.length() < PRESO_JOG_V \
-		and car.angular_velocity.length() < PRESO_JOG_GIRO and _ar_jog < PRESO_JOG_AR
+		and car.angular_velocity.length() < PRESO_JOG_GIRO and _ar_jog < PRESO_JOG_AR \
+		and bool(car.get("piloto_no_carro"))
 	if preso:
 		_preso_jog_t += dt
 		if _preso_jog_t > PRESO_JOG_T:

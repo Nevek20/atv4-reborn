@@ -1,5 +1,5 @@
 extends SceneTree
-## Para-choque comprado (carro/pecas.gd slot Bumper, oficina aba Upgrade):
+## Para-choque comprado (carro/dados/pecas.gd slot Bumper, oficina aba Upgrade):
 ## 1) o catálogo (componentes.xml) tem 9 opções por classe (NOT_INSTALLED +
 ##    BUMPER_01..08_HEAVYCLASS_LARGE) e o de fábrica é NOT_INSTALLED
 ## 2) frota toda (pecas.json do gerar_buggies): os carros com Bumper no
@@ -23,7 +23,7 @@ extends SceneTree
 
 const Main := preload("res://main.gd")
 const Car := preload("res://carro/car.gd")
-const PECAS := preload("res://carro/pecas.gd")
+const PECAS := preload("res://carro/dados/pecas.gd")
 const BP := "BUMPER_04_HEAVYCLASS_LARGE"
 
 var falhas := 0
@@ -57,8 +57,7 @@ func _initialize() -> void:
 		vistos[dir] = true
 		var pj = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("pecas.json")))
 		if not pj.has("parachoques"):
-			if not String(v.get("id", "")).begins_with("ESCORT"):
-				_falha("%s: pecas.json sem parachoques (rode o gerar_buggies)" % v.name)
+			_falha("%s: pecas.json sem parachoques (rode o gerar_buggies)" % v.name)
 			continue
 		var rally: bool = String(v.id) in ["BUGGY_12", "TRUCK_12"]
 		var lista: Dictionary = pj.parachoques

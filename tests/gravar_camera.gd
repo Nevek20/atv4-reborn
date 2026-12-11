@@ -35,7 +35,7 @@ func _process(dt: float) -> bool:
 			return false
 		if main.veh_idx != veh:
 			main.car.queue_free()
-			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.SPAWN_YAW))
+			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 			return false
 		main.cam_mode = 4
 		main.cam_piloto.ligado = OS.get_environment("EFEITOS") != "0"

@@ -156,7 +156,8 @@ def read_batches(d):
     """lotes de material do cabeçalho do pingu: registros de 0x50 bytes
     a partir de 0xd0. Campo +0x14 = slot de textura (-1 = sem textura),
     +0x28 = onde o lote começa, +0x48 = quantas tiras ele tem, +0x08 = quantas
-    texturas e +0x18 = slot da 2ª (camada, pelo 2º UV)."""
+    texturas e +0x18 = slot da 2ª (camada, pelo 2º UV). "indice" = posição
+    no cabeçalho (os primeiros 0xBC são da 1ª parte, ver rx01_objetos)."""
     if d[0x10:0x18] != b"gniPi2SP":
         return []
     # 0xBC conta só parte dos lotes; o total fica em 0xAC (no Sphinx, 21531:
@@ -172,7 +173,7 @@ def read_batches(d):
         w = struct.unpack_from("<20I", d, o)
         slot = w[5] if w[5] != 0xFFFFFFFF else -1
         camada = w[6] if w[2] >= 2 and w[6] != 0xFFFFFFFF else -1
-        out.append({"slot": slot, "camada": camada, "start": w[10], "strips": w[18]})
+        out.append({"slot": slot, "camada": camada, "start": w[10], "strips": w[18], "indice": i})
     out.sort(key=lambda b: b["start"])
     return out
 
@@ -224,9 +225,10 @@ def texture_names(model_path):
                 data = open(os.path.join(raw_dir, f), "rb").read()
                 # carenagem do ATV (17835r): a lista vem depois de blocos de
                 # pontos ("POINT 1.00", n em +16, n x 80 bytes, zeros até 16);
-                # colado no binário o 1º nome ("white", a pintura) sumia e as
-                # texturas escorregavam um slot
-                if data.startswith(b"POINT"):
+                # carenagem da Avenger (19105r): depois de um cabeçalho
+                # binário com zeros. Colado no binário o 1º nome ("white", a
+                # pintura) sumia e as texturas escorregavam um slot
+                if b"\0" in data:
                     data = data[data.rfind(b"\0") + 1:]
                 names = [n.strip().decode("latin-1") for n in data.split(b"\n")]
                 names = [n for n in names if n and all(32 <= ord(c) < 127 for c in n)]

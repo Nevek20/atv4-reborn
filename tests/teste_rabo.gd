@@ -1,5 +1,5 @@
 extends SceneTree
-## Rabo de cavalo balançando (carro/rabo.gd, a corrente do jogo 0x1886f8):
+## Rabo de cavalo balançando (carro/piloto/rabo.gd, a corrente do jogo 0x1886f8):
 ## monta a piloto feminina no carro do main e confere, passo a passo:
 ## - os pedaços mantêm o comprimento da PONY_TAIL_POSE e a raiz fica no pino
 ##   (neck + 0.09·Y - 0.08·Z)
@@ -96,6 +96,16 @@ func _process(_d: float) -> bool:
 		pior = maxf(pior, r.skel.get_bone_global_pose(b).origin.distance_to(r.x[b]))
 	if pior > 1e-4:
 		_falha("osso do rabo longe da partícula (%.4f m)" % pior)
+	# 1ª pessoa do buggy (sem_cabeca): o main chama so_fp(false) todo quadro e
+	# o rabo não pode voltar (aparecia na tela, Matheus dez/2026)
+	pil.sem_cabeca = true
+	pil.so_fp(false)
+	if r.visible:
+		_falha("câmera do piloto: o so_fp religou o rabo")
+	pil.sem_cabeca = false
+	pil.so_fp(false)
+	if not r.visible:
+		_falha("fora da câmera do piloto o rabo sumiu")
 	print("  passo: %.1f us (7 partículas, 4 colisores)" % t_passo)
 	print("teste_rabo: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
 	quit()

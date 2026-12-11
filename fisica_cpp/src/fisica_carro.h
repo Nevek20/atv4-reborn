@@ -54,13 +54,13 @@ public:
 		StringName preso, shift_flag, want_rev, manual, limiter, preso_t, preso_pos, pos_ant;
 		StringName front, sr, omega, hit, r, slip, inercia, spin;
 		StringName agua, agua_prof, ps_qtd, ps_esc, ps_emb_ant, steer, steer_cx, amort_medio, ps_estado;
-		StringName grounded, lateral_game, drive_slip, rtc_patinou, jit_order, stf_blend, sideslip;
+		StringName grounded, drive_slip, rtc_patinou, jit_order, stf_blend, sideslip;
 		StringName abs, sat, grip, mu, y0, x, px, pz, fx, fz;
 		StringName steer_curve, ps_rate, ps_scale, rtc_th, rtc_max, rtc_cut;
 		StringName v, f, point, normal, mat, amort, objetos, terrain, pneu, ignorar_roda, outros_carros;
 		StringName roda_na_cerca, collider, position, rid, material_at, atrito, amortecimento;
 		StringName kc, dc, k, c, mw, vmax, cos_max, min, max;
-		StringName mult_pot, mult_sub, esc_dir;
+		StringName mult_pot, mult_sub, esc_dir, largada_trava;
 		StringName esfera, esfera_teste, esfera_off, collider_id;
 		Nomes();
 	};
@@ -147,10 +147,10 @@ public:
 	// contatos das esferas de dois carros (batida_carros.gd)
 	static Array contatos_esferas(Transform3D xa, PackedVector3Array ca, PackedFloat64Array ra,
 			Transform3D xb, PackedVector3Array cb, PackedFloat64Array rb);
-	// pintura do carro (pintura.cpp; carro/pintura.gd tem a mesma conta)
+	// pintura do carro (pintura.cpp; carro/visual/pintura.gd tem a mesma conta)
 	static PackedByteArray compor_pintura(const PackedByteArray &masc, const PackedByteArray &det,
 			const PackedByteArray &logos, const PackedInt32Array &cores);
-	// textura do piloto (pintura.cpp; carro/piloto_pintura.gd tem a mesma conta)
+	// textura do piloto (pintura.cpp; carro/piloto/piloto_pintura.gd tem a mesma conta)
 	static PackedByteArray compor_piloto(int64_t tam, const Array &partes, const PackedInt32Array &cores);
 
 	void configurar(Object *car);

@@ -15,7 +15,6 @@ extends Node3D
 ##   LDT   intervalo do log em s (padrão 0.25)
 ##   HZ    passos de física por segundo (padrão do projeto: 50 = PAL, como o
 ##         nosso exe; 60 = NTSC, pra comparar com vídeo da versão americana)
-##   LEG=1 pneus antigos   LAT=0 lateral remendo
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 var car
@@ -53,8 +52,6 @@ func _ready():
 	add_child(car)
 	car.reset_to(Vector3(0, 1.0, -1500), 0.0)
 	car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0}
-	car.use_ported = OS.get_environment("LEG") == ""
-	car.lateral_game = OS.get_environment("LAT") != "0"
 	print("veiculo=%s massa=%.0f com=%s" % [car.vehicle_name, car.mass, car.center_of_mass])
 	print("gears=%s final=%.3f up_rpm=%.0f auto_time=%.2f clutch_max=%.0f drive=%.0f fric=%.0f" % [car.gears, car.P.final, car.P.up_rpm, car.P.auto_time, car.P.clutch_max, car.P.drive_scale, car.P.fric_scale])
 

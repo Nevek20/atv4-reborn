@@ -44,9 +44,9 @@ func _process(dt: float) -> bool:
 	if not pronto:
 		if main.car == null:
 			return false
-		var p: Vector2 = TesteP.terra_perto(main.terrain, main.SPAWN_XZ)
+		var p: Vector2 = TesteP.terra_perto(main.terrain, main.spawn_xz())
 		main.car.queue_free()
-		main.spawn_vehicle(veh, Vector3(p.x, main.terrain.height_at(p.x, p.y) + 0.8, p.y), deg_to_rad(main.SPAWN_YAW))
+		main.spawn_vehicle(veh, Vector3(p.x, main.terrain.height_at(p.x, p.y) + 0.8, p.y), deg_to_rad(main.spawn_yaw()))
 		pronto = true
 		return false
 	var car = main.car
