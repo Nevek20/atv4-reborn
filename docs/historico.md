@@ -3945,6 +3945,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     8 m (Nac-Nac solto soma; segurando até o chão cai, motivo 3).
   - Ainda sem: save state com a moto fazendo manobra (a mistura da
     manobra é slerp como no ATV, sem RAM).
+- Carenagem da Avenger (BIKE_09) saía cinza, sem pintura (dez/2026, achado
+  nas prints das motos pro motor): a lista de texturas dela (19105r) vem
+  depois de um cabeçalho binário com zeros, e o pingu2obj só cortava esse
+  cabeçalho quando o bloco começava com "POINT" (a carenagem do ATV). Colado
+  no binário o 1º nome ("white", a pintura) sumia e tudo escorregava um
+  slot. Agora corta no último zero sempre. Conferido nos 3820 .pingu do
+  archive: só 80 mudam, todos pra lista certa (o nome que sumia volta), e
+  dos modelos que o projeto gera só a carenagem da Avenger muda (as pistas
+  leem a lista pelo nome, outro código). Pra ver: gerar_buggies.py --classe
+  bike --so 9 (ou o montar_assets).
 
 ## Pista CL01 (nov/2026)
 
