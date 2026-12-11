@@ -49,6 +49,9 @@ func _ready() -> void:
 	_load_physics()
 	if String(vehicle_id).begins_with("ATV"):
 		manobras = Manobras.new("ATV")
+	# 0x2017a8: (veículo+0xa6c)+0x8c -> +0x18 = 1 no ATV e na moto (RAM dos
+	# saves), 0 no buggy e no truck (0x205270, nunca caem)
+	if String(vehicle_id).begins_with("ATV") or String(vehicle_id).begins_with("BIKE"):
 		queda = Queda.new()
 	_load_acessorios()            # depois da física: para-choque e barra de luz (BUMPER, LIGHTRIG)
 	_load_piloto()                # depois da física: precisa do ponto ARSE

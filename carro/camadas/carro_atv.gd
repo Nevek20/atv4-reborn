@@ -383,7 +383,7 @@ const PILOTO_PULO := 3.0
 const PILOTO_GIRO := 4.0         # rad/s no eixo da direita: + caindo pra frente, - pra trás
 
 
-## 0x201f30 a cada passo (só ATV) e o relógio do piloto no chão (0x1833d8)
+## 0x201f30 a cada passo (ATV e moto) e o relógio do piloto no chão (0x1833d8)
 func _queda_passo(dt: float) -> void:
 	if queda == null:
 		return
@@ -424,7 +424,7 @@ func _dor_passo() -> void:
 ## 0x196298: o jogador cai no ragdoll; rival só se houver menos de 2
 ## (0x196200). Senão o nó do crash (0x195760, abaixo)
 func _jogar_piloto() -> void:
-	if piloto == null or not piloto.atv or piloto_corpo != null or ragdoll != null or get_parent() == null:
+	if piloto == null or not (piloto.atv or piloto.moto) or piloto_corpo != null or ragdoll != null or get_parent() == null:
 		return
 	quedas_n += 1
 	if Ragdoll.pode(rival_ia):

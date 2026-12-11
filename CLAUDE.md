@@ -478,8 +478,11 @@ Frota
   em LINHA RETA sem normalizar (normaliza só no fim; na mistura o B vira
   pro lado do A) e Merge_Mask (dedos
   e panos do TURN_CENTRE_SLOW no tempo 0). Não voltar pro slerp. Estado
-  da RAM com 9 dígitos (s0 de 4.8e-7 espelha). Ainda sem queda, manobras
-  e som do motor.
+  da RAM com 9 dígitos (s0 de 4.8e-7 espelha). Queda = a do ATV (o
+  0x2017a8 manda a moto pro 0x201f30, +0x18 = 1 na RAM; Crash genérico;
+  teste_moto_queda). Sem piloto a moto parada deita ~50° e balança: é a
+  mola do jogo (W+0x10 5 a 9 mm de lado do CoM), não "corrigir" sem prova.
+  Ainda sem manobras e som do motor.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

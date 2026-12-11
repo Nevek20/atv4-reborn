@@ -402,6 +402,22 @@ func _vibracao(dt: float, v_l: float, v_f: float) -> void:
 		+ TREME_PANCADA_GRAUS * pancada * (1.0 if randf() < 0.5 else -1.0) + terra)
 
 
+## piloto caído (ATV e moto): no ragdoll os ossos vêm dos membros
+## (ragdoll._process) e, parado, o Post_Crash; no nó do crash o clipe da
+## queda, sem IK. Falso com o piloto em cima
+func _pose_caido(dt: float) -> bool:
+	if ragdoll:
+		if not ragdoll.ligado:
+			piloto.pose_queda(dt)
+		piloto.rabo_passo(dt, ragdoll.membros[0].linear_velocity.length() if not ragdoll.membros.is_empty() else 0.0)
+		return true
+	if piloto_corpo:
+		piloto.pose_queda(dt)
+		piloto.rabo_passo(dt, piloto_corpo.linear_velocity.length())
+		return true
+	return false
+
+
 func _update_visuals(dt: float, _v_f: float) -> void:
 	# o visual fica no frame do jogo (espelho): rotação em y troca de sinal
 	# (S Ry(a) S = Ry(-a)), em x não. a_jogo = ângulo das rodas no jogo
@@ -433,16 +449,8 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 		_estado_piloto_atv(dt)
 		if manobra_anim:
 			manobra_anim.passo(dt, manobras)
-		if ragdoll:
-			# no chão (ragdoll): os ossos pelos membros (ragdoll._process);
-			# parado, o Post_Crash
-			if not ragdoll.ligado:
-				piloto.pose_queda(dt)
-			piloto.rabo_passo(dt, ragdoll.membros[0].linear_velocity.length() if not ragdoll.membros.is_empty() else 0.0)
-		elif piloto_corpo:
-			# no chão (nó do crash): o clipe da queda, sem IK
-			piloto.pose_queda(dt)
-			piloto.rabo_passo(dt, piloto_corpo.linear_velocity.length())
+		if _pose_caido(dt):
+			pass
 		elif not longe_vis:
 			var e := piloto_atv
 			piloto.pose_atv(e.d, e.r, e.i, e.ar, e.vel, _alvos_maos_atv(),
@@ -453,7 +461,9 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 			piloto.rabo_passo(dt, linear_velocity.length())
 	elif piloto and piloto.moto:
 		_estado_piloto_moto(dt)
-		if not longe_vis:
+		if _pose_caido(dt):
+			pass
+		elif not longe_vis:
 			piloto.pose_moto(piloto_moto, _alvos_maos_atv())
 			piloto.rabo_passo(dt, linear_velocity.length())
 	elif piloto and not longe_vis:

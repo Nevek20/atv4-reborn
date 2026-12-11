@@ -3805,9 +3805,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Mão no guidão: até ~5 mm fora deitado na curva (o braço de dentro
     estica até o fim e o IK prende no alcance). O solver do jogo (0x19fd20)
     não foi lido.
-  - Ainda sem: queda, manobras, som do motor, Lighting / HandGuard no
-    guidão e save state de moto pra conferir os sinais (o espelho dos
-    clipes e a rolagem).
+  - Ainda sem: queda (feita depois, bloco "Queda do piloto da moto"),
+    manobras, som do motor, Lighting / HandGuard no guidão e save state de
+    moto pra conferir os sinais (o espelho dos clipes e a rolagem).
 - Piloto x RAM (dez/2026, o Matheus mandou 5 save states "pra bater de
   igual para igual": moto_parado, moto_andando, moto_virando (esquerda),
   moto_empinando, moto_voando, Guv'nor 650, no atv4-dados/savestates).
@@ -3874,6 +3874,38 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     Godot no Linux, ver teste_derrapagem): o detector de 60 s não pegou
     porque o processo ainda gastava um pouco de CPU (6 s em 10 min).
     Sozinho e em par passou 7 de 7.
+- Queda do piloto da moto (dez/2026; o Matheus fora de casa: "oq dá pra
+  agilizar enquanto isso?", a queda era a 1ª da lista).
+  - O jogo usa na moto a MESMA queda do ATV. O 0x2017a8 escolhe a regra
+    pelo (veículo+0xa6c)+0x8c -> +0x18: 1 em moto_parado, moto_andando e
+    atv_parado_vira (re: gate na RAM), então a moto vai pro 0x201f30. O
+    0x201f30 anda pelas 0x250 rodas (2 na moto) sem caminho próprio. O
+    AnimationSet Crash (Crash_Forward / Backward, *_Finish, Post_Front /
+    Back) está no grupo Light_High do ATV_Riding.xml, carregado pros dois;
+    o ragdoll e o 0x196298 não olham a classe.
+  - Ligado: car.gd cria o queda.gd também pra BIKE_*, piloto.carregar_moto
+    lê o queda.json, carro_atv._jogar_piloto aceita piloto.moto e a pose do
+    caído (ragdoll ou nó do crash) virou carro_efeitos._pose_caido, a mesma
+    pro ATV e pra moto. O equilíbrio (0x20cdd8: só com o piloto em cima,
+    0x4e8) e a mola do corpo do piloto já olhavam o piloto fora. Câmera da
+    queda: o BikeCamSet_Generic tem FollowOrbitNear.
+  - Moto sem piloto: no código principal ninguém lê o veículo+0xb24 que o
+    0x203e88 marca na queda (só escritas; as leituras em 0x749xxx são de
+    outro pedaço), então não tem física de "moto caída": é a de sempre sem
+    o equilíbrio. A mola entra no W+0x10 (0x248a80: força no corpo+0x130,
+    r x F no +0x140), e na RAM esse ponto da moto fica na altura do CoM
+    (y +0.020 na frente, -0.007 atrás) e 5 a 9 mm de lado: o nosso dá o
+    mesmo no milímetro (x espelhado). Esse lado gera um torque pequeno que
+    leva a moto parada pra uns 50° de rolagem e ela fica balançando em
+    volta (de 78° ela passa pelo 0° e volta). Pneu, barranco (g_side) e peso
+    do piloto dão 0 (medido por fonte). Fiel às contas; sem vídeo nem save
+    de moto caída pra ver se no jogo ela fica assim.
+  - teste_moto_queda (BIKE_10 no plano, GDScript e C++ iguais): parada,
+    reta e curva (48°) não caem; deitada cai (1, de lado); na parede a 20
+    m/s cai (2), jogador no ragdoll, rival com 2 ragdolls no nó do crash,
+    acelerador 0, reposição pedida 2.00 s depois e, reposto, a cabeça
+    volta pro lugar no banco. print_levantar ganhou VEICULO= (prints da
+    moto no RX01: ragdoll, Post_Crash, reposto).
 
 ## Pista CL01 (nov/2026)
 

@@ -4,7 +4,7 @@ extends SceneTree
 ## (um caso do teste_levantar) e sai um print em cada tempo depois da queda.
 ## Uso (precisa de tela): godot --path . --fixed-fps 50 -s res://tests/print_levantar.gd -- saida
 ##   sai <saida>_<t>.png; FOTOS=1.6,2.4,3.0 (s depois da queda), LINK=5 VEL=5
-##   LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo)
+##   LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo), VEICULO=BIKE_10 (outro)
 
 const Corrida := preload("res://pista/corrida.gd")
 
@@ -42,7 +42,7 @@ func _process(_dt: float) -> bool:
 		var p: Vector3 = Corrida.mundo(d.links[l].p)
 		var dv: Vector3 = Corrida.dir_mundo(d.links[l].dir).rotated(Vector3.UP, deg_to_rad(_env("GIRO", 30.0)))
 		main.car.queue_free()
-		main.spawn_vehicle(ids.find("ATV_04"), Vector3(p.x, main.terrain.height_at(p.x, p.z) + 1.0, p.z), atan2(dv.x, dv.z))
+		main.spawn_vehicle(ids.find(OS.get_environment("VEICULO") if OS.has_environment("VEICULO") else "ATV_04"), Vector3(p.x, main.terrain.height_at(p.x, p.z) + 1.0, p.z), atan2(dv.x, dv.z))
 		var c = main.car
 		c.name = "ATV"                # o ragdoll sorteia pela hash do nome (o mesmo do teste_levantar)
 		if OS.has_environment("DESLIGAR"):

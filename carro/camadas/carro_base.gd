@@ -497,7 +497,7 @@ signal caiu(motivo: int)      # 0x159978: o piloto caiu (1 tombou, 2 batida / po
 # (0x15bd28) a cada passo; quem repõe é o main (jogador) ou a IA (rivais)
 signal repor_queda
 const Queda := preload("res://carro/fisica/queda.gd")
-var queda = null              # carro/fisica/queda.gd (0x201f30), só ATV
+var queda = null              # carro/fisica/queda.gd (0x201f30), ATV e moto
 var caido_t := 0.0            # piloto+0x2e0: tempo no chão
 var motivo_queda := 0
 var piloto_corpo: RigidBody3D = null   # piloto+0x60: o corpo do piloto jogado (nó do crash, 0x195760)

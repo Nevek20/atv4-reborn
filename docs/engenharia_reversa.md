@@ -2751,3 +2751,12 @@ JSON "interativos"). tests/teste_quebra.gd.
     ATV batem (s9 = -1.0 empinando, +0x60 = 7.746).
   - Origem 0x182ee8: rider+0x300 = ARSE - ROOT da 1ª avaliação com o estado
     zerado = CENTRE_SLOW quadro 0. Mãos: o IK do ATV (0x1a15a0 / 0x1a1650).
+- Queda (dez/2026): a do ATV. 0x2017a8 testa (veículo+0xa6c)+0x8c -> +0x18
+  (1 na RAM de moto_parado, moto_andando e atv_parado_vira) e chama o
+  0x201f30, que soma o atrito pelas corpo+0x250 rodas (2). AnimationSet
+  Crash no grupo Light_High (ATV e moto). Equilíbrio só com 0x4e8 (piloto
+  em cima). veículo+0xb24 (= 1 no 0x203e88): escrito em 0x200ecc,
+  0x201444, 0x203ea0 e nenhuma leitura no código principal. Mola 0x248a80:
+  r = rotação do corpo x W+0x10, F = W+0x110 x -força no corpo+0x130 e r x
+  F no +0x140. W+0x10 da moto na RAM: (-0.0048, 0.0198, 0.8277) e (-0.0090,
+  -0.0073, -0.7684), eixo W+0x20 da frente (-0.0039, 0.8956, -0.4448).

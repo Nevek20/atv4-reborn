@@ -1066,6 +1066,7 @@ func carregar_moto(dir: String) -> bool:
 	_encher_mascara_base()
 	_vol = false
 	moto = true
+	_carregar_queda(dir)              # o Crash é genérico (grupo Light_High, ATV e moto)
 	_cpp_moto = _cpp != null and _cpp.configurar_moto(self)
 	var zero := PackedFloat32Array()
 	zero.resize(ESTADO_MOTO)
