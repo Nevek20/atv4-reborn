@@ -108,6 +108,53 @@ func _fases() -> void:
 		_falha("tempos da volta (0x191738, 0x1918d8, 0x191a48 / 0x191c30)")
 	if not a.pose().is_empty():
 		_falha("acabou: pose só da pilotagem")
+	_solta_qualquer_hora()
+
+
+## soltando em qualquer quadro do vai e volta, de todas as manobras: a saída
+## (fase 5) e a mescla pra pilotagem (fase 6) rodam inteiras e a principal
+## para (0x19bb00 só avalia o que a mistura usa). Antes o aviso atrasado do
+## vai e volta pulava a fase e o piloto voltava num quadro
+func _solta_qualquer_hora() -> void:
+	var tab: Array = Manobras.tabela_de("ATV")
+	var casos := 0
+	var ruins := []
+	for k in tab.size():
+		var tr: Dictionary = tab[k]
+		if int(tr.segura) == 0:
+			continue
+		var bf := int(tr.q_mistura) * Anima.QUADRO
+		var s := String(tr.saida)
+		var e5: float
+		if int(tr.reverso) == 1:
+			e5 = (int(tr.q_volta) - int(tr.q_mistura)) * Anima.QUADRO / float(tr.vel_volta)
+		else:
+			e5 = (Anima.dur(s) - bf - int(tr.q_volta) * Anima.QUADRO) / float(tr.vel_volta)
+		e5 = maxf(e5, 0.0)
+		for i in 40:
+			var m = Manobras.new("ATV")
+			var a = Anima.new()
+			m.comecar(k)
+			a.passo(DT, m)
+			_ate(a, m, func(): return a.est == 3 or a.est == 2, 3.0)
+			if a.est != 3 and a.est != 2:
+				break
+			for j in i:
+				a.passo(DT, m)
+			m.voltando = true
+			_ate(a, m, func(): return a.est != 2 and a.est != 3 and a.est != 4, 1.0)
+			var tp := float(a.trilhas[0].t)
+			var t5 := _ate(a, m, func(): return a.est != 5)
+			var t6 := _ate(a, m, func(): return a.est != 6)
+			casos += 1
+			if absf(t5 - e5) > DT + 1e-6 or absf(t6 - (bf + Anima.MISTURA)) > DT + 1e-6 \
+					or a.est != 0 or float(a.trilhas[0].t) != tp:
+				ruins.append("%s +%d: saída %.2f (%.2f), mescla %.2f (%.2f)" % [tr.nome, i, t5, e5, t6, bf + Anima.MISTURA])
+	print("  soltando em qualquer quadro: %d casos, %d cortados" % [casos, ruins.size()])
+	for r in ruins.slice(0, 5):
+		print("    " + r)
+	if casos == 0 or not ruins.is_empty():
+		_falha("soltou: saída e mescla inteiras, principal parada (0x19bb00)")
 
 
 # ------------------------------------------------------------------ 2. máscara

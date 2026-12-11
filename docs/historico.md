@@ -3119,6 +3119,20 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     vai e volta que continua tocando ainda avisa; soltando perto do fim de
     um vai e volta a mescla de 0.1 s é cortada (o jogo é assim, portado
     igual).
+  - Bug do soltar (dez/2026, o Matheus: "segura a manobra no ar, solta e
+    o piloto volta pra posição num instante"). A nossa andava as 2
+    trilhas sempre; o vai e volta da principal seguia tocando depois da
+    fase 4 e o aviso dele pulava a saída (fase 5) ou cortava a mescla de
+    volta pra pilotagem (fase 6, Superman cortado em w 0.15 com 0.34 m
+    num quadro). No exe a árvore é avaliada PUXANDO da raiz (0x19bb00:
+    entradas [0] / [1] da vez ativa do nó, depois a função dele) e o
+    tempo, os eventos e o aviso do clipe estão na função do clipe
+    (0x22f570). Depois do 0x191868 (fase 5, só a saída) e na 6 (saída ->
+    pilotagem) a principal não é entrada de ninguém: para e não avisa.
+    Na 4 ela ainda é entrada da mistura: o corte da mescla de 0.1 s
+    continua (achado acima). Agora só anda a trilha que é entrada da
+    mistura. teste_manobra_anima solta em cada um dos 40 quadros de todas
+    as manobras de segurar (720 casos): 0 cortados (antes 588).
   - Fica pra queda do piloto: as esferas do piloto andando com a manobra
     (0x205070) e o FallOffAngle (0x201f30; o ATV não tem).
   - Prints: tests/print_tela.gd com MANOBRA=No_Hander (só a animação).

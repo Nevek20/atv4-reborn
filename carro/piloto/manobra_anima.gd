@@ -193,11 +193,18 @@ func _fixar(k: int) -> void:
 	mix = {"a": k, "b": k, "w": 1.0, "dur": 0.0, "t": 0.0, "fim": 0}
 
 
+## 0x19bb00 avalia a árvore PUXANDO da raiz: só anda (tempo, eventos e
+## aviso do fim, 0x22f570) a trilha que é entrada da mistura de agora.
+## Depois do 0x191868 (fase 5) e na 6 a principal fica fora e para: o vai e
+## volta não avisa mais (avisando, pulava a saída ou cortava a volta pra
+## pilotagem e o piloto voltava num quadro)
 func _andar(dt: float) -> void:
 	var avancar := false
 	for k in 2:
 		var tk: Dictionary = trilhas[k]
 		if tk.is_empty() or bool(tk.fim):
+			continue
+		if k + 1 != int(mix.a) and k + 1 != int(mix.b):
 			continue
 		var t0 := float(tk.t)
 		var t1: float

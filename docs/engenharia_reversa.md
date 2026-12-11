@@ -2395,7 +2395,14 @@ JSON "interativos"). tests/teste_quebra.gd.
   8), 0x230780 mistura (duração, de, pra). Cada trilha tem buffer duplo:
   a jogada nova vai no outro buffer e a antiga deixa de avisar; mas a que
   continua tocando avisa (soltando no vai e volta, o fim do principal
-  durante a mistura de 0.1 s já passa pra fase 5).
+  durante a mistura de 0.1 s já passa pra fase 5). Avaliação = 0x19bb00,
+  recursiva PUXANDO da raiz: pega a vez ativa (+0x14) do nó, avalia as
+  entradas [0] e [1] (-1 = nenhuma; +0x24 = já avaliado no quadro) e
+  chama a função [0x23] (dt, nó, contexto). O clipe tocando (0x22f570)
+  anda o tempo, solta os eventos (+0x84) e avisa no fim (+0x80) ali
+  dentro; a mistura (0x2307b0) só lê os buffers das entradas. Então
+  trilha fora da mistura de agora PARA: na fase 5 (0x191868 = passa só
+  a +3) e na 6 a principal não anda nem avisa.
 - IK das mãos na manobra: máscara 0x1a13a8 ([0] = 0xf, [1] = da manobra,
   refeita no 0x1a13d8 ao começar); o 0x18b9a8 manda pro IK (0x19f5c0) a
   [1] com manobra no nó, senão a [0] (0x1920f8). Bits: 1 mão esquerda, 2

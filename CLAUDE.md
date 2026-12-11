@@ -495,7 +495,9 @@ Frota
 - Manobras (manobras.gd + truques.gd, teste_manobras, teste_manobra_anima):
   porta do exe (botões, controlador, pontos com desgaste 0.8^n, giro,
   SafeFrame). Não "afrouxar" janela, SafeFrame ou desgaste no chute. Pousou
-  fora = queda motivo 3. Pose em piloto.gd E piloto.cpp.
+  fora = queda motivo 3. Pose em piloto.gd E piloto.cpp. No nó da
+  animação só anda (e avisa) a trilha que é entrada da mistura de agora
+  (0x19bb00 puxa da raiz); andar as 2 cortava a volta ao soltar.
 - Queda do piloto (queda.gd = 0x201f30, teste_queda): só ATV e moto, no
   COMEÇO do passo seguinte (|v| e casco já integrados, rodas do passo da
   força; no fim o quique do pouso virava queda); rivais caem também. Caído:
