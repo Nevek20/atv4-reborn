@@ -18,6 +18,8 @@ python tools/ler_savestate.py arquivo.p2s
 python re/atv_ram.py arquivo.p2s           :: ATV do jogador: comandos, Flip, giro, escalas do empinar, Bicycling, curso, piloto
 python re/moto_ram.py arquivo.p2s          :: piloto da moto: estado, mola, ARSE, origem, máscaras e os 21 nós do grafo (A, B, peso)
 python re/moto_ram.py --json tests/ref_ram_moto.json <dados>/savestates/moto_*.p2s   :: refaz a referência do teste_moto_ram
+python re/atv_piloto_ram.py arquivo.p2s    :: piloto do ATV: estado, ARSE, origem, LOD e os 15 nós do grafo (A, B, peso; confere peso = estado x LOD)
+python re/atv_piloto_ram.py --json tests/ref_ram_atv.json <dados>/savestates/atv_{parado_vira,empinando,2rodas,ar_puxando,mortal,cl01_largada}.p2s   :: refaz a referência do teste_atv_ram
 python tools/ler_savestate.py arquivo.p2s --json estado.json   :: estado do carro pro remake
 python re/ia_alvo_ram.py arquivo.p2s     :: save com rivais: velocidade-alvo e pedais do jogo x a nossa conta (coluna exe = arco 2 do 0x35a150)
 python re/truques_ram.py a.p2s b.p2s     :: Score de cada corredor na RAM: pontos por minuto, maior combo, combo mais longo, catchup do corpo
@@ -216,6 +218,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --path . --fixed-fps 50 -s res://tests/print_levantar.gd -- saida   :: prints da queda no jogo de verdade (câmera da queda e tela preta): <saida>_<t>.png; FOTOS=1.6,2.4 (s depois da queda), LINK=5 VEL=5 LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo)
 %GODOT% --headless --path . -s res://tests/teste_moto.gd       :: moto (2 rodas, equilíbrio 0x2138e8) na reta do RX01: parada, reta e curva pros 2 lados x o alvo do jogo; guidão + garfo; piloto (pé no chão parado, direção, mãos no guidão, C++ = GDScript); MOTO=BIKE_05 troca (padrão BIKE_10)
 %GODOT% --headless --path . -s res://tests/teste_moto_ram.gd   :: piloto da moto x os 5 saves (ref_ram_moto.json): pose do grafo = a do jogo em 1e-6 (GDScript e C++), máscara dos dedos e panos, ARSE, origem, saída da mola
+%GODOT% --headless --path . -s res://tests/teste_atv_ram.gd    :: piloto do ATV x os 6 saves (ref_ram_atv.json): pose do grafo = a do jogo em 1e-6 (GDScript e C++, dedos e panos fixos, LOD), ARSE, origem
 %GODOT% --path . --fixed-fps 50 -s res://tests/print_moto.gd -- saida   :: prints da moto no jogo (câmera do jogo): <saida>_<t>.png; MOTO=BIKE_10 FOTOS=1.2,3.0 ACEL=0.6 VIRA=0.5 VIRA_T=1.6 CAM_MODO=0
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda_livre.gd  :: queda no treino livre: pedido aos 2 s com a tela preta, reposto 0.3 s depois no mesmo lugar, a tela volta
 %GODOT% --headless --path . -s res://tests/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)

@@ -3838,9 +3838,42 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_moto_ram: pose do grafo no estado da RAM = a do jogo em 1e-6
     (GDScript e C++), máscara pelo nome = a da RAM, ARSE, origem e mola. Com
     o jeito antigo (slerp, sem máscara) dá FALHA nos 5.
-  - O ATV usa a mesma mistura (0x230ad8 / 0x230b70) e ainda está com slerp;
-    o grafo dele (0x18d5d0, 16 nós) não tem Mask_Base. Conferir com os
-    saves do ATV antes de trocar.
+  - O ATV usa a mesma mistura: conferido e trocado no bloco abaixo.
+- Piloto do ATV x RAM (dez/2026, o Matheus pediu depois da moto, com os 6
+  saves de ATV que já estavam no atv4-dados: atv_parado_vira,
+  atv_empinando, atv_2rodas, atv_ar_puxando, atv_mortal,
+  atv_cl01_largada). re/atv_piloto_ram.py -> tests/ref_ram_atv.json.
+  - Caminho na RAM: rider+0x36c -> +0xc = objeto dos nós do ATV (vtable
+    0x56a018, irmã da 0x569fc8 da moto), +0x7c o grafo, nós 1..15 da
+    tabela 0x54d460, saída = nó 15. Os nós usam a máscara do corpo
+    (0x7f4718 +0x2c, a mesma da moto); no buffer os dedos e panos são lixo.
+  - Matrizes locais do esqueleto (4x4 por osso, achadas pelo MAIN_CONTROL):
+    dedos e panos ficam FIXOS no TURN_CENTRE_SLOW quadro 0, sem espelho. O
+    atv_2rodas (direção toda pra direita) separa: os clipes mexem 3 panos
+    até 5 cm no quadro 1. O nosso misturava esses ossos como o resto e o
+    espelho da direção trocava o x do upper_body_cloth: até 8 cm fora
+    (parado_vira, empinando, mortal). Agora o _saida_atv põe o quadro 0.
+  - Corpo: a mistura e o meio de quadro são os da moto (linha reta, sem
+    normalizar, B virado pro lado do A). O slerp errava até 0.006 (0.7°)
+    no atv_2rodas. Sinais, estado, ARSE e origem já batiam.
+  - LOD: cada mistura tem um fator (holder +0x54..+0x70, float em +4) que
+    multiplica o peso (0x18d5d0). 1 nos 5 saves perto; 0.72 na largada da
+    CL01 (câmera da introdução longe). O pose_atv ganhou o lod (padrão 1:
+    o LOD do piloto ainda não foi portado, só o gancho). O leitor confere
+    os pesos = estado x LOD nos 6 (o 0.72 inclusive).
+  - Largada da CL01: o save caiu depois do 0x18d5d0 escrever os pesos e
+    antes de calcular os buffers (o nó 8 nem bate com a mistura dos nós 1
+    e 2 no peso dele). Ali o teste só confere GDScript = C++ com o LOD e
+    ARSE / origem (buffers_atuais false no JSON).
+  - teste_atv_ram: 5 saves = a RAM em 1e-6 (GDScript e C++). Com o jeito
+    antigo (slerp, panos no grafo) dá FALHA nos 5.
+  - Manobra e queda continuam com o slerp (_mistura_atv): sem save state
+    no meio de uma manobra pra conferir. A saída do grafo já sai
+    normalizada pra elas.
+  - teste_ragdoll_chao travou 1 vez na suíte (mais um caso do deadlock do
+    Godot no Linux, ver teste_derrapagem): o detector de 60 s não pegou
+    porque o processo ainda gastava um pouco de CPU (6 s em 10 min).
+    Sozinho e em par passou 7 de 7.
 
 ## Pista CL01 (nov/2026)
 

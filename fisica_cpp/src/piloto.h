@@ -58,6 +58,7 @@ class PilotoCpp : public RefCounted {
 	std::vector<std::vector<std::vector<Quaternion>>> cr;
 	int braco[2][3] = { { 0, 0, 0 }, { 0, 0, 0 } };         // [mão][braço, antebraço, palma]
 	void clipe_atv(int c, double f, bool espelha, Pose &o) const;
+	void saida_atv(Pose &o) const;
 	static void mistura_atv(const Pose &a, const Pose &b, double w, Pose &o);
 	void ik_mao(const int *ossos, const Vector3 &alvo, double peso = 1.0);
 	// manobras (ATV_Stunts; carro/piloto/manobra_anima.gd diz clipe, tempo e mistura)
@@ -76,7 +77,7 @@ class PilotoCpp : public RefCounted {
 	std::vector<std::vector<float>> kt;                     // [clipe] tempos
 	std::vector<float> kd;                                  // [clipe] duração
 	void clipe_moto(int c, double fr, bool espelha, Pose &o) const;
-	std::vector<int> mascara_base;                          // ossos do Mask_Base (dedos e panos)
+	std::vector<int> mascara_base;                          // dedos e panos (Mask_Base da moto, fixos no ATV)
 	static void mx(const Pose *a, const Pose *b, double w, Pose &o);
 	void saida_moto(Pose &o) const;
 	void amostra(const std::vector<Vector3> &p0, const std::vector<Vector3> &p1,
@@ -91,7 +92,7 @@ public:
 	bool pose(double s, double extra);
 	double giro_volante(double s) const;
 	bool configurar_atv(Object *piloto);
-	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb);
+	bool pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb, double lod = 1.0);
 	bool configurar_moto(Object *piloto);
 	bool pose_moto(const PackedFloat32Array &s, const Array &alvos);
 };

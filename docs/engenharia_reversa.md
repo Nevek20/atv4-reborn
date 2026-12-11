@@ -847,7 +847,16 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     e LEFT com d < 0; r2 <= 0 espelhado, LEFT com d >= 0 e RIGHT com d < 0;
     n11 Blend_LR = (n5, n4, velocidade); n12 Blend_LRC = (n9, n11, |r2|);
     n14 Blend_LRCFBC = (n13, n12, |r2| / (|r2| + |i|)); n15 Blend_Out =
-    (n14, n3, 0). Os pesos x o fator de LOD (RiderAnimationLOD: 1 no alto).
+    (n14, n3, 0). Os pesos x o fator de LOD (RiderAnimationLOD: 1 no alto;
+    holder +0x54..+0x70, o float em +4 de cada um, um por mistura).
+  - Na RAM (re/atv_piloto_ram.py): rider+0x36c -> +0xc = objeto dos nós
+    (vtable 0x56a018; 0x18d188 carrega os 11 clipes em +8..+0x30, 0x18d0e8
+    destrói), +0x7c o grafo (+0x10 tabela; a entrada 0 não é usada). Nó e
+    slot como na moto. Saída = nó 15. Mistura e meio de quadro = os da moto
+    (linha reta sem normalizar, B virado pro lado do A). Todos os nós usam
+    a máscara do corpo (0x7f4718 +0x2c); NÃO tem Mask_Base, e nas matrizes
+    locais do esqueleto (4x4 por osso: 3 linhas = eixos, a 4ª = posição) os
+    dedos e panos ficam no TURN_CENTRE_SLOW quadro 0 sem espelho.
   - IK das mãos (0x1a15a0 / 0x1a1650): alvo = HANDLEBAR + giro(eixo do
     HANDLEBAR, d x corpo+0x3bc) x (HAND_RIGHT - HANDLEBAR), a esquerda com
     o x trocado, no espaço do piloto (- rider+0x300). Os pés ficam na
@@ -2711,7 +2720,8 @@ JSON "interativos"). tests/teste_quebra.gd.
     +0x20 dedos e panos (23 ossos: *cloth*, index, ring, thumb) no
     Mask_Base (param_2[0x27]). O decodificador do clipe só escreve os ossos
     da máscara do nó (o resto do buffer é lixo). O ATV (0x18d5d0, 16 nós,
-    tabela 0x54d460) não tem Mask_Base.
+    tabela 0x54d460) não tem Mask_Base: os dedos e panos ficam fixos no
+    TURN_CENTRE_SLOW quadro 0 (ver "Piloto do ATV").
   - Na RAM: objeto dos nós (0xa4, 0x18eb28) com a vtable 0x569fc8 em +4;
     +0x94 o grafo (+0x10 = tabela dos 21 nós). Nó: +4 / +8 entradas, +0xc /
     +0x10 os 2 slots (um por quadro: +0x18 = o novo, +0x14 o ativo), +0x28

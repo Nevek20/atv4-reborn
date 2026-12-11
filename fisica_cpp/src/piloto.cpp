@@ -29,7 +29,7 @@ void PilotoCpp::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("pose", "s", "extra"), &PilotoCpp::pose);
 	ClassDB::bind_method(D_METHOD("giro_volante", "s"), &PilotoCpp::giro_volante);
 	ClassDB::bind_method(D_METHOD("configurar_atv", "piloto"), &PilotoCpp::configurar_atv);
-	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos", "mb"), &PilotoCpp::pose_atv);
+	ClassDB::bind_method(D_METHOD("pose_atv", "d", "r", "i", "ar", "vel", "alvos", "mb", "lod"), &PilotoCpp::pose_atv, DEFVAL(1.0));
 	ClassDB::bind_method(D_METHOD("configurar_moto", "piloto"), &PilotoCpp::configurar_moto);
 	ClassDB::bind_method(D_METHOD("pose_moto", "s", "alvos"), &PilotoCpp::pose_moto);
 }
@@ -289,8 +289,17 @@ bool PilotoCpp::configurar_atv(Object *pil) {
 	Array cps = pil->get("_cp");
 	Array crs = pil->get("_cr");
 	Array bracos = pil->get("_braco_atv");
+	PackedInt32Array mb = pil->get("_mascara_base");
 	if (cps.size() != 11 || crs.size() != 11 || bracos.size() != 2) {
 		return false;
+	}
+	mascara_base.clear();
+	for (int64_t k = 0; k < mb.size(); k++) {
+		int b = mb.ptr()[k];
+		if (b < 0 || b >= n) {
+			return false;
+		}
+		mascara_base.push_back(b);
 	}
 	cp.assign(11, {});
 	cr.assign(11, {});
@@ -398,9 +407,9 @@ void PilotoCpp::entrada_manobra(int k, const Pose &pil, const Array &mb, Pose &o
 	clipe_manobra(c, (double)mb[k == 1 ? 4 : 6], o);
 }
 
-// _clipe_atv
+// _clipe_atv: entre os 2 quadros em linha reta sem normalizar (0x22f230)
 void PilotoCpp::clipe_atv(int c, double f, bool espelha, Pose &o) const {
-	amostra(cp[c][0], cp[c][1], cr[c][0], cr[c][1], f, espelha, o);
+	amostra(cp[c][0], cp[c][1], cr[c][0], cr[c][1], f, espelha, o, true);
 }
 
 // _clipe_moto: o clipe na fração fr da duração, entre os 2 quadros vizinhos
@@ -423,7 +432,7 @@ void PilotoCpp::clipe_moto(int c, double fr, bool espelha, Pose &o) const {
 }
 
 // _amostra: entre 2 quadros, espelhado como no STEER_LEFT (linear = o
-// quatérnio em linha reta sem normalizar, a moto; senão slerp, o ATV)
+// quatérnio em linha reta sem normalizar, o jogo; senão slerp, as manobras)
 void PilotoCpp::amostra(const std::vector<Vector3> &p0, const std::vector<Vector3> &p1,
 		const std::vector<Quaternion> &r0, const std::vector<Quaternion> &r1,
 		double f, bool espelha, Pose &o, bool linear) const {
@@ -442,7 +451,7 @@ void PilotoCpp::amostra(const std::vector<Vector3> &p0, const std::vector<Vector
 	}
 }
 
-// _mistura_atv (0x230ad8: 0 = A, 1 = B)
+// _mistura_atv: slerp (manobra; o grafo de pilotagem usa o mx = 0x230ad8)
 void PilotoCpp::mistura_atv(const Pose &a, const Pose &b, double w, Pose &o) {
 	if (w <= 0.0) {
 		o = a;
@@ -503,8 +512,21 @@ void PilotoCpp::ik_mao(const int *ossos, const Vector3 &alvo, double peso) {
 	}
 }
 
-// pose_atv: false = não configurado (o GDScript faz)
-bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb) {
+// _saida_atv: o ATV não tem Mask_Base; os dedos e panos ficam no
+// TURN_CENTRE_SLOW quadro 0 sem espelho (matrizes da RAM); normaliza no fim
+void PilotoCpp::saida_atv(Pose &o) const {
+	for (int b : mascara_base) {
+		o.p[b] = cp[0][0][b];
+		o.r[b] = cr[0][0][b];
+	}
+	for (Quaternion &q : o.r) {
+		q = q.normalized();
+	}
+}
+
+// pose_atv: false = não configurado (o GDScript faz). lod = o fator do jogo
+// em todos os pesos (piloto.gd pose_atv)
+bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, const Array &alvos, const Array &mb, double lod) {
 	if (!atv) {
 		return false;
 	}
@@ -516,20 +538,21 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 	bool esp_d = d < 0.0;
 	double f = std::abs(d);
 	Pose x1, x2, n8, n9, n13, out;
-	if (vel <= 0.0) {
+	double wv = vel * lod, wa = ar * lod;
+	if (wv <= 0.0) {
 		clipe_atv(0, f, esp_d, n8);
-	} else if (vel >= 1.0) {
+	} else if (wv >= 1.0) {
 		clipe_atv(1, f, esp_d, n8);
 	} else {
 		clipe_atv(0, f, esp_d, x1);
 		clipe_atv(1, f, esp_d, x2);
-		mistura_atv(x1, x2, vel, n8);
+		mx(&x1, &x2, wv, n8);
 	}
-	if (ar <= 0.0) {
+	if (wa <= 0.0) {
 		n9 = n8;
 	} else {
 		clipe_atv(2, f, esp_d, x1);
-		mistura_atv(n8, x1, ar, n9);
+		mx(&n8, &x1, wa, n9);
 	}
 	double ia = std::abs(i);
 	n13 = n9;
@@ -537,13 +560,13 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 		int gc = i >= 0.0 ? 7 : 9;
 		Pose n10;
 		clipe_atv(gc, f, esp_d, n10);
-		if (ar > 0.0) {
+		if (wa > 0.0) {
 			clipe_atv(gc + 1, f, esp_d, x1);
 			Pose t;
-			mistura_atv(n10, x1, ar, t);
+			mx(&n10, &x1, wa, t);
 			n10 = t;
 		}
-		mistura_atv(n9, n10, ia, n13);
+		mx(&n9, &n10, ia * lod, n13);
 	}
 	double r2 = 2.0 * r;
 	r2 = r2 < -1.0 ? -1.0 : (r2 > 1.0 ? 1.0 : r2);
@@ -560,18 +583,19 @@ bool PilotoCpp::pose_atv(double d, double r, double i, double ar, double vel, co
 	out = n13;
 	if (r2 > 0.0) {
 		Pose n11, n12;
-		if (vel <= 0.0) {
+		if (wv <= 0.0) {
 			clipe_atv(lento, f, esp_r, n11);
-		} else if (vel >= 1.0) {
+		} else if (wv >= 1.0) {
 			clipe_atv(lento + 1, f, esp_r, n11);
 		} else {
 			clipe_atv(lento, f, esp_r, x1);
 			clipe_atv(lento + 1, f, esp_r, x2);
-			mistura_atv(x1, x2, vel, n11);
+			mx(&x1, &x2, wv, n11);
 		}
-		mistura_atv(n9, n11, r2, n12);
-		mistura_atv(n13, n12, r2 / (r2 + ia), out);
+		mx(&n9, &n11, r2 * lod, n12);
+		mx(&n13, &n12, r2 / (r2 + ia) * lod, out);
 	}
+	saida_atv(out);
 	// manobra (nó 0x191de8): mistura pilotagem / principal / saída, depois
 	// o IK de cada mão com o peso da máscara (piloto.gd pose_atv)
 	double w_ik[2] = { 1.0, 1.0 };

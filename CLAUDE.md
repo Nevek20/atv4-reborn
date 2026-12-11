@@ -228,7 +228,11 @@ Arquivos, modelos e pintura
   o main chama todo quadro).
 - Piloto do ATV (ATV_Riding): poses do grafo 0x18d5d0 (piloto.gd pose_atv =
   piloto.cpp), origem FIXA = ARSE - ROOT do TURN_CENTRE_SLOW, lados pela
-  ROLAGEM, IK da palma com o guidão (teste_piloto_atv).
+  ROLAGEM, IK da palma com o guidão (teste_piloto_atv). Conferido com 6
+  saves (teste_atv_ram, 1e-6): mistura em linha reta como a moto, dedos e
+  panos FIXOS no TURN_CENTRE_SLOW quadro 0 sem espelho (sem Mask_Base),
+  pesos x LOD (pose_atv lod; o LOD em si ainda não). Manobra e queda
+  ainda no slerp (sem save).
 
 Física
 - 50 Hz (PAL); o jogo DEPENDE do passo. Vídeo NTSC = 60 Hz.

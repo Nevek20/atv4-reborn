@@ -961,12 +961,23 @@ var _kr: Array = []               # [clipe][quadro][osso] Quaternion
 var _kt: Array = []               # [clipe] PackedFloat32Array dos tempos
 var _kd := PackedFloat32Array()   # [clipe] duração
 var _cpp_moto := false            # PilotoCpp.pose_moto (os mesmos números)
-var _mascara_base := PackedInt32Array()  # ossos do Mask_Base (_saida_moto)
+var _mascara_base := PackedInt32Array()  # dedos e panos (_saida_moto, _saida_atv)
 const MOTO_ARQUIVO := "piloto_moto.json"
 const MOTO_CLIPES := 14
 # máscara base do jogo (0x7f4718 +0x20, RAM dos saves da moto): os 23 ossos
-# de dedo e de pano. Pelo nome: o esqueleto do jogo é um só
+# de dedo e de pano, fora da máscara do corpo (+0x2c) que os nós do ATV e da
+# moto usam. Pelo nome: o esqueleto do jogo é um só
 const MASCARA_BASE := ["cloth", "_index_", "_ring_", "_thumb_"]
+
+
+func _encher_mascara_base() -> void:
+	_mascara_base = PackedInt32Array()
+	for b in skel.get_bone_count():
+		var nb := skel.get_bone_name(b)
+		for m in MASCARA_BASE:
+			if nb.contains(m):
+				_mascara_base.append(b)
+				break
 
 
 func carregar_atv(dir: String) -> bool:
@@ -999,6 +1010,7 @@ func carregar_atv(dir: String) -> bool:
 	for lado in ["right", "left"]:
 		_braco_atv.append([skel.find_bone(lado + "_upper_arm"), skel.find_bone(lado + "_lower_arm"),
 			skel.find_bone(lado + "_palm")])
+	_encher_mascara_base()
 	_vol = false
 	atv = true
 	_carregar_manobras(dir)
@@ -1051,13 +1063,7 @@ func carregar_moto(dir: String) -> bool:
 	for lado in ["right", "left"]:
 		_braco_atv.append([skel.find_bone(lado + "_upper_arm"), skel.find_bone(lado + "_lower_arm"),
 			skel.find_bone(lado + "_palm")])
-	_mascara_base = PackedInt32Array()
-	for b in skel.get_bone_count():
-		var nb := skel.get_bone_name(b)
-		for m in MASCARA_BASE:
-			if nb.contains(m):
-				_mascara_base.append(b)
-				break
+	_encher_mascara_base()
 	_vol = false
 	moto = true
 	_cpp_moto = _cpp != null and _cpp.configurar_moto(self)
@@ -1325,9 +1331,11 @@ func _entrada_manobra(k: int, pil: Array, mb: Array) -> Array:
 
 
 ## um clipe do ATV no tempo |d| x duração (2 quadros: o 0 é a direção no
-## centro e o 1 a direção toda), espelhado como no STEER_LEFT
+## centro e o 1 a direção toda), espelhado como no STEER_LEFT. Entre os 2
+## quadros em linha reta, sem normalizar (o mesmo decodificador da moto,
+## 0x22f230; a RAM dos 6 saves do ATV bate assim)
 func _clipe_atv(c: int, f: float, esp: bool) -> Array:
-	return _amostra(_cp[c][0], _cp[c][1], _cr[c][0], _cr[c][1], f, esp)
+	return _amostra(_cp[c][0], _cp[c][1], _cr[c][0], _cr[c][1], f, esp, true)
 
 
 ## um clipe da moto na fração fr da duração (0x22f200: tempo = fr x +0x40),
@@ -1348,8 +1356,8 @@ func _clipe_moto(c: int, fr: float, esp: bool) -> Array:
 	return _amostra(_kp[c][k], _kp[c][k1], _kr[c][k], _kr[c][k1], f, esp, true)
 
 
-## linear = true: o quatérnio em linha reta sem normalizar (o jogo, moto);
-## false: slerp (o ATV, ainda não conferido com a RAM)
+## linear = true: o quatérnio em linha reta sem normalizar (o jogo: ATV e
+## moto); false: slerp (as manobras, ainda sem RAM)
 func _amostra(p0: Array, p1: Array, r0: Array, r1: Array, f: float, esp: bool, linear := false) -> Array:
 	var n := _pais.size()
 	var op: Array = []
@@ -1372,7 +1380,8 @@ func _amostra(p0: Array, p1: Array, r0: Array, r1: Array, f: float, esp: bool, l
 	return [op, orr]
 
 
-## 0x230ad8: peso 0 = A, 1 = B, no meio interpola osso a osso
+## mistura com slerp (manobra e queda, ainda sem RAM pra conferir; o grafo
+## de pilotagem usa o _mx, o 0x230ad8 do jogo): peso 0 = A, 1 = B
 static func _mistura_atv(a: Array, b: Array, w: float) -> Array:
 	if w <= 0.0:
 		return a
@@ -1389,37 +1398,57 @@ static func _mistura_atv(a: Array, b: Array, w: float) -> Array:
 	return [op, orr]
 
 
+## saída do grafo do ATV: o jogo não tem Mask_Base (0x18d5d0) e os nós só
+## calculam os ossos do corpo (0x7f4718 +0x2c); nas matrizes do esqueleto os
+## dedos e panos ficam FIXOS no TURN_CENTRE_SLOW quadro 0, sem espelho (RAM
+## dos 6 saves do ATV; o atv_2rodas separa). Normaliza no fim, como a moto
+func _saida_atv(out: Array) -> Array:
+	var op: Array = (out[0] as Array).duplicate()
+	var orr: Array = (out[1] as Array).duplicate()
+	for b in _mascara_base:
+		op[b] = _cp[0][0][b]
+		orr[b] = _cr[0][0][b]
+	for b in orr.size():
+		orr[b] = (orr[b] as Quaternion).normalized()
+	return [op, orr]
+
+
 ## pose do ATV (0x18d5d0). Tudo nos sinais do jogo: d = direção do piloto
 ## (+ = direita), r = rolagem (y do eixo da direita), i = inclinação (+ =
 ## pra frente), ar e vel em 0..1. alvos = [mão direita, mão esquerda] no
 ## frame do esqueleto (vazio = sem IK). mb = a manobra (manobra_anima.pose:
 ## [a, b, w, clipe principal, t, clipe da saída, t, IK direita, IK
-## esquerda]; vazio = só a pilotagem)
-func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array = [], mb: Array = []) -> void:
+## esquerda]; vazio = só a pilotagem). lod = o fator que o jogo multiplica
+## em todos os pesos (holder +0x54..+0x70, RiderAnimationLOD; 1 perto: o
+## LOD do piloto ainda não foi portado, 0.72 na RAM da largada da CL01)
+func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array = [], mb: Array = [],
+		lod := 1.0) -> void:
 	if skel == null or not atv:
 		return
-	if _cpp_atv and _cpp.pose_atv(d, r, i, ar, vel, alvos, mb):
+	if _cpp_atv and _cpp.pose_atv(d, r, i, ar, vel, alvos, mb, lod):
 		return
 	var esp := d < 0.0
 	var f := absf(d)
 	# centro: lento / rápido pela velocidade, depois o do ar
+	var wv := vel * lod
 	var n8: Array
-	if vel <= 0.0:
+	if wv <= 0.0:
 		n8 = _clipe_atv(0, f, esp)
-	elif vel >= 1.0:
+	elif wv >= 1.0:
 		n8 = _clipe_atv(1, f, esp)
 	else:
-		n8 = _mistura_atv(_clipe_atv(0, f, esp), _clipe_atv(1, f, esp), vel)
-	var n9 := n8 if ar <= 0.0 else _mistura_atv(n8, _clipe_atv(2, f, esp), ar)
+		n8 = _mx(_clipe_atv(0, f, esp), _clipe_atv(1, f, esp), wv)
+	var wa := ar * lod
+	var n9 := n8 if wa <= 0.0 else _mx(n8, _clipe_atv(2, f, esp), wa)
 	# frente / trás pela inclinação (chão e ar)
 	var ia := absf(i)
 	var n13 := n9
 	if ia > 0.0:
 		var g := 7 if i >= 0.0 else 9
 		var n10 := _clipe_atv(g, f, esp)
-		if ar > 0.0:
-			n10 = _mistura_atv(n10, _clipe_atv(g + 1, f, esp), ar)
-		n13 = _mistura_atv(n9, n10, ia)
+		if wa > 0.0:
+			n10 = _mx(n10, _clipe_atv(g + 1, f, esp), wa)
+		n13 = _mx(n9, n10, ia * lod)
 	# lados pela rolagem x 2 (o clipe sai pelo lado da rolagem e da direção)
 	var r2 := clampf(2.0 * r, -1.0, 1.0)
 	var lento: int
@@ -1434,14 +1463,15 @@ func pose_atv(d: float, r: float, i: float, ar: float, vel: float, alvos: Array 
 	var out := n13
 	if r2 > 0.0:
 		var n11: Array
-		if vel <= 0.0:
+		if wv <= 0.0:
 			n11 = _clipe_atv(lento, f, esp_r)
-		elif vel >= 1.0:
+		elif wv >= 1.0:
 			n11 = _clipe_atv(lento + 1, f, esp_r)
 		else:
-			n11 = _mistura_atv(_clipe_atv(lento, f, esp_r), _clipe_atv(lento + 1, f, esp_r), vel)
-		var n12 := _mistura_atv(n9, n11, r2)
-		out = _mistura_atv(n13, n12, r2 / (r2 + ia))
+			n11 = _mx(_clipe_atv(lento, f, esp_r), _clipe_atv(lento + 1, f, esp_r), wv)
+		var n12 := _mx(n9, n11, r2 * lod)
+		out = _mx(n13, n12, r2 / (r2 + ia) * lod)
+	out = _saida_atv(out)
 	# manobra (nó 0x191de8): a mistura do jogo entre pilotagem, clipe
 	# principal e saída; depois o IK de cada mão com o peso da máscara
 	var w_ik := [1.0, 1.0]
