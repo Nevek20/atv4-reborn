@@ -272,6 +272,9 @@ Física
   linha da IA, contatos carro-carro, poeira, água. Mexeu no P depois do
   _ready: car.p_mudou(). Packed* do GDScript no C++: ler pelo ptr().
 - CCD dos carros (~20% da física): não desligar sem o Matheus decidir.
+- Física do Godot em thread separada só no Windows (project.godot
+  .linuxbsd=false): no Linux o Godot trava ~1 em 60 testes (deadlock dele).
+  Ganho ~3%: o passo do Godot é ~0.5 s dos ~21 s de CPU da corrida.
 - apply_impulse só entra no passo seguinte: resolvedor próprio com
   velocidades locais, grava no fim. Correção de posição nunca afunda corpo
   no chão.

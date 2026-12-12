@@ -2333,6 +2333,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   parede do bench_corrida, 3 rodadas cada: 11.5 -> 10.0 s (a corrida sem o
   carregamento ~18% mais rápida); suíte e rodar_testes idênticos. Na 1ª
   tentativa a medida no relógio da nuvem tinha ruído demais pra ver.
+  No Linux desligada desde dez/2026 (trava os testes; ver teste_moto_queda
+  na seção da queda da moto).
   Carros divididos entre os núcleos (pedido do Matheus, nov/2026): TESTADO E
   NÃO ADOTADO. O passo do car.gd foi dividido em 3 fases (consulta na thread
   principal: a consulta de física só existe nela, World3D.direct_space_state
@@ -3904,6 +3906,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     só o F2 no PC dele mostra. Na suíte seguinte o teste_levantar travou do mesmo
     jeito (900 s, parado logo depois de carregar o chão; sem a pilha) e
     sozinho passou em 40 s.
+    DECIDIDO (dez/2026). O Matheus: "nunca crashou enquanto eu jogava,
+    sempre foi tudo de boa, e o FPS nunca dropou também". Fica ligada no
+    Windows e desligada no Linux (project.godot
+    3d/run_on_separate_thread.linuxbsd=false; o Godot lê pelo feature tag:
+    get_setting_with_override dá false e a WorkerThread 0 perde os ~0.5 s
+    do passo). Por que o ganho é pequeno: na corrida fixa a thread da física
+    gasta ~0.5 s dos ~21 s de CPU; o resto (nosso carro, IA, efeitos, som)
+    roda na thread principal de qualquer jeito. Com a troca: 200 rodadas do
+    teste_moto_queda, 4 juntas, sem travar, e a suíte 86 ok em 537 s.
 - Queda do piloto da moto (dez/2026; o Matheus fora de casa: "oq dá pra
   agilizar enquanto isso?", a queda era a 1ª da lista).
   - O jogo usa na moto a MESMA queda do ATV. O 0x2017a8 escolhe a regra

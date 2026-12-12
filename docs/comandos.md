@@ -13,7 +13,7 @@ python tests/rodar_testes.py accel --veh 0 --mu 0.69 --amort 0.2   :: fora da pi
 python tests/rodar_testes.py accel --veh 0 --hz 60                 :: passo NTSC (padrão 50 = PAL)
 python tests/rodar_testes.py --conferir       :: só o speedrun do Sphinx com ok/FALHA (o rodar_tudo roda sempre)
 :: teste travado (Linux): kill -SEGV <pid do Godot> -> o crash do Godot põe a pilha do GDScript no log (onde parou)
-:: override.cfg na pasta do projeto troca uma configuração só nessa máquina, ex. [physics] 3d/run_on_separate_thread=false (apagar depois)
+:: override.cfg na pasta do projeto troca uma configuração só nessa máquina, ex. [physics] 3d/run_on_separate_thread=false (apagar depois; no Linux ela já é false)
 
 :: save state do PCSX2 -> valores reais do jogo
 python tools/ler_savestate.py arquivo.p2s
