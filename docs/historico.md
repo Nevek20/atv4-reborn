@@ -3982,6 +3982,45 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   dos modelos que o projeto gera só a carenagem da Avenger muda (as pistas
   leem a lista pelo nome, outro código). Pra ver: gerar_buggies.py --classe
   bike --so 9 (ou o montar_assets).
+- Primeira pessoa da moto (dez/2026). O Matheus: "aproveitar o preset de
+  primeira pessoa do jogo em si para fazermos a nossa câmera, senão vai ter
+  duas primeiras pessoas". Então é a câmera do guidão do jogo
+  (MountOnHandlebars, V modo 2: PosOffset 0, 1.63, -0.20, Orientation
+  10.9, FOV 0.5, NearClip 0.143) com as melhorias do ATV por cima
+  (luvas_guidao, guidao_olha, guidao_livre, maos_guidao). Moto não tem
+  câmera 4.
+  - Braços: o antebraco_fixo só rodava no ATV e o carregar_moto não
+    montava o _braco_rel. Virando, o cotovelo entrava na tela e as luvas
+    sumiam (teste_braco_guidao -- BIKE_05: FALHA, olhar livre ±15°). Agora
+    o carregar_moto monta o _braco_rel na pose parada e o carro_efeitos
+    chama o antebraco_fixo depois do pose_moto: as 10 motos ok, olhar
+    livre ±100°, 30° pra cima e 45° pra baixo. As mãos já seguiam o guidão
+    desenhado (maos_guidao, mesmo eixo e ângulo do suspension_visual).
+  - Plano de perto fatiando: na moto o olho fica mais perto do piloto que
+    no ATV. No Rodeo a coxa esquerda passa a 9 cm do olho, no Holyman e no
+    Cliffhanger a 5 a 7 cm: o plano de perto cortava a coxa e aparecia o
+    lado de dentro (o "oco"). O limite do olhar livre só olhava a borda do
+    corte. Agora piloto.fatia_fp faz a conta do teste (aresta cruzando o
+    plano de perto dentro do retângulo dele, com a pele de verdade) e, se
+    fatia, as luvas somem como já somem com o corte na tela. Os candidatos
+    saem da pele rígida (osso principal) com sobra = a maior aresta do
+    vértice + 4 cm (o modelo do PS2 tem aresta longa na coxa); sobra fixa
+    de 6 cm deixava o Holyman escapar. 1 mm a mais na beira (o float do
+    mundo). Custo: 53 µs por quadro no ATV (antebraços perto do olho), 2 µs
+    na moto. REPROVADO pela medida: vértice a menos de 5 cm do plano, sem
+    olhar a aresta (escondia as luvas à toa no ATV pilotando normal, em 8
+    direções do olhar livre, e em 359 no Nothing).
+  - O teste errava ~1 cm: misturava os pesos da pele já no mundo. Os pesos
+    da malha somam 0.99998 e a origem fica a ~800 m, então sobrava
+    0.00002 x 800 m. Agora mistura no frame do esqueleto, como a placa de
+    vídeo.
+  - teste_braco_guidao ganhou MANOBRAS=todas (as 24 da tabela do veículo)
+    e a suíte roda assim no ATV_10 e de novo na BIKE_05 (VARIANTES do
+    rodar_tudo: teste_braco_guidao@moto). Com as 24, nas 10 motos e no
+    ATV_10, nenhum defeito depois do limite. Na BIKE_05 as luvas somem
+    parado em 7 (Rodeo pelo plano de perto, Cliffhanger pelos dois,
+    BarHop, Stripper, Tsunami, DeadBody e Tweak_Air pelo corte) e no
+    Holyman somem olhando pra 511 de 656 direções.
 
 ## Pista CL01 (nov/2026)
 

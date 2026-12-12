@@ -29,6 +29,7 @@ Uso (na pasta do projeto):
     python tests/rodar_tudo.py                  :: os de conferência, em paralelo
     python tests/rodar_tudo.py --relatorios     :: + os relatórios e o rodar_testes
     python tests/rodar_tudo.py volante pedras   :: só os que têm esses nomes (speedrun = o do Sphinx)
+                                                (VARIANTES: o mesmo teste com outro veículo, teste_x@rótulo)
     python tests/rodar_tudo.py -j 2             :: 2 de cada vez (padrão: núcleos / 2)
 Os logs ficam em tests/.saida/<teste>.log (fora do git).
 """
@@ -54,7 +55,8 @@ RELATORIOS = ["teste_capota.gd", "teste_de_lado.gd", "teste_entrada.tscn"]
 # variáveis que o teste precisa (o padrão de cada um já serve; aqui só os que
 # o CLAUDE.md roda com um valor)
 AMBIENTE = {"teste_batida.gd": {"VEL": "20"}, "teste_lascas.gd": {"VEL": "20"},
-            "teste_entrada.tscn": {"VEL": "110"}, "teste_modo_fiel.gd": {"MODO_FIEL": "1"}}
+            "teste_entrada.tscn": {"VEL": "110"}, "teste_modo_fiel.gd": {"MODO_FIEL": "1"},
+            "teste_braco_guidao.gd": {"MANOBRAS": "todas"}}
 # os que rodam com passo fixo (o CLAUDE.md passa --fixed-fps 50)
 FIXO_50 = {"teste_treme.gd", "teste_ladeira.gd", "teste_ia.gd", "teste_corrida_cl01.gd", "teste_manobras.gd",
            "teste_portao.gd", "teste_queda.gd", "teste_ragdoll.gd", "teste_ragdoll_protege.gd", "teste_ragdoll_batida.gd",
@@ -62,6 +64,9 @@ FIXO_50 = {"teste_treme.gd", "teste_ladeira.gd", "teste_ia.gd", "teste_corrida_c
            "teste_queda_livre.gd", "teste_preload.gd", "teste_dor.gd",
            "teste_levantar.gd", "teste_ia_manobra.gd", "teste_moto_queda.gd", "teste_moto_manobras.gd"}
 ARGS = {"teste_treme.gd": ["--", "0"], "teste_ladeira.gd": ["--", "0"]}
+# o mesmo teste outra vez com outros argumentos (rótulo, argumentos, variáveis
+# a mais): aparece como teste_x@rótulo, com log próprio
+VARIANTES = {"teste_braco_guidao.gd": [("moto", ["--", "BIKE_05"], {})]}
 
 RUIDO_RE = re.compile(r"^\s*at: |^ERROR: \d+ resources|^WARNING: \d+ ObjectDB|ObjectDB instances|^Godot Engine")
 ERRO_RE = re.compile(r"Parse Error|Compile Error|Failed to load script|SCRIPT ERROR: (Invalid|Attempt|Out of bounds|Nonexistent)")
@@ -89,8 +94,9 @@ def conferencias() -> list:
     return out
 
 
-def rodar(g: str, arq: str, relatorio: bool) -> dict:
+def rodar(g: str, arq: str, relatorio: bool, variante=None) -> dict:
     nome = arq.rsplit(".", 1)[0]
+    rotulo = nome + ("@" + variante[0] if variante else "")
     cmd = [g, "--headless", "--path", PROJ]
     if arq in FIXO_50:
         cmd += ["--fixed-fps", "50"]
@@ -98,14 +104,16 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
         cmd.append("res://tests/" + arq)
     else:
         cmd += ["-s", "res://tests/" + arq]
-    cmd += ARGS.get(arq, [])
+    cmd += variante[1] if variante else ARGS.get(arq, [])
     amb = dict(os.environ)
     amb["MODELO_EDITADO"] = "0"     # a carroceria editada no Blender fica de fora (os testes medem o jogo)
     amb.update(AMBIENTE.get(arq, {}))
+    if variante:
+        amb.update(variante[2])
     t0 = time.time()
     saida, fim = executar(cmd, amb)
     dt = time.time() - t0
-    with open(os.path.join(SAIDA, nome + ".log"), "w", encoding="utf-8") as f:
+    with open(os.path.join(SAIDA, rotulo + ".log"), "w", encoding="utf-8") as f:
         f.write(saida)
     linhas = [l for l in saida.splitlines() if l.strip() and not RUIDO_RE.search(l)]
     final = ""
@@ -142,7 +150,7 @@ def rodar(g: str, arq: str, relatorio: bool) -> dict:
         estado = "SEM ASSETS"
         if not SEM_ASSETS_RE.search(resumo):      # o resumo já diz o que falta? fica só ele
             resumo = "%s | %s" % (linha[:70], resumo)
-    return {"nome": nome, "estado": estado, "tempo": dt, "resumo": resumo}
+    return {"nome": rotulo, "estado": estado, "tempo": dt, "resumo": resumo}
 
 
 def cpu_s(pid: int):
@@ -239,16 +247,19 @@ def main():
     a = ap.parse_args()
     g = godot()
     os.makedirs(SAIDA, exist_ok=True)
-    lista = [(f, False) for f in conferencias()]
+    lista = []
+    for f in conferencias():
+        lista.append((f, False, None))
+        lista += [(f, False, v) for v in VARIANTES.get(f, [])]
     if a.relatorios:
-        lista += [(f, True) for f in RELATORIOS]
+        lista += [(f, True, None) for f in RELATORIOS]
     if a.filtro:
         lista = [x for x in lista if any(k in x[0] for k in a.filtro)]
     print("[+] %d testes, %d de cada vez (logs em tests/.saida)" % (len(lista), a.j))
     t0 = time.time()
     res = []
     with ThreadPoolExecutor(a.j) as ex:
-        for r in ex.map(lambda x: rodar(g, x[0], x[1]), lista):
+        for r in ex.map(lambda x: rodar(g, x[0], x[1], x[2]), lista):
             res.append(r)
             print("  %-10s %-24s %5.0f s  %s" % (r["estado"], r["nome"], r["tempo"], r["resumo"][:110]), flush=True)
     if not a.filtro or any(k in "speedrun rodar_testes" for k in a.filtro):

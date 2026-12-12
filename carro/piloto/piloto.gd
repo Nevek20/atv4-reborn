@@ -22,6 +22,20 @@ var _corte_pos := PackedVector3Array()   # borda do corte da malha_fp (cortes_fp
 var _corte_bon := PackedInt32Array()
 var _corte_pes := PackedFloat32Array()
 var _skin_fp: Skin = null
+# a câmera fatiando a malha_fp de perto (fatia_fp): vértices por osso
+# principal no frame do osso, a esfera de cada grupo, a pele e as arestas
+const PERTO_E := 0.04                     # m: erro da pele rígida (só escolhe candidatos)
+const FATIA_EPS := 0.001                  # m: sobra na beira (o float do mundo erra ~0.05 mm)
+var _perto_osso := PackedInt32Array()
+var _perto_pts: Array[PackedVector3Array] = []
+var _perto_vid: Array[PackedInt32Array] = []
+var _perto_m: Array[PackedFloat32Array] = []   # sobra de cada vértice: a maior aresta dele + PERTO_E
+var _perto_c := PackedVector3Array()
+var _perto_r := PackedFloat32Array()            # raio da esfera + a maior sobra do grupo
+var _perto_viz: Array[PackedInt32Array] = []   # vizinhos de cada vértice (arestas)
+var _fp_pos := PackedVector3Array()
+var _fp_bon := PackedInt32Array()
+var _fp_pes := PackedFloat32Array()
 # primeira pessoa do ATV (NOSSO): estes ossos e os filhos entram na malha_fp
 # (o tronco e a cabeça ficam de fora: o olho fica em cima e atrás da cabeça e
 # eles tampavam a tela)
@@ -248,6 +262,7 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 		var arr_b := arr.duplicate()
 		arr_b[Mesh.ARRAY_INDEX] = idx_b
 		_tampar(arr_b)
+		_guardar_perto(arr_b, skin)
 		var amb := ArrayMesh.new()
 		amb.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr_b, [], {},
 			(Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
@@ -1073,6 +1088,11 @@ func carregar_moto(dir: String) -> bool:
 	var zero := PackedFloat32Array()
 	zero.resize(ESTADO_MOTO)
 	pose_moto(zero)
+	# braço em relação ao antebraço na pose parada (antebraco_fixo, como no ATV)
+	_braco_rel.clear()
+	for k in _braco_atv.size():
+		_braco_rel.append(skel.get_bone_global_pose(_braco_atv[k][1]).affine_inverse()
+			* skel.get_bone_global_pose(_braco_atv[k][0]))
 	return true
 
 
@@ -1083,7 +1103,7 @@ func carregar_moto(dir: String) -> bool:
 ## braço vai junto como na pose parada (a borda do cotovelo puxa pelos dois).
 ## O cotovelo da pose entra na tela quando o piloto se inclina pra frente ou
 ## vira (o corte aparecia, "oco", Matheus dez/2026; tests/teste_braco_guidao.gd).
-## Depois do pose_atv
+## Depois do pose_atv ou do pose_moto
 func antebraco_fixo(olho: Transform3D, lado: float, cima: float) -> void:
 	for k in mini(_braco_atv.size(), _braco_rel.size()):
 		var sup: int = _braco_atv[k][0]
@@ -1158,6 +1178,124 @@ func _guardar_corte(pos: PackedVector3Array, pes: PackedFloat32Array, ovb: Packe
 			_corte_bon.append(ovb[4 * i + j])
 			_corte_pes.append(pes[4 * i + j])
 	_skin_fp = skin
+
+
+## dados do fatia_fp (a malha_fp já tampada): vértices separados pelo osso
+## principal no frame do osso, a esfera de cada grupo e as arestas
+func _guardar_perto(arr: Array, skin: Skin) -> void:
+	_fp_pos = arr[Mesh.ARRAY_VERTEX]
+	_fp_bon = arr[Mesh.ARRAY_BONES]
+	_fp_pes = arr[Mesh.ARRAY_WEIGHTS]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var viz: Array = []
+	viz.resize(_fp_pos.size())
+	var grupos := {}
+	for t in idx.size() / 3:
+		for e in 3:
+			var a := idx[3 * t + e]
+			var b := idx[3 * t + (e + 1) % 3]
+			for par in [[a, b], [b, a]]:
+				if viz[par[0]] == null:
+					viz[par[0]] = {}
+				viz[par[0]][par[1]] = true
+	_perto_viz.clear()
+	for v in _fp_pos.size():
+		_perto_viz.append(PackedInt32Array(viz[v].keys()) if viz[v] != null else PackedInt32Array())
+		if viz[v] == null:
+			continue
+		var m := 0
+		for j in 4:
+			if _fp_pes[4 * v + j] > _fp_pes[4 * v + m]:
+				m = j
+		var o := _fp_bon[4 * v + m]
+		if not grupos.has(o):
+			grupos[o] = [[], [], []]
+		var aresta := 0.0
+		for n in viz[v]:
+			aresta = maxf(aresta, _fp_pos[v].distance_to(_fp_pos[n]))
+		grupos[o][0].append(skin.get_bind_pose(o) * _fp_pos[v])
+		grupos[o][1].append(v)
+		grupos[o][2].append(aresta + PERTO_E)
+	for o in grupos:
+		var pts := PackedVector3Array(grupos[o][0])
+		var ms := PackedFloat32Array(grupos[o][2])
+		var caixa := AABB(pts[0], Vector3.ZERO)
+		for q in pts:
+			caixa = caixa.expand(q)
+		var c := caixa.get_center()
+		var r := 0.0
+		for i in pts.size():
+			r = maxf(r, pts[i].distance_to(c) + ms[i])
+		_perto_osso.append(o)
+		_perto_pts.append(pts)
+		_perto_vid.append(PackedInt32Array(grupos[o][1]))
+		_perto_m.append(ms)
+		_perto_c.append(c)
+		_perto_r.append(r)
+
+
+## o plano de perto da câmera fatiando a malha_fp na tela: o lado de dentro
+## aparece (o braço "oco"; a coxa da moto no Rodeo passa pelo olho). Fatia =
+## aresta cruzando o plano dentro do retângulo dele (a mesma conta do
+## teste_braco_guidao). inv = esqueleto -> câmera (olha pra -Z), th e tv =
+## tangentes da meia tela; folga > 0 conta também o que passa a menos disso.
+## Candidatos pela pele rígida (osso principal; sobra = a maior aresta do
+## vértice + PERTO_E: o modelo do PS2 tem aresta longa na coxa), confirmados
+## com a pele de verdade: a câmera do guidão esconde as luvas
+func fatia_fp(inv: Transform3D, near: float, th: float, tv: float, folga := 0.0) -> bool:
+	var esc := inv.basis.x.length()
+	var raio := near * sqrt(1.0 + th * th + tv * tv) + folga
+	var lx := th * near + folga
+	var ly := tv * near + folga
+	var pele := {}
+	for k in _perto_osso.size():
+		var t := inv * skel.get_bone_global_pose(_perto_osso[k])
+		if (t * _perto_c[k]).length() > raio + esc * _perto_r[k]:
+			continue
+		var loc: PackedVector3Array = t * _perto_pts[k]
+		var ms: PackedFloat32Array = _perto_m[k]
+		for i in loc.size():
+			var q := loc[i]
+			var m := esc * ms[i]
+			if absf(-q.z - near) < m + folga and absf(q.x) < lx + m and absf(q.y) < ly + m:
+				if _fatia_v(_perto_vid[k][i], inv, near, th, tv, folga, pele):
+					return true
+	return false
+
+
+## as arestas do vértice v cruzando o plano de perto dentro do retângulo (fatia_fp)
+func _fatia_v(v: int, inv: Transform3D, near: float, th: float, tv: float, folga: float, pele: Dictionary) -> bool:
+	var a := _pele_v(v, inv, pele)
+	var e := folga + FATIA_EPS
+	for n in _perto_viz[v]:
+		var b := _pele_v(n, inv, pele)
+		var da := -a.z - near
+		var db := -b.z - near
+		var q: Vector3
+		if da * db <= 0.0 and da != db:
+			q = a.lerp(b, da / (da - db))
+		elif minf(absf(da), absf(db)) < e:
+			q = a if absf(da) < absf(db) else b
+		else:
+			continue
+		if absf(q.x) < th * near + e and absf(q.y) < tv * near + e:
+			return true
+	return false
+
+
+## vértice v da malha_fp com a pele de verdade (os 4 ossos), no frame inv
+func _pele_v(v: int, inv: Transform3D, pele: Dictionary) -> Vector3:
+	if pele.has(v):
+		return pele[v]
+	var p := Vector3.ZERO
+	for j in 4:
+		var w := _fp_pes[4 * v + j]
+		if w > 0.0:
+			var o := _fp_bon[4 * v + j]
+			p += w * (skel.get_bone_global_pose(o) * (_skin_fp.get_bind_pose(o) * _fp_pos[v]))
+	p = inv * p
+	pele[v] = p
+	return p
 
 
 ## a borda do corte da malha_fp agora (frame do esqueleto): o olhar livre da

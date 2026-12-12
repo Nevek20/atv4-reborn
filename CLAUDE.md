@@ -314,15 +314,21 @@ Câmeras
   NearClip o exe não passa pra câmera.
 - ATV e moto (CameraSet "Light"): sem On_Hood. V = perto, longe, guidão
   (MountOnHandlebars fiel, piloto escondido como no vídeo), para-choque. A
-  nossa 1ª pessoa no ATV foi reprovada (fica só nos buggies e trucks).
+  nossa 1ª pessoa no ATV foi reprovada (fica só nos buggies e trucks); a
+  1ª pessoa da moto É a do guidão do jogo com as melhorias (o Matheus: nada
+  de duas primeiras pessoas).
   Por cima do guidão (NOSSO): guidao_olha (0.4 do bico com o chão),
   luvas_guidao (só antebraços e luvas), painel_moto (LCD pequeno sentado na
   caixa cinza do meio, a mesa; maior e "quadradão" foi reprovado),
-  maos_guidao (no jogo a mão vai atrás a 10/s). Luvas: cotovelo preso a
-  55°/60° da câmera (piloto.antebraco_fixo); guidao_livre gira até antes da
-  borda do corte entrar e, se ela entra parada (manobra), as luvas somem
-  (teste_braco_guidao). Braço inteiro, antebraço esticado e cotovelo fixo
-  no esqueleto foram reprovados pela medida.
+  maos_guidao (no jogo a mão vai atrás a 10/s). Luvas (ATV e moto):
+  cotovelo preso a 55°/60° da câmera (piloto.antebraco_fixo, depois do
+  pose_atv ou pose_moto); guidao_livre gira até antes da borda do corte
+  entrar; se ela entra parada (manobra) ou o plano de perto fatia a malha
+  (piloto.fatia_fp, a mesma conta do teste: a coxa da moto no Rodeo), as
+  luvas somem (teste_braco_guidao com as 24 manobras, ATV_10 e @moto).
+  Braço inteiro, antebraço esticado e cotovelo fixo no esqueleto foram
+  reprovados pela medida; vértice perto do plano sem a aresta escondia à
+  toa no ATV.
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de

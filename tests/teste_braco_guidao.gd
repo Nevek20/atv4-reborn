@@ -12,7 +12,8 @@ extends SceneTree
 ## parado o olhar chega a 90° pros lados e 10° pra baixo. ~1 min.
 ## Uso: godot --headless --path . -s res://tests/teste_braco_guidao.gd -- [ATV_10] [aspecto 1.778]
 ## Variáveis: PARTE=antebraço (só essa parte), LIMITE=0 (mapa sem o limite),
-## COTOVELO=55,60 (car.COTOVELO_*, graus), MANOBRAS=0, FP_OSSOS=... (piloto.ossos_fp)
+## COTOVELO=55,60 (car.COTOVELO_*, graus), MANOBRAS=0 (sem) ou todas (as da
+## tabela do veículo; o padrão são 8), FP_OSSOS=... (piloto.ossos_fp)
 
 var main
 var veh := 0
@@ -49,8 +50,11 @@ func _initialize() -> void:
 	casos.append({"steer": 0.0, "lean": 0.0, "thr": 1.0})
 	casos.append({"steer": 1.0, "lean": 1.0, "thr": 1.0})
 	casos.append({"steer": -1.0, "lean": 1.0, "thr": 1.0})
-	# manobras (MANOBRAS=0 sem): o piloto segurando a pose, como o print_tela MANOBRA
-	if OS.get_environment("MANOBRAS") != "0":
+	# manobras (MANOBRAS=0 sem, MANOBRAS=todas as da tabela do veículo): o
+	# piloto segurando a pose, como o print_tela MANOBRA
+	if OS.get_environment("MANOBRAS") == "todas":
+		casos.append({"steer": 0.0, "lean": 0.0, "thr": 0.0, "manobra": "*"})
+	elif OS.get_environment("MANOBRAS") != "0":
 		for m in ["No_Hander", "Superman", "Rodeo", "Heel_Clicker", "Point_Back", "Saran_Wrap", "Cliffhanger", "Indian_Air"]:
 			casos.append({"steer": 0.0, "lean": 0.0, "thr": 0.0, "manobra": m})
 	if OS.has_environment("FP_OSSOS"):         # FP_OSSOS=right_upper_arm,left_upper_arm: outros pedaços
@@ -129,14 +133,17 @@ func _preparar() -> void:
 	print("borda do corte (arestas): ", por)
 
 
-## vértices da malha_fp no mundo (pele feita na mão: osso x bind)
+## vértices da malha_fp no mundo (pele feita na mão: osso x bind). Mistura no
+## frame do esqueleto, como a placa de vídeo: os pesos da malha somam 0.99998
+## e misturando já no mundo (origem a ~800 m) o vértice errava ~1 cm
 func _pele() -> PackedVector3Array:
 	var pil = main.car.piloto
 	var sk: Skeleton3D = pil.skel
 	var skin: Skin = pil.malha_fp.skin
+	var skt: Transform3D = sk.get_global_transform_interpolated()
 	var m: Array = []
 	for b in skin.get_bind_count():
-		m.append(sk.get_global_transform_interpolated() * sk.get_bone_global_pose(skin.get_bind_bone(b)) * skin.get_bind_pose(b))
+		m.append(sk.get_bone_global_pose(skin.get_bind_bone(b)) * skin.get_bind_pose(b))
 	var pos: PackedVector3Array = dados.pos
 	var bon: PackedInt32Array = dados.bon
 	var pes: PackedFloat32Array = dados.pes
@@ -148,7 +155,7 @@ func _pele() -> PackedVector3Array:
 			var w := pes[4 * i + j]
 			if w > 0.0:
 				v += w * (m[bon[4 * i + j]] * pos[i])
-		out[i] = v
+		out[i] = skt * v
 	return out
 
 
@@ -254,14 +261,26 @@ func _medir() -> void:
 		cortes.append(skt * c)
 	var base_t := Transform3D(b0, o)
 	var alcance := [0.0, 0.0, 0.0, 0.0]   # esquerda, direita, cima, baixo (graus)
-	# com o corte na tela mesmo sem girar, as luvas somem (main._luvas_some)
-	var somem: bool = limite and GuidaoLivre.na_tela(Vector2.ZERO, base_t, cortes, tv, aspecto, cam.near, 0.0)
+	# com o corte na tela ou o plano de perto fatiando mesmo sem girar, as
+	# luvas somem (main._luvas_some; piloto.fatia_fp)
+	var somem: bool = limite and (GuidaoLivre.na_tela(Vector2.ZERO, base_t, cortes, tv, aspecto, cam.near, 0.0)
+		or main.car.piloto.fatia_fp(base_t.affine_inverse() * skt, cam.near, tv * aspecto, tv))
+	var some_dir := 0
+	var some_atoa := 0
 	var memo := {}
 	for la in (lados if not somem else []):
 		for ci in cimas:
 			var gq := Vector2(deg_to_rad(la), deg_to_rad(ci))
 			if limite:
 				gq = GuidaoLivre.limitar(gq, base_t, cortes, tv, aspecto, cam.near)
+			if limite and main.car.piloto.fatia_fp(Transform3D(GuidaoLivre.girar(b0, gq), o).affine_inverse() * skt,
+					cam.near, tv * aspecto, tv):
+				some_dir += 1           # olhando pra lá o plano de perto fatia: as luvas somem
+				livres += 1
+				# sumiu sem defeito de verdade (o critério do jogo é mais largo que o exato)
+				if not _junta(_defeitos(p, GuidaoLivre.girar(b0, gq), o, cam.near, tv)).contains("N"):
+					some_atoa += 1
+				continue
 			if ci == 0:
 				alcance[0] = maxf(alcance[0], rad_to_deg(gq.x))
 				alcance[1] = maxf(alcance[1], -rad_to_deg(gq.x))
@@ -289,7 +308,9 @@ func _medir() -> void:
 			ds.append("%s %.2f" % [g, dmin[g]])
 		print("  %s: parado na tela %s, perto: %s; %d de %d direções livres" % [chave, base, ", ".join(ds), livres, lados.size() * cimas.size()])
 		if somem:
-			print("    as luvas somem (o corte entra na tela)")
+			print("    as luvas somem (o corte entra na tela ou o plano de perto fatia)")
+		elif some_dir > 0:
+			print("    as luvas somem olhando pra %d de %d direções (o plano de perto fatia; %d sem fatiar de verdade)" % [some_dir, lados.size() * cimas.size(), some_atoa])
 		elif limite:
 			print("    olhar livre chega a: esquerda %.0f°, direita %.0f°, cima %.0f°, baixo %.0f°" % alcance)
 	if not caso.has("manobra") and (not base.is_empty() or somem) and not falhas.has("%s: corte na tela parado" % chave):
@@ -370,6 +391,13 @@ func _process(_dt: float) -> bool:
 	if casos[k].has("manobra") and main.car.manobra_anim:
 		var tab: Array = main.car.manobras.tabela if main.car.manobras else _tabela
 		_tabela = tab
+		if casos[k].manobra == "*":          # MANOBRAS=todas: uma por nome da tabela
+			casos.remove_at(k)
+			var nomes := {}
+			for t in tab:
+				if not nomes.has(t.nome):
+					nomes[t.nome] = true
+					casos.insert(k + nomes.size() - 1, {"steer": 0.0, "lean": 0.0, "thr": 0.0, "manobra": t.nome})
 		for t in tab:
 			if t.nome == casos[k].manobra:
 				main.car.manobra_anim.comecar(t)

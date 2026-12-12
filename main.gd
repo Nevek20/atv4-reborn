@@ -1112,6 +1112,7 @@ func _update_camera(delta: float) -> void:
 	var gl := Vector2.ZERO
 	var base := Transform3D(Basis.looking_at(fwd, bb.y), pos)
 	var cortes := PackedVector3Array()
+	var sk := Transform3D()
 	var tv := tan(deg_to_rad(cam.fov * 0.5))
 	var tela := get_viewport().get_visible_rect().size
 	var aspecto := tela.x / maxf(tela.y, 1.0)
@@ -1120,9 +1121,8 @@ func _update_camera(delta: float) -> void:
 		# (o cotovelo vai pra fora da tela dela: piloto.antebraco_fixo)
 		var fl := Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(o.x) + olha)
 		car.luvas_olho = Transform3D(Basis.looking_at(fl, Vector3.UP), car.corpo(Vector3.ZERO) + g.pos_off)
-		var sk: Transform3D = car.piloto.skel.get_global_transform_interpolated()
-		for c in car.piloto.cortes_fp():
-			cortes.append(sk * c)
+		sk = car.piloto.skel.get_global_transform_interpolated()
+		cortes = sk * car.piloto.cortes_fp()
 	if _guidao_gira():
 		# olhar livre (NOSSO): para antes da borda do corte das luvas entrar
 		gl = guidao_livre.passo(delta, base, PackedVector3Array() if _luvas_some else cortes, tv, aspecto, cam.near)
@@ -1132,10 +1132,13 @@ func _update_camera(delta: float) -> void:
 	elif guidao_livre.livre != Vector2.ZERO:
 		guidao_livre.reiniciar()
 	if _luvas:
-		if _luvas_some:
-			_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, GuidaoLivre.FOLGA)
-		else:
-			_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, 0.0)
+		# somem com a borda do corte na tela ou com o plano de perto fatiando
+		# a malha (a coxa da moto no Rodeo passa pelo olho); já sumidas, só
+		# voltam com folga
+		var folga := GuidaoLivre.FOLGA if _luvas_some else 0.0
+		var olho := Transform3D(GuidaoLivre.girar(base.basis.orthonormalized(), gl), base.origin)
+		_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, folga) \
+			or car.piloto.fatia_fp(olho.affine_inverse() * sk, cam.near, tv * aspecto, tv, folga)
 		car.piloto.malha_fp.visible = not _luvas_some
 	fwd = GameCamera.CameraJitter.aplicar(fwd, g.jit.n)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
