@@ -20,7 +20,7 @@ const LISTA := {
 	"maos_guidao": "ATV: mãos no ângulo do guidão desenhado (no jogo seguem a direção do piloto, suavizada a 10/s, e ficam pra trás)",
 	"volante_treme": "volante tremendo com a vibração do controle",
 	"painel": "painel funcional: ponteiros, marcha e luz de troca (painel.gd)",
-	"painel_moto": "ATV: painel de moto no guidão, conta-giros, marcha e velocidade (painel_moto.gd)",
+	"painel_moto": "ATV e motos de trilha (as que têm painel de verdade): painel de moto no guidão, conta-giros, marcha e velocidade (painel_moto.gd)",
 	"atv_marchas": "ATV: marchas e final ajustáveis na aba Ajuste como nos buggies (marchas com a faixa proporcional do buggy_base em volta da de fábrica; final contínua na faixa do XML, sempre liberada). No jogo as marchas são fixas e a final é a peça Curta/Média/Longa",
 	"chassi_escolha": "ATV: escolher o chassi na oficina (Upgrade, linha Chassi): os 8 do catálogo, os 03 a 08 o jogo não usa; rodas e física de fábrica (carro_dados._aplicar_chassi)",
 	"acelerador_polegar": "ATV: alavanca de polegar no acelerador (o guidão do jogo só tem a caixa) e o polegar direito empurrando conforme acelera (acelerador.gd)",

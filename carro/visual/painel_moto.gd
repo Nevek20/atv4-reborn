@@ -1,5 +1,6 @@
 extends Node3D
-## Painelzinho de moto no guidão do ATV (melhoria nossa, "painel_moto"; o
+## Painelzinho de moto no guidão do ATV e das motos de trilha (melhoria nossa,
+## "painel_moto"; nas motos só nas que têm painel de verdade, car.PAINEL_MOTOS; o
 ## Matheus pediu, dez/2026, com a foto de uma câmera de capacete num
 ## quadriciclo: um LCD pequeno sentado na mesa do guidão). No jogo o guidão
 ## do ATV não tem painel. Pequeno de propósito: o HUD do jogo já tem
@@ -30,6 +31,10 @@ const MESA_N := Vector3(0.0, 0.871, -0.491)
 # PosOffset do MountOnHandlebars (ATVCamSet_Generic, frame do jogo): a tela
 # vira pra cá
 const OLHO := Vector3(0.0, 1.6, -0.38)
+# moto de trilha: a borda de baixo senta no ponto do car.PAINEL_MOTOS (topo da
+# máscara do farol ou protetor da barra; a máscara encosta na barra e não cabe
+# nada entre as duas). Olho = PosOffset do MountOnHandlebars do BikeCamSet_Generic
+const OLHO_MOTO := Vector3(0.0, 1.63, -0.20)
 const CAIXA := Vector3(0.115, 0.056, 0.026)   # frente da caixinha (largura, altura) e fundo (m)
 const RAIO := 0.014                        # canto arredondado da caixa (m)
 const AFINA := 0.8                         # o fundo da caixa é menor que a frente
@@ -58,8 +63,12 @@ func montar(c) -> bool:
 	vp.add_child(tela)
 	add_child(vp)
 	# tela virada pro olho; o fundo da caixa encosta na face de cima da mesa
-	var b := _base(OLHO - MESA)
-	var centro := MESA + MESA_N * 0.004 + b.z * (CAIXA.z * 0.5) + b.y * 0.006
+	var moto: bool = car.piloto != null and car.piloto.moto
+	var mesa: Vector3 = car.PAINEL_MOTOS.get(car.chave(), MESA) if moto else MESA
+	var b := _base((OLHO_MOTO if moto else OLHO) - mesa)
+	var centro := mesa + MESA_N * 0.004 + b.z * (CAIXA.z * 0.5) + b.y * 0.006
+	if moto:      # a borda de baixo da caixa no ponto (não o meio)
+		centro += b.y * (CAIXA.y * 0.5 - 0.006)
 	transform = Transform3D(b, centro)
 	mi.add_child(self)
 	_caixa()

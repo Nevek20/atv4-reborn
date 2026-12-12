@@ -314,7 +314,21 @@ const SUJEIRA := true
 # painel funcional (melhoria nossa, painel.gd): ponteiros, marcha e luz de troca
 const PAINEL := true
 var painel: Node3D = null
-var painel_moto: Node3D = null   # ATV: painel de moto no guidão (melhoria nossa, painel_moto.gd)
+var painel_moto: Node3D = null   # ATV e moto de trilha: painel de moto no guidão (melhoria nossa, painel_moto.gd)
+# motos com painel de verdade (o Matheus: "se a moto na vida real tiver, coloca
+# um basiquinho quadrado q nem dos ATV"): Vandal = DR-Z400E e Raider = CRF450X
+# (trip meter de fábrica), Avenger = XR650R (trip meter) e Guv'nor = XR650L
+# (velocímetro). A Phoenix (KLR650) já tem os 2 relógios no modelo do jogo; as
+# de motocross (YZ125, YZ250, KX250F, CRF450R, KTM 450 SX) não têm painel.
+# Ponto onde a borda de baixo dele senta (frame do jogo, malha do guidão): o
+# topo da máscara do farol, do lado do piloto (como o trip meter de verdade),
+# ou o protetor da barra (topo em y 1.199, z 0.391) se a máscara é mais baixa
+const PAINEL_MOTOS := {
+	"BIKE_04": Vector3(0.0, 1.255, 0.362),   # máscara: borda de cima reta em y 1.255, z 0.372
+	"BIKE_07": Vector3(0.0, 1.236, 0.392),   # máscara: borda em y 1.236, z 0.404
+	"BIKE_09": Vector3(0.0, 1.199, 0.385),   # máscara baixa (1.190): no protetor da barra
+	"BIKE_10": Vector3(0.0, 1.234, 0.392),   # máscara: borda em y 1.234, z 0.404
+}
 var acelerador: Node3D = null    # ATV: alavanca do acelerador e o polegar (melhoria nossa, acelerador.gd)
 var sujeira_nivel := 0.0      # objeto da sujeira (veículo+0xa80) +0xc0, 0..1
 var sujeira = null

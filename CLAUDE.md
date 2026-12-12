@@ -75,7 +75,7 @@ carro/               o carro
          pintura.gd       pintura montada em tempo real (camadas do gerar_pintura + 3 cores; oficina)
          volantes.gd      volantes gerados, um estilo por carro (melhoria nossa)
          painel.gd        painel funcional (melhoria nossa)
-         painel_moto.gd   painel de moto no guidão do ATV (melhoria nossa)
+         painel_moto.gd   painel de moto no guidão do ATV e das motos de trilha (melhoria nossa)
          motor_treme.gd   motor e escape tremendo (melhoria nossa)
          motor_anima.gd   ventoinhas, polias e correia girando (melhoria nossa)
          luzes.gd, farol.gd lanterna de freio, ré e farol acesos (melhoria nossa)
@@ -319,7 +319,9 @@ Câmeras
   de duas primeiras pessoas).
   Por cima do guidão (NOSSO): guidao_olha (0.4 do bico com o chão),
   luvas_guidao (só antebraços e luvas), painel_moto (LCD pequeno sentado na
-  caixa cinza do meio, a mesa; maior e "quadradão" foi reprovado),
+  caixa cinza do meio, a mesa; maior e "quadradão" foi reprovado; na moto
+  só nas que têm na vida real, car.PAINEL_MOTOS, no topo da máscara do
+  farol; a Phoenix já tem os 2 relógios do jogo; teste_painel_moto),
   maos_guidao (no jogo a mão vai atrás a 10/s). Luvas (ATV e moto):
   cotovelo preso a 55°/60° da câmera (piloto.antebraco_fixo, depois do
   pose_atv ou pose_moto); guidao_livre gira até antes da borda do corte

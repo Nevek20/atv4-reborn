@@ -132,10 +132,10 @@ func _load_painel() -> void:
 		painel = null
 
 
-## ATV: painel de moto no guidão (NOSSO). Depois da suspensão visual (a
-## malha do guidão que ele segue)
+## ATV e moto de trilha (PAINEL_MOTOS): painel de moto no guidão (NOSSO).
+## Depois da suspensão visual (a malha do guidão que ele segue)
 func _load_painel_moto() -> void:
-	if not (piloto and piloto.atv and _tem("painel_moto")):
+	if not (piloto and (piloto.atv or (piloto.moto and chave() in PAINEL_MOTOS)) and _tem("painel_moto")):
 		return
 	painel_moto = preload("res://carro/visual/painel_moto.gd").new()
 	painel_moto.name = "PainelMoto"

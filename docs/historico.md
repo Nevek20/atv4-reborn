@@ -4021,6 +4021,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     parado em 7 (Rodeo pelo plano de perto, Cliffhanger pelos dois,
     BarHop, Stripper, Tsunami, DeadBody e Tweak_Air pelo corte) e no
     Holyman somem olhando pra 511 de 656 direções.
+- Painel da moto (dez/2026). O Matheus: "se a moto na vida real tiver,
+  coloca um basiquinho quadrado q nem dos ATV". O painel_moto do ATV (a
+  mesma caixinha e o mesmo LCD) só nas que têm instrumento de verdade
+  (car.PAINEL_MOTOS), pelos manuais e diagramas de peças da moto real:
+  Vandal (DR-Z400E: trip meter e cabo do velocímetro), Raider (CRF450X:
+  guia do cabo e engrenagem do velocímetro), Avenger (XR650R: trip meter
+  no diagrama "SPEEDOMETER" da Honda) e Guv'nor (XR650L: "compact
+  speedometer" da Honda). As de motocross (YZ125, YZ250, KX250F, CRF450R,
+  KTM 450 SX) não têm. A Phoenix (KLR650: velocímetro e conta-giros) já
+  tem os 2 relógios desenhados na carenagem do modelo do jogo: fica sem.
+  - Onde senta: a máscara do farol encosta no protetor da barra e não cabe
+    nada entre os dois. No protetor (topo em y 1.199) a máscara alta da
+    Vandal tapava quase todo o LCD (vem até y 1.255). Então a borda de
+    baixo da caixa senta no topo da máscara, do lado do piloto (como o
+    trip meter das enduro): Vandal y 1.255, Raider e Guv'nor 1.236, e a
+    Avenger (máscara baixa, 1.19) no protetor. Tela virada pro olho do
+    MountOnHandlebars (0, 1.63, -0.20), presa na malha do guidão (gira
+    junto).
+  - teste_painel_moto: painel só nos 10 ATVs e nas 4, preso no guidão,
+    virado pro olho e nada na frente (raios do olho até 15 pontos da tela
+    e os cantos da caixa). Com o ponto antigo a Vandal dá 7 de 23 pontos
+    tapados.
 
 ## Pista CL01 (nov/2026)
 

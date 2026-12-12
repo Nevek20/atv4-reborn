@@ -75,7 +75,8 @@ CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: p
 ::   HUD=0 sem o texto de ajuda e o FPS; ARFAR=30 carro congelado com o bico 30° pra cima (- = endo)
 ::   PRELOAD=1,0.6 barra do PreLoad do HUD forçada no ATV (azul 0..1, pico vermelho 0..1; sem HUD=0)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_preload.gd   :: PreLoad do ATV: máquina de estados do 0x213438, XML, barra do HUD e rampa de 12° com e sem o tapa
-::   PAINEL_MOTO_FIXO=6200,57,3 painel de moto do ATV com rpm, km/h e marcha fixos
+::   PAINEL_MOTO_FIXO=6200,57,3 painel de moto do ATV (e das motos de trilha) com rpm, km/h e marcha fixos
+%GODOT% --headless --path . -s res://tests/teste_painel_moto.gd   :: painel do guidão: nos 10 ATVs e só nas motos de PAINEL_MOTOS, preso no guidão, virado pro olho, nada na frente
 :: DESLIGAR=barras_presas no print_tela: barras da traseira dos buggies girando com a balança como o jogo (soltas)
 :: DESLIGAR=haste_estica no print_tela: haste do amortecedor de trás dos buggies rígida como o jogo (solta e vara comprimindo)
 :: DESLIGAR=balanca_desloca no print_tela: balança da frente do Fireball onde o jogo põe (a ponta sai pela roda)
