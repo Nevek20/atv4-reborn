@@ -867,7 +867,7 @@ MOTORES.append(dict(
 # 636, vazão 2.18 + energia) ficaram ruins de ouvido: reprovados.
 
 # ---------------------------------------------------------------- motos
-# Uma por moto (docs/som_motor.md, Motos). Cilindrada e tempo = LongName do
+# Uma por moto (docs/som_motor.md, Motos; conferidas pelo Matheus, dez/2026). Cilindrada e tempo = LongName do
 # vehicles.xml; a moto de verdade = a que o modelo do jogo copia (prints sem
 # piloto de lado e 3/4 de frente, pela carenagem, farol e cor de fábrica).
 # cv = potência de VERDADE (a do jogo nas motos é ~metade: 22 a 42 hp; é só o
@@ -885,7 +885,7 @@ def moto(kg, vmax):
 def mono_moto(corte, **k):
     """monocilíndrico de moto: o do ATV com a curva de avanço até passar do
     corte (as de giro alto passam dos 12000 do ATV). As que giram acima de
-    ~11000 (CR125R, KX250F) queimam como o 4 em linha de moto (mte 3.0,
+    ~11000 (YZ125, KX250F) queimam como o 4 em linha de moto (mte 3.0,
     mbe 1.0): com a queima do ATV a KX250F parava em ~34 hp e mais vazão
     derrubava (5.3 = 25 hp)"""
     base = mono_atv(avanco=[(r, min(10 + max(r - 1000, 0) * 0.0055, 32))
@@ -894,12 +894,15 @@ def mono_moto(corte, **k):
     return base
 
 
-# b01 Racoon 125 (125cc 2 tempos, Amateur): Honda CR125R 2005 (vermelha, número
-# na placa da frente; a Yamaha YZ125 tem a mesma medida). 124.8 cc, 54 x 54.5,
-# 8.6:1, válvula RC, 31.3 kW (42.6 PS) a 11500 (Honda). Lenta e corte: estimados
+# b01 Racoon 125 (125cc 2 tempos, Amateur): Yamaha YZ125 2006 (o Matheus
+# escolheu entre ela e a CR125R, dez/2026). 124 cc, 54 x 54.5, 8.6-10.7:1
+# (válvula YPVS: no 2006 a mola mais dura mudou o ponto dela de 9000 pra
+# 9500), Mikuni TMX38. Dinamômetro da MXA:
+# 34.4 hp (2006); a mesma curva até 2021, com o pico a 11500. Lenta e corte:
+# estimados
 MOTORES.append(dict(
-    arq="b01_racoon_cr125r_2t", no="cr125r", nome="Honda CR125R [1 cil, 2T]",
-    buggy="Racoon 125 (BIKE_01)", cv=42, lenta=1700, corte=12500,
+    arq="b01_racoon_yz125_2t", no="yz125", nome="Yamaha YZ125 [1 cil, 2T]",
+    buggy="Racoon 125 (BIKE_01)", cv=34, lenta=1700, corte=12500,
     **dois_tempos_1(30), **mono_moto(
         12500, diam=54.0, curso=54.5, biela=105.0, alt_comp=0.8, cr=8.6,
         massa_biela=120, massa_pistao=95, massa_vira=1.2, massa_volante=0.5, raio_volante=2.5,
@@ -1102,7 +1105,7 @@ AJUSTE = {
     "a07": dict(k_fluxo=2.8897, placa=0.99925),
     "a08": dict(k_fluxo=1.6375, placa=0.998815),
     # motos (dez/2026): potência de verdade (docs/som_motor.md, Motos)
-    "b01": dict(k_fluxo=1.8, placa=0.996125, energia=50.29),
+    "b01": dict(k_fluxo=1.8, placa=0.995565, energia=44.30),
     "b02": dict(k_fluxo=1.8, placa=0.996315, energia=37.39),
     "b03": dict(k_fluxo=2.9241, placa=0.999190),
     "b04": dict(k_fluxo=3.1995, placa=0.999315),

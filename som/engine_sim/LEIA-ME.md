@@ -105,7 +105,7 @@ potência DE VERDADE (a do jogo é ~metade; nos ATVs foi a do jogo). Massa do
 
 | moto | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
 |---|---|---|---|---|---|---|---|
-| Racoon 125 | Honda CR125R (2 tempos: 2 x 4 tempos a 360°, energia 50.29) | 250 | 1-2 | 42 | 43 @ 10000 | 1700 | 1718 |
+| Racoon 125 | Yamaha YZ125 (2 tempos: 2 x 4 tempos a 360°, energia 44.30) | 250 | 1-2 | 34 | 34.5 @ 10000 | 1700 | 1700 |
 | Seismo 250 | Yamaha YZ250 (2 tempos: 2 x 4 tempos a 360°, energia 37.39) | 499 | 1-2 | 46 | 46 @ 8500 | 1600 | 1603 |
 | Trailhog 250 | Kawasaki KX250F | 250 | 1 | 42 | 41 @ 13000 | 2000 | 2024 |
 | Vandal 300 | Suzuki DR-Z400E | 398 | 1 | 48 | 47 @ 9500 | 1700 | 1706 |
@@ -122,12 +122,13 @@ potência DE VERDADE (a do jogo é ~metade; nos ATVs foi a do jogo). Massa do
 - **Queima de moto nos que giram alto:** a KX250F (13.5:1, corte 13500)
   parava em ~34 hp com a queima dos ATVs (2.0 / 0.85) e mais vazão
   DERRUBAVA (k 5.3 = 25 hp). Com a do 4 em linha (mte 3.0, mbe 1.0) dá a
-  potência com a vazão de 2.9. CR125R e KX250F usam essa.
+  potência com a vazão de 2.9. YZ125 e KX250F usam essa.
 - **2 tempos de moto:** como o Misfit e o Hawk (par de 4 tempos a 360°),
   medidos com PLACA=0.995 (com 0.998 e energia abaixo de ~48 davam 0 hp).
   A YZ250 tem quase a medida do TRX250R: o que separa é a potência (46 x 34)
-  e o escape. A CR125R precisou de mistura NORMAL (50, não ~33): 125 cc
-  girando a 12500 com a vazão de 1.8 não chegava nos 42.
+  e o escape. A YZ125 (125 cc girando a 12500, vazão de 1.8) ficou com
+  energia 44.30 pros 34 hp do dinamômetro da MXA; a CR125R, a 1ª escolha da
+  01, precisava da mistura NORMAL (50) pros 42 da ficha.
 
 - **Panther (t06) é feito à mão:** o `t06_panther_gm_ls_custom.mr` é um LS
   com coletor custom que o Matheus achou (primários desiguais, pistão e biela

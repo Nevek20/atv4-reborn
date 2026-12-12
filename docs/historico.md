@@ -3897,7 +3897,13 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     física em thread separada) esperando também. Com override.cfg
     3d/run_on_separate_thread=false: 0 em 200. É o deadlock do Godot com a
     física em thread separada (adotada em nov/2026 pelos ~18% da corrida).
-    Desligar ou não: decisão do Matheus.
+    Desligar ou não: decisão do Matheus. Medida de novo (bench_corrida, tempo
+    de parede, nuvem sem tela): com a thread 20.4 e 21.5 s, sem 22.1, 22.3 e
+    20.5 s (a 1ª, com disco frio, 35.9, fora): ~3%, dentro do ruído. Sem
+    tela não tem desenho pra andar junto com a física: o ganho de verdade
+    só o F2 no PC dele mostra. Na suíte seguinte o teste_levantar travou do mesmo
+    jeito (900 s, parado logo depois de carregar o chão; sem a pilha) e
+    sozinho passou em 40 s.
 - Queda do piloto da moto (dez/2026; o Matheus fora de casa: "oq dá pra
   agilizar enquanto isso?", a queda era a 1ª da lista).
   - O jogo usa na moto a MESMA queda do ATV. O 0x2017a8 escolhe a regra
@@ -5056,18 +5062,25 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - a KX250F (13.5:1, corte 13500) parava em ~34 hp com a queima do ATV e mais
     vazão DERRUBAVA (k 5.3 = 25 hp, como o 4 em linha de moto): com a queima
     do 4 em linha (mte 3.0, mbe 1.0) dá 44 com a vazão de 3.5. Vale pros que
-    giram acima de ~11000 (CR125R e KX250F).
+    giram acima de ~11000 (a 125 2 tempos e a KX250F).
   - 2 tempos com a placa 0.998 na medida da potência não pegavam com energia
     abaixo de ~48 (0 hp): medir com PLACA=0.995, como o LEIA-ME já dizia.
   - resultado (dinamômetro, tabela no som/engine_sim/LEIA-ME.md): os 10 a
-    até 2 hp da ficha (CR125R 43 @ 10000, YZ250 46 @ 8500, KX250F 41 @
-    13000, DR-Z400E 47, CRF450R 53, KTM 54, CRF450X 45, KLR650 48 @ 6000,
-    XR650R 61 @ 7000, XR650L 40 @ 5500) e a lenta a menos de 40 rpm, menos
-    a KTM (1849 x 1800). O pico sai 1000 a 2500 rpm DEPOIS da ficha nos 4
-    tempos que giram alto (KX250F, CRF450R e X, KTM): o monocilíndrico com a
-    vazão alta do gerador sobe até o corte. Loops: os 4 tempos no nível dos
-    ATVs (emenda pior 0.89 a 0.99), os 2 tempos com ruído ~15% como o Misfit.
-    teste_som ok nos 45.
+    até 2 hp da ficha (CR125R 43 @ 10000, trocada depois pela YZ125; YZ250
+    46 @ 8500, KX250F 41 @ 13000, DR-Z400E 47, CRF450R 53, KTM 54, CRF450X
+    45, KLR650 48 @ 6000, XR650R 61 @ 7000, XR650L 40 @ 5500) e a lenta a
+    menos de 40 rpm, menos a KTM (1849 x 1800). O pico sai 1000 a 2500 rpm
+    DEPOIS da ficha nos 4 tempos que giram alto (KX250F, CRF450R e X, KTM):
+    o monocilíndrico com a vazão alta do gerador sobe até o corte. Loops: os
+    4 tempos no nível dos ATVs (emenda pior 0.89 a 0.99), os 2 tempos com
+    ruído ~15% como o Misfit. teste_som ok nos 45.
+  - conferidas pelo Matheus (dez/2026): "1. yz125 4. dr-z400e 7.crf450x 8.
+    Kawasaki klr650 (essa as duas são diferentes do modelo 3D, mas a mais
+    parecida foi essa aí) 9. Honda xr650r 10.honda xr650rl". Só a 01 mudou:
+    CR125R -> YZ125 2006 (mesma medida, 54 x 54.5; potência pelo
+    dinamômetro da MXA, 34.4 hp, como a YZ250). O 10 lido como a XR650L da
+    tabela (XR650RL não existe; a XR650R é a 09). YZ125: 34.5 @ 10000 (reta
+    de 33.6 a 34.5 entre 9000 e 11000), lenta 1700, energia 44.30.
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).

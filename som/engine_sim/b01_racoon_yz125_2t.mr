@@ -1,7 +1,7 @@
 import "engine_sim.mr"
 
-// Racoon 125 (BIKE_01): Honda CR125R [1 cil, 2T]
-// 250 cc, taxa 8.6:1, marcha lenta ~1700 rpm, corte 12500 rpm, alvo ~42 cv
+// Racoon 125 (BIKE_01): Yamaha YZ125 [1 cil, 2T]
+// 250 cc, taxa 8.6:1, marcha lenta ~1700 rpm, corte 12500 rpm, alvo ~34 cv
 // ordem de ignicao 1-2, intervalos 360/360 graus
 // gerado por tools/gerar_motores.py (mexer la e gerar de novo)
 
@@ -15,7 +15,7 @@ private node wires {
     output wire2: ignition_wire();
 }
 
-private node cr125r_head {
+private node yz125_head {
     input intake_camshaft;
     input exhaust_camshaft;
     input chamber_volume: 16.4 * units.cc;
@@ -78,7 +78,7 @@ private node cr125r_head {
     )
 }
 
-private node cr125r_camshaft {
+private node yz125_camshaft {
     input lobe_profile;
     input intake_lobe_profile: lobe_profile;
     input exhaust_lobe_profile: lobe_profile;
@@ -109,16 +109,16 @@ private node cr125r_camshaft {
         .add_lobe(rot360 + intake_lobe_center + 360 * units.deg) // 2
 }
 
-public node cr125r {
+public node yz125 {
     alias output __out: engine;
 
     engine engine(
-        name: "Honda CR125R [1 cil, 2T]",
+        name: "Yamaha YZ125 [1 cil, 2T]",
         starter_torque: 60 * units.lb_ft,
         starter_speed: 1200 * units.rpm,
         redline: 12500 * units.rpm,
         fuel: fuel(
-            energy_density: 50.29 * units.kJ / units.g,
+            energy_density: 44.3 * units.kJ / units.g,
             max_turbulence_effect: 3,
             max_burning_efficiency: 1
         ),
@@ -190,7 +190,7 @@ public node cr125r {
         runner_flow_rate: k_carb(90),
         runner_length: 3.5 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.996125, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.995565, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
@@ -233,7 +233,7 @@ public node cr125r {
             primary_length: 30 * units.inch
         )
         .set_cylinder_head(
-            cr125r_head(
+            yz125_head(
                 intake_camshaft: camshaft.intake_cam_0,
                 exhaust_camshaft: camshaft.exhaust_cam_0,
                 flip_display: false)
@@ -258,7 +258,7 @@ public node cr125r {
         steps: 100
     )
 
-    cr125r_camshaft camshaft(
+    yz125_camshaft camshaft(
         lobe_profile: "N/A",
 
         intake_lobe_profile: intake_lobe,
@@ -298,7 +298,7 @@ public node cr125r {
     engine.add_ignition_module(ignition_module)
 }
 
-private node cr125r_buggy {
+private node yz125_buggy {
     alias output __out:
         vehicle(
             mass: 180 * units.kg,
@@ -310,7 +310,7 @@ private node cr125r_buggy {
         );
 }
 
-private node cr125r_transmission {
+private node yz125_transmission {
     alias output __out:
         transmission(
             max_clutch_torque: 60 * units.lb_ft
@@ -324,9 +324,9 @@ private node cr125r_transmission {
 
 public node main {
     run(
-        engine: cr125r(),
-        transmission: cr125r_transmission(),
-        vehicle: cr125r_buggy()
+        engine: yz125(),
+        transmission: yz125_transmission(),
+        vehicle: yz125_buggy()
     )
 }
 

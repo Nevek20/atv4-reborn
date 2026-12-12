@@ -136,8 +136,8 @@ Como nos ATVs: cilindrada e tempo = LongName do vehicles.xml; a moto de
 verdade = a que o modelo copia (prints sem piloto, de lado e 3/4 de frente:
 carenagem, farol e cor de fábrica). O jogo não tem marca nem descrição das
 motos e o som dele não separa uma da outra (5 bancos CROSS1..CROSS5 em
-rodízio). Mandadas pro Matheus conferir: 02, 03, 05 e 06 firmes; 01, 04, 07,
-08, 09 e 10 com alternativa (dez/2026, esperando a resposta).
+rodízio). Conferidas pelo Matheus (dez/2026): 02, 03, 05 e 06 firmes; das 6
+em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
 
 - **Potência de VERDADE** (diferente dos ATVs): a do jogo nas motos é uns 50
   a 60% da real (coluna "jogo") e o pedido foi o motor da vida real. Estrangular
@@ -150,7 +150,7 @@ rodízio). Mandadas pro Matheus conferir: 02, 03, 05 e 06 firmes; 01, 04, 07,
 
 | Moto | LongName | Jogo HP / kg | Moto de verdade (por que) | Medidas (fonte) | Alvo | Faixa |
 |---|---|---|---|---|---|---|
-| Racoon 125 (01) | 125cc 2 Stroke - Amateur | 22 / 100 | Honda CR125R 2005 (vermelha, camuflado azul; a YZ125 tem a mesma medida) | 54 x 54.5, 124.8 cc, 8.6:1, válvula RC [28] | 42 hp @ 11500 [28] | 1700-12500 (estimada) |
+| Racoon 125 (01) | 125cc 2 Stroke - Amateur | 22 / 100 | Yamaha YZ125 2006 (o Matheus escolheu; a CR125R tem a mesma medida) | 54 x 54.5, 124 cc, 8.6-10.7:1, YPVS, Mikuni TMX38 [34] | 34 hp @ 11500 (dinamômetro da MXA) [34] | 1700-12500 (estimada) |
 | Seismo 250 (02) | 250cc 2 Stroke - Amateur | 24 / 105 | Yamaha YZ250 2006 (azul e branca, tanque e aba da Yamaha) | 66.4 x 72, 249 cc, 9.2-10.9:1, YPVS [24] | 46 hp @ 8600 (dinamômetro MXA) [24] | 1600-10000 (estimada; força até ~9700 [24]) |
 | Trailhog 250 (03) | 250cc 4 Stroke - Amateur | 24 / 110 | Kawasaki KX250F 2006 (verde e preta) | 77 x 53.6, 249 cc, 13.5:1, DOHC 4 válvulas [25] | 42 hp @ 11500 [25] | 2000 [25] - 13500 (estimada) |
 | Vandal 300 (04) | 300cc 4 Stroke - Amateur | 26 / 110 | Suzuki DR-Z400E (amarela, farol na placa da frente; não existe 300 4 tempos de verdade) | 90 x 62.6, 398 cc, 12.2:1, DOHC 4 válvulas [29] | 48 hp @ 9000 [29] | 1700-9500 (estimada) |
@@ -163,7 +163,10 @@ rodízio). Mandadas pro Matheus conferir: 02, 03, 05 e 06 firmes; 01, 04, 07,
 
 - Alternativas mandadas pro Matheus: 01 Yamaha YZ125; 04 Kawasaki KLX300R;
   07 Husqvarna TE450; 08 KTM 640 Adventure; 09 Husqvarna TE610; 10 Suzuki
-  DR650. Trocar = mexer na entrada bNN do gerar_motores.py, ajustar e gravar
+  DR650. Resposta (dez/2026): "1. yz125 4. dr-z400e 7.crf450x 8. Kawasaki
+  klr650 (essa as duas são diferentes do modelo 3D, mas a mais parecida foi
+  essa aí) 9. Honda xr650r 10.honda xr650rl" (o 10 lido como a XR650L da
+  tabela). Trocar = mexer na entrada bNN do gerar_motores.py, ajustar e gravar
   de novo só ela.
 - 2 tempos (01 e 02): o mesmo par de 4 tempos a 360° do Misfit. A YZ250 tem
   quase a medida do TRX250R (66 x 72): o que separa é a potência (46 x 34 hp)
@@ -207,12 +210,13 @@ rodízio). Mandadas pro Matheus conferir: 02, 03, 05 e 06 firmes; 01, 04, 07,
 25. Kawasaki KX250F 2006 (77 x 53.6, 13.5:1, DOHC): https://www.motorcycle.com/specs/kawasaki/off-road/2006/kx/250f/detail.html ; 32 kW (43 PS) a 11500 (ficha sem fonte de fábrica): https://motovies.blogspot.com/2013/01/kawasaki-kx250f-249-2006-2007.html ; lenta 2000-2100 (manual do 2013): https://www.manualowl.com/am/Kawasaki/2013-KX250F/Manual/10568?page=56
 26. Honda CRF450R 2006 (96 x 62.1, 12:1, Unicam, Keihin 40 mm): https://hondanews.com/en-US/powersports/releases/release-5c9b21973351d1201aaf6a004c34c204-2006-honda-crf450r-specifications ; 55 hp a 9000: https://bikez.com/motorcycles/honda_crf_450_r_2006.php ; lenta 1800 ± 100 (manual de um CRF450R anterior, cópia no bike-parts.fr, CRF450RB)
 27. KTM 450 SX Racing 2005 (95 x 63.4, 12:1, SOHC 4 válvulas): https://bikez.com/motorcycles/ktm_450_sx_racing_2005.php ; 56 hp: https://www.motorcycle.com/specs/ktm/off-road/2005/sx/450-racing/detail.html
-28. Honda CR125R 2005 (54 x 54.5, 8.6:1, válvula RC): https://hondanews.com/en-US/powersports/releases/release-12f1522fc584988ca8df17004c34c31c-2005-honda-cr125r-specifications ; 31.3 kW (42.6 PS) a 11500: https://global.honda/newsroom/news/2004/2041122-cr125r-eng.html
+28. Honda CR125R 2005 (a 1ª escolha da 01, trocada pela YZ125 [34]; 54 x 54.5, 8.6:1, válvula RC): https://hondanews.com/en-US/powersports/releases/release-12f1522fc584988ca8df17004c34c31c-2005-honda-cr125r-specifications ; 31.3 kW (42.6 PS) a 11500: https://global.honda/newsroom/news/2004/2041122-cr125r-eng.html
 29. Suzuki DR-Z400E (90 x 62.6, 12.2:1, DOHC): https://www.totalmotorcycle.com/photos/2007models/2007models-Suzuki-DR-Z400E ; 48 hp a 9000 (linha DR-Z400): https://suzukicycles.org/DR-series/DR-Z400-a.shtml
 30. Honda CRF450X (96 x 62, 12:1, Unicam): https://hondanews.com/en-US/powersports/releases/release-5a2c640c6e113080a6fad9004c34bff8-2007-honda-crf450x-specifications ; 44.8 hp a 7500: https://moto-data.net/honda/crf-450x-2005-2006
 31. Kawasaki KLR650 2006 (100 x 83, 9.5:1, DOHC): https://www.totalmotorcycle.com/photos/2006models/2006models-Kawasaki-KLR650 ; 35 kW (48 hp) a 6500: https://www.moto-data.net/kawasaki/klr-650-2006-2007 ; giro máximo 7800 (2008): https://www.ultimatespecs.com/motorcycles-specs/kawasaki/kawasaki-klr-650-2008
 32. Honda XR650R (100 x 82.6, 10:1, RFVC a água): https://hondanews.com/en-US/releases/release-830e7f8b6c3ae5cc542e50004c34c3f1-2005-honda-xr650r-specifications ; 61 hp a 6750: https://www.ultimatespecs.com/motorcycles-specs/honda/honda-xr-650-r-2001
 33. Honda XR650L (100 x 82, 8.3:1, RFVC a ar, CV 42.5): https://hondanews.com/en-US/powersports/releases/release-8952349198b42b1ae9f70e004c34bea3-2008-honda-xr650l-specifications
+34. Yamaha YZ125 2006 (54 x 54.5, YPVS com mola mais dura no 2006): https://global.yamaha-motor.com/news/2005/0613/yz_series.html ; 8.6-10.7:1 (ficha do 2007): https://off-road.com/dirtbike/review/2007-yamaha-yz125-23516.html ; Mikuni TMX38: https://bikez.com/motorcycles/yamaha_yz_125_2006.php ; 34.4 hp no dinamômetro (MXA; a página bloqueia leitura automática, trecho da busca): https://motocrossactionmag.com/mxas-2006-yamaha-yz125-test ; a mesma curva desde 2006 e pico a 11500 no 2021: https://motocrossactionmag.com/2016-mxa-125-two-stroke-shootout-ktm-125sx-vs-yamaha-yz125 e https://motocrossactionmag.com/mxa-race-test-2021-yamaha-yz125
 
 ## Tocador no Godot (motor_som.gd)
 
