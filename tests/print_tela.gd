@@ -25,6 +25,7 @@ extends SceneTree
 ##   VIRA=1                     direção forçada (-1..1, + = esquerda) antes dos
 ##                              prints (só no print simples, sem VISTAS)
 ##   VOLANTE_COR=1              pinta o volante solto de vermelho (vista "volante")
+##   PEDAL_COR=1                pinta os pedais da moto de vermelho (comandos_moto)
 ##   VOLANTE=kart               troca o estilo do volante gerado (volantes.gd)
 ##   DESLIGAR=volante_nosso     desliga melhorias (nomes do car._tem) só neste print
 ##   RESGATADA=SandStorm        pintura resgatada (oficina; tools/pinturas_resgatadas.py)
@@ -200,6 +201,11 @@ func _process(_dt: float) -> bool:
 		main.car.freeze = true
 		main.car.test_input = {"thr": float(OS.get_environment("ACEL")), "brk": 0.0,
 			"steer": float(OS.get_environment("VIRA")), "lean": 0.0}
+	# ANDANDO=1: piloto da moto com os pés nas pedaleiras (parado ele põe os pés no chão)
+	if frames == 3 and OS.get_environment("ANDANDO") == "1":
+		main.car.piloto_moto_fixo = {7: 0.0}
+		if main.car.piloto_moto.size() > 7:
+			main.car.piloto_moto[7] = 0.0
 	# MANOBRA=No_Hander: o piloto do ATV ou da moto na manobra (só a animação: o nó
 	# toca e fica segurando; sem o controlador, não cai no chão)
 	if frames == 3 and OS.has_environment("MANOBRA") and main.car.manobra_anim:
@@ -313,6 +319,12 @@ func _camera(v: String) -> void:
 		for ch in car.piloto.get_children():
 			if ch is Node3D:
 				ch.visible = false
+	# PEDAL_COR=1: pedais da moto em vermelho (comandos_moto, pra achar no print)
+	if OS.get_environment("PEDAL_COR") == "1" and car.espelho.has_node("Pedais"):
+		var mv := StandardMaterial3D.new()
+		mv.albedo_color = Color(1, 0, 0)
+		for mi in car.espelho.get_node("Pedais").find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = mv
 	if v.begins_with("piloto"):
 		# a mesma câmera de primeira pessoa do jogo (car.first_person_xf),
 		# em 16:9 como no F5. FP_FOV/FP_PITCH/FP_UP/FP_BACK/FP_VOLANTE no

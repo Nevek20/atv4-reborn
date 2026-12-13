@@ -144,6 +144,40 @@ func _load_painel_moto() -> void:
 		painel_moto = null
 
 
+## moto: manopla girando, manetes puxando e os pedais (NOSSO). Depois da
+## suspensão visual (as peças saem da malha do guidão) e antes da sujeira
+func _load_comandos_moto() -> void:
+	if not (piloto and piloto.moto and _tem("comandos_moto")):
+		return
+	comandos_moto = preload("res://carro/visual/comandos_moto.gd").new()
+	if not comandos_moto.montar(self):
+		comandos_moto.free()
+		comandos_moto = null
+
+
+## piloto da moto nos comandos (comandos_moto): a mão direita gira com a
+## manopla e os pés rolam na pedaleira com os pedais. Depois do pose_moto
+func _comandos_piloto_moto(a_jogo: float) -> void:
+	var t: Array = torcao_manopla(a_jogo)
+	piloto.torcer_mao(0, t[0], t[1], t[2])
+	var origem: Vector3 = banco() - piloto.root_pos      # frame do jogo -> esqueleto
+	var pes: Array = comandos_moto.giro_pes()
+	for k in 2:
+		piloto.girar_pe(k, pes[k], comandos_moto.pivo_pe(k) - origem)
+
+
+## giro da mão direita com a manopla agora (comandos_moto): [eixo, centro,
+## ângulo] no frame do esqueleto, com o guidão virado a_jogo (o mesmo giro
+## do suspension_visual e do _alvos_maos_atv)
+func torcao_manopla(a_jogo: float) -> Array:
+	var hb: Dictionary = susp_vis.truck.Handlebar
+	var g := Basis((hb.eixo as Vector3), a_jogo)
+	var piv: Vector3 = hb.pivot
+	var origem: Vector3 = banco() - piloto.root_pos
+	return [g * comandos_moto.eixo_manopla(), piv + g * (comandos_moto.centro_manopla() - piv) - origem,
+		comandos_moto.giro_mao()]
+
+
 ## ATV: alavanca do acelerador com o polegar empurrando (NOSSO). Depois da
 ## suspensão visual (a malha do guidão)
 func _load_acelerador() -> void:
@@ -466,8 +500,16 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 		if _pose_caido(dt):
 			pass
 		elif not longe_vis:
-			piloto.pose_moto(piloto_moto, _alvos_maos_atv(),
-				manobra_anim.pose() if manobra_anim else [])
+			var mb: Array = manobra_anim.pose() if manobra_anim else []
+			if comandos_moto:      # NOSSO: manopla, manetes e pedais (mão fora do guidão = solta)
+				var fora := piloto_fora()
+				comandos_moto.passo(dt, throttle, brake_in, 1.0 - clutch,
+					0.0 if fora else (float(mb[7]) if mb.size() >= 9 else 1.0),
+					0.0 if fora else (float(mb[8]) if mb.size() >= 9 else 1.0),
+					gear, 0.0 if fora or mb.size() >= 9 else 1.0 - piloto_moto[7])
+			piloto.pose_moto(piloto_moto, _alvos_maos_atv(), mb)
+			if comandos_moto:
+				_comandos_piloto_moto(a_jogo)
 			if luvas_olho != null:
 				var sk_car: Transform3D = global_transform.affine_inverse() * piloto.skel.global_transform
 				piloto.antebraco_fixo(sk_car.affine_inverse() * (luvas_olho as Transform3D), COTOVELO_LADO, COTOVELO_CIMA)
@@ -478,6 +520,9 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 	if perf_on: _t = _pf("vis: piloto (braços IK)", _t)
 	if susp_vis and not longe_vis:
 		susp_vis.update(a_jogo)
+	# dedos da moto nas manetes (NOSSO): depois do guidão girar e da mão final
+	if comandos_moto and piloto and not longe_vis and not piloto_fora() and not ragdoll and not piloto_corpo:
+		comandos_moto.dedos(piloto)
 	# polegar na alavanca do acelerador (NOSSO): depois do guidão girar; a
 	# alavanca volta sozinha com a mão fora do guidão (manobra)
 	if acelerador and piloto and not longe_vis:

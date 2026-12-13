@@ -500,6 +500,14 @@ Frota
   Bicycle; teste_moto_manobras). Clipe = Animation Name -> Clip do
   AnimationSet (Heel_Clicker = HEELCLICKER), nunca o nome direto.
   Som do motor: bNN do gerar_motores (a moto real, docs/som_motor.md).
+  Comandos (NOSSO, comandos_moto.gd, teste_comandos_moto): manopla 70° e
+  a mão só 25° (presa nela o pulso descia 7 cm), dedos nas manetes, pedal
+  do freio no eixo da pedaleira e câmbio no motor, o pé rolando na
+  pedaleira com a perna por IK (piloto.girar_pe). Desenhados na pele da
+  bota com o piloto pilotando: prender o estado 7 com car.piloto_moto_fixo
+  (zerar no script não serve, o carro soma 1.9 x dt antes da pose e a bota
+  descia 14 cm). O jogo anda o pé até 8 cm com a moto inclinando: não
+  "corrigir" o pedal por isso.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

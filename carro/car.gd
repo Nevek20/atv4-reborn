@@ -96,6 +96,7 @@ func _ready() -> void:
 	_abrir_paralama()             # NOSSO: depois das rodas e da suspensão (roda parada)
 	_load_painel_moto()           # ATV: preso na malha do guidão (susp_vis)
 	_load_acelerador()            # ATV: alavanca do polegar, também no guidão
+	_load_comandos_moto()         # moto: manopla e manetes saem da malha do guidão (antes da sujeira)
 	_load_sujeira()               # por último: precisa das rodas e das peças
 	_marca("suspensão+sujeira")
 

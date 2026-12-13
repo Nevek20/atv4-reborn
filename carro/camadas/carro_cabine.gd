@@ -215,6 +215,8 @@ func _estado_piloto_moto(dt: float) -> void:
 	s[19] = clampf(s[19] + (dt if s[18] != 0.0 else -dt), 0.0, 1.0)
 	if s[19] != 0.0:
 		s[2] = s[2] + (-1.0 - s[2]) * s[19]
+	for k in piloto_moto_fixo:
+		s[k] = piloto_moto_fixo[k]
 	piloto_moto = s
 
 

@@ -196,6 +196,7 @@ func carregar(dir: String, cull: int, arquivo := "piloto.json") -> bool:
 			for k in 4:
 				pes[4 * i + k] /= s
 	_ponta_polegar(pos, pes, d.ossos_v, skin)
+	_pontas_dedos(pos, pes, d.ossos_v, skin)
 	var tri: Array = d.tris
 	var idx := PackedInt32Array()
 	for i in tri.size() / 3:
@@ -957,6 +958,7 @@ var _braco_atv: Array = []        # por mão (direita, esquerda): [braço, anteb
 var _cpp_atv := false             # PilotoCpp.pose_atv (os mesmos números)
 var _braco_rel: Array = []        # por mão: braço no frame do antebraço, pose parada (antebraco_fixo)
 var _polegar: Array = []          # [right_thumb_01, right_thumb_02, ponta no frame do _02] (polegar_em)
+var _dedos := {}                  # "right_index" etc. -> [osso _01, osso _02, ponta no frame do _02] (dedo_em)
 # manobras (ATV_Stunts / Bike_Stunts, assets/piloto/manobras_<atv|moto>.json): quadros de cada
 # clipe; carro/piloto/manobra_anima.gd diz qual clipe, o tempo e a mistura
 var _mp: Array = []               # [clipe][quadro][osso] Vector3
@@ -1137,6 +1139,62 @@ func antebraco_fixo(olho: Transform3D, lado: float, cima: float) -> void:
 		_pose_global(sup, gi2 * _braco_rel[k])
 		_pose_global(inf, gi2)
 		_pose_global(mao, gm)
+
+
+## mão girando em volta da manopla (comandos_moto, NOSSO): a mão k (0 =
+## direita) gira ang em volta do eixo pelo centro (frame do esqueleto) e o
+## braço acompanha. Depois do pose_moto e antes do antebraco_fixo (que segura
+## a mão e só mexe o antebraço)
+func torcer_mao(k: int, eixo: Vector3, centro: Vector3, ang: float) -> void:
+	if absf(ang) < 1e-5 or k >= _braco_atv.size() or eixo.length_squared() < 1e-10:
+		return
+	_girar_ponta(_braco_atv[k][0], _braco_atv[k][1], skel.get_bone_parent(_braco_atv[k][2]), eixo, centro, ang)
+
+
+## pé da moto no pedal (comandos_moto, NOSSO): o pé k (0 = direito) rola na
+## pedaleira, ang em volta do eixo pelo pivô (frame do esqueleto; + = dedão
+## pra baixo em volta do x do jogo), e a perna acompanha. Depois do pose_moto
+func girar_pe(k: int, ang: float, pivo: Vector3, eixo := Vector3.RIGHT) -> void:
+	if absf(ang) < 1e-5 or skel == null:
+		return
+	var lado := "right" if k == 0 else "left"
+	var coxa := skel.find_bone(lado + "_thigh")
+	var canela := skel.find_bone(lado + "_calf")
+	var pe := skel.find_bone(lado + "_foot")
+	if coxa < 0 or skel.get_bone_parent(canela) != coxa or skel.get_bone_parent(pe) != canela:
+		return
+	_girar_ponta(coxa, canela, pe, eixo, pivo, ang)
+
+
+## o osso fim gira ang em volta do eixo pelo centro (frame do esqueleto) e
+## os 2 de cima vão atrás: IK de 2 ossos até a origem nova dele, o cotovelo
+## ou o joelho do mesmo lado (como o _ik_mao)
+func _girar_ponta(sup: int, inf: int, fim: int, eixo: Vector3, centro: Vector3, ang: float) -> void:
+	var gs := skel.get_bone_global_pose(sup)
+	var gi := skel.get_bone_global_pose(inf)
+	var gm := skel.get_bone_global_pose(fim)
+	var r := Basis(eixo.normalized(), ang)
+	var alvo := centro + r * (gm.origin - centro)
+	var s := gs.origin
+	var e := gi.origin
+	var w := gm.origin
+	var a := e.distance_to(s)
+	var b := w.distance_to(e)
+	var para := alvo - s
+	var c := clampf(para.length(), absf(a - b) + 1e-4, a + b - 1e-4)
+	var n := (e - s).cross(w - s)
+	if n.length_squared() < 1e-10 or a < 1e-5 or b < 1e-5:
+		return
+	n = n.normalized()
+	var dir := para.normalized()
+	var angc := acos(clampf((a * a + c * c - b * b) / (2.0 * a * c), -1.0, 1.0))
+	var e2 := s + dir.rotated(n, -angc) * a
+	var q1 := Quaternion((e - s).normalized(), (e2 - s).normalized())
+	var w1 := e2 + q1 * (w - e)
+	var q2 := Quaternion((w1 - e2).normalized(), (s + dir * c - e2).normalized())
+	_pose_global(sup, Transform3D(Basis(q1) * gs.basis, s))
+	_pose_global(inf, Transform3D(Basis(q2 * q1) * gi.basis, e2))
+	_pose_global(fim, Transform3D(r * gm.basis, s + dir * c))
 
 
 ## vértices da borda que o corte da malha_fp abriu (cotovelo, quadril):
@@ -1329,6 +1387,30 @@ func _ponta_polegar(pos: PackedVector3Array, pes: PackedFloat32Array, ov: Array,
 	var b2 := skel.find_bone("right_thumb_02")
 	if b1 < 0 or b2 < 0:
 		return
+	var ponta := _ponta_osso(pos, pes, ov, skin, b2)
+	if ponta.is_finite():
+		_polegar = [b1, b2, ponta]
+
+
+## pontas do indicador e do anelar (o anelar puxa os 3 de fora) das 2 mãos,
+## como a do polegar (dedo_em: dedos nas manetes da moto, comandos_moto)
+func _pontas_dedos(pos: PackedVector3Array, pes: PackedFloat32Array, ov: Array, skin: Skin) -> void:
+	_dedos = {}
+	for lado in ["right", "left"]:
+		for dedo in ["index", "ring"]:
+			var nome: String = lado + "_" + dedo
+			var b1 := skel.find_bone(nome + "_01")
+			var b2 := skel.find_bone(nome + "_02")
+			if b1 < 0 or b2 < 0:
+				continue
+			var ponta := _ponta_osso(pos, pes, ov, skin, b2)
+			if ponta.is_finite():
+				_dedos[nome] = [b1, b2, ponta]
+
+
+## média dos 4 vértices (osso principal = b) mais longe do osso b, no frame
+## dele (pose de ligação); INF sem vértice
+func _ponta_osso(pos: PackedVector3Array, pes: PackedFloat32Array, ov: Array, skin: Skin, b2: int) -> Vector3:
 	var inv := skin.get_bind_pose(b2)
 	var pts: Array = []
 	for i in pos.size():
@@ -1341,13 +1423,13 @@ func _ponta_polegar(pos: PackedVector3Array, pes: PackedFloat32Array, ov: Array,
 		if bm == b2:
 			pts.append(inv * pos[i])
 	if pts.is_empty():
-		return
+		return Vector3.INF
 	pts.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.length_squared() > b.length_squared())
 	var ponta := Vector3.ZERO
 	var n := mini(4, pts.size())
 	for i in n:
 		ponta += pts[i]
-	_polegar = [b1, b2, ponta / n]
+	return ponta / n
 
 
 ## acelerador_polegar (NOSSO, carro/visual/acelerador.gd): a ponta do polegar
@@ -1356,13 +1438,38 @@ func _ponta_polegar(pos: PackedVector3Array, pes: PackedFloat32Array, ov: Array,
 func polegar_em(alvo: Vector3, polo: Vector3) -> void:
 	if _polegar.is_empty() or skel == null:
 		return
-	var b1: int = _polegar[0]
-	var b2: int = _polegar[1]
+	_dedo_ik(_polegar[0], _polegar[1], _polegar[2], alvo, polo)
+
+
+## dedo da moto na manete (comandos_moto, NOSSO): "right_index",
+## "right_ring" (os 3 de fora), "left_index" ou "left_ring" com a ponta no
+## alvo, dobrando pro polo (frame do esqueleto); peso 0..1 = da pose de agora
+## (na manopla) até o IK
+func dedo_em(nome: String, alvo: Vector3, polo: Vector3, peso: float) -> void:
+	if peso <= 0.0 or not _dedos.has(nome) or skel == null:
+		return
+	var d: Array = _dedos[nome]
+	_dedo_ik(d[0], d[1], d[2], alvo, polo, minf(peso, 1.0))
+
+
+## onde está o nó do dedo (o osso _01) agora (frame do esqueleto); INF sem o dedo
+func no_dedo(nome: String) -> Vector3:
+	if not _dedos.has(nome) or skel == null:
+		return Vector3.INF
+	return skel.get_bone_global_pose(_dedos[nome][0]).origin
+
+
+## IK de 2 ossos (b1 -> b2 -> ponta no frame do b2): a ponta no alvo, a
+## junta pro lado do polo (frame do esqueleto); peso < 1 mistura com a pose
+## de agora
+func _dedo_ik(b1: int, b2: int, ponta_l: Vector3, alvo: Vector3, polo: Vector3, peso := 1.0) -> void:
+	var r1 := skel.get_bone_pose_rotation(b1)
+	var r2 := skel.get_bone_pose_rotation(b2)
 	var g1 := skel.get_bone_global_pose(b1)
 	var g2 := skel.get_bone_global_pose(b2)
 	var o := g1.origin
 	var l1 := (g2.origin - o).length()
-	var l2 := (g2 * (_polegar[2] as Vector3) - g2.origin).length()
+	var l2 := (g2 * ponta_l - g2.origin).length()
 	var ao := alvo - o
 	if ao.length_squared() < 1e-10 or l1 < 1e-5 or l2 < 1e-5:
 		return
@@ -1377,9 +1484,12 @@ func polegar_em(alvo: Vector3, polo: Vector3) -> void:
 	var q1 := Quaternion((g2.origin - o).normalized(), (j - o).normalized())
 	_pose_global(b1, Transform3D(Basis(q1) * g1.basis, o))
 	g2 = skel.get_bone_global_pose(b2)
-	var ponta := g2 * (_polegar[2] as Vector3)
+	var ponta := g2 * ponta_l
 	var q2 := Quaternion((ponta - g2.origin).normalized(), (o + u * d - g2.origin).normalized())
 	_pose_global(b2, Transform3D(Basis(q2) * g2.basis, g2.origin))
+	if peso < 1.0:
+		skel.set_bone_pose_rotation(b1, r1.slerp(skel.get_bone_pose_rotation(b1), peso))
+		skel.set_bone_pose_rotation(b2, r2.slerp(skel.get_bone_pose_rotation(b2), peso))
 
 
 ## onde está a ponta do polegar direito agora (frame do esqueleto)

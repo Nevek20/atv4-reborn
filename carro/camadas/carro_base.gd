@@ -330,6 +330,7 @@ const PAINEL_MOTOS := {
 	"BIKE_10": Vector3(0.0, 1.234, 0.392),   # máscara: borda em y 1.234, z 0.404
 }
 var acelerador: Node3D = null    # ATV: alavanca do acelerador e o polegar (melhoria nossa, acelerador.gd)
+var comandos_moto: Node3D = null # moto: manopla, manetes e pedais, com a mão e os pés (melhoria nossa, comandos_moto.gd)
 var sujeira_nivel := 0.0      # objeto da sujeira (veículo+0xa80) +0xc0, 0..1
 var sujeira = null
 # lama das rodas (0x224418/0x2242d0, mesmo objeto +0x10..+0x4c): vira a
@@ -537,6 +538,10 @@ var piloto_atv := {"d": 0.0, "r": 0.0, "i": 0.0, "ar": 0.0, "vel": 0.0}
 # (rider+0x310, 0x1a8820: x e u no frame do corpo do jogo, u guardado no
 # mundo, p = o ARSE no passo anterior; out = o 0x1a8a98)
 var piloto_moto := PackedFloat32Array()
+# prints e testes: índices do piloto_moto presos num valor depois da conta do
+# quadro ({7: 0.0} = pés nas pedaleiras parado; travar no script do teste não
+# serve: o carro soma 1.9 x dt no 7 antes da pose)
+var piloto_moto_fixo := {}
 var mola_moto := {"x": Vector3.ZERO, "u": Vector3.ZERO, "p": Vector3.ZERO, "ok": false, "out": Vector3.ZERO}
 # câmera do guidão com as luvas (NOSSO): o main põe a câmera sem o olhar
 # livre (frame do carro) e o cotovelo vai pra essa direção dela, fora da tela

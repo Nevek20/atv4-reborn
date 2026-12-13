@@ -188,12 +188,16 @@ func _piloto_ini() -> void:
 			_falha("pose_moto do C++ diferente do GDScript (%.7f)" % d)
 
 
-## palmas x alvos do IK no guidão (frame do esqueleto)
+## palmas x alvos do IK no guidão (frame do esqueleto). Com os comandos da
+## moto (NOSSO) a mão direita gira com a manopla: o alvo gira junto
 func _erro_maos() -> float:
 	var sk: Skeleton3D = car.piloto.skel
 	var alvos: Array = car._alvos_maos_atv()
 	if alvos.size() < 2:
 		return 0.0
+	if car.comandos_moto:
+		var t: Array = car.torcao_manopla(-car.direcao_vis() * car.P.vis_steer)
+		alvos[0] = (t[1] as Vector3) + Basis((t[0] as Vector3).normalized(), t[2]) * ((alvos[0] as Vector3) - t[1])
 	var er := sk.get_bone_global_pose(sk.find_bone("right_palm")).origin.distance_to(alvos[0])
 	var el := sk.get_bone_global_pose(sk.find_bone("left_palm")).origin.distance_to(alvos[1])
 	return maxf(er, el)

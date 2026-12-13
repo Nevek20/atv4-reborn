@@ -4043,6 +4043,62 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     virado pro olho e nada na frente (raios do olho até 15 pontos da tela
     e os cantos da caixa). Com o ponto antigo a Vandal dá 7 de 23 pontos
     tapados.
+- Comandos da moto se mexendo (NOSSO, "comandos_moto", dez/2026). O
+  Matheus: "as animações são essas mesmos, se conseguirmos fazer, ótimo"
+  (acelerar, frear com a manete e o pedal, embreagem, câmbio no pé). No
+  jogo o guidão é uma malha só, parada, a moto não tem pedal e o piloto não
+  mexe mão nem pé (carro/visual/comandos_moto.gd).
+  - Guidão: os 3 guidões das motos têm a manopla e as manetes soltas na
+    malha (pedaços sem vértice em comum). Saem dela e viram nós próprios
+    presos no guidão (giram com a direção): manopla 48 faces, manetes 40.
+  - Manopla gira 70° (as de motocross de giro rápido) e a mão gira junto só
+    25°: a mão inteira presa na manopla a 40° levava o pulso 7 cm pra baixo
+    (o braço acompanha pelo IK de 2 ossos, piloto.torcer_mao).
+  - Manetes puxam 12°. Os dedos (indicador e anelar, o anelar leva os 3 de
+    fora) vão pra frente da manete: no nó dos dedos projetado na linha
+    dela, a ponta em cima da quina da frente. Na frente ou embaixo dela o
+    dedo não alcança (o nó fica 7 cm acima e atrás, o dedo tem 10 cm).
+    Freio = os dois freios do jogo juntos; embreagem = 1 - car.clutch.
+  - Pedais (desenho nosso, metal escuro): freio no pé direito girando no
+    eixo da pedaleira, braço por dentro e por baixo da bota, sapata por
+    baixo da sola (deitada como ela); câmbio com o eixo no motor na frente
+    da pedaleira, por dentro da bota, e a pontinha por cima do dedão
+    esquerdo. Freio 10° (a sapata desce 2.5 cm); câmbio = um toque de 12°
+    a cada troca (0.3 s, só com o pé na pedaleira). O pé rola na pedaleira
+    e a perna vai atrás (piloto.girar_pe, o mesmo IK de 2 ossos da mão):
+    no freio o pé gira o mesmo ângulo no mesmo eixo, a sapata fica colada;
+    no câmbio o dedão fica 15 cm na frente da pedaleira e a pontinha 9 cm
+    na frente do eixo, então o pé gira metade (PE_CAMBIO 0.5).
+  - Medido na pele das botas (a malha do piloto com os ossos de agora) nas
+    10 motos: sapata 0.7 a 7.3 mm abaixo da sola, igual freando; pontinha
+    0.8 a 8.7 mm acima do dedão, muda < 1 mm trocando; braços sem entrar na
+    bota (o do freio passa a 0.5 mm na BIKE_01). A bota muda até 7 mm de
+    uma moto pra outra porque cada uma para com o bico um pouco diferente
+    (o estado 2 do piloto é a inclinação da moto).
+  - Parado o piloto põe os pés no chão (estado 7): o pedal solta e o pé
+    não gira. O jogo põe freio 1.0 parado: sem isso o pedal ficava pisado
+    sem ninguém em cima.
+  - O jogo mexe o pé em relação à moto: inclinando 7.5° pra frente o pé
+    desce 6 cm e vai 7.6 cm pra trás (estado 2), no ar até 7 cm (estado
+    3). Os pedais ficam onde a bota está com a moto parada no chão; fora
+    disso o vão muda como já muda com a pedaleira do jogo.
+  - ERRO que custou a 1ª versão: o print e o teste zeravam o estado 7
+    no script, mas o carro soma 1.9 x dt nele antes da pose. Na tela a 3
+    FPS (xvfb) isso dava 0.6 de "parado": a bota descia 14 cm e parecia
+    pendurada 18 cm abaixo da pedaleira. Os pedais saíram desenhados
+    nessa bota. Agora car.piloto_moto_fixo prende o estado DEPOIS da conta
+    do quadro (print_tela ANDANDO=1 e o teste). Na pose certa a bota fica
+    apoiada na pedaleira.
+  - ERRO no teste: a bota tem triângulo degenerado, a distância dá NaN e
+    minf(d, NaN) fica com o NaN (o mínimo saía só dos triângulos depois
+    dele, 3 a 5 cm a mais). Comparar com "if dd < d".
+  - teste_comandos_moto: nas 10 motos, divisão do guidão, manopla, mão,
+    manetes e dedos, sapata e pontinha pela pele da bota, a perna (quadril
+    parado, tornozelo no arco da pedaleira, pé no ângulo do pedal) e o
+    toque do câmbio; ATV não tem.
+  - teste_moto conferia a palma direita no alvo do jogo: acelerando dava 20
+    mm (a mão gira 25° com a manopla). Agora o alvo gira junto pela mesma
+    conta do carro (car.torcao_manopla): 0.6 mm na reta.
 
 ## Pista CL01 (nov/2026)
 
