@@ -3,7 +3,10 @@ extends SceneTree
 ## do carro usam o shader, o giro do quadro = |ω| x dt (preso em GIRO_MAX) e
 ## segue a velocidade: parado 0, andando > 0. A roda do jogador tem COPIAS-1
 ## cópias (borrão da forma: cravos, contorno) escondidas parado e visíveis
-## rápido, sem a camada de lama da sujeira. Uso:
+## rápido, sem a camada de lama da sujeira. Moto (BIKE_05): o aro raiado
+## recortado pelo alfa (o PS2 recorta; sem isso era um disco preto com os
+## raios) na roda e nas cópias, e o aro do jogo (sem o aro_redondo, que é do
+## aro de 12 lados). Uso:
 ##   godot --headless --path . -s res://tests/teste_borrao_rodas.gd
 var main
 var q := 0
@@ -76,7 +79,44 @@ func _process(_d: float) -> bool:
 		print("  cópias visíveis andando: %d" % vis)
 		if g >= main.car.RodaBorrao.GIRO_FANTASMA and vis == 0:
 			_falha("rápido as cópias deviam aparecer")
+		var ids: Array = main.frota_jogo().map(func(x): return x.id)
+		main.car.queue_free()
+		main.spawn_vehicle(ids.find("BIKE_05"), main.spawn_point(), deg_to_rad(main.spawn_yaw()))
+	if q == 170:
+		_moto()
 		print("teste_borrao_rodas: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
 		quit()
 		return true
 	return false
+
+
+func _moto() -> void:
+	var car = main.car
+	for w in car.wheels:
+		var mi: MeshInstance3D = w.get("malha_roda")
+		var arq: String = car.wheel_front_file if w.front else car.wheel_rear_file
+		if mi == null or mi.mesh.resource_path != arq:
+			_falha("moto: roda sem a malha do jogo (%s)" % (mi.mesh.resource_path if mi else "sem malha"))
+			continue
+		var cortes := 0
+		var aro := 0
+		for i in mi.mesh.get_surface_count():
+			var m = mi.get_surface_override_material(i)
+			var tex = m.get_shader_parameter("tex") if m is ShaderMaterial else null
+			if tex and String(tex.resource_path).contains("IG_WHEEL_MX"):
+				aro += 1
+				if m.get_shader_parameter("corte") == null:
+					_falha("moto: aro raiado sem o recorte")
+			if m is ShaderMaterial and m.get_shader_parameter("corte") != null:
+				cortes += 1
+		var fc := 0
+		for f in w.get("fantasmas", []):
+			for i in f.mesh.get_surface_count():
+				var m = f.get_surface_override_material(i)
+				if m is ShaderMaterial and m.get_shader_parameter("corte") != null:
+					fc += 1
+		print("  moto roda %s: %d superfícies recortadas (aro %d), cópias recortadas %d" % ["frente" if w.front else "trás", cortes, aro, fc])
+		if aro < 1:
+			_falha("moto: roda sem o aro IG_WHEEL_MX")
+		if fc != cortes * (car.RodaBorrao.COPIAS - 1):
+			_falha("moto: cópias sem o recorte (%d de %d)" % [fc, cortes * (car.RodaBorrao.COPIAS - 1)])

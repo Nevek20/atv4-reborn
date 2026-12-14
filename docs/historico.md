@@ -4123,6 +4123,26 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     mm (a mão gira 25° com a manopla). Agora o alvo gira junto pela mesma
     conta do carro (car.torcao_manopla): 0.6 mm na reta.
 
+- Rodas da moto (dez/2026, o Matheus: "as rodas estão todas bugadas e sem
+  transparência"). O aro da moto é raiado: 3 discos chatos (x -0.015, 0 e
+  +0.015) com os raios na textura (IG_WHEEL_MX_0N / ALLOY: fundo preto com
+  alfa 0, 39% dos pixels) e o anel de fora (r 0.29 a 0.33). Dois erros:
+  - sem recorte de alfa na roda (a carroceria já recortava, ALFA_CORTE): o
+    aro era um disco preto com os raios desenhados. O PS2 recorta: agora a
+    roda recorta igual (só as texturas com alfa: nas rodas só as da moto
+    têm, MXBike_Engine e ALLOY), e o borrão (roda_borrao.gd) também: o
+    recorte é o do ponto de agora (a forma dos raios fica; o borrão da
+    forma são as cópias, recortadas igual) e a cor é a média só dos pontos
+    com raio (o fundo preto escurecia o raio girando);
+  - o aro_redondo (NOSSO, feito pro aro de 12 lados do buggy, truck e ATV)
+    refazia os discos raiados com a parede do perfil do buggy: 338 ->
+    3858 vértices na 19206 e os raios entortados. Moto fica com o aro do
+    jogo.
+  - A lama da roda (UNI_TyreOverlay) só cobre a banda (r 0.373 a 0.421):
+    não pinta o vão dos raios.
+  - teste_borrao_rodas: na BIKE_05 a malha da roda é a do jogo, o aro
+    IG_WHEEL_MX recortado na roda e nas 8 cópias.
+
 ## Pista CL01 (nov/2026)
 
 - O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos

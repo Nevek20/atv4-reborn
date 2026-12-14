@@ -170,7 +170,9 @@ Arquivos, modelos e pintura
   classe "ATV"). Roda e lama da roda com os 2 lados (cravos = caixas abertas).
 - Aro = só a textura ALLOY, trocada SEMPRE pela IG_<aro> (de fábrica também):
   buggy/truck IG_WHEEL_HEAVYCLASS_0N (01 = a ALLOY, o 8 é NOSSO), ATV
-  IG_WHEEL_Douglas_Alloy_04.
+  IG_WHEEL_Douglas_Alloy_04. Moto: aro raiado (IG_WHEEL_MX_0N) = textura com
+  alfa recortada (ALFA_CORTE, na roda e no borrão) e sem o aro_redondo (ele
+  é do aro de 12 lados; nos discos raiados entortava os raios).
 - Tune & Setup (aba Ajuste): câmbio, amortecedor, marchas, final
   (GearRatioTuning 0..1), liberados pelo nível do câmbio (0x3ec5d0: Level2
   final, Level3+ marchas). No ATV a final é peça (FinalDriveRatio), de

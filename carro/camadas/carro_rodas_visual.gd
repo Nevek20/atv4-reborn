@@ -19,7 +19,11 @@ func _make_wheel_mesh(w: Dictionary) -> void:
 	var path: String = wheel_front_file if w.front else wheel_rear_file
 	if path != "" and ResourceLoader.exists(path):
 		var mesh: Mesh = load(path) as Mesh
-		if mesh is ArrayMesh and _tem("aro_redondo"):
+		# o aro redondo é do aro de 12 lados (buggy, truck e ATV); o da moto
+		# é raiado: 3 discos chatos com os raios na textura (alfa) e o anel.
+		# Redondo, ele ganhava a parede do perfil do buggy e os raios
+		# entortavam (o Matheus: "rodas bugadas")
+		if mesh is ArrayMesh and _tem("aro_redondo") and not vehicle_id.begins_with("BIKE"):
 			mesh = _aro_redondo(mesh)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
@@ -43,6 +47,12 @@ func _make_wheel_mesh(w: Dictionary) -> void:
 				if aro and m2.albedo_texture and m2.albedo_texture.resource_path.get_file().contains("ALLOY"):
 					m2.albedo_texture = aro
 				material_do_jogo(m2)
+				# aro raiado da moto (IG_WHEEL_MX_0N, ALLOY): os raios são a
+				# textura com alfa (o fundo preto com alfa 0) e o PS2 recorta;
+				# sem o recorte o aro era um disco preto com os raios
+				if m2.albedo_texture and _tem_alfa(m2.albedo_texture):
+					m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					m2.alpha_scissor_threshold = ALFA_CORTE
 				# dos 2 lados: os cravos dos pneus de terra são caixas abertas
 				# (484 dos 1210 triângulos da banda do DIRT_BUDGET têm aresta
 				# solta); o PS2 desenha os 2 lados e no jogo eles ficam

@@ -64,6 +64,12 @@ vec3 gira(vec3 v, vec3 k, float a) {   // Rodrigues
 void fragment() {
 	vec4 t;
 	int n = int(clamp(abs(giro) * 10.0, 1.0, 12.0));
+#ifdef CORTE
+	// aro raiado: o recorte é o do ponto de agora (a forma dos raios fica; o
+	// borrão da forma são as cópias) e a cor só dos pontos com raio (o fundo
+	// é preto com alfa 0: na média ele escurecia o raio)
+	float a0 = texture(tex, UV).a;
+#endif
 	if (n <= 1) {
 		t = texture(tex, UV);
 	} else {
@@ -88,9 +94,18 @@ void fragment() {
 				float q = (a11 * by - a12 * bx) / det;
 				duv = s * dux + q * duy;
 			}
-			t += textureGrad(tex, UV + duv, dux, duy);
+			vec4 q = textureGrad(tex, UV + duv, dux, duy);
+#ifdef CORTE
+			t += vec4(q.rgb * q.a, q.a);
+#else
+			t += q;
+#endif
 		}
+#ifdef CORTE
+		t = vec4(t.rgb / max(t.a, 1e-4), t.a / float(n));
+#else
 		t /= float(n);
+#endif
 	}
 	vec3 c = t.rgb * cor.rgb;
 	if (usa_cor_vertice) {
@@ -98,7 +113,16 @@ void fragment() {
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
+#ifdef CORTE
+#ifdef FANTASMA
+	ALPHA = alfa * step(corte, a0);
+#else
+	ALPHA = a0;
+	ALPHA_SCISSOR_THRESHOLD = corte;
+#endif
+#else
 {FRAG}
+#endif
 }
 """
 
@@ -111,12 +135,14 @@ const FANTASMA_VERTEX := """
 	VERTEX += normalize(cam - VERTEX) * vies;
 """
 
-static var _shader: Shader
-static var _shader_fantasma: Shader
+static var _shaders := {}          # [fantasma, corte] -> Shader
 
 
-static func _codigo(fantasma: bool) -> String:
+static func _codigo(fantasma: bool, corte := false) -> String:
 	var c := SHADER
+	# aro com alfa (o raiado da moto): recorte como o material do jogo
+	if corte:
+		c = c.replace("shader_type spatial;", "shader_type spatial;\n#define CORTE\n" + ("#define FANTASMA\n" if fantasma else "") + "uniform float corte = 0.1;")
 	# a roda de verdade dos 2 lados (como no carro_rodas_visual._make_wheel_mesh); as
 	# cópias transparentes do borrão continuam de um lado só
 	if not fantasma:
@@ -134,13 +160,16 @@ static func _codigo(fantasma: bool) -> String:
 static func material(m: StandardMaterial3D, fantasma := 0) -> Material:
 	if m.albedo_texture == null:
 		return null if fantasma else m
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = _codigo(false)
-		_shader_fantasma = Shader.new()
-		_shader_fantasma.code = _codigo(true)
+	var corte := m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	var chave := [fantasma > 0, corte]
+	if not _shaders.has(chave):
+		var sh := Shader.new()
+		sh.code = _codigo(fantasma > 0, corte)
+		_shaders[chave] = sh
 	var s := ShaderMaterial.new()
-	s.shader = _shader_fantasma if fantasma else _shader
+	s.shader = _shaders[chave]
+	if corte:
+		s.set_shader_parameter("corte", m.alpha_scissor_threshold)
 	s.set_shader_parameter("tex", m.albedo_texture)
 	s.set_shader_parameter("cor", m.albedo_color)
 	s.set_shader_parameter("usa_cor_vertice", m.vertex_color_use_as_albedo)
@@ -174,6 +203,9 @@ static func fantasmas(mi: MeshInstance3D) -> Array:
 				m2.albedo_color = base.get_shader_parameter("cor")
 				m2.vertex_color_use_as_albedo = base.get_shader_parameter("usa_cor_vertice")
 				m2.vertex_color_is_srgb = base.get_shader_parameter("cor_vertice_srgb")
+				if base.get_shader_parameter("corte") != null:      # aro raiado
+					m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+					m2.alpha_scissor_threshold = base.get_shader_parameter("corte")
 				f.set_surface_override_material(i, material(m2, k))
 		f.visible = false
 		mi.get_parent().add_child(f)
