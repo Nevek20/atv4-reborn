@@ -3266,6 +3266,14 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     Fury"): Bike_05_fury_ui e Bike_07_fury_ui (512, o layout da pintura.png
     da RAW e da Raider) no pinturas_resgatadas.py. teste_resgatadas confere
     as 9.
+  - Roupa Fury no piloto (dez/2026, o Matheus escolheu): o 0x17cc90 troca
+    também o piloto pela rider_fury. A _ui (512, o tamanho da montada)
+    vai pra assets/piloto/resgatadas/Fury.png (pinturas_resgatadas.py) e
+    entra na aba Piloto, linha "Roupa": piloto_escolhas.resgatada, no
+    lugar da montada (piloto_pintura.textura_resgatada no pintar_piloto).
+    Mexer em equipamento, cor, rosto ou cabelo volta pra montada; sexo e
+    número mantêm (o número vai no veículo). teste_piloto_fury; print_tela
+    ROUPA=Fury.
 - Peças da oficina do ATV (dez/2026, coisas escondidas). O catálogo
   (componentes.xml, seção ATV) tem para-choque (BUMPER_ATV_ACMOD_01..04 e
   DGMOD_01..04 = "Bumper 01..08" no texto do jogo), barra de luz

@@ -16,6 +16,12 @@ como "pintura resgatada" no lugar da montada pelas camadas.
                              (McKenzies e Viper), Truck_07 e 08 e as
                              motos Bike_05 e 07 (RAW e Raider)
 
+    Piloto Fury              Characters/Textures/Template/rider_fury_ui (o
+                             modo história troca o piloto de cada corredor
+                             pela rider_fury): assets/piloto/resgatadas/Fury.png,
+                             na aba Piloto da oficina. A _ui (512) é a mesma
+                             do menu, do tamanho da montada
+
 O caminho do archive vira o arquivo da pasta de texturas pelo
 data/arquivos.tsv (nunca pela posição no unpacked).
 
@@ -42,6 +48,10 @@ RESGATADAS = {
     "bike_05": [("Fury", "Vehicles/Bike/Textures/Fairing/Bike_05_fury_ui.bog")],
     "bike_07": [("Fury", "Vehicles/Bike/Textures/Fairing/Bike_07_fury_ui.bog")],
 }
+
+
+# roupa pronta do piloto (aba Piloto): assets/piloto/resgatadas/<nome>.png
+PILOTO = [("Fury", "Characters/Textures/Template/rider_fury_ui.bog")]
 
 
 def indice() -> dict:
@@ -79,6 +89,17 @@ def main():
             shutil.copyfile(src, os.path.join(out, nome + ".png"))
             n += 1
             print("%s/resgatadas/%s.png <- %s" % (carro, nome, png))
+    out = os.path.join(PROJ, "assets", "piloto", "resgatadas")
+    for nome, caminho in PILOTO:
+        png = idx.get(caminho)
+        src = os.path.join(tex, png) if png else ""
+        if not png or not os.path.isfile(src):
+            print("[!] piloto: falta %s (%s)" % (caminho, png))
+            continue
+        os.makedirs(out, exist_ok=True)
+        shutil.copyfile(src, os.path.join(out, nome + ".png"))
+        n += 1
+        print("piloto/resgatadas/%s.png <- %s" % (nome, png))
     print("[+] %d pinturas resgatadas" % n)
 
 

@@ -13,6 +13,7 @@ extends RefCounted
 ## fica de reserva (mesmo resultado, segundos).
 
 const PASTA := "res://assets/piloto/camadas"
+const RESGATADAS := "res://assets/piloto/resgatadas"   # roupas prontas (tools/pinturas_resgatadas.py)
 const SALVAS := "user://oficina.json"   # NOSSO (o jogo guarda no perfil): chave "piloto"
 const CORES := ["base", "primary", "secondary", "text"]
 const PECAS := ["roupa", "capacete", "oculos", "luva", "bota"]
@@ -202,6 +203,28 @@ func _png(nome: String):
 
 
 ## ---------------------------------------------------------------- salvas
+## roupas prontas do jogo (a Fury do modo história): nome -> caminho do png.
+## Escolhida (esc.resgatada) entra no lugar da montada, sem cor nem número
+static func resgatadas() -> Dictionary:
+	var out := {}
+	if DirAccess.dir_exists_absolute(RESGATADAS):
+		for f in DirAccess.get_files_at(RESGATADAS):
+			if f.get_extension() == "png":
+				out[f.get_basename()] = RESGATADAS.path_join(f)
+	return out
+
+
+static func textura_resgatada(nome: String) -> ImageTexture:
+	var p: String = resgatadas().get(nome, "")
+	if p == "":
+		return null
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(p)) != OK:
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 static func salvas() -> Dictionary:
 	var j = JSON.parse_string(FileAccess.get_file_as_string(SALVAS)) if FileAccess.file_exists(SALVAS) else null
 	if typeof(j) == TYPE_DICTIONARY and typeof(j.get("piloto")) == TYPE_DICTIONARY:

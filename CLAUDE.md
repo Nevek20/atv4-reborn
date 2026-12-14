@@ -223,7 +223,10 @@ Arquivos, modelos e pintura
   teste_piloto_pintura). Rosto da corrida é preto. Feminino = FEMALE_HIGH +
   rabo; trocar o sexo remonta. Número do perfil (00..99) = costas E carro;
   rivais = Number do AIPlayers.xml (teste_numero). Lazarus: caixas NOSSAS
-  (PLACAS_NOSSAS).
+  (PLACAS_NOSSAS). Roupa pronta Fury (rider_fury_ui, a do modo história;
+  assets/piloto/resgatadas): piloto_escolhas.resgatada no lugar da
+  montada; equipamento, cor, rosto ou cabelo voltam pra montada, sexo e
+  número mantêm (teste_piloto_fury).
 - Rabo de cavalo (rabo.gd, teste_rabo): corrente de partículas do jogo no
   espaço do corpo, balança pelo pescoço, não pela velocidade. Não
   "melhorar" no chute. Some na câmera do piloto (so_fp olha o sem_cabeca:

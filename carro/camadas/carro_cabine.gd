@@ -341,7 +341,10 @@ func pintar_piloto(esc: Dictionary) -> bool:
 			if piloto.rabo:
 				piloto.rabo.malha.material_overlay = overlay
 		return piloto != null
-	piloto.pintar(ImageTexture.create_from_image(_piloto_pintura.montar(esc)))
+	# roupa pronta (a Fury do modo história): no lugar da montada
+	var r := String(esc.get("resgatada", ""))
+	var pronta: Texture2D = _piloto_pintura.textura_resgatada(r) if r != "" else null
+	piloto.pintar(pronta if pronta else ImageTexture.create_from_image(_piloto_pintura.montar(esc)))
 	return true
 
 

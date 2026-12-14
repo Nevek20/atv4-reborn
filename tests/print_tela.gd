@@ -29,6 +29,7 @@ extends SceneTree
 ##   VOLANTE=kart               troca o estilo do volante gerado (volantes.gd)
 ##   DESLIGAR=volante_nosso     desliga melhorias (nomes do car._tem) só neste print
 ##   RESGATADA=SandStorm        pintura resgatada (oficina; tools/pinturas_resgatadas.py)
+##   ROUPA=Fury                 roupa pronta do piloto (oficina, aba Piloto)
 ##   PILOTO=0                   esconde o piloto (pra ver o volante)
 ##   MANOBRA=No_Hander          ATV e moto: o piloto segurando a manobra (Name do tricks.xml)
 ##   VOL_DIST=0.5               vista "volante" mais perto (fração da distância)
@@ -126,7 +127,7 @@ func _initialize() -> void:
 
 
 func _overrides() -> bool:
-	for k in ["PASTA", "PONTOS", "RODA_F", "RODA_T", "DESLIGAR", "PECAS", "RESGATADA"]:
+	for k in ["PASTA", "PONTOS", "RODA_F", "RODA_T", "DESLIGAR", "PECAS", "RESGATADA", "ROUPA"]:
 		if OS.has_environment(k):
 			return true
 	return false
@@ -152,6 +153,8 @@ func _spawn(i: int) -> void:
 			c.pecas_escolhidas[par.get_slice(":", 0)] = par.get_slice(":", 1)
 	if OS.has_environment("RESGATADA"):         # RESGATADA=SandStorm: pintura resgatada (oficina)
 		c.cores_pintura = {"resgatada": OS.get_environment("RESGATADA")}
+	if OS.has_environment("ROUPA"):             # ROUPA=Fury: roupa pronta do piloto (oficina, aba Piloto)
+		c.piloto_escolhas = {"resgatada": OS.get_environment("ROUPA")}
 	if OS.has_environment("DESLIGAR"):          # DESLIGAR=volante_nosso,luzes: melhorias fora só neste print
 		c.desligadas = c.desligadas + Array(OS.get_environment("DESLIGAR").split(","))
 	c.terrain = main.terrain

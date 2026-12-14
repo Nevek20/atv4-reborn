@@ -36,6 +36,8 @@ var _nomes_lugar := {}            # chave do lugar -> Label com o logo escolhido
 var _pag_piloto: VBoxContainer
 var _pp = null                     # carro/piloto/piloto_pintura.gd (as camadas)
 var _nomes_peca := {}              # peça -> Label com o modelo
+var _linha_roupa: HBoxContainer    # roupa pronta do piloto (a Fury do modo história)
+var _nome_roupa: Label
 var camada_piloto := "base"
 var _abas_piloto := {}
 var _quadros_piloto: Array[Button] = []
@@ -433,6 +435,26 @@ func _montar_piloto() -> void:
 	t0.text = "Piloto"
 	t0.add_theme_color_override("font_color", Color(1, 0.8, 0.4))
 	_pag_piloto.add_child(t0)
+	# roupa pronta do jogo (tools/pinturas_resgatadas.py): a Fury do modo
+	# história no lugar da montada (equipamento e cores)
+	_linha_roupa = HBoxContainer.new()
+	_pag_piloto.add_child(_linha_roupa)
+	var lr := Label.new()
+	lr.text = "Roupa"
+	lr.custom_minimum_size.x = 90
+	_linha_roupa.add_child(lr)
+	for d in [-1, 0, 1]:
+		if d == 0:
+			_nome_roupa = Label.new()
+			_nome_roupa.custom_minimum_size.x = 220
+			_nome_roupa.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_linha_roupa.add_child(_nome_roupa)
+			continue
+		var b := Button.new()
+		b.text = "◀" if d < 0 else "▶"
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_passo_roupa.bind(d))
+		_linha_roupa.add_child(b)
 	for k in PILOTO_EXTRA:
 		var linha := HBoxContainer.new()
 		_pag_piloto.add_child(linha)
@@ -555,6 +577,9 @@ func _mostrar_piloto() -> void:
 	if main.car.get("piloto") == null and _pag_piloto.visible:
 		_aviso.text = "Este carro está sem o piloto (rode o tools/piloto.py)."
 	var e := _esc_piloto()
+	var rr := String(e.get("resgatada", ""))
+	_linha_roupa.visible = not PP.resgatadas().is_empty()
+	_nome_roupa.text = "Montada (equipamento e cores)" if rr == "" else "%s (%s)" % [rr, "modo história" if rr == "Fury" else "resgatada"]
 	for k in _nomes_peca:
 		if k == "sexo":
 			_nomes_peca[k].text = "Feminino" if String(e.sexo) == "f" else "Masculino"
@@ -577,10 +602,28 @@ func _mostrar_piloto() -> void:
 		st.border_color = Color.WHITE
 
 
-func _aplicar_piloto(esc: Dictionary) -> void:
+## mexer em equipamento, cor, rosto ou cabelo volta pra roupa montada (sai
+## da pronta); sexo e número ficam (manter)
+func _aplicar_piloto(esc: Dictionary, manter := false) -> void:
+	if not manter:
+		esc.erase("resgatada")
 	if main.car.pintar_piloto(esc):
 		PP.salvar(esc)
 	_mostrar_piloto()
+
+
+## "" = a montada, depois as roupas prontas em ordem
+func _passo_roupa(d: int) -> void:
+	var lista: Array = PP.resgatadas().keys()
+	lista.sort()
+	lista.push_front("")
+	var esc: Dictionary = main.car.piloto_escolhas.duplicate(true)
+	var i := posmod(maxi(lista.find(String(esc.get("resgatada", ""))), 0) + d, lista.size())
+	if lista[i] == "":
+		esc.erase("resgatada")
+	else:
+		esc["resgatada"] = lista[i]
+	_aplicar_piloto(esc, true)
 
 
 func _passo_peca(k: String, d: int) -> void:
@@ -605,7 +648,7 @@ func _passo_extra(k: String, d: int) -> void:
 		var n := maxi((_pp.info.get("rostos", {}).get(String(e.sexo), []) as Array).size(), 1) if k == "rosto" \
 			else maxi((_pp.info.get("cabelos", []) as Array).size(), 1)
 		esc[k] = posmod(int(e[k]) - 1 + d, n) + 1
-	_aplicar_piloto(esc)
+	_aplicar_piloto(esc, k in ["sexo", "numero"])
 
 
 func _cor_piloto(i: int) -> void:
