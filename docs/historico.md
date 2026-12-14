@@ -4363,10 +4363,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     bike_bonus_0N.xml que o gerar_buggies escreve fica sendo a da base,
     como o truck_bonus.xml do Lazarus). Stinger = a Racoon (125 2 tempos do
     jogo) com a massa x 1.042 (CR125R 197 lb x YZ125 189 lb secos, fichas
-    americanas da Honda e da motorcycle.com) e o mesmo torque: dinamômetro
-    da CR125 2005 não achei (a MXA bloqueia leitura); a 2004 deu 30.6 hp
-    (MXA, abaixo das outras de ~33) e a MXA diz que a 2005 ficou "muito
-    mais rápida" (motor novo): no nível da classe. Cyclone = a Trailhog (a
+    americanas da Honda e da motorcycle.com) e o mesmo torque. O teste da
+    MXA da CR125 2005 (o Matheus colou o texto: a página bloqueia leitura
+    automática) não tem dinamômetro, mas diz "much faster than the 2004
+    model. In fact, it's now competitive with the rest of the 125s" (a 2004
+    deu 30.6 hp, abaixo das outras de ~33): no nível da classe. Do mesmo
+    teste, sem número: 5 marchas (o jogo também), relação longa de fábrica
+    (coroa de 52; a MXA põe 53), "lots of middle and plenty of top" e
+    precisa de embreagem pra entrar na faixa; cilindro, janelas, pistão,
+    escape e válvula (de volta à mecânica) novos, 8.6:1. Curva e relação
+    ficaram as da Racoon. Cyclone = a Trailhog (a
     250 4 tempos do jogo, a KX250F) com a massa x 1.010 (YZ250F 206 lb,
     motorcycle.com/motorcycledb, x KX250F 204 lb, Cycle News) e o torque x
     1.0177 (33.6 x 33.0 hp no mesmo dinamômetro, comparativo 250F 2006 da
