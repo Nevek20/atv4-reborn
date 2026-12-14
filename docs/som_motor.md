@@ -176,8 +176,9 @@ em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
 - Bônus (as motos antigas, dez/2026): a física é NOSSA (a moto do jogo da
   mesma classe com o peso e a potência da de verdade, docs/historico.md);
   a coluna "jogo" delas é essa. b11 = o bloco da CR125R de quando ela era a
-  b01, com o mesmo ajuste (conferido: 42 hp, lenta 1718), regravado. b12 =
-  a KX250F com 12.5:1, outro escape (real_engine_0) e alvo 43 hp.
+  b01, com a vazão 2.15 (com a 1.8 o pico ficava em 10000; agora 42.4 hp a
+  11500, como a Honda). b12 = a KX250F com 12.5:1, outro escape
+  (real_engine_0) e alvo 43 hp.
 
 ## Gravação (Matheus)
 

@@ -675,51 +675,21 @@ func _troca_camera() -> void:
 
 # ------------------------------------------------------------ menu de carros
 var oficina                              # menu/oficina.gd (pintura do carro)
-var menu: ItemList
-var menu_idx := []                       # linha do menu -> índice em frota_jogo()
+var menu                                 # menu/selecao.gd (Tab: uma aba por classe)
 
 
 func _make_menu(layer: CanvasLayer) -> void:
-	menu = ItemList.new()
-	menu.anchor_left = 1.0
-	menu.anchor_right = 1.0
-	menu.offset_left = -300
-	menu.offset_right = -16
-	menu.offset_top = 12
-	menu.auto_height = true
-	menu.add_theme_font_size_override("font_size", 18)
-	# ordem da lista do jogo (BUGGY_01..12, TRUCK_01..12), as variações logo
-	# depois e os bônus no fim
-	var todos := frota_jogo()
-	var order := range(todos.size())
-	order.sort_custom(func(a, b): return [_grupo(todos[a]), todos[a].id, a] < [_grupo(todos[b]), todos[b].id, b])
-	for i in order:
-		var v: Dictionary = todos[i]
-		if v.get("bonus", false):
-			menu.add_item("Bônus. %s" % v.name)
-		else:
-			menu.add_item("%s%d. %s" % ["Truck " if v.id.begins_with("TRUCK") else "", v.id.to_int(), v.name])
-		menu_idx.append(i)
-	menu.item_activated.connect(func(row): _swap_vehicle(menu_idx[row]); _toggle_menu())
-	menu.item_clicked.connect(func(row, _p, _b): _swap_vehicle(menu_idx[row]); _toggle_menu())
-	menu.visible = false
+	menu = preload("res://menu/selecao.gd").new()
+	menu.montar(frota_jogo())
+	menu.escolheu.connect(func(i: int): _swap_vehicle(i); _toggle_menu())
 	layer.add_child(menu)
 
 
-## ordem do menu: jogo, depois o bônus
-static func _grupo(v: Dictionary) -> int:
-	return 1 if v.get("bonus", false) else 0
-
-
 func _toggle_menu() -> void:
-	menu.visible = not menu.visible
 	if menu.visible:
-		var row := menu_idx.find(veh_idx)
-		menu.select(row)
-		menu.ensure_current_is_visible()
-		menu.grab_focus()
+		menu.fechar()
 	else:
-		menu.release_focus()
+		menu.abrir(veh_idx)
 
 
 func _swap_vehicle(i: int) -> void:

@@ -44,7 +44,7 @@ na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
 ```
 melhorias.gd         as melhorias NOSSAS num lugar só (LISTA + porquê); MODO_FIEL=1 desliga todas,
                      MELHORIAS_OFF=a,b só essas (teste_modo_fiel)
-main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), câmera (V ou Select), menu de carros (Tab);
+main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++, F4 troca a pista), câmera (V ou Select), menu de veículos (Tab, menu/selecao.gd);
                      VEHICLES = buggies, TRUCKS, frota() = os dois, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)
 carro/               o carro
@@ -83,6 +83,7 @@ carro/               o carro
 camera/              game_camera.gd (câmera de corrida do exe), camera_jitter.gd (tremida),
                      camera_piloto.gd, camera_orbita.gd e guidao_livre.gd (melhorias nossas)
 menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até ter a Garagem; a tela é nossa),
+                     selecao.gd (menu de veículos do Tab: uma aba por classe, setas e Enter; NOSSO),
                      hud_jogo.gd (o HUD do jogo pelo HUD_CIRCUIT.xml), hud_basico.gd (NOSSO, só sem assets/hud),
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
                      fader.gd (tela preta da reposição), botoes.gd (ícones PS / Xbox / PC, NOSSO)

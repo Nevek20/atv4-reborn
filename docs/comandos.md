@@ -212,6 +212,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . -s res://tests/teste_parachoque.gd       :: para-choque: 8 do catálogo + Nenhum, no ponto BUMPER da frota toda, Storm/Chimera sem, não mexe na física, lâmpadas no farol; barra de luz do teto do tamanho do carro
 %GODOT% --headless --path . -s res://tests/teste_hud.gd             :: HUD do jogo x RAM: 50 quadros a 640x480, conta-giros em tela larga, ponteiro/barras/velocidade dos save states, kerning
 %GODOT% --headless --path . -s res://tests/teste_resultados.gd      :: resultados, pausa e Race again x RAM (placar_final, pause, finish_2), seletor, formato do tempo, quando aparece
+%GODOT% --headless --path . -s res://tests/teste_menu_veiculos.gd   :: menu de veículos do Tab (menu/selecao.gd): 4 abas por classe, cada veículo numa só, até 13 por aba, cabe em 720 px, abre no de agora, setas trocam a aba, escolher monta e fecha
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_pausa.gd   :: pausa na corrida (congela, HUD some, Respot só parado, Esc volta, Quit com ARE YOU SURE?, sons) e Race again (Restart / Exit)
 %GODOT% --path . --resolution 640x480 -s res://tests/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
 %GODOT% --headless --path . -s res://tests/teste_truques.gd         :: Score: estados, 1º quadro da RAM, fórmulas do exe, combo x multiplicador, HUD e o carro pulando/derrapando

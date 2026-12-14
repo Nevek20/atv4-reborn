@@ -1064,7 +1064,8 @@ MOTORES.append(dict(
 
 # b11 Stinger 125 (bônus NOSSO, CHASSIS_Bike_01; o Matheus escolheu, dez/2026):
 # Honda CR125R 2005 (era a 1ª escolha da Racoon). 124.8 cc, 54 x 54.5, 8.6:1,
-# válvula RC, 31.3 kW (42.6 PS) a 11500 (Honda). Lenta e corte: estimados
+# válvula RC, 31.3 kW (42.6 PS) a 11500 (Honda; o pico acertado aí). Lenta e
+# corte: estimados
 MOTORES.append(dict(
     arq="b11_stinger_cr125r_2t", no="cr125r", nome="Honda CR125R [1 cil, 2T]",
     buggy="Stinger 125 (bônus)", cv=42, lenta=1700, corte=12500,
@@ -1149,7 +1150,11 @@ AJUSTE = {
     "b08": dict(k_fluxo=1.7191, placa=0.998875),
     "b09": dict(k_fluxo=1.9384, placa=0.999185),
     "b10": dict(k_fluxo=1.6884, placa=0.998565),
-    "b11": dict(k_fluxo=1.8, placa=0.996125, energia=50.29),  # o da CR125R quando ela era a b01
+    # b11: vazão 2.15 (com a 1.8 de quando ela era a b01 a curva ficava reta de
+    # 10000 a 11000 e o pico em 10000; a Honda dá o pico em 11500): 42.4 hp a
+    # 11500, 41.1 a 12000, lenta 1708. Com 2.0, 2.1 e 2.3 ou mais energia nas
+    # pontas o 2 tempos não pega no dinamômetro (caótico: 44.5 e 45.2 pegam, 45.0 não)
+    "b11": dict(k_fluxo=2.15, placa=0.9963, energia=45.5),
     "b12": dict(k_fluxo=2.9966, placa=0.999190),
 }
 

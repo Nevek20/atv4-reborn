@@ -4391,6 +4391,14 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     12.5:1, alvo 43 hp (os 42 da b03 x 33.6 / 33.0), corte 13500 (Yamaha),
     escape real_engine_0 (a Trailhog usa o real_engine_1); ajuste k 2.9966,
     42 hp, lenta 2024. Loops: 47 e 49, pior emenda 0.937 e 0.970.
+  - Pico da Stinger (o Matheus pediu, dez/2026): com a vazão 1.8 a curva
+    ficava reta de 10000 a 11000 (42.3 hp) e o pico em 10000; a Honda dá
+    42.6 PS a 11500. Escape mais curto (24, 16, 10 pol.) só levava o pico
+    pra 10500 a 11000; comando mais longo, mais alçamento, dutos maiores e
+    vazão 2.0, 2.1 ou 2.6 não pegavam no dinamômetro (o 2 tempos é caótico
+    na partida: energia 44.5 e 45.2 pegam, 45.0 não). Vazão 2.15 e energia
+    45.5: 42.4 hp a 11500, 41.1 a 12000; lenta 1708 (placa 0.9963).
+    Regravada: 47 loops, lenta 1703, pior emenda 0.937.
   - Comandos e corrente adaptados (o Matheus: "pode adaptar as coisas para
     as motos novas"):
     - comandos_moto._dividir: candidatos de |x| < 0.28 (a manopla esquerda
@@ -5237,6 +5245,22 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Sphinx com tudo no máximo"). Era sorteado como carro de rival (o Sphinx
   podia sair 2 vezes, um com peças no máximo). main.gd "so_jogador": true,
   ia.criar filtra; teste_ia confere.
+
+## Menu de veículos do Tab (dez/2026)
+
+- O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma
+  ItemList só, com altura automática, com os 48 (12 buggies + o Sphinx
+  speedrun, 12 trucks + o Lazarus, 10 ATVs, 10 motos + as 2 bônus): passava
+  da tela e os de baixo não davam pra alcançar.
+- menu/selecao.gd (NOSSO): uma aba por classe (Buggies, Trucks, ATVs,
+  Motos; pelo começo do id), no máximo 13 por aba, a ordem de antes dentro
+  dela (id do jogo, variações, bônus no fim). Abre na aba do veículo de
+  agora; setas (ou o direcional) pros lados trocam a aba, cima e baixo
+  escolhem, Enter ou clique monta. Altura em 1280 x 720: 393 a 483 px.
+  teste_menu_veiculos.
+- Controle: com o menu aberto o direcional e o A funcionam (ui_*), mas pra
+  abrir ainda é só o Tab (os botões livres já são da câmera, pausa e
+  manobras).
 
 ## Menu de pausa, Race again e tela preta da reposição (nov/2026)
 
