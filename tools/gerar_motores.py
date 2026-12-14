@@ -1062,6 +1062,40 @@ MOTORES.append(dict(
         escapes=[dict(saida=860, prim_len=40, prim_fluxo=440, compr=48, vol=3.0, ir="default_0")],
         atrito_vira=2.0, veiculo=moto(120, 150))))
 
+# b11 Stinger 125 (bônus NOSSO, CHASSIS_Bike_01; o Matheus escolheu, dez/2026):
+# Honda CR125R 2005 (era a 1ª escolha da Racoon). 124.8 cc, 54 x 54.5, 8.6:1,
+# válvula RC, 31.3 kW (42.6 PS) a 11500 (Honda). Lenta e corte: estimados
+MOTORES.append(dict(
+    arq="b11_stinger_cr125r_2t", no="cr125r", nome="Honda CR125R [1 cil, 2T]",
+    buggy="Stinger 125 (bônus)", cv=42, lenta=1700, corte=12500,
+    **dois_tempos_1(30), **mono_moto(
+        12500, diam=54.0, curso=54.5, biela=105.0, alt_comp=0.8, cr=8.6,
+        massa_biela=120, massa_pistao=95, massa_vira=1.2, massa_volante=0.5, raio_volante=2.5,
+        fluxo=(60, 50), dutos=(0.75, 0.7),
+        adm=dict(dur=260, gamma=0.9, lift=280), esc=dict(dur=276, gamma=0.9, lift=290),
+        centros=(100, 100),
+        admissoes=[dict(fluxo=110, runner=50, runner_len=3.5, lenta=0.99, plenum=0.2, decay=0.5)],
+        escapes=[dict(saida=450, prim_len=32, prim_fluxo=240, compr=28, vol=3.0, ir="sharp_0")],
+        combustivel=dict(mte=3.0, mbe=1.0), jitter=0.8, freq=36000, veiculo=moto(104, 105))))
+
+# b12 Cyclone 250 (bônus NOSSO, CHASSIS_Bike_02; o Matheus escolheu, dez/2026):
+# Yamaha YZ250F 2006. 249 cc, 77 x 53.6 (a medida da KX250F), 12.5:1, DOHC 5
+# válvulas (bikez, motorcycledb); gira até 13500 (Yamaha). Potência = a da
+# KX250F (b03) x 33.6 / 33.0 (as duas no mesmo dinamômetro, Cycle News 2006).
+# Lenta estimada (a da KX250F). Escape: outro do engine-sim que o da Trailhog
+MOTORES.append(dict(
+    arq="b12_cyclone_yz250f", no="yz250f", nome="Yamaha YZ250F [1 cil, 4T]",
+    buggy="Cyclone 250 (bônus)", cv=43, lenta=2000, corte=13500,
+    **mono(28), **mono_moto(
+        13500, diam=77.0, curso=53.6, biela=98.0, alt_comp=0.8, cr=12.5,
+        massa_biela=200, massa_pistao=170, massa_vira=2.6, massa_volante=0.6, raio_volante=2.8,
+        fluxo=(115, 90), dutos=(1.05, 0.95),
+        adm=dict(dur=252, gamma=1.1, lift=350), esc=dict(dur=248, gamma=1.1, lift=310),
+        centros=(102, 104),
+        admissoes=[dict(fluxo=200, runner=95, runner_len=5.0, lenta=0.99, plenum=0.4, decay=0.5)],
+        escapes=[dict(saida=700, prim_len=30, prim_fluxo=360, compr=30, vol=3.0, ir="real_engine_0")],
+        combustivel=dict(mte=3.0, mbe=1.0), freq=36000, veiculo=moto(111, 116))))
+
 # Ajuste no dinamômetro sem tela (tools/engine_sim_dyno, engine-sim 85f7c3b):
 # k_fluxo escala cabeçote + admissão até a potência alvo, a placa da lenta
 # acerta a marcha lenta e "energia" é o turbo de mentira (kJ/g, normal 48.1).
@@ -1115,6 +1149,8 @@ AJUSTE = {
     "b08": dict(k_fluxo=1.7191, placa=0.998875),
     "b09": dict(k_fluxo=1.9384, placa=0.999185),
     "b10": dict(k_fluxo=1.6884, placa=0.998565),
+    "b11": dict(k_fluxo=1.8, placa=0.996125, energia=50.29),  # o da CR125R quando ela era a b01
+    "b12": dict(k_fluxo=2.9966, placa=0.999190),
 }
 
 

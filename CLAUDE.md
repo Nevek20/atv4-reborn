@@ -479,16 +479,22 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   cima. Script novo do carro vai na subpasta do assunto (dados, fisica,
   piloto, visual), nada solto em carro/. Tabelas por carro no
   carro_base.gd, pela car.chave() (o Lazarus tem o id do Jericho e as motos
-  antigas o da Racoon e da Seismo).
+  antigas o da Racoon e da Trailhog).
 
 Frota
 - 12 buggies, 12 trucks, o bônus Lazarus (física NOSSA) e o Sphinx
-  speedrun (tudo no máximo, só do jogador). Motos antigas MX 01 e MX 02
-  (bônus NOSSO, teste_moto_bonus): CHASSIS_Bike_01/02 inteiras (plástico e
-  escape na malha: so_chassi), física/peças/som da Racoon e da Seismo,
-  pintura pronta MXBikeFairing (a outra cor resgatada), chave
-  BIKE_BONUS_0N; sem comandos e corrente (MOTO_ANTIGA_SEM). Teste que
-  acha moto pela frota: pela pasta, não pelo id.
+  speedrun (tudo no máximo, só do jogador). Motos antigas (bônus NOSSO,
+  teste_moto_bonus): Stinger 125 = Honda CR125R 2005 e Cyclone 250 =
+  Yamaha YZ250F 2006 (o Matheus escolheu), CHASSIS_Bike_01/02 inteiras
+  (plástico e escape na malha: so_chassi; motos cortadas, nada em comum
+  com os quadros de hoje), física NOSSA (stinger.xml e cyclone.xml: a
+  Racoon e a Trailhog com o peso e a potência da de verdade), som b11 e
+  b12, pintura pronta MXBikeFairing (a outra cor resgatada), chave
+  BIKE_BONUS_0N. Comandos com a mão no MAO_NOSSA (o HAND_RIGHT delas é o
+  das 10 e a manopla é mais baixa) e os pedais no PEDAIS_DESLOC (mais
+  empinadas paradas: a bota desce); corrente da balança da moto com o
+  mesmo pivô e eixo (CORRENTE_DE: o modelo não tem). Teste que acha moto
+  pela frota: pela pasta, não pelo id.
 - Motos (main.MOTOS, ciclos 1 e 2; teste_moto): 2 rodas (o .pts só tem as
   da esquerda; nada de índice fixo de roda: frente/trás ou jit_order) e o
   equilíbrio 0x2138e8 (carro_atv._equilibrio_moto, GDScript nos 2 modos).

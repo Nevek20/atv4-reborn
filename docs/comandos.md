@@ -84,7 +84,7 @@ CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: p
 ::   + print_tela com PECAS=HandGuard:HANDGUARD_01,SkidPlate:SKIDPLATE_03,Lighting:LIGHTRIG_MX_01 (moto)
 %GODOT% --headless --path . -s res://tests/teste_piloto_fury.gd  :: roupa Fury do piloto (pronta, modo história): textura pixel a pixel, volta pra montada, linha Roupa da oficina
 ::   + print_tela com ROUPA=Fury (junto com RESGATADA=Fury na RAW ou na Raider = a equipe Fury)
-%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_moto_bonus.gd  :: motos antigas (bônus MX 01 e 02): corpo antigo sem carenagem, pintura pronta e resgatada, lanterna do .pts, andam igual à moto de base
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_moto_bonus.gd  :: motos antigas (bônus Stinger 125 e Cyclone 250): corpo antigo sem carenagem, som próprio, física = a base x peso e potência da de verdade, pintura pronta e resgatada, lanterna do .pts, comandos e corrente, andando x a moto de base
 %GODOT% --headless --path . -s res://tests/teste_comandos_moto.gd :: comandos da moto (NOSSO): manopla e mão, manetes e dedos, sapata e pontinha pela pele da bota, perna rolando na pedaleira, toque do câmbio, nas 10 motos (ATV não tem)
 :: + print_tela com COMANDOS_MOTO_FIXO=acel,freio,embreagem[,câmbio] fixa os comandos da moto (0..1; câmbio 1 = alavanca em cima, -1 = embaixo), ANDANDO=1 põe o piloto da moto com os pés nas pedaleiras parado (car.piloto_moto_fixo = {7: 0}, preso depois da conta do quadro), PEDAL_COR=1 pinta os pedais de vermelho
 :: DESLIGAR=barras_presas no print_tela: barras da traseira dos buggies girando com a balança como o jogo (soltas)

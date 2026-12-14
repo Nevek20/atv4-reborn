@@ -346,6 +346,22 @@ const PAINEL_MOTOS := {
 var acelerador: Node3D = null    # ATV: alavanca do acelerador e o polegar (melhoria nossa, acelerador.gd)
 var comandos_moto: Node3D = null # moto: manopla, manetes e pedais, com a mão e os pés (melhoria nossa, comandos_moto.gd)
 var suspensao_moto = null        # moto: garfo no eixo de direção e amortecedor na balança (melhoria nossa, suspensao_moto.gd)
+# motos antigas (bônus) sem corrente no modelo (corrente_anima, NOSSO): a
+# corrente da malha da balança da moto de hoje com o mesmo ARM_PIVOT e o
+# mesmo AXLE_ANCHOR (pasta dela), que dá a volta na mesma coroa da roda
+const CORRENTE_DE := {"BIKE_BONUS_01": "bike_01", "BIKE_BONUS_02": "bike_08"}
+# motos antigas (bônus) nos pedais (comandos_moto, NOSSO): paradas no chão
+# elas ficam mais empinadas (3.2° e 3.7°; as 10 de hoje 0.8° a 2.2°) e o
+# piloto do jogo inclina junto (estado 2 do 0x186940): a bota fica 7 e 9.5 mm
+# mais baixa que no meio das 10 (teste_comandos_moto). Os pedais descem junto
+# (além do ARSE da Cyclone, 10 cm pra trás)
+const PEDAIS_DESLOC := {"BIKE_BONUS_01": Vector3(0.0, -0.007, 0.0), "BIKE_BONUS_02": Vector3(0.0, -0.0095, 0.0)}
+# motos antigas (bônus): o HAND_RIGHT do .pts delas é o mesmo das 10 de hoje
+# (0.32, 1.234, 0.278), mas a manopla fica 5.3 e 4.5 cm mais baixa: a mão
+# ficava no ar em cima dela. NOSSO: o ponto da mão = centro da manopla
+# direita + (HAND_RIGHT - centro da manopla) da moto de hoje com o mesmo
+# pivô (Racoon e Phoenix: 0.012, 0.047 e -0.011 / 0.012, 0.046 e -0.019)
+const MAO_NOSSA := {"BIKE_BONUS_01": Vector3(0.319, 1.181, 0.248), "BIKE_BONUS_02": Vector3(0.32, 1.189, 0.287)}
 # bolha da carenagem transparente (melhoria nossa, defletor.gd): [peça, texel
 # da cor chapada dela na pintura (px), y mínimo do centro do triângulo no frame
 # da malha (a mesma cor pinta a máscara embaixo do painel)]
@@ -766,7 +782,7 @@ func direcao_vis() -> float:
 
 ## chave do carro nas tabelas por carro: o vehicle_id, menos nos bônus (o
 ## Lazarus usa o id do Jericho, TRUCK_04, e as motos antigas o da Racoon e
-## da Seismo, BIKE_01 e 02, pra física e peças)
+## da Trailhog, BIKE_01 e 03, pras peças de fábrica)
 func chave() -> String:
 	if asset_dir.ends_with("truck_bonus"):
 		return "LAZARUS"

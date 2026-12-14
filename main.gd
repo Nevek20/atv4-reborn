@@ -143,9 +143,6 @@ const ATVS := [
 const BASE_BIKE := "res://data/vehicles/bike_base.xml"    # Setup/VehicleParams/Bike/Bike.xml
 # + o para-lama aberto (NOSSO) até o garfo e a balança se mexerem (ciclo 2)
 const DESLIGAR_MOTO := DESLIGAR_ATV + ["paralama_aberto"]
-# motos antigas (bônus): o guidão e a balança são outros, sem as peças soltas
-# que os comandos (manopla e manetes) e a corrente das 10 de hoje procuram
-const MOTO_ANTIGA_SEM := ["comandos_moto", "corrente_anima"]
 const MOTOS := [
 	{"name": "Racoon 125", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_01",
 		"data": "res://data/vehicles/bike_01.xml", "points": "res://data/vehicles/bike_01_points.bin", "base": BASE_BIKE,
@@ -179,16 +176,20 @@ const MOTOS := [
 		"desligar": DESLIGAR_MOTO},
 	# bônus resgatados (NOSSO, dez/2026, o Matheus escolheu): CHASSIS_Bike_01
 	# e 02 (nomes em crc no archive), motos inteiras que nenhum veículo usa,
-	# com plásticos, banco e escape na malha do quadro. Pintura pronta do
-	# Generic (MXBikeFairing: vermelha 2 e azul 8, a outra como resgatada).
-	# Física, peças e som da moto do mesmo número (Racoon e Seismo);
-	# tools/gerar_buggies.py BONUS
-	{"name": "MX 01", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_bonus_01",
-		"data": "res://data/vehicles/bike_bonus_01.xml", "points": "res://data/vehicles/bike_bonus_01_points.bin",
-		"base": BASE_BIKE, "desligar": DESLIGAR_MOTO + MOTO_ANTIGA_SEM, "bonus": true, "som": "res://som/loops/b01_racoon_yz125_2t"},
-	{"name": "MX 02", "id": "BIKE_02", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_bonus_02",
-		"data": "res://data/vehicles/bike_bonus_02.xml", "points": "res://data/vehicles/bike_bonus_02_points.bin",
-		"base": BASE_BIKE, "desligar": DESLIGAR_MOTO + MOTO_ANTIGA_SEM, "bonus": true, "som": "res://som/loops/b02_seismo_yz250_2t"},
+	# com plásticos, banco e escape na malha do quadro (nada em comum com os
+	# quadros de hoje: motos cortadas). Pintura pronta do Generic
+	# (MXBikeFairing: vermelha 2 e azul 8, a outra como resgatada). Nome,
+	# moto de verdade e física NOSSOS: Stinger 125 = Honda CR125R 2005 (a
+	# Racoon com o peso da Honda), Cyclone 250 = Yamaha YZ250F 2006 (a
+	# Trailhog, a 250 4 tempos do jogo, com o peso e a potência da Yamaha);
+	# data/vehicles/stinger.xml e cyclone.xml (o bike_bonus_0N.xml que o
+	# gerar_buggies escreve é a física da moto base); tools/gerar_buggies.py BONUS
+	{"name": "Stinger 125", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_bonus_01",
+		"data": "res://data/vehicles/stinger.xml", "points": "res://data/vehicles/bike_bonus_01_points.bin",
+		"base": BASE_BIKE, "desligar": DESLIGAR_MOTO, "bonus": true, "som": "res://som/loops/b11_stinger_cr125r_2t"},
+	{"name": "Cyclone 250", "id": "BIKE_03", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_bonus_02",
+		"data": "res://data/vehicles/cyclone.xml", "points": "res://data/vehicles/bike_bonus_02_points.bin",
+		"base": BASE_BIKE, "desligar": DESLIGAR_MOTO, "bonus": true, "som": "res://som/loops/b12_cyclone_yz250f"},
 ]
 var veh_idx := 0
 # largada do RX_01: centro das 4 rodas e direção do carro nos 6 save states

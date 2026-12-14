@@ -160,6 +160,8 @@ em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
 | Phoenix 650 (08) | 650cc 4 Stroke - Pro | 37 / 125 | Kawasaki KLR650 2006 (verde, bolha alta, carenagem de aventura, chassi próprio) | 100 x 83, 651 cc, 9.5:1, DOHC 4 válvulas [31] | 48 hp @ 6500 [31] | 1300 (estimada) - 7800 [31] |
 | Avenger 650 (09) | 650cc 4 Stroke - Pro | 34 / 115 | Honda XR650R (branca e vermelha, enduro grande) | 100 x 82.6, 649 cc, 10.0:1, SOHC RFVC a água [32] | 61 hp @ 6750 [32] | 1300-8000 (estimada) |
 | Guv'nor 650 (10) | Bonus - Pro | 42 / 120 | Honda XR650L (máscara azul com farol; vermelha, branca e azul) | 100 x 82, 644 cc, 8.3:1, SOHC RFVC a ar, CV 42.5 [33] | 40 hp (estimada) | 1300-7500 (estimada) |
+| Stinger 125 (b11, bônus) | (cortada) | NOSSA: 22 / 104 | Honda CR125R 2005 (o Matheus escolheu; era a 1ª escolha da Racoon) | 54 x 54.5, 124.8 cc, 8.6:1, válvula RC [28] | 42 hp @ 11500 (Honda) [28] | 1700-12500 (estimada) |
+| Cyclone 250 (b12, bônus) | (cortada) | NOSSA: 24.4 / 111 | Yamaha YZ250F 2006 (o Matheus escolheu) | 77 x 53.6, 249 cc, 12.5:1, DOHC 5 válvulas [35] | 43 hp (os 42 da KX250F x 33.6 / 33.0 no mesmo dinamômetro [36]) | 2000 (estimada) - 13500 [35] |
 
 - Alternativas mandadas pro Matheus: 01 Yamaha YZ125; 04 Kawasaki KLX300R;
   07 Husqvarna TE450; 08 KTM 640 Adventure; 09 Husqvarna TE610; 10 Suzuki
@@ -171,6 +173,11 @@ em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
 - 2 tempos (01 e 02): o mesmo par de 4 tempos a 360° do Misfit. A YZ250 tem
   quase a medida do TRX250R (66 x 72): o que separa é a potência (46 x 34 hp)
   e o escape.
+- Bônus (as motos antigas, dez/2026): a física é NOSSA (a moto do jogo da
+  mesma classe com o peso e a potência da de verdade, docs/historico.md);
+  a coluna "jogo" delas é essa. b11 = o bloco da CR125R de quando ela era a
+  b01, com o mesmo ajuste (conferido: 42 hp, lenta 1718), regravado. b12 =
+  a KX250F com 12.5:1, outro escape (real_engine_0) e alvo 43 hp.
 
 ## Gravação (Matheus)
 
@@ -217,6 +224,8 @@ em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
 32. Honda XR650R (100 x 82.6, 10:1, RFVC a água): https://hondanews.com/en-US/releases/release-830e7f8b6c3ae5cc542e50004c34c3f1-2005-honda-xr650r-specifications ; 61 hp a 6750: https://www.ultimatespecs.com/motorcycles-specs/honda/honda-xr-650-r-2001
 33. Honda XR650L (100 x 82, 8.3:1, RFVC a ar, CV 42.5): https://hondanews.com/en-US/powersports/releases/release-8952349198b42b1ae9f70e004c34bea3-2008-honda-xr650l-specifications
 34. Yamaha YZ125 2006 (54 x 54.5, YPVS com mola mais dura no 2006): https://global.yamaha-motor.com/news/2005/0613/yz_series.html ; 8.6-10.7:1 (ficha do 2007): https://off-road.com/dirtbike/review/2007-yamaha-yz125-23516.html ; Mikuni TMX38: https://bikez.com/motorcycles/yamaha_yz_125_2006.php ; 34.4 hp no dinamômetro (MXA; a página bloqueia leitura automática, trecho da busca): https://motocrossactionmag.com/mxas-2006-yamaha-yz125-test ; a mesma curva desde 2006 e pico a 11500 no 2021: https://motocrossactionmag.com/2016-mxa-125-two-stroke-shootout-ktm-125sx-vs-yamaha-yz125 e https://motocrossactionmag.com/mxa-race-test-2021-yamaha-yz125
+35. Yamaha YZ250F 2006 (77 x 53.6, 249 cc, 12.5:1, 5 válvulas): https://bikez.com/motorcycles/yamaha_yz_250_f_2006.php e https://www.motorcycledb.com/Yamaha_YZ_250_F_2006/29846 (93.5 kg seco) ; gira até 13500 (Yamaha; trecho de busca, sem a página aberta)
+36. Comparativo 250F 2006 da Cycle News (YZ250F 33.6 hp x KX250F 33.0 hp no mesmo dinamômetro; KX250F 204 lb seco): https://magazine.cyclenews.com/i/128404/23
 
 ## Tocador no Godot (motor_som.gd)
 

@@ -176,7 +176,7 @@ func _comandos_piloto_moto(a_jogo: float) -> void:
 	var origem: Vector3 = banco() - piloto.root_pos      # frame do jogo -> esqueleto
 	var pes: Array = comandos_moto.giro_pes()
 	for k in 2:
-		piloto.girar_pe(k, pes[k], comandos_moto.pivo_pe(k) - origem)
+		piloto.girar_pe(k, pes[k], comandos_moto.pivo_pe(k) + comandos_moto.desloc - origem)
 
 
 ## giro da mão direita com a manopla agora (comandos_moto): [eixo, centro,

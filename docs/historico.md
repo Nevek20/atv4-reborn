@@ -4341,7 +4341,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (b01 e b02). car.chave() = BIKE_BONUS_01/02 (tabelas por carro);
     LUZES_NOSSAS agora pela chave (senão a MX 01 levava o ponto da lente
     da Racoon no lugar do BRAKE_LIGHT dela).
-  - Sem comandos e corrente (main.MOTO_ANTIGA_SEM): o guidão antigo não
+  - Sem comandos e corrente (main.MOTO_ANTIGA_SEM; adaptados depois, no
+    item da Stinger e da Cyclone): o guidão antigo não
     tem as peças soltas que o comandos_moto acha (a manopla esquerda da
     MX 01 começa em |x| 0.267, a MX 02 tem uma peça a mais de cada lado) e
     os pedais são do lugar da pedaleira das 10 de hoje (a MX 02 senta 10 cm
@@ -4351,6 +4352,64 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     115.8 x 115.9 km/h), em pé. Testes que acham moto pelo id passaram a
     achar pela pasta (o bônus tem o id da Racoon e da Seismo e eles
     testavam a Racoon 2 vezes). teste_moto_bonus.
+- Stinger 125 e Cyclone 250 (dez/2026, o Matheus: "vamos dar nomes novos e
+  vamos mudar as configurações pra virarem motos únicas"; escolheu a CR125R
+  2005, a YZ250F 2006 e os nomes). Eram cortadas ou versões antigas das de
+  hoje? Cortadas: nenhum vértice em comum com o 2Stroke (18984), o 4Stroke
+  (18993) nem o da Phoenix (18975), nem alinhando a translação (guidão,
+  balança e garfo até 4%); as 2 só batem 7 a 10% entre si. Motos modeladas
+  inteiras à parte, provavelmente as 01 e 02 de uma lista anterior.
+  - Física NOSSA (data/vehicles/stinger.xml e cyclone.xml; o
+    bike_bonus_0N.xml que o gerar_buggies escreve fica sendo a da base,
+    como o truck_bonus.xml do Lazarus). Stinger = a Racoon (125 2 tempos do
+    jogo) com a massa x 1.042 (CR125R 197 lb x YZ125 189 lb secos, fichas
+    americanas da Honda e da motorcycle.com) e o mesmo torque: dinamômetro
+    da CR125 2005 não achei (a MXA bloqueia leitura); a 2004 deu 30.6 hp
+    (MXA, abaixo das outras de ~33) e a MXA diz que a 2005 ficou "muito
+    mais rápida" (motor novo): no nível da classe. Cyclone = a Trailhog (a
+    250 4 tempos do jogo, a KX250F) com a massa x 1.010 (YZ250F 206 lb,
+    motorcycle.com/motorcycledb, x KX250F 204 lb, Cycle News) e o torque x
+    1.0177 (33.6 x 33.0 hp no mesmo dinamômetro, comparativo 250F 2006 da
+    Cycle News). A base da Cyclone mudou de BIKE_02 (2 tempos) pra BIKE_03
+    (id e gerar_buggies BONUS); as peças de fábrica das motos só mudam no
+    quadro e na carenagem (fora no so_chassi).
+  - Em 6 s no treino livre: Stinger 113.9 x Racoon 115.2 km/h (x0.989,
+    mais pesada) e Cyclone 114.6 x Trailhog 113.9 (x1.006).
+  - O bike_03.xml do jogo tem o bike_04.xml inteiro grudado no fim, depois
+    de uns NUL (sobra do archive). O XMLParser do Godot para no NUL e lê só
+    o 1º Root, como um parser de C faria no jogo: a Trailhog está certa.
+  - Som (docs/som_motor.md): b11 = o bloco da CR125R de quando ela era a
+    b01 (42.6 PS da Honda; ajuste antigo k 1.8, energia 50.29, conferido de
+    novo: 42 hp, lenta 1718), regravado (os loops antigos eram de antes do
+    acerto da emenda). b12 = YZ250F: a medida da KX250F (77 x 53.6) com
+    12.5:1, alvo 43 hp (os 42 da b03 x 33.6 / 33.0), corte 13500 (Yamaha),
+    escape real_engine_0 (a Trailhog usa o real_engine_1); ajuste k 2.9966,
+    42 hp, lenta 2024. Loops: 47 e 49, pior emenda 0.937 e 0.970.
+  - Comandos e corrente adaptados (o Matheus: "pode adaptar as coisas para
+    as motos novas"):
+    - comandos_moto._dividir: candidatos de |x| < 0.28 (a manopla esquerda
+      da Stinger começa em 0.267); manete = o mais fino e manopla = o
+      seguinte (o protetor de mão solto no guidão da Cyclone é mais alto
+      que os 2 e fica parado). As 10 de hoje dão o mesmo de antes.
+    - Mãos: o HAND_RIGHT do .pts delas é o das 10 (0.32, 1.234, 0.278), mas
+      a manopla fica 5.3 e 4.5 cm mais baixa: a mão ficava no ar e o dedo
+      não chegava na manete (2.2 cm). MAO_NOSSA = centro da manopla
+      direita + (HAND_RIGHT - centro) da Racoon e da Phoenix. O HAND_LEFT
+      do .pts delas já descia (z igual ao calculado na Stinger).
+    - Pedais: a Cyclone senta 10 cm mais pra trás (ARSE): os pedais andam
+      com o ARSE (comandos_moto.desloc, o eixo do pé também). E paradas as
+      2 ficam mais empinadas (3.2° e 3.7°; as 10 de 0.8° a 2.2°): o piloto
+      do jogo inclina junto (estado 2) e a bota fica 7 e 9.5 mm mais baixa
+      (a sapata entrava 3 a 5 mm na sola). PEDAIS_DESLOC desce os pedais
+      isso: sapata 4 a 5 mm, pontinha 8 a 9 mm.
+    - Corrente: a balança antiga não tem os 34 triângulos da corrente
+      (print de perto: só o braço). O ARM_PIVOT e o AXLE_ANCHOR delas são
+      os da Racoon (Stinger) e os da Phoenix (Cyclone): a corrente da
+      balança dessas encaixa na mesma coroa da roda (CORRENTE_DE), com o
+      material da balança antiga (a mesma MXBike_Engine).
+    - teste_comandos_moto passou a conferir as 12 (manopla 51 e manetes 20
+      nas antigas); teste_moto_bonus confere nomes, som, física x base,
+      comandos e a corrente.
 - Avenger "sem o corpo" (item 8 do Matheus, "copo" era "corpo"): aqui ela
   monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
   os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.

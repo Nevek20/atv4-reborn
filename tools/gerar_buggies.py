@@ -75,13 +75,14 @@ BONUS = {
     # 02 (nomes em crc no archive), motos inteiras que nenhum veículo usa:
     # plásticos, banco e escape na própria malha (so_chassi: sem carenagem e
     # sem a peça de escape). Pintura = as prontas soltas do Generic
-    # (MXBikeFairing: vermelha 2 e azul 8, servem nas 2). Física e peças da
-    # moto do mesmo número (BIKE_01 e 02)
+    # (MXBikeFairing: vermelha 2 e azul 8, servem nas 2). Peças de fábrica e
+    # física base: a 125 2 tempos (BIKE_01) e a 250 4 tempos (BIKE_03) do jogo;
+    # a física de verdade delas é NOSSA (main.gd, stinger.xml e cyclone.xml)
     "bike": [{"n": 11, "base": "BIKE_01", "chassis": "#73f00a07", "cams": "BikeCamSet_Generic",
-              "nome": "MX 01", "assets": "bike_bonus_01", "dados": "bike_bonus_01", "so_chassi": True,
+              "nome": "Stinger 125", "assets": "bike_bonus_01", "dados": "bike_bonus_01", "so_chassi": True,
               "pintura": "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index.bog"},
-             {"n": 12, "base": "BIKE_02", "chassis": "#eaf95bbd", "cams": "BikeCamSet_Generic",
-              "nome": "MX 02", "assets": "bike_bonus_02", "dados": "bike_bonus_02", "so_chassi": True,
+             {"n": 12, "base": "BIKE_03", "chassis": "#eaf95bbd", "cams": "BikeCamSet_Generic",
+              "nome": "Cyclone 250", "assets": "bike_bonus_02", "dados": "bike_bonus_02", "so_chassi": True,
               "pintura": "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index_blue.bog"}],
 }
 # ATVs: nome do menu do jogo (text/15205_en.txt, ATV_NN)

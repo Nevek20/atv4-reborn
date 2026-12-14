@@ -169,8 +169,11 @@ carro fantasma do replay: o jogo usa.
   (azul e branca, número 8, Moose, Shoei), 256x256, nenhum XML cita. As 2
   servem nas 2 motos (mesmo UV do material white). O Body.pts delas tem
   BRAKE_LIGHT na ponta do paralama (as 10 de hoje não têm).
-  Usadas (dez/2026) como as motos bônus MX 01 e MX 02 (gerar_buggies
-  BONUS["bike"], assets/carros/bike_bonus_0N).
+  Usadas (dez/2026) como as motos bônus Stinger 125 e Cyclone 250
+  (gerar_buggies BONUS["bike"], assets/carros/bike_bonus_0N). Nenhum
+  vértice em comum com os quadros de hoje (2Stroke, 4Stroke, Phoenix),
+  nem alinhando: motos modeladas à parte, cortadas (não são versões
+  antigas das de hoje). A balança delas não tem a corrente.
   - Fury das motos: Fairing/Bike_05_fury e Bike_07_fury (+ _ui em 512, o
     layout da pintura.png da RAW e da Raider): a do modo história, na
     oficina como resgatada desde dez/2026.

@@ -9,6 +9,9 @@ extends Node3D
 ## Os 3 guidões das motos (18990, 18999 e 18981) têm as peças soltas na
 ## malha (pedaços sem vértice em comum com o resto): as manoplas (48 e 52
 ## faces, cilindro de 6 cm) e as manetes (40 faces cada, na frente delas).
+## Os das motos antigas (bônus, 18966 e 18972) também: manoplas de 51 e 44
+## faces e manetes de 20; o da Cyclone tem o protetor de mão solto também
+## (fica no guidão, parado).
 ## Aqui elas saem da malha do guidão e viram nós próprios, presos nela (giram
 ## com a direção), cada um no seu pivô:
 ##  - manopla direita: eixo = do centro da ponta de dentro pro da de fora;
@@ -73,7 +76,10 @@ static var _cache := {}         # malha do guidão do jogo -> divisão (_dividir
 ## a moto parada no chão: sola direita sob a sapata em y 0.245 a 0.251,
 ## deitada 8.4° de lado e 9.7° pra frente; topo do dedão esquerdo em y 0.323
 ## a 0.333 em (-0.265, -0.05); pedaleira = barra em y 0.27 a 0.30 e z -0.21
-## a -0.19, placa do quadro em x +-0.12)
+## a -0.19, placa do quadro em x +-0.12). O piloto senta no ARSE (o mesmo
+## nas 10): numa moto com outro ARSE as botas e os pedais andam junto
+## (desloc; a Cyclone senta 10 cm mais pra trás)
+const ARSE_10 := Vector3(0.0, 1.078, -0.278)
 const PEDALEIRA := Vector2(0.283, -0.2)    # eixo da pedaleira (y, z): o pé rola nele
 const FREIO_PIVO := Vector3(0.135, 0.283, -0.2)    # no eixo da pedaleira (o cubo fica dentro dela)
 ## o braço: joelhos (por dentro e por baixo da bota) e a ponta (dentro da sapata)
@@ -96,6 +102,7 @@ const PE_CAMBIO := 0.5
 const PASSO_PERFIL := 0.005     # m: perfil da frente da manete ao longo dela
 
 var mi: MeshInstance3D          # o guidão (sv.truck.Handlebar.mi)
+var desloc := Vector3.ZERO      # ARSE da moto - ARSE_10 (+ car.PEDAIS_DESLOC): os pedais andam com as botas
 var manopla: Node3D             # pivôs (filhos do mi)
 var manete_d: Node3D
 var manete_e: Node3D
@@ -129,6 +136,7 @@ func montar(car) -> bool:
 	div = _cache[m]
 	if div.is_empty():
 		return false
+	desloc = car.points.get("ARSE", ARSE_10) - ARSE_10 + car.PEDAIS_DESLOC.get(car.chave(), Vector3.ZERO)
 	name = "ComandosMoto"
 	if OS.has_environment("COMANDOS_MOTO_FIXO"):
 		fixo = PackedFloat32Array(Array(OS.get_environment("COMANDOS_MOTO_FIXO").split(",")).map(func(t): return float(t)))
@@ -152,7 +160,7 @@ func montar(car) -> bool:
 func _pedais(car) -> void:
 	var base := Node3D.new()
 	base.name = "Pedais"
-	base.position = car.model_offset
+	base.position = car.model_offset + desloc
 	car.espelho.add_child(base)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.2, 0.21, 0.22)
@@ -304,7 +312,8 @@ func giro_pes() -> Array:
 	return [freio_pe * CURSO_FREIO_PE, angulo_cambio() * PE_CAMBIO * pes_peso]
 
 
-## ponto do eixo da pedaleira do pé k (0 = direito; frame do jogo): o pé rola nele
+## ponto do eixo da pedaleira do pé k (0 = direito; frame dos pedais = o do
+## jogo menos o desloc): o pé rola nele
 static func pivo_pe(k: int) -> Vector3:
 	return Vector3(FREIO_PIVO.x * (1.0 if k == 0 else -1.0), PEDALEIRA.x, PEDALEIRA.y)
 
@@ -359,8 +368,10 @@ func centro_manopla() -> Vector3:
 # ---- divisão da malha ----
 
 ## pedaços soltos da malha (vértices na mesma posição contam como um) e, de
-## cada lado, a manopla (o maior em altura) e a manete (na frente dela) entre
-## os que vão de |x| < 0.26 até |x| > 0.36. Vazio se não achar as 4
+## cada lado, a manete (o mais fino em altura) e a manopla (o seguinte; o
+## protetor de mão solto da Cyclone é mais alto que os dois) entre os que vão
+## de |x| < 0.28 até |x| > 0.36 (a manopla esquerda da Stinger começa em
+## 0.267). Vazio se não achar as 4
 static func _dividir(m: ArrayMesh) -> Dictionary:
 	var arrs: Array = []
 	var gid: Array = []                  # por superfície: id do vértice soldado
@@ -407,14 +418,15 @@ static func _dividir(m: ArrayMesh) -> Dictionary:
 		for sx in [1.0, -1.0]:
 			var x0: float = minf(c.position.x * sx, c.end.x * sx)
 			var x1: float = maxf(c.position.x * sx, c.end.x * sx)
-			if x0 > 0.0 and x0 < 0.26 and x1 > 0.36:
+			if x0 > 0.0 and x0 < 0.28 and x1 > 0.36:
 				lados[sx].append(pc)
 	var achou := {}
 	for sx in [1.0, -1.0]:
 		var l: Array = lados[sx]
-		if l.size() != 2:
+		if l.size() < 2:
 			return {}
-		l.sort_custom(func(a, b) -> bool: return (a.caixa as AABB).size.y > (b.caixa as AABB).size.y)
+		l.sort_custom(func(a, b) -> bool: return (a.caixa as AABB).size.y < (b.caixa as AABB).size.y)
+		l = [l[1], l[0]]            # [manopla, manete]
 		if (l[1].caixa as AABB).get_center().z <= (l[0].caixa as AABB).get_center().z:
 			return {}               # a manete fica na frente da manopla
 		achou[sx] = l

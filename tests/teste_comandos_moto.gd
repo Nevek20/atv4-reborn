@@ -2,10 +2,12 @@ extends SceneTree
 ## Comandos da moto se mexendo (melhoria nossa, comandos_moto, dez/2026):
 ## manopla do acelerador, manetes de freio e embreagem com os dedos e os
 ## pedais de freio e câmbio com os pés (carro/visual/comandos_moto.gd).
-## Abre o treino livre e confere nas 10 motos, com o piloto pilotando (pés
-## nas pedaleiras, como o print_tela ANDANDO=1) e os comandos fixos:
-##  - a malha do guidão se divide: manopla (48 faces) e as 2 manetes (40),
-##    o guidão fica sem elas, e as peças ficam presas na malha do guidão;
+## Abre o treino livre e confere nas 12 motos (as 10 e as 2 antigas, bônus),
+## com o piloto pilotando (pés nas pedaleiras, como o print_tela ANDANDO=1) e
+## os comandos fixos:
+##  - a malha do guidão se divide: manopla (48 faces) e as 2 manetes (40);
+##    nas antigas manopla de 51 e manetes de 20 (FACES), o guidão fica sem
+##    elas, e as peças ficam presas na malha do guidão;
 ##  - manopla gira CURSO_ACEL acelerando e a mão gira junto (MAO_ACEL);
 ##    manetes puxam CURSO_MANETE com a ponta vindo pro piloto (z -, pra
 ##    manopla: a 1ª versão jogava pra frente) e a ponta do indicador das 2
@@ -27,6 +29,8 @@ extends SceneTree
 
 const Main := preload("res://main.gd")
 const Comandos := preload("res://carro/visual/comandos_moto.gd")
+## faces da manopla direita e das 2 manetes, por moto (pela pasta)
+const FACES := {"BIKE_BONUS_01": [51, 20, 20], "BIKE_BONUS_02": [51, 20, 20]}
 
 var main
 var lista: Array = []
@@ -86,8 +90,8 @@ func _process(_dt: float) -> bool:
 	# depois da conta do quadro (aqui o carro ainda somava 1.9 x dt no 7)
 	car.piloto_moto_fixo = {7: 0.0, 3: 0.0}
 	var cm = car.comandos_moto
-	# ATV e moto antiga (bônus, main.MOTO_ANTIGA_SEM): sem os comandos
-	if lista[i].begins_with("ATV") or lista[i].begins_with("BIKE_BONUS"):
+	# ATV: sem os comandos
+	if lista[i].begins_with("ATV"):
 		if f - f0 >= 3:
 			print("%s: comandos_moto %s (esperado nenhum)" % [lista[i], cm != null])
 			if cm != null:
@@ -152,7 +156,8 @@ func _malha(car, cm) -> void:
 	var n_g: int = tris.call(cm.mi.mesh)
 	var n_o: int = tris.call(orig) if orig else -1
 	print("%s: guidão %d faces = %d + manopla %d + manetes %d e %d" % [lista[i], n_o, n_g, n_m, n_d, n_e])
-	if n_m != 48 or n_d != 40 or n_e != 40 or n_o != n_g + n_m + n_d + n_e:
+	var esp: Array = FACES.get(lista[i], [48, 40, 40])
+	if n_m != esp[0] or n_d != esp[1] or n_e != esp[2] or n_o != n_g + n_m + n_d + n_e:
 		_falha("%s: divisão do guidão errada" % lista[i])
 	if cm.get_parent() != car.susp_vis.truck.Handlebar.mi or cm.manopla.get_parent() != cm:
 		_falha("%s: peças fora da malha do guidão" % lista[i])

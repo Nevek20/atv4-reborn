@@ -277,7 +277,8 @@ func _mola_piloto_moto(dt: float) -> void:
 	m.out = o
 
 
-## 0x1a1650: as mãos vão no HAND_RIGHT (e no espelho dele) girado em volta
+## 0x1a1650: as mãos vão no HAND_RIGHT (e no espelho dele; nas motos
+## antigas, bônus, no MAO_NOSSA) girado em volta
 ## do HANDLEBAR pelo eixo do guidão x direção do piloto x esterço máximo
 ## (corpo+0x3bc; aqui o mesmo ângulo do guidão desenhado). Frame do esqueleto.
 ## No jogo o guidão desenhado gira pela direção crua (P+0x44 = corpo+0x3c0,
@@ -291,7 +292,7 @@ func _alvos_maos_atv() -> Array:
 	var eixo: Vector3 = (points_rot.get("HANDLEBAR", Basis()) as Basis).y.normalized()
 	var d: float = -direcao_vis() if _tem("maos_guidao") else (piloto_moto[0] if piloto.moto else piloto_atv.d)
 	var giro := Basis(eixo, d * P.vis_steer)
-	var dd: Vector3 = points.HAND_RIGHT - piv
+	var dd: Vector3 = MAO_NOSSA.get(chave(), points.HAND_RIGHT) - piv
 	var origem: Vector3 = banco() - piloto.root_pos  # esqueleto -> frame do jogo
 	var dir: Vector3 = piv + giro * dd - origem
 	var esq: Vector3 = piv + giro * Vector3(-dd.x, dd.y, dd.z) - origem

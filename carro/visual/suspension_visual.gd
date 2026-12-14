@@ -180,7 +180,10 @@ func _coroa_pivo() -> void:
 ## de elos da MXBike_Engine (UV y 0.637..0.678 no Godot), sem peça da coroa
 ## (a coroa é desenhada na roda de trás): a volta é em torno do AXLE_ANCHOR
 ## e o giro é o da roda de trás. A volta não é plana (x -0.106 na coroa,
-## -0.094 no pinhão): a escolha vai só pela faixa do UV
+## -0.094 no pinhão): a escolha vai só pela faixa do UV. As motos antigas
+## (bônus) não têm corrente no modelo: vem a da moto de hoje com o mesmo
+## pivô da balança e o mesmo eixo (car.CORRENTE_DE), com o material da
+## balança delas (a mesma MXBike_Engine)
 func _corrente() -> void:
 	if not truck.has("RearAxle"):
 		return
@@ -191,6 +194,12 @@ func _corrente() -> void:
 	var mesh := braco.mesh as ArrayMesh
 	if mesh == null:
 		return
+	var emprestada: bool = moto and car.CORRENTE_DE.has(car.chave())
+	var mat_braco: Material = _mat_motor(braco) if emprestada else null
+	if emprestada:
+		mesh = _balanca_de(car.CORRENTE_DE[car.chave()])
+		if mesh == null or mat_braco == null:
+			return
 	var centro: Vector3 = truck.RearAxle.ancora if moto else truck.Sprocket.centro
 	var spin: Node3D = truck.RearAxle.rodas[0].spin_node if moto else truck.Sprocket.spin
 	var cy: float = centro.y
@@ -229,7 +238,7 @@ func _corrente() -> void:
 					var du: float = uv[ii[(j + 1) % 3]].x - uv[ii[j]].x
 					if absf(da) > 0.05 and absf(du) > 0.01:
 						ks.append(du / da)
-		var mat := braco.get_surface_override_material(s)
+		var mat := mat_braco if emprestada else braco.get_surface_override_material(s)
 		if not fica.is_empty():
 			var a2 := a.duplicate()
 			a2[Mesh.ARRAY_INDEX] = fica
@@ -242,9 +251,10 @@ func _corrente() -> void:
 			mats.append(mat)
 	if malha.get_surface_count() == 0 or ks.is_empty():
 		return
-	braco.mesh = resto
-	for i in mats_resto.size():
-		braco.set_surface_override_material(i, mats_resto[i])
+	if not emprestada:
+		braco.mesh = resto
+		for i in mats_resto.size():
+			braco.set_surface_override_material(i, mats_resto[i])
 	var mi := MeshInstance3D.new()
 	mi.name = "Corrente"
 	mi.mesh = malha
@@ -257,6 +267,25 @@ func _corrente() -> void:
 	truck.RearAxle.mis.append(mi)        # vai com a pose do eixo (como o braço)
 	ks.sort()
 	corrente = {"mat": m2, "k": ks[ks.size() / 2], "giro": 0.0, "ultimo": spin.rotation.x, "spin": spin}
+
+
+## malha da balança (RearAxle) da moto da pasta (assets/carros/<pasta>, pelo
+## pecas.json)
+static func _balanca_de(pasta: String) -> ArrayMesh:
+	var dir := "res://assets/carros/" + pasta
+	var j = JSON.parse_string(FileAccess.get_file_as_string(dir + "/pecas.json")) if FileAccess.file_exists(dir + "/pecas.json") else null
+	if typeof(j) != TYPE_DICTIONARY or not (j.get("pecas", {}) as Dictionary).has("RearAxle"):
+		return null
+	return load(dir + "/" + String(j.pecas.RearAxle)) as ArrayMesh
+
+
+## material da malha com a textura MXBike_Engine (a da corrente)
+static func _mat_motor(mi: MeshInstance3D) -> Material:
+	for s in mi.mesh.get_surface_count():
+		var m := mi.get_surface_override_material(s) as BaseMaterial3D
+		if m and m.albedo_texture and m.albedo_texture.resource_path.contains("MXBike_Engine"):
+			return m
+	return null
 
 
 ## textura da corrente andando com a coroa (GDScript nos 2 caminhos: é só o
