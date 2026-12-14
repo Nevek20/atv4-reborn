@@ -521,6 +521,11 @@ Frota
   (zerar no script não serve, o carro soma 1.9 x dt antes da pose e a bota
   descia 14 cm). O jogo anda o pé até 8 cm com a moto inclinando: não
   "corrigir" o pedal por isso.
+  Phoenix (NOSSO, teste_phoenix): relogios_pintados = o Mostrador preto do
+  painel.gd colado nos triângulos da Fairing que cobrem os 2 relógios
+  pintados (painel dobrado; o UV se repete atrás e no topo: vale o mais pra
+  frente), vel na esquerda, 1.0x; defletor_transparente = a bolha (texel
+  (126, 202) com y >= 1.14) num nó filho em alfa 0.5, a borda clara fica.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

@@ -121,7 +121,10 @@ func _load_lascas() -> void:
 
 
 func _load_painel() -> void:
-	if not (PAINEL and _tem("painel")):
+	# moto com o relógio pintado na carenagem (painel.gd PINTADOS, a Phoenix):
+	# melhoria própria (o painel dos buggies fica desligado na moto)
+	var pintado: bool = chave() in preload("res://carro/visual/painel.gd").PINTADOS
+	if not (PAINEL and _tem("relogios_pintados" if pintado else "painel")):
 		return
 	painel = preload("res://carro/visual/painel.gd").new()
 	painel.name = "Painel"

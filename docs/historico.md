@@ -4030,7 +4030,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   no diagrama "SPEEDOMETER" da Honda) e Guv'nor (XR650L: "compact
   speedometer" da Honda). As de motocross (YZ125, YZ250, KX250F, CRF450R,
   KTM 450 SX) não têm. A Phoenix (KLR650: velocímetro e conta-giros) já
-  tem os 2 relógios desenhados na carenagem do modelo do jogo: fica sem.
+  tem os 2 relógios desenhados na carenagem do modelo do jogo: fica sem
+  (os ponteiros dela são o relogios_pintados, mais abaixo).
   - Onde senta: a máscara do farol encosta no protetor da barra e não cabe
     nada entre os dois. No protetor (topo em y 1.199) a máscara alta da
     Vandal tapava quase todo o LCD (vem até y 1.255). Então a borda de
@@ -4197,6 +4198,54 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Body/Exhaust): motor (cofre_atv) e abafador tremendo e fumaça na ponta
   dele. Medido parado e acelerando: escape 2.3 mm na vertical (ATV_01 2.3),
   fumaça 0.62 parada e 1.0 acelerando (ATV 0.78 e 1.0).
+- Relógios da Phoenix (NOSSO, "relogios_pintados", dez/2026; o Matheus: "a
+  Phoenix tem um conta giro nela, seria legal colocar um daquele q te
+  mostrei (os dois redondos)": a foto de um velocímetro e um conta-giros de
+  ponteiro, fundo preto e traços brancos). No jogo os 2 relógios são
+  desenho na pintura da carenagem (peça Fairing, material s0_white) com o
+  ponteiro pintado parado: velocímetro na esquerda (centro (51.3, 104.3) px
+  da pintura de 512) e conta-giros na direita ((51.3, 33.3) px), face de
+  raio 26.5 px dentro do aro cromado, desenho girado 90° (o "pra baixo" da
+  vista é o +x da textura). Essa região é igual em toda pintura (sem
+  máscara de cor nem logo).
+  - O painel é uma chapa dobrada (leque de triângulos em volta do meio,
+    normais de (0.35, 0.39, -0.85) a (-0.54, 0.33, -0.77)): disco chato
+    não assenta. painel.gd (PINTADOS) copia os triângulos da Fairing que
+    cobrem cada face, 0.8 mm pra frente na normal, e põe no UV deles o
+    Mostrador dos buggies (o preto, o desenho que o Matheus já aprovou),
+    com a face do Mostrador (124/256) no raio da face pintada: fica dentro
+    do aro do jogo e tapa o ponteiro pintado (não precisa apagar nada na
+    pintura). Os mesmos UVs dos relógios se repetem em outros lugares da
+    moto (atrás, z -0.96, e no topo da carenagem): vale o triângulo mais
+    pra frente (z) que tem o centro e só os que ficam a 15 cm dele.
+  - Escalas: conta-giros até 10 (corte da Phoenix 9000, faixa vermelha de
+    9 a 10), velocímetro até 180 km/h, sem o 1.06 dos buggies (o HUD do PAL
+    é a velocidade pra frente, 1.0x).
+  - O "painel" continua desligado nas motos (main.DESLIGAR_MOTO): os
+    relógios da Phoenix são outra melhoria (_load_painel). Rival sem
+    (ia.gd).
+  - teste_phoenix: os 2 na Fairing (vel x < 0, rpm x > 0), a face inteira
+    coberta (disco em 7 anéis x 24 pontos, nenhum furo), nada na frente
+    vindo do olho da câmera do guidão (centro e 8 pontos de cada), os
+    ponteiros pelo rpm e pela velocidade e as escalas.
+- Bolha da Phoenix transparente (NOSSO, "defletor_transparente", dez/2026;
+  o Matheus: "a Phoenix tem esse defletor de vento q poderia ser um pouco
+  transparente, pra dar um charme na moto"). No jogo a bolha é opaca, cor
+  chapada escura (texel (126, 202) = (65, 65, 57) da pintura, as 2 faces).
+  O mesmo texel pinta a máscara embaixo do painel e as laterais: a bolha
+  são os 84 triângulos com os 3 UVs nesse texel e o centro acima de y 1.14
+  (frame da malha). defletor.gd tira eles da Fairing e põe num nó
+  "Defletor" filho dela, com o mesmo material em alfa 0.5 e mais liso
+  (rugosidade 0.25, brilho de acrílico), sem sombra. A borda clara (texel
+  (138, 120)) fica opaca, como o friso de uma bolha de verdade. A camada
+  de sujeira da peça continua inteira (sai da _camada.obj). O material da
+  bolha é uma cópia: entra no car._mats_pintura, senão a oficina (que
+  repinta na hora trocando a textura só nos materiais dessa lista) deixava
+  a bolha com a pintura velha. DEFLETOR_COR=1 pinta de vermelho o que saiu
+  (pra conferir a escolha nos prints).
+  - teste_phoenix: 84 faces, alfa 0.5, nenhuma face da bolha ficou opaca na
+    Fairing, repintando (car.pintar) a bolha pega a textura nova; com as 2
+    melhorias desligadas a Fairing fica inteira (973 faces) e sem nó nosso.
 
 ## Pista CL01 (nov/2026)
 

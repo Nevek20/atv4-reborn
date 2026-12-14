@@ -62,6 +62,7 @@ func _load_model() -> void:
 	if chave() in CABINE_FECHADA:
 		_face_de_dentro(mi)
 	_load_pecas_corpo(livery)
+	_load_defletor()
 	_load_steering_wheel()
 
 
@@ -173,6 +174,12 @@ func _load_pecas_corpo(livery: Texture2D) -> void:
 		mi.position = model_offset
 		model_root.add_child(mi)
 		pecas_corpo[String(mi.name)] = mi
+
+
+## bolha da carenagem transparente (NOSSO, defletor.gd; car.DEFLETORES)
+func _load_defletor() -> void:
+	if DEFLETORES.has(chave()) and _tem("defletor_transparente"):
+		defletor_mi = preload("res://carro/visual/defletor.gd").separar(self, DEFLETORES[chave()])
 
 
 ## ATV: o escape e o nerf bar seguem a peça escolhida (oficina, Upgrade):

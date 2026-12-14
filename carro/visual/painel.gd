@@ -24,6 +24,9 @@ extends Node3D
 ## velocímetro até a velocidade no limitador na última marcha.
 ##
 ## Tudo no frame do modelo do jogo (filho do model_root, como a carroceria).
+##
+## Moto com relógio PINTADO na carenagem (PINTADOS, a Phoenix): o nosso vai
+## colado na chapa, dentro do aro pintado do jogo (_pintados).
 
 # buracos de relógio do modelo: tipo -> [centro, normal (pro piloto), diâmetro]
 const DO_MODELO := {
@@ -113,6 +116,23 @@ const AJUSTE := {
 # Hurricane e Storm pedidos pelo Matheus)
 const LADO := ["BUGGY_06", "BUGGY_08", "BUGGY_11", "BUGGY_12",
 	"TRUCK_07", "TRUCK_08", "TRUCK_09", "TRUCK_12"]     # Truggy, TT, Hammerhead, Chimera
+# relógios PINTADOS na chapa de uma peça do corpo (moto). A Phoenix (KLR650)
+# tem os 2 redondos na carenagem: textura parada na pintura, os 2 de 0 a 160
+# com o ponteiro pintado. O Matheus pediu (dez/2026) com a foto de um par
+# velocímetro + conta-giros de fundo preto: o velocímetro na esquerda e o
+# conta-giros na direita, como na foto e na KLR650 de verdade. O nosso fica
+# COLADO na chapa (cópia das faces dela em volta do mostrador, PINTADO_FRENTE
+# pra fora, com o UV do desenho 2D): a chapa é dobrada bem no meio dos
+# mostradores e um disco reto varava ou flutuava. Cobre só a face (dentro do
+# aro cromado pintado, que fica). [peça (car.pecas_corpo), fim do nome do
+# material, lado da textura (px), "baixo" e "direita" do mostrador no UV
+# (o mostrador está deitado na pintura), [[tipo, centro (px), raio da face
+# (px)], ...]]. Centro e raio pelo aro claro (círculo ajustado nos pixels).
+const PINTADOS := {
+	"BIKE_08": ["Fairing", "_white", 512.0, Vector2(1, 0), Vector2(0, -1),
+		[["vel", Vector2(51.32, 104.26), 26.5], ["rpm", Vector2(51.32, 33.26), 26.5]]],
+}
+const PINTADO_FRENTE := 0.0008   # m pra fora da chapa (sem brigar no z)
 const NA_FRENTE := 0.004      # nosso mostrador acima do buraco do modelo (m)
 const CAIXA := 0.045          # fundo da caixa preta atrás do mostrador (m)
 const DIST := 0.13            # conjunto: além do aro, na linha do olho (m)
@@ -139,6 +159,10 @@ var ajuste := Vector2.ZERO    # AJUSTE + teclas
 var base_ajuste := Basis()
 var conjunto: Node3D = null   # o que as teclas movem (o do modelo fica)
 var apagadas := 0             # faces do modelo que saíram (APAGAR; os testes descontam)
+# velocímetro = fator x a velocidade pra frente: 1.06 o dos buggies do jogo
+# (teste_entrada); na moto o do HUD do PAL (1.0, como o painel_moto)
+var fator_vel := 1.06
+var chapas := []              # relógios pintados: as cópias da chapa (MeshInstance3D)
 
 
 func montar(c) -> bool:
@@ -147,12 +171,16 @@ func montar(c) -> bool:
 	if OS.has_environment("PAINEL"):
 		var f := OS.get_environment("PAINEL").split(",")
 		fixo = Vector2(float(f[0]), float(f[1]) if f.size() > 1 else 0.0)
+	if PINTADOS.has(car.chave()):
+		fator_vel = 1.0
 	var lim: float = car.P.get("lim_on", 8000.0)
 	rpm_max = ceilf(lim / 1000.0) + 1.0
 	var top: float = 0.0
 	if car.gears.size() > 1:
-		top = lim * car.P.wheel_r * car.RPM2RAD / (car.gears[car.gears.size() - 1] * car.P.final) * 3.6 * 1.06
+		top = lim * car.P.wheel_r * car.RPM2RAD / (car.gears[car.gears.size() - 1] * car.P.final) * 3.6 * fator_vel
 	vel_max = maxf(ceilf(top / 20.0) * 20.0, 100.0)
+	if PINTADOS.has(car.chave()):
+		return _pintados(PINTADOS[car.chave()])
 	_tirar_do_modelo()
 	var tem: Dictionary = DO_MODELO.get(car.chave(), {})
 	var aux: Array = AUX.get(car.chave(), [])
@@ -577,7 +605,7 @@ static func _sem_relogios(tex: Texture2D) -> Texture2D:
 func atualizar(delta: float) -> void:
 	t += delta
 	var k := 1.0 - exp(-delta / PONTEIRO_T)
-	var v_f: float = car.linear_velocity.dot(car.global_transform.basis.z) * 3.6 * 1.06
+	var v_f: float = car.linear_velocity.dot(car.global_transform.basis.z) * 3.6 * fator_vel
 	var rpm: float = car.rpm if fixo.x < 0.0 else fixo.x
 	if fixo.x >= 0.0:
 		v_f = fixo.y
@@ -644,47 +672,13 @@ func _instrumento(tipo: String, p: Vector3, n: Vector3, d: float, caixa: bool, p
 		tam = Vector2(0.05, 0.036)
 		marcha_lcd = tela
 	else:
-		var m := Mostrador.new()
-		m.tipo = tipo
-		m.maximo = rpm_max if tipo == "rpm" else vel_max
-		m.vermelho = car.P.get("lim_on", 8000.0) / 1000.0 if tipo == "rpm" else -1.0
-		match tipo:
-			"temp":
-				m.minimo = 50.0
-				m.maximo = 130.0
-				m.vermelho = 115.0
-				m.marcas = [[50.0, "C"], [90.0, "90"], [130.0, "H"]]
-				m.rotulo = "TEMP °C"
-			"oleo":
-				m.maximo = 100.0
-				m.marcas = [[0.0, "0"], [50.0, "50"], [100.0, "100"]]
-				m.rotulo = "ÓLEO psi"
-			"volt":
-				m.minimo = 8.0
-				m.maximo = 16.0
-				m.marcas = [[8.0, "8"], [12.0, "12"], [16.0, "16"]]
-				m.rotulo = "VOLTS"
-		m.valor = m.minimo
-		m.preto = pro
-		tela = m
-		mostradores.append(m)
-	var vp := SubViewport.new()
-	vp.size = Vector2i(256, int(256 * tam.y / tam.x))
-	vp.transparent_bg = true
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.add_child(tela)
+		tela = _mostrador(tipo, pro)
+	var vp := _tela(tela, tam)
 	no.add_child(vp)
 	var q := QuadMesh.new()
 	q.size = tam
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = vp.get_texture()
-	mat.emission_enabled = true
-	mat.emission_texture = vp.get_texture()
-	mat.emission_energy_multiplier = 0.35 if tipo != "marcha" else 1.2
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
+	var mat := _material_tela(vp, 0.35 if tipo != "marcha" else 1.2)
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 0.35
 	var face := MeshInstance3D.new()
 	face.mesh = q
 	face.material_override = mat
@@ -715,6 +709,155 @@ func _instrumento(tipo: String, p: Vector3, n: Vector3, d: float, caixa: bool, p
 		cx.position = Vector3(0, 0, -0.0015 - (fundo if tipo != "marcha" else 0.045) * 0.5)
 		cx.material_override = _preto()
 		no.add_child(cx)
+
+
+## mostrador de ponteiro do tipo (rpm, vel ou auxiliar), já na lista que o
+## atualizar mexe
+func _mostrador(tipo: String, preto: bool) -> Mostrador:
+	var m := Mostrador.new()
+	m.tipo = tipo
+	m.maximo = rpm_max if tipo == "rpm" else vel_max
+	m.vermelho = car.P.get("lim_on", 8000.0) / 1000.0 if tipo == "rpm" else -1.0
+	match tipo:
+		"temp":
+			m.minimo = 50.0
+			m.maximo = 130.0
+			m.vermelho = 115.0
+			m.marcas = [[50.0, "C"], [90.0, "90"], [130.0, "H"]]
+			m.rotulo = "TEMP °C"
+		"oleo":
+			m.maximo = 100.0
+			m.marcas = [[0.0, "0"], [50.0, "50"], [100.0, "100"]]
+			m.rotulo = "ÓLEO psi"
+		"volt":
+			m.minimo = 8.0
+			m.maximo = 16.0
+			m.marcas = [[8.0, "8"], [12.0, "12"], [16.0, "16"]]
+			m.rotulo = "VOLTS"
+	m.valor = m.minimo
+	m.preto = preto
+	mostradores.append(m)
+	return m
+
+
+## desenho 2D numa SubViewport (256 de largura) redesenhada todo quadro
+func _tela(tela: Node2D, tam: Vector2) -> SubViewport:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(256, int(256 * tam.y / tam.x))
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.add_child(tela)
+	return vp
+
+
+## a face: a tela com um pouco de luz própria (relógio iluminado por trás)
+static func _material_tela(vp: SubViewport, luz: float) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = vp.get_texture()
+	mat.emission_enabled = true
+	mat.emission_texture = vp.get_texture()
+	mat.emission_energy_multiplier = luz
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.roughness = 0.35
+	return mat
+
+
+## relógios pintados (PINTADOS): um mostrador nosso de fundo preto em cima
+## de cada um, na cópia das faces da chapa em volta dele
+func _pintados(regra: Array) -> bool:
+	var mi: MeshInstance3D = car.pecas_corpo.get(regra[0])
+	if mi == null or not (mi.mesh is ArrayMesh):
+		return false
+	for r in regra[5]:
+		var malha := _chapa(mi, regra[1], r[1] / regra[2], r[2] / regra[2], regra[3], regra[4])
+		if malha == null:
+			continue
+		var vp := _tela(_mostrador(r[0], true), Vector2.ONE)
+		add_child(vp)
+		var mat := _material_tela(vp, 0.35)
+		mat.texture_repeat = false        # fora da face: borda transparente, recortada
+		var face := MeshInstance3D.new()
+		face.name = "Relogio_" + r[0]
+		face.mesh = malha
+		face.material_override = mat
+		face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.add_child(face)
+		chapas.append(face)
+	return not chapas.is_empty()
+
+
+## faces da peça com o material "fim" em volta do mostrador (centro c e raio r
+## no UV), copiadas PINTADO_FRENTE pra fora (pela normal, que olha pro
+## piloto), com o UV do desenho 2D: a face do Mostrador (raio 124 de 256) cai
+## em cima da face pintada. O mesmo pedaço da pintura também cobre outras
+## faces da peça (o UV repete: o topo atrás da carenagem, a traseira): fica
+## só o pedaço mais da frente (o painel) e o que está perto dele
+func _chapa(mi: MeshInstance3D, fim: String, c: Vector2, r: float, baixo: Vector2, direita: Vector2) -> ArrayMesh:
+	var mesh: ArrayMesh = mi.mesh
+	var cand := []              # [superfície, i0, i1, i2, centro 3D]
+	var arrs := {}
+	var melhor := -INF
+	var c3 := Vector3.ZERO
+	for s in mesh.get_surface_count():
+		var m := mi.get_active_material(s)
+		if not (m is BaseMaterial3D) or not m.resource_name.ends_with(fim):
+			continue
+		var arr := mesh.surface_get_arrays(s)
+		arrs[s] = arr
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var ii: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for t in range(0, ii.size(), 3):
+			var a := uv[ii[t]]
+			var b := uv[ii[t + 1]]
+			var d := uv[ii[t + 2]]
+			var lo := a.min(b).min(d)
+			var hi := a.max(b).max(d)
+			if hi.x < c.x - r or lo.x > c.x + r or hi.y < c.y - r or lo.y > c.y + r:
+				continue
+			var cen := (vs[ii[t]] + vs[ii[t + 1]] + vs[ii[t + 2]]) / 3.0
+			cand.append([s, ii[t], ii[t + 1], ii[t + 2], cen])
+			# o triângulo com o centro do mostrador: o mais da frente é o painel
+			var bc := Geometry2D.point_is_inside_triangle(c, a, b, d)
+			if bc and cen.z > melhor:
+				melhor = cen.z
+				var w := _bari(c, a, b, d)
+				c3 = vs[ii[t]] * w.x + vs[ii[t + 1]] * w.y + vs[ii[t + 2]] * w.z
+	if melhor == -INF:
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k := (124.0 / 256.0) / r
+	var n := 0
+	for q in cand:
+		if (q[4] as Vector3).distance_to(c3) > 0.15:
+			continue
+		var arr: Array = arrs[q[0]]
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		for j in [1, 2, 3]:
+			var i: int = q[j]
+			var g: Vector2 = uv[i] - c
+			st.set_normal(ns[i])
+			st.set_uv(Vector2(0.5, 0.5) + Vector2(g.dot(direita), g.dot(baixo)) * k)
+			st.add_vertex(vs[i] + ns[i] * PINTADO_FRENTE)
+		n += 1
+	return st.commit() if n > 0 else null
+
+
+## coordenadas baricêntricas de p no triângulo (a, b, c)
+static func _bari(p: Vector2, a: Vector2, b: Vector2, c: Vector2) -> Vector3:
+	var v0 := b - a
+	var v1 := c - a
+	var v2 := p - a
+	var den := v0.x * v1.y - v1.x * v0.y
+	if absf(den) < 1e-12:
+		return Vector3(1, 0, 0)
+	var v := (v2.x * v1.y - v1.x * v2.y) / den
+	var w := (v0.x * v2.y - v2.x * v0.y) / den
+	return Vector3(1.0 - v - w, v, w)
 
 
 func _leds(no: Node3D) -> void:

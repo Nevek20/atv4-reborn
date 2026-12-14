@@ -77,6 +77,8 @@ CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: p
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_preload.gd   :: PreLoad do ATV: máquina de estados do 0x213438, XML, barra do HUD e rampa de 12° com e sem o tapa
 ::   PAINEL_MOTO_FIXO=6200,57,3 painel de moto do ATV (e das motos de trilha) com rpm, km/h e marcha fixos
 %GODOT% --headless --path . -s res://tests/teste_painel_moto.gd   :: painel do guidão: nos 10 ATVs e só nas motos de PAINEL_MOTOS, preso no guidão, virado pro olho, nada na frente
+%GODOT% --headless --path . -s res://tests/teste_phoenix.gd       :: Phoenix (NOSSO): relógios de ponteiro em cima dos pintados (lado, sem furo, vistos do guidão, ponteiros) e a bolha transparente (faces, alfa, desligada = Fairing inteira)
+::   + print_tela com PAINEL=6200,57 fixa os ponteiros da Phoenix, DEFLETOR_COR=1 pinta a bolha de vermelho
 %GODOT% --headless --path . -s res://tests/teste_comandos_moto.gd :: comandos da moto (NOSSO): manopla e mão, manetes e dedos, sapata e pontinha pela pele da bota, perna rolando na pedaleira, toque do câmbio, nas 10 motos (ATV não tem)
 :: + print_tela com COMANDOS_MOTO_FIXO=acel,freio,embreagem[,câmbio] fixa os comandos da moto (0..1; câmbio 1 = alavanca em cima, -1 = embaixo), ANDANDO=1 põe o piloto da moto com os pés nas pedaleiras parado (car.piloto_moto_fixo = {7: 0}, preso depois da conta do quadro), PEDAL_COR=1 pinta os pedais de vermelho
 :: DESLIGAR=barras_presas no print_tela: barras da traseira dos buggies girando com a balança como o jogo (soltas)

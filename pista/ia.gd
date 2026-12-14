@@ -536,7 +536,7 @@ func criar() -> void:
 		c.rodas_fantasma = false        # borrão das rodas só de textura nos rivais
 		c.rival_ia = true
 		c.direcao_direta = true
-		c.desligadas = c.desligadas + ["painel", "painel_moto"] + (Array(OS.get_environment("IA_DESL").split(",")) if OS.has_environment("IA_DESL") else [])
+		c.desligadas = c.desligadas + ["painel", "painel_moto", "relogios_pintados"] + (Array(OS.get_environment("IA_DESL").split(",")) if OS.has_environment("IA_DESL") else [])
 		c.terrain = main.terrain
 		c.objetos = main.objetos
 		c.name = "Rival%d" % (k + 1)
