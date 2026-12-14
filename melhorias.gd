@@ -47,7 +47,7 @@ const LISTA := {
 	"barras_presas": "barras da suspensão de trás presas no chassi",
 	"eixo_segue_roda": "ATV: eixo de trás na altura dos cubos, rodas presas nele",
 	"disco_gira": "ATV: disco de freio de trás girando com a roda",
-	"corrente_anima": "ATV: corrente andando com a coroa",
+	"corrente_anima": "ATV e moto: corrente andando com a coroa",
 	# som (sfx_carro.gd)
 	"so_derrapando": "loop do pneu só derrapando (no jogo toca rolando reto também)",
 	# piloto caído (ragdoll.gd)

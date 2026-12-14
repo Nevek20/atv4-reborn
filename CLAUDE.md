@@ -507,7 +507,9 @@ Frota
   saía de lado (|x eixo.z|, 15 cm no máximo): aqui corre no eixo de direção
   e a roda da frente vai junto (z = pz + x eixo.z / eixo.y). Amortecedor de
   trás sai da carroceria e estica entre o quadro e a balança. Roda depois
-  do update da suspensão (GDScript ou C++): uma conta só.
+  do update da suspensão (GDScript ou C++): uma conta só. Corrente
+  (corrente_anima) = a do ATV: na balança pela faixa do UV, sem peça da
+  coroa (centro no AXLE_ANCHOR, giro da roda de trás).
   Comandos (NOSSO, comandos_moto.gd, teste_comandos_moto): manopla 70° e
   a mão só 25° (presa nela o pulso descia 7 cm), só o indicador na manete
   (com o anelar a mão abria), manete vem PRO PILOTO, pelos BOTÕES

@@ -141,7 +141,8 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 	_coroa_pivo()
 	if String(car.vehicle_id).begins_with("ATV") and car._tem("disco_gira"):
 		_disco_freio()
-	if String(car.vehicle_id).begins_with("ATV") and car._tem("corrente_anima"):
+	var vid := String(car.vehicle_id)
+	if (vid.begins_with("ATV") or vid.begins_with("BIKE")) and car._tem("corrente_anima"):
 		_corrente()
 	liga_cpp()
 
@@ -174,17 +175,26 @@ func _coroa_pivo() -> void:
 ## lado: do outro sumia (descarte da face de trás). Aqui ela sai do braço
 ## com material próprio de 2 faces e a textura anda com a coroa: na volta da
 ## coroa o u anda k por radiano (medido na geometria), então o deslocamento
-## do u = -k x giro acumulado da roda RL. No jogo ela é parada
+## do u = -k x giro acumulado da roda RL. No jogo ela é parada.
+## Moto (as 10 iguais): 34 triângulos na malha da balança (RearAxle), faixa
+## de elos da MXBike_Engine (UV y 0.637..0.678 no Godot), sem peça da coroa
+## (a coroa é desenhada na roda de trás): a volta é em torno do AXLE_ANCHOR
+## e o giro é o da roda de trás. A volta não é plana (x -0.106 na coroa,
+## -0.094 no pinhão): a escolha vai só pela faixa do UV
 func _corrente() -> void:
-	if not truck.has("RearAxle") or not truck.has("Sprocket") or truck.RearAxle.mis.size() < 2:
+	if not truck.has("RearAxle"):
 		return
-	var braco: MeshInstance3D = truck.RearAxle.mis[1]   # "RearAxle/Rear_Arm"
+	var moto: bool = car.wheels.size() == 2
+	if not moto and (not truck.has("Sprocket") or truck.RearAxle.mis.size() < 2):
+		return
+	var braco: MeshInstance3D = truck.RearAxle.mis[0 if moto else 1]   # ATV: "RearAxle/Rear_Arm"
 	var mesh := braco.mesh as ArrayMesh
 	if mesh == null:
 		return
-	var co: Dictionary = truck.Sprocket
-	var cy: float = co.centro.y
-	var cz: float = co.centro.z
+	var centro: Vector3 = truck.RearAxle.ancora if moto else truck.Sprocket.centro
+	var spin: Node3D = truck.RearAxle.rodas[0].spin_node if moto else truck.Sprocket.spin
+	var cy: float = centro.y
+	var cz: float = centro.z
 	var resto := ArrayMesh.new()
 	var malha := ArrayMesh.new()
 	var mats_resto := []
@@ -200,9 +210,10 @@ func _corrente() -> void:
 		var sai := PackedInt32Array()
 		for t in range(0, n, 3):
 			var ii := [idx[t], idx[t + 1], idx[t + 2]] if idx != null else [t, t + 1, t + 2]
-			var e: bool = uv != null and absf(vs[ii[0]].x - vs[ii[1]].x) < 0.002 and absf(vs[ii[0]].x - vs[ii[2]].x) < 0.002
+			var e: bool = uv != null and (moto or absf(vs[ii[0]].x - vs[ii[1]].x) < 0.002 and absf(vs[ii[0]].x - vs[ii[2]].x) < 0.002)
 			for i in ii:
-				if e and uv[i].y < 0.9:
+				var fora: bool = (uv[i].y < 0.63 or uv[i].y > 0.685) if moto else uv[i].y < 0.9
+				if e and fora:
 					e = false
 			for i in ii:
 				(sai if e else fica).append(i)
@@ -245,7 +256,7 @@ func _corrente() -> void:
 	mi.position = off
 	truck.RearAxle.mis.append(mi)        # vai com a pose do eixo (como o braço)
 	ks.sort()
-	corrente = {"mat": m2, "k": ks[ks.size() / 2], "giro": 0.0, "ultimo": co.spin.rotation.x, "spin": co.spin}
+	corrente = {"mat": m2, "k": ks[ks.size() / 2], "giro": 0.0, "ultimo": spin.rotation.x, "spin": spin}
 
 
 ## textura da corrente andando com a coroa (GDScript nos 2 caminhos: é só o

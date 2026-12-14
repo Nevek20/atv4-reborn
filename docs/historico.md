@@ -4178,6 +4178,25 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     que fica no cubo no curso 0 continua no cubo, olho de cima parado e o
     de baixo na balança (< 1 mm); desligada, o jogo (fora do eixo
     |x eixo.z| e sem o nó do amortecedor).
+- Corrente da moto (NOSSO, "corrente_anima", dez/2026; o Matheus: "falta
+  também a animação da corrente das motos, q nem dos ATVs"). As 10 têm a
+  mesma volta: 34 triângulos (17 trechos, uma face só) dentro da malha da
+  balança (RearAxle), faixa de elos da MXBike_Engine (v 0.322 a 0.363 no
+  .obj, u -0.06 a 1.29 ao longo da volta, alfa recortado entre os elos).
+  Não há peça da coroa (Sprocket): a coroa é desenhada na roda de trás, a
+  volta é em torno do AXLE_ANCHOR (o centro dela dá (0.19, -0.78), o ponto
+  é (0.193, -0.772)). A volta não é plana como a do ATV (x -0.106 na coroa,
+  -0.094 no pinhão): a escolha vai só pela faixa do UV (y 0.63 a 0.685 no
+  Godot). O resto é o _corrente do ATV: sai da balança com material de 2
+  faces e o u anda -k x o giro da roda de trás; k = -0.24 a -0.35 u/rad
+  (o u corre ao contrário do ATV, 0.217; dá um elo de ~1.9 cm, perto do
+  passo de 15.9 mm de uma corrente 520). teste_moto: 34 triângulos e o u
+  andou com a roda (giro ~150 rad na reta, erro 0).
+- Escape da moto (o Matheus: "falta as animações dos escapamentos"): a moto
+  já entra no caminho do ATV (pecas_corpo tem o Exhaust, a peça
+  Body/Exhaust): motor (cofre_atv) e abafador tremendo e fumaça na ponta
+  dele. Medido parado e acelerando: escape 2.3 mm na vertical (ATV_01 2.3),
+  fumaça 0.62 parada e 1.0 acelerando (ATV 0.78 e 1.0).
 
 ## Pista CL01 (nov/2026)
 

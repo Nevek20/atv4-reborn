@@ -14,7 +14,9 @@ extends SceneTree
 ##  - piloto (ciclo 2, Bike_Riding): carrega os 14 clipes, parado entra o
 ##    TURN_CENTRE_STOP (estado 7 do 0x186940 -> 1: o pé no chão), andando
 ##    sai, virando o estado 0 segue a direção e as palmas ficam no guidão
-##    (IK 0x1a1650); o C++ dá a mesma pose do GDScript.
+##    (IK 0x1a1650); o C++ dá a mesma pose do GDScript;
+##  - NOSSO corrente_anima: a corrente (34 triângulos na balança) sai com
+##    material de 2 faces e a textura anda -k x o giro da roda de trás.
 ## Uso: godot --headless --path . -s res://tests/teste_moto.gd
 ## MOTO=BIKE_05 troca a moto (padrão BIKE_10).
 
@@ -88,6 +90,18 @@ func _pecas() -> void:
 		tr.Handlebar.mis.size(), tr.FrontShock.mis.size(), str(tr.has("RearAxle")), d])
 	if d > 1e-5:
 		_falha("garfo fora do giro do guidão + curso (%.6f)" % d)
+	# NOSSO corrente: a volta de elos da balança separada, 2 faces, k medido
+	var cr: Dictionary = sv.corrente
+	var tris := 0
+	for mi in tr.get("RearAxle", {}).get("mis", []):
+		if mi.name == "Corrente":
+			for i in mi.mesh.get_surface_count():
+				tris += mi.mesh.surface_get_array_index_len(i) / 3
+	print("  NOSSO corrente: %d triângulos, k %.3f u/rad" % [tris, cr.get("k", 0.0)])
+	if cr.is_empty() or tris != 34:
+		_falha("corrente da moto (%d triângulos; o modelo tem 34)" % tris)
+	elif cr.mat.cull_mode != BaseMaterial3D.CULL_DISABLED or absf(cr.k) < 0.02 or absf(cr.k) > 2.0:
+		_falha("corrente (cull %d, k %.3f)" % [cr.mat.cull_mode, cr.k])
 
 
 func _comandos(nome: String, tt: float) -> Dictionary:
@@ -235,6 +249,14 @@ func _conferir(nome: String) -> void:
 				_falha("reta: tombou (%.1f°)" % med.rol_fim)
 			if med.v < 20.0:
 				_falha("reta: não andou (%.0f mph)" % med.v)
+			# NOSSO corrente: a textura andou -k x o giro acumulado da roda de trás
+			var cr: Dictionary = car.susp_vis.corrente
+			if not cr.is_empty():
+				var esperado := fposmod(-cr.k * cr.giro, 1.0)
+				var erro := absf(wrapf(cr.mat.uv1_offset.x - esperado, -0.5, 0.5))
+				print("  NOSSO corrente: giro %.1f rad, u %.3f (esperado %.3f)" % [cr.giro, cr.mat.uv1_offset.x, esperado])
+				if absf(cr.giro) < 10.0 or erro > 1e-4:
+					_falha("corrente não andou com a roda de trás")
 		"curva_esq":
 			if med.rol_fim < 10.0:
 				_falha("curva pra esquerda não inclinou pra esquerda (%.1f°)" % med.rol_fim)
