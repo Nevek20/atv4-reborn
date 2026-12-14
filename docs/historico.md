@@ -4292,6 +4292,30 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     (HANDGUARD_01..03) e protetor de cárter (SKIDPLATE_01..03).
   - Versões antigas com nome em crc (escapes, 1 roda, barras de luz):
     fora, como no ATV.
+- Peças da loja das motos (dez/2026, o Matheus escolheu colocar): barra de
+  luz (LIGHTRIG_MX_01..03), protetor de mão (HANDGUARD_01..03) e de cárter
+  (SKIDPLATE_01..03: inox, arco-íris e carbono), 750 cada no jogo, só
+  visuais (mIsPhysical="false").
+  - Onde vão (BikeCompMap_Generic): barra e protetor de mão no Handlebar,
+    cárter no Body. Os modelos já vêm no frame do modelo (como o
+    HANDLEBARS): os do Handlebar giram com o guidão (cCompPlace_Handlebar,
+    como o HBarCover). carro_modelo.acessorios_no_guidao põe eles nas
+    malhas do guidão do susp_vis e religa o C++ (suspensao.cpp lê a lista
+    no configurar). A Phoenix usa o BikeCompMap_A: a barra vai no ponto
+    LIGHTRIG (parada, na frente da carenagem).
+  - A barra de luz das motos já estava no pecas.json e NÃO aparecia: o
+    ponto "Handlebar" não existe no .pts (lá é HANDLEBAR) e o
+    tem_acessorio dava falso. Agora Body e Handlebar = origem do modelo.
+  - Protetor de mão 01 e 02: o .pfn deles não tem bloco no archive e o
+    pingu2obj pegava a lista do bloco raw de antes (a da carenagem da
+    Guv'nor, que começa com "white", a pintura): o protetor saía com o "00"
+    da placa. gerar_buggies.nomes_sem_pfn: modelo sem .pfn e com UMA
+    textura na pasta = [ela, GEN_Dirt_Mud] (como o .pfn do 03), passada
+    pelo pingu2obj --nomes. Só esses 2 no archive inteiro.
+  - teste_moto_pecas: nas motos 01, 07 e 08 com as peças 1, 2 e 3: modelo
+    certo, no guidão (ou não), textura HANDGUARD, cárter embaixo do motor,
+    virando o guidão (GDScript e C++) a barra e o protetor acompanham, o
+    farol acha as light_64 da barra, de fábrica nada.
 - Avenger "sem o corpo" (item 8 do Matheus, "copo" era "corpo"): aqui ela
   monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
   os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.

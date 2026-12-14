@@ -198,6 +198,10 @@ def mapear(unpacked, classe="buggy"):
                 c["parachoque"] = pos
             elif tipo == "Lighting":
                 c["ponto_luzes"] = pos           # LIGHTRIG (barra de luz do teto)
+            elif tipo == "HandGuard":
+                c["ponto_protetor_mao"] = pos    # moto: Handlebar (gira com o guidão)
+            elif tipo == "SkidPlate":
+                c["ponto_protetor_carter"] = pos # moto: Body
             elif tipo in ("Fairing", "Exhaust", "Nerfbar"):
                 # ATV: peça escolhida na DefaultConfig, modelo pelo catálogo
                 comp = c.get({"Fairing": "fairing", "Exhaust": "exhaust", "Nerfbar": "nerfbar"}[tipo], "")
@@ -328,6 +332,27 @@ def _classe_cat(raiz, pasta):
     return None
 
 
+def nomes_sem_pfn(bloco_):
+    """lista de texturas de um modelo cujo .pfn não tem bloco próprio no
+    archive (protetor de mão 01 e 02 da moto): o pingu2obj pegava a do bloco
+    raw anterior (a carenagem da Guv'nor, que começa com "white", a pintura).
+    Só com UMA textura na pasta do modelo (não dá pra saber a ordem de mais):
+    [ela, GEN_Dirt_Mud] como o .pfn do 03 ("HANDGUARD\nGEN_Dirt_Mud").
+    None = o pingu2obj acha sozinho"""
+    linhas = [ln.rstrip("\n").split("\t") for ln in open(os.path.join(PROJ, "data", "arquivos.tsv"), encoding="utf-8")
+              if not ln.startswith("#")]
+    cam = next((c[0] for c in linhas if len(c) >= 5 and c[4] == "other/%d_bloco.bin" % bloco_), None)
+    if cam is None:
+        return None
+    pasta = cam.rsplit("/", 1)[0] + "/"
+    pfn = next((c for c in linhas if c[0].lower() == cam.lower()[:-len(".pingu")] + ".pfn"), None)
+    if pfn is None or pfn[4]:
+        return None
+    bogs = [c[0][len(pasta):-len(".bog")] for c in linhas if c[0].startswith(pasta) and c[0].endswith(".bog")
+            and "/" not in c[0][len(pasta):]]
+    return [bogs[0], "GEN_Dirt_Mud"] if len(bogs) == 1 else None
+
+
 def modelos_catalogo(arqs, unpacked, pasta, slot, sub, arquivo):
     """{componente: bloco} de um slot do catálogo da classe (sem o
     NOT_INSTALLED): /Vehicles/<classe>/Models_4K/<sub>/<mInGameModelName>/
@@ -373,6 +398,17 @@ def nerfbars(arqs, unpacked, pasta):
     return modelos_catalogo(arqs, unpacked, pasta, "Nerfbar", "NerfBar", "NERFBAR")
 
 
+# moto: protetor de mão (HandGuard, no Handlebar: gira com o guidão) e de
+# cárter (SkidPlate, no Body), da loja do jogo (catálogo, 750 cada), só
+# visuais. Os modelos já vêm no frame do modelo (como o HANDLEBARS)
+def protetores_mao(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "HandGuard", "HandGuard", "HANDGUARD")
+
+
+def protetores_carter(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "SkidPlate", "SkidPlate", "SKIDPLATE")
+
+
 # ATV (NOSSO, oficina "Chassi"): os chassis do catálogo CHASSIS_ATV_01..08
 # (os 10 ATVs só usam o 01, 2 tempos, e o 02, 4 tempos; 03 a 08 ficaram sem
 # dono). As peças do quadro pelo mapa (como o mapear) e o Body.pts cru. Os
@@ -402,12 +438,14 @@ def chassis_atv(arqs, unpacked, pasta, mapa):
     return out
 
 
-def pingu(unpacked, tex, bloco_, out, split=()):
+def pingu(unpacked, tex, bloco_, out, split=(), nomes=None):
     cmd = [sys.executable, os.path.join(AQUI, "pingu2obj.py"),
            os.path.join(unpacked, "other", "%d_bloco.bin" % bloco_),
            "--out", out, "--tex", tex, "--copy-tex"]
     for s in split:
         cmd += ["--split", s]
+    if nomes:
+        cmd += ["--nomes", ",".join(nomes)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         print(r.stdout, r.stderr)
@@ -462,11 +500,15 @@ def main():
     # ATV: escapamentos e nerf bars do catálogo (pastas da frota, como as rodas)
     lista_esc = escapes(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
     lista_nb = nerfbars(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
-    for d, lista in (("escapes", lista_esc), ("nerfbars", lista_nb)):
+    # moto: protetores de mão e de cárter do catálogo
+    lista_pm = protetores_mao(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
+    lista_pca = protetores_carter(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
+    for d, lista in (("escapes", lista_esc), ("nerfbars", lista_nb), ("protetores_mao", lista_pm),
+                     ("protetores_carter", lista_pca)):
         if lista:
             os.makedirs(os.path.join(a.assets, d), exist_ok=True)
             for b in lista.values():
-                pingu(a.unpacked, a.texturas, b, os.path.join(a.assets, d))
+                pingu(a.unpacked, a.texturas, b, os.path.join(a.assets, d), nomes=nomes_sem_pfn(b))
     # ATV: os 8 chassis (oficina "Chassi", NOSSO) numa pasta da frota
     lista_ch = chassis_atv(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"], carros[0]["mapa"]) \
         if a.classe == "atv" else {}
@@ -537,6 +579,13 @@ def main():
                        if "Body/Exhaust" in c["pecas"] else {},
             "nerfbars": {k: "../nerfbars/%d_bloco.obj" % b for k, b in lista_nb.items()}
                         if "Body/Nerfbar" in c["pecas"] else {},
+            # moto: protetores de mão (no guidão) e de cárter (no corpo)
+            "protetores_mao": {k: "../protetores_mao/%d_bloco.obj" % b for k, b in lista_pm.items()}
+                              if c.get("ponto_protetor_mao") else {},
+            "ponto_protetor_mao": c.get("ponto_protetor_mao", ""),
+            "protetores_carter": {k: "../protetores_carter/%d_bloco.obj" % b for k, b in lista_pca.items()}
+                                 if c.get("ponto_protetor_carter") else {},
+            "ponto_protetor_carter": c.get("ponto_protetor_carter", ""),
             # ATV (NOSSO): peças do quadro e pontos de cada chassi do catálogo
             "chassis_atv": {ch: {"pecas": {pos: "../chassis_atv/%d_bloco.obj" % b for pos, b in v["pecas"].items()},
                              "pontos": "../chassis_atv/%d_pontos.bin" % v["pontos"]}

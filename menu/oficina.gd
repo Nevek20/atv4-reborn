@@ -689,6 +689,11 @@ func _abrir_upgrade() -> void:
 	if _upg.slots.has("Nerfbar"):
 		var nb: Dictionary = car.pecas.get("nerfbars", {})
 		_upg.slots.Nerfbar = _upg.slots.Nerfbar.filter(func(p): return nb.has(p))
+	# moto: protetores de mão e de cárter que o gerar_buggies converteu
+	for par in [["HandGuard", "protetores_mao"], ["SkidPlate", "protetores_carter"]]:
+		if _upg.slots.has(par[0]):
+			var pm: Dictionary = car.pecas.get(par[1], {})
+			_upg.slots[par[0]] = (_upg.slots[par[0]] as Array).filter(func(p): return p == "NOT_INSTALLED" or pm.has(p))
 	# chassi (ATV, NOSSO): os que o gerar_buggies converteu (pecas.json "chassis_atv")
 	if _upg.slots.has("Chassis"):
 		var ch: Dictionary = car.pecas.get("chassis_atv", {}) if car._tem("chassi_escolha") else {}
@@ -750,7 +755,7 @@ func _mostrar_upgrade() -> void:
 				txt.append("%s %s" % [k, fx[k]])
 			elif String(fx[k]) == "":
 				txt.append(k)
-		if slot in ["Bumper", "Lighting", "Nerfbar"] and p != "NOT_INSTALLED":
+		if slot in ["Bumper", "Lighting", "Nerfbar", "HandGuard", "SkidPlate"] and p != "NOT_INSTALLED":
 			txt.append("só visual (no jogo não mexe na física)")
 		if slot == "Chassis":
 			txt.append("melhoria nossa, só visual" + ("" if p in ["CHASSIS_ATV_01", "CHASSIS_ATV_02"] else "; o jogo não usa esse chassi"))

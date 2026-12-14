@@ -321,6 +321,7 @@ var body_mi: MeshInstance3D = null
 var pecas_corpo := {}                       # ATV: peças presas na carroceria (Fairing, Exhaust, Nerfbar) -> MeshInstance3D
 var parachoque_mi: MeshInstance3D = null   # para-choque comprado (carro_modelo._load_acessorios)
 var luzes_mi: MeshInstance3D = null        # barra de luz do teto comprada (idem)
+var acessorios := {}                        # slot (Bumper, Lighting, HandGuard, SkidPlate) -> malha comprada
 # sujeira do jogo (0x223e68, _sujeira_passo) e desenho dela (sujeira.gd, com a
 # textura GEN_DIRT_DIRT em assets/efeitos: tools/fx_jogo.py). false = carro limpo
 const SUJEIRA := true

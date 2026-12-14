@@ -530,6 +530,11 @@ Frota
   paralama (o Matheus; a Phoenix só pintada ele não quis, a Avenger não
   tem). Ponto nosso (LUZES_NOSSAS) na lente, que é da Fairing: o luzes.gd
   procura nela só na moto.
+  Peças da loja (teste_moto_pecas): barra (LIGHTRIG_MX) e protetor de mão
+  no Handlebar (frame do modelo, giram com o guidão: acessorios_no_guidao
+  põe nas malhas do guidão e religa o C++), cárter no Body; a Phoenix
+  (BikeCompMap_A) põe a barra no LIGHTRIG. Modelo sem .pfn no archive
+  (protetor 01 e 02): nomes_sem_pfn, senão pega a lista da peça de antes.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

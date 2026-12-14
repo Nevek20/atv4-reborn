@@ -80,6 +80,8 @@ CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: p
 %GODOT% --headless --path . -s res://tests/teste_phoenix.gd       :: Phoenix (NOSSO): relógios de ponteiro em cima dos pintados (lado, sem furo, vistos do guidão, ponteiros) e a bolha transparente (faces, alfa, desligada = Fairing inteira)
 ::   + print_tela com PAINEL=6200,57 fixa os ponteiros da Phoenix, DEFLETOR_COR=1 pinta a bolha de vermelho
 %GODOT% --headless --path . -s res://tests/teste_moto_luzes.gd   :: lanterna de freio das motos (NOSSO): as 8 com a lente na carenagem, 1 brilho virado pra trás, acende no freio; Phoenix e Avenger sem
+%GODOT% --headless --path . -s res://tests/teste_moto_pecas.gd   :: peças da loja das motos: barra de luz e protetor de mão no guidão (giram com ele, GDScript e C++), cárter no corpo, textura do protetor, farol da barra
+::   + print_tela com PECAS=HandGuard:HANDGUARD_01,SkidPlate:SKIDPLATE_03,Lighting:LIGHTRIG_MX_01 (moto)
 %GODOT% --headless --path . -s res://tests/teste_comandos_moto.gd :: comandos da moto (NOSSO): manopla e mão, manetes e dedos, sapata e pontinha pela pele da bota, perna rolando na pedaleira, toque do câmbio, nas 10 motos (ATV não tem)
 :: + print_tela com COMANDOS_MOTO_FIXO=acel,freio,embreagem[,câmbio] fixa os comandos da moto (0..1; câmbio 1 = alavanca em cima, -1 = embaixo), ANDANDO=1 põe o piloto da moto com os pés nas pedaleiras parado (car.piloto_moto_fixo = {7: 0}, preso depois da conta do quadro), PEDAL_COR=1 pinta os pedais de vermelho
 :: DESLIGAR=barras_presas no print_tela: barras da traseira dos buggies girando com a balança como o jogo (soltas)

@@ -260,14 +260,21 @@ func _materiais_corpo(mi: MeshInstance3D, mesh: Mesh, livery: Texture2D) -> void
 ## Body (cCompPlace_Body = identidade: a origem do modelo).
 ## Bumper: FrontBumper no BUMPER. Lighting: a barra de luz do teto
 ## (LIGHTING) no LIGHTRIG, do tamanho do carro (vehicles.xml LightRigCategory)
+## Moto (BikeCompMap): barra de luz (LIGHTRIG_MX) e protetor de mão
+## (HandGuard) no Handlebar, protetor de cárter (SkidPlate) no Body. Os
+## modelos já vêm no frame do modelo; os do Handlebar giram com o guidão
+## (cCompPlace_Handlebar, como o HBarCover: acessorios_no_guidao)
 const ACESSORIOS := {"Bumper": ["parachoques", "ponto_parachoque", "ParaChoque"],
-	"Lighting": ["luzes", "ponto_luzes", "BarraDeLuz"]}
+	"Lighting": ["luzes", "ponto_luzes", "BarraDeLuz"],
+	"HandGuard": ["protetores_mao", "ponto_protetor_mao", "ProtetorMao"],
+	"SkidPlate": ["protetores_carter", "ponto_protetor_carter", "ProtetorCarter"]}
+const PONTOS_ORIGEM := ["Body", "Handlebar"]   # acessório na origem do modelo
 
 
 func tem_acessorio(slot: String) -> bool:
 	var a: Array = ACESSORIOS[slot]
 	var pt := String(pecas.get(a[1], ""))
-	return pt != "" and (pt == "Body" or points.has(pt)) and not (pecas.get(a[0], {}) as Dictionary).is_empty()
+	return pt != "" and (pt in PONTOS_ORIGEM or points.has(pt)) and not (pecas.get(a[0], {}) as Dictionary).is_empty()
 
 
 func tem_parachoque() -> bool:
@@ -276,12 +283,27 @@ func tem_parachoque() -> bool:
 
 ## depois da física (precisa dos pontos BUMPER e LIGHTRIG)
 func _load_acessorios() -> void:
+	acessorios = {}
 	for slot in ACESSORIOS:
 		var mi := _load_acessorio(slot)
-		if slot == "Bumper":
-			parachoque_mi = mi
-		else:
-			luzes_mi = mi
+		if mi:
+			acessorios[slot] = mi
+	parachoque_mi = acessorios.get("Bumper")
+	luzes_mi = acessorios.get("Lighting")
+
+
+## moto: o acessório do ponto Handlebar entra nas malhas do guidão do
+## susp_vis (gira com a direção, GDScript e C++). Depois do susp_vis.build
+func acessorios_no_guidao() -> void:
+	if susp_vis == null or not susp_vis.truck.has("Handlebar"):
+		return
+	var mudou := false
+	for slot in acessorios:
+		if String(pecas.get(ACESSORIOS[slot][1], "")) == "Handlebar":
+			susp_vis.truck.Handlebar.mis.append(acessorios[slot])
+			mudou = true
+	if mudou:
+		susp_vis.liga_cpp()
 
 
 func _load_acessorio(slot: String) -> MeshInstance3D:
@@ -310,7 +332,7 @@ func _load_acessorio(slot: String) -> MeshInstance3D:
 		material_do_jogo(m2)
 		mi.set_surface_override_material(i, m2)
 	var pt := String(pecas[a[1]])
-	mi.position = model_offset + (Vector3.ZERO if pt == "Body" else points[pt])
+	mi.position = model_offset + (Vector3.ZERO if pt in PONTOS_ORIGEM else points[pt])
 	model_root.add_child(mi)
 	return mi
 

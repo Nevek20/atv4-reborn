@@ -375,13 +375,16 @@ def to_obj(strips, name, slots=None, mtl_name=None, mat_names=None, uv2=False):
     return "\n".join(lines) + "\n", base, len(faces)
 
 
-def build_materials(path, d, strips, out_dir, tex_dir, copy_tex=False):
-    """devolve (slots por tira, {slot: nome_material}, texto do .mtl, relatório)"""
+def build_materials(path, d, strips, out_dir, tex_dir, copy_tex=False, nomes=None):
+    """devolve (slots por tira, {slot: nome_material}, texto do .mtl, relatório).
+    nomes = a lista de texturas forçada (o .pfn do modelo sem bloco próprio)"""
     batches = read_batches(d)
     slots = assign_batches(strips, batches)
     if not batches or slots[0] is None and len(set(slots)) == 1:
         return None, None, None, []
     model_idx, names = texture_names(path)
+    if nomes:
+        names = nomes
     mats, mtl, report = {}, ["# materiais gerados pelo pingu2obj.py"], []
     for slot in sorted(set(s for s in slots if s is not None)):
         if slot < 0:
@@ -423,6 +426,9 @@ def main():
     ap.add_argument("--no-mtl", action="store_true", help="não gera materiais")
     ap.add_argument("--copy-tex", action="store_true",
                     help="copia os PNGs usados pra pasta de saída (bom pra um modelo só)")
+    ap.add_argument("--nomes", default="",
+                    help="lista de texturas do modelo (vírgula), no lugar da do bloco raw "
+                         "anterior (modelo cujo .pfn não tem bloco próprio)")
     ap.add_argument("--split", action="append", default=[], metavar="NOME:TIRAS",
                     help="separa tiras num .obj próprio (peça móvel). "
                          "Ex: --split volante:44,53,54,234-242")
@@ -444,7 +450,8 @@ def main():
         slots = mats = mtl = None
         report = []
         if not args.no_mtl:
-            slots, mats, mtl, report = build_materials(f, d, strips, args.out, args.tex, args.copy_tex)
+            slots, mats, mtl, report = build_materials(f, d, strips, args.out, args.tex, args.copy_tex,
+                                                       [n for n in args.nomes.split(",") if n])
         # o Godot só reimporta o .obj quando ELE muda (o .mtl não conta): a
         # assinatura do .mtl vai num comentário, senão um .mtl novo (com
         # textura) fica com o material velho importado (sem textura, branco)

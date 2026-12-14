@@ -18,6 +18,8 @@ extends RefCounted
 ## "NerfBar") no ponto Body; o escape (Exhaust) troca o modelo junto
 ## (carro_modelo._caminho_peca_corpo). Chassi (Chassis, NOSSO, chassi_escolha):
 ## os 8 CHASSIS_ATV do catálogo (o jogo não deixa trocar; carro_dados._aplicar_chassi).
+## Moto: barra de luz (LIGHTRIG_MX, no guidão), protetor de mão (HandGuard,
+## no guidão) e de cárter (SkidPlate, no corpo), da loja do jogo, só visuais.
 ## Shocks, GearRatios, BrakeBalanceController e GearboxType ficam pro Tune &
 ## Setup. NOSSO: a tela e salvar em user://oficina.json (chave
 ## "pecas" -> carro -> {slot: peça}); só o carro do jogador.
@@ -28,7 +30,8 @@ const SALVAS := "user://oficina.json"
 const COMPONENTES := "res://data/componentes.xml"   # catálogo de peças do jogo (xml 14882)
 const MATERIAIS := "res://data/materials_rx01.xml"
 const SLOTS := ["EngineInternals", "EngineManagement", "EngineHeader", "Exhaust", "IntakeKit",
-	"GearboxLevel", "Clutch", "Brake", "Suspension", "BodyMass", "Tire", "Alloy", "Bumper", "Lighting", "Nerfbar", "Chassis"]
+	"GearboxLevel", "Clutch", "Brake", "Suspension", "BodyMass", "Tire", "Alloy", "Bumper", "Lighting", "Nerfbar",
+	"HandGuard", "SkidPlate", "Chassis"]
 # Tune & Setup do jogo (TUNE_AND_SETUP: GEARBOX, SHOCKS, GEAR RATIOS, FINAL DRIVE;
 # o balanço de freio não aparece no menu de buggy/truck, fica o 0.5 do perfil)
 ## FinalDriveRatio: só o ATV tem (a final dele é peça: TunedSX 1 ... TunedGP 0);
@@ -40,8 +43,13 @@ const NOMES := {"EngineInternals": "Motor (interno)", "EngineManagement": "Inje�
 	"EngineHeader": "Coletor", "Exhaust": "Escape", "IntakeKit": "Admissão",
 	"GearboxLevel": "Câmbio", "Clutch": "Embreagem", "Brake": "Freio",
 	"Suspension": "Suspensão", "BodyMass": "Peso", "Tire": "Pneu", "Alloy": "Aro",
-	"Bumper": "Para-choque", "Lighting": "Barra de luz", "Nerfbar": "Nerf bar", "Chassis": "Chassi (nosso)"}
-const VISUAIS := ["Alloy", "Bumper", "Lighting", "Nerfbar", "Chassis"]   # só aparência: o "Tudo no máximo" não mexe
+	"Bumper": "Para-choque", "Lighting": "Barra de luz", "Nerfbar": "Nerf bar", "HandGuard": "Protetor de mão",
+	"SkidPlate": "Protetor de cárter", "Chassis": "Chassi (nosso)"}
+const VISUAIS := ["Alloy", "Bumper", "Lighting", "Nerfbar", "HandGuard", "SkidPlate", "Chassis"]   # só aparência: o "Tudo no máximo" não mexe
+# slots do catálogo (componentes.xml) que não estão no upgrades.xml
+const CATALOGO := ["Tire", "Alloy", "Bumper", "Lighting", "Nerfbar", "HandGuard", "SkidPlate", "Chassis"]
+# protetor de cárter da moto: o acabamento de cada um (textura do modelo)
+const CARTER := {"SKIDPLATE_01": "inox", "SKIDPLATE_02": "arco-íris", "SKIDPLATE_03": "carbono"}
 
 
 ## {slot: [peça, ...]} da classe, na ordem do XML; e {peça: {efeito: valor}}
@@ -103,7 +111,7 @@ static func _pneus(classe: String, out: Dictionary) -> void:
 			var n := x.get_node_name()
 			if n == classe:
 				dentro = true
-			elif dentro and n in ["Tire", "Alloy", "Bumper", "Lighting", "Nerfbar", "Chassis"]:
+			elif dentro and n in CATALOGO:
 				no_tire = n == "Tire"
 				slot = n
 				lista = []
@@ -114,7 +122,7 @@ static func _pneus(classe: String, out: Dictionary) -> void:
 				out.efeitos[c] = {"atrito na terra": atrito.get(c, "?")} if no_tire else {}
 		elif t == XMLParser.NODE_ELEMENT_END:
 			var n := x.get_node_name()
-			if n in ["Tire", "Alloy", "Bumper", "Lighting", "Nerfbar", "Chassis"]:
+			if n in CATALOGO:
 				slot = ""
 			elif n == classe and dentro:
 				break
@@ -170,8 +178,12 @@ static func rotulo(peca: String) -> String:
 	# ATV: o jogo mostra Bumper 01..08 (ACMOD 1..4, DGMOD 5..8), Lightrig e NERFBAR
 	if peca.begins_with("BUMPER_ATV_"):
 		return "Para-choque %d" % (peca.get_slice("_", 3).to_int() + (4 if peca.contains("DGMOD") else 0))
-	if peca.begins_with("LIGHTRIG_ATV_"):
+	if peca.begins_with("LIGHTRIG_ATV_") or peca.begins_with("LIGHTRIG_MX_"):
 		return "Barra %d" % peca.get_slice("_", 2).to_int()
+	if peca.begins_with("HANDGUARD_"):
+		return "Protetor %d" % peca.get_slice("_", 1).to_int()
+	if peca.begins_with("SKIDPLATE_"):
+		return "Protetor %d (%s)" % [peca.get_slice("_", 1).to_int(), CARTER.get(peca, "")]
 	if peca.begins_with("CHASSIS_ATV_"):
 		return "Chassi %d" % peca.get_slice("_", 2).to_int()
 	if peca.begins_with("NERFBAR_"):
