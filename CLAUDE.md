@@ -501,7 +501,10 @@ Frota
   AnimationSet (Heel_Clicker = HEELCLICKER), nunca o nome direto.
   Som do motor: bNN do gerar_motores (a moto real, docs/som_motor.md).
   Comandos (NOSSO, comandos_moto.gd, teste_comandos_moto): manopla 70° e
-  a mão só 25° (presa nela o pulso descia 7 cm), dedos nas manetes, pedal
+  a mão só 25° (presa nela o pulso descia 7 cm), só o indicador na manete
+  (com o anelar a mão abria), manete vem PRO PILOTO, pelos BOTÕES
+  (car.freio_mao e car.emb_in: o freio do jogo parado e a embreagem
+  automática deixavam elas puxadas), tudo em mola crítica, pedal
   do freio no eixo da pedaleira e câmbio no motor, o pé rolando na
   pedaleira com a perna por IK (piloto.girar_pe). Desenhados na pele da
   bota com o piloto pilotando: prender o estado 7 com car.piloto_moto_fixo

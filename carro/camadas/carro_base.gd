@@ -460,6 +460,10 @@ var ar_libera := false        # veículo+0xb30: soltou o acelerador nesse voo
 # O jogo não tem freio de mão: segurar abre a embreagem (0x20c558) e dar um
 # toque virando e acelerando faz a "Clutch Turn" (powerslide, 0x214610)
 var emb_in := 0.0
+# freio que o piloto aperta (o botão, 0..1), sem o freio que o jogo segura
+# parado (0x202df0) e zero de ré (o botão vira acelerador): só pro visual, a
+# manete e o pedal da moto (comandos_moto, NOSSO)
+var freio_mao := 0.0
 # powerslide (0x214610): estado corpo+0x74c (0 nada, 1 crescendo, 2 ativo,
 # 3 sumindo), quantidade 0x744, escala pela velocidade 0x748 e a embreagem do
 # passo anterior 0x740

@@ -295,6 +295,7 @@ func _physics_process(dt: float) -> void:
 	var up := b.y
 	var fwd_body := b.z
 	var v_body_f := linear_velocity.dot(fwd_body)
+	var brk_botao := brk_raw            # o que o piloto aperta (comandos_moto)
 
 	if not manual:
 		_pedais_auto(dt, v_body_f, thr_raw, brk_raw)
@@ -321,6 +322,7 @@ func _physics_process(dt: float) -> void:
 		reverse_hold = 0.0
 	thr_cx = thr_raw
 	brk_cx = brk_raw
+	freio_mao = 0.0 if want_rev else brk_botao
 	# largada: o freio fica preso nas rodas DEPOIS da lógica dos pedais (que
 	# engataria a ré com o freio parado); a embreagem aberta deixa acelerar
 	if largada_presa:

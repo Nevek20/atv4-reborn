@@ -14,7 +14,13 @@ extends Node3D
 ##  - manopla direita: eixo = do centro da ponta de dentro pro da de fora;
 ##    acelerando, o topo vem pro piloto (o jogo é mão esquerda: frame do jogo);
 ##  - manete: pivô na ponta de dentro (o suporte), eixo de lado da manete e
-##    da direção do piloto, a ponta vem pra manopla.
+##    da direção do piloto, a ponta vem pra manopla (pro piloto, z -).
+## Comandos = os botões do piloto: freio = o que ele aperta (car.freio_mao,
+## sem o freio que o jogo segura parado: parado as manetes ficavam puxadas
+## e o botão não mudava nada), embreagem = o botão dela (car.emb_in, o
+## Espaço). Só o indicador vai pra manete (motocross), o resto fica fechado
+## na manopla. Tudo anda em mola crítica (sai devagar e assenta sem passar):
+## o dedo chega na manete e ela vem junto com ele.
 ## Pedais (o modelo do jogo não tem: desenho nosso, metal escuro). Na pose
 ## de pilotar a bota fica apoiada na pedaleira (o arco em cima da barra) e
 ## é a mesma nas 10 motos (muda até 7 mm com a moto parada mais ou menos
@@ -34,7 +40,19 @@ extends Node3D
 ## fixa os comandos (prints; acel, freio e embreagem 0..1, câmbio 1 = a
 ## alavanca em cima, -1 = embaixo).
 
-const SUAVE := 0.05             # s: a peça vai atrás do comando (teclado = 0 ou 1)
+## molas críticas (o Matheus: "falta uma fluidez"; a 1ª versão ia atrás do
+## botão numa exponencial de 0.05 s e o teclado, 0 ou 1, fazia a peça
+## saltar): w em rad/s, 90% do caminho em 3.89 / w segundos
+const W_ACEL := 24.0            # manopla: 0.16 s
+const W_MANETE := 18.0          # manete puxando e voltando: 0.22 s
+const W_DEDO := 26.0            # o dedo da manopla pra manete e de volta: 0.15 s
+const W_PE := 16.0              # pedal do freio, o pé e o pé saindo da pedaleira: 0.24 s
+## a manete só vem com o dedo nela: da metade do caminho do dedo em diante
+const DEDO_PEGA := 0.5
+## dedos que vão pra manete: só o indicador (motocross: 1 dedo no freio e na
+## embreagem, o resto fechado na manopla). O indicador e o anelar (que leva os
+## 3 de fora) juntos deixavam a mão aberta: o Matheus reprovou
+const DEDOS := ["index"]
 ## giro da manopla acelerando tudo (as de verdade: 1/4 de volta, as de
 ## motocross de giro rápido uns 70°)
 const CURSO_ACEL := deg_to_rad(70.0)
@@ -43,9 +61,6 @@ const CURSO_ACEL := deg_to_rad(70.0)
 ## presa na manopla levava o pulso 7 cm pra baixo a 40°
 const MAO_ACEL := deg_to_rad(25.0)
 const CURSO_MANETE := deg_to_rad(12.0)   # manete puxada até encostar perto da manopla
-## dedos (indicador e anelar, que leva os 3 de fora) saem da manopla e vão
-## pra manete: cheios com a manete puxada PEGA (antes disso misturando)
-const PEGA := 0.15
 ## ponta do dedo: em cima da quina da frente da manete (m, frame dela; a
 ## almofada da luva fica 8 mm abaixo da ponta) e a junta do meio pro alto e
 ## pra frente. O nó dos dedos fica 7 cm acima e atrás da manete e o dedo tem
@@ -88,6 +103,9 @@ var div: Dictionary
 var acel := 0.0                 # comandos suavizados (0..1)
 var freio := 0.0
 var embreagem := 0.0            # 1 = manete puxada (embreagem aberta)
+var dedo_d := 0.0               # indicador direito: 0 na manopla, 1 na manete do freio
+var dedo_e := 0.0               # indicador esquerdo (embreagem)
+var _vel := {}                  # velocidade de cada mola (_mola)
 var fixo := PackedFloat32Array()  # COMANDOS_MOTO_FIXO (prints)
 var pedal_freio: Node3D
 var pedal_cambio: Node3D
@@ -213,10 +231,11 @@ func _peca(nome: String, p: Dictionary, mats: Array) -> Node3D:
 	return piv
 
 
-## comandos (0..1): acelerador, freio e embreagem (1 - car.clutch: aberta =
-## manete puxada). "mao" = 0 com a mão fora do guidão (manobra): solta.
-## marcha = a de agora (o toque do câmbio a cada troca); pes = 1 com os pés
-## nas pedaleiras (0 parado ou em manobra: os pedais soltos, o pé não gira)
+## comandos (0..1): acelerador, freio (o botão, car.freio_mao) e embreagem
+## (o botão, car.emb_in). "mao" = 0 com a mão fora do guidão (manobra):
+## solta. marcha = a de agora (o toque do câmbio a cada troca); pes = 1 com
+## os pés nas pedaleiras (0 parado ou em manobra: os pedais soltos, o pé
+## não gira)
 func passo(dt: float, acelerador: float, freio_in: float, emb: float, mao_d := 1.0, mao_e := 1.0,
 		marcha := 1, pes := 1.0) -> void:
 	if marcha != _marcha:
@@ -231,12 +250,17 @@ func passo(dt: float, acelerador: float, freio_in: float, emb: float, mao_d := 1
 		emb = fixo[2]
 		dt = 1e9
 	if dt > 0.0:
-		var k := 1.0 - exp(-dt / SUAVE)
-		acel += (clampf(acelerador, 0.0, 1.0) * mao_d - acel) * k
-		freio += (clampf(freio_in, 0.0, 1.0) * mao_d - freio) * k
-		embreagem += (clampf(emb, 0.0, 1.0) * mao_e - embreagem) * k
-		freio_pe += (clampf(freio_in, 0.0, 1.0) * pes - freio_pe) * k
-		pes_peso += (clampf(pes, 0.0, 1.0) - pes_peso) * k
+		var fa := clampf(freio_in, 0.0, 1.0) * mao_d
+		var ea := clampf(emb, 0.0, 1.0) * mao_e
+		# o dedo vai pra manete com o botão e ela vem quando ele chega; soltando,
+		# ela volta com o dedo nela e ele só sai quando ela já voltou
+		dedo_d = _mola("dedo_d", dedo_d, 1.0 if fa > 0.02 or freio > 0.05 else 0.0, W_DEDO, dt)
+		dedo_e = _mola("dedo_e", dedo_e, 1.0 if ea > 0.02 or embreagem > 0.05 else 0.0, W_DEDO, dt)
+		freio = _mola("freio", freio, fa * _pega(dedo_d), W_MANETE, dt)
+		embreagem = _mola("emb", embreagem, ea * _pega(dedo_e), W_MANETE, dt)
+		acel = _mola("acel", acel, clampf(acelerador, 0.0, 1.0) * mao_d, W_ACEL, dt)
+		freio_pe = _mola("freio_pe", freio_pe, clampf(freio_in, 0.0, 1.0) * pes, W_PE, dt)
+		pes_peso = _mola("pes", pes_peso, clampf(pes, 0.0, 1.0), W_PE, dt)
 	manopla.basis = Basis(div.manopla.eixo, div.manopla.sinal * acel * CURSO_ACEL)
 	manete_d.basis = Basis(div.manete_d.eixo, freio * CURSO_MANETE)
 	manete_e.basis = Basis(div.manete_e.eixo, embreagem * CURSO_MANETE)
@@ -245,13 +269,33 @@ func passo(dt: float, acelerador: float, freio_in: float, emb: float, mao_d := 1
 	pedal_cambio.basis = Basis(Vector3.RIGHT, angulo_cambio())
 
 
-## giro da alavanca do câmbio agora (rad, + = desce): meia senoide no toque
+## mola crítica (x'' = -2w x' - w² (x - alvo), conta exata no passo: estável
+## em qualquer dt), presa em 0..1. A velocidade fica no _vel[nome]
+func _mola(nome: String, x: float, alvo: float, w: float, dt: float) -> float:
+	var v: float = _vel.get(nome, 0.0)
+	var y := x - alvo
+	var e := exp(-w * dt)
+	var c := v + w * y
+	var x1 := alvo + (y + c * dt) * e
+	_vel[nome] = (v - w * c * dt) * e
+	if x1 < 0.0 or x1 > 1.0:
+		_vel[nome] = 0.0
+	return clampf(x1, 0.0, 1.0)
+
+
+## quanto a manete acompanha o botão com o dedo no caminho d (0..1)
+static func _pega(d: float) -> float:
+	return clampf((d - DEDO_PEGA) / (1.0 - DEDO_PEGA), 0.0, 1.0)
+
+
+## giro da alavanca do câmbio agora (rad, + = desce): seno² no toque
 func angulo_cambio() -> float:
 	if fixo.size() >= 4:            # prints: 1 = em cima, -1 = embaixo
 		return -fixo[3] * CURSO_CAMBIO
 	if troca_t >= TROCA:
 		return 0.0
-	return -troca_lado * CURSO_CAMBIO * sin(PI * troca_t / TROCA)
+	var sn := sin(PI * troca_t / TROCA)
+	return -troca_lado * CURSO_CAMBIO * sn * sn     # sai e volta sem tranco
 
 
 ## giro de cada pé rolando na pedaleira (rad, + = dedão pra baixo):
@@ -265,21 +309,22 @@ static func pivo_pe(k: int) -> Vector3:
 	return Vector3(FREIO_PIVO.x * (1.0 if k == 0 else -1.0), PEDALEIRA.x, PEDALEIRA.y)
 
 
-## dedos nas manetes (dedo_em): o nó de cada dedo projetado na linha da
+## dedos nas manetes (dedo_em): o nó do indicador projetado na linha da
 ## manete (pivô -> ponta) dá onde ele pega; a ponta vai na frente da manete
-## ali (perfil: a frente da malha a cada 5 mm). Depois do guidão girar
-## (susp_vis.update) e da pose final da mão
+## ali (perfil: a frente da malha a cada 5 mm), com o peso do caminho dele
+## (dedo_d / dedo_e). Depois do guidão girar (susp_vis.update) e da pose
+## final da mão
 func dedos(piloto) -> void:
 	var sk: Transform3D = piloto.skel.global_transform
 	var sk_inv := sk.affine_inverse()
-	for lado in [["right", manete_d, div.manete_d, freio], ["left", manete_e, div.manete_e, embreagem]]:
-		var w: float = clampf(lado[3] / PEGA, 0.0, 1.0)
+	for lado in [["right", manete_d, div.manete_d, dedo_d], ["left", manete_e, div.manete_e, dedo_e]]:
+		var w: float = lado[3]
 		if w <= 0.0:
 			continue
 		var gx: Transform3D = (lado[1] as Node3D).global_transform
 		var gx_inv := gx.affine_inverse()
 		var dm: Dictionary = lado[2]
-		for dedo in ["index", "ring"]:
+		for dedo in DEDOS:
 			var nome: String = lado[0] + "_" + dedo
 			var no: Vector3 = piloto.no_dedo(nome)
 			if not no.is_finite():
@@ -398,8 +443,10 @@ static func _dividir(m: ArrayMesh) -> Dictionary:
 		var xf: float = maxf(absf(cn.position.x), absf(cn.end.x))
 		var piv := _media(pn, func(p: Vector3) -> bool: return absf(p.x) < xi + 0.015)
 		var ponta := _media(pn, func(p: Vector3) -> bool: return absf(p.x) > xf - 0.015)
-		# eixo de lado da manete e da direção do piloto: girando +, a ponta vem pra trás
-		var e := (ponta - piv).normalized().cross(Vector3.BACK).normalized()
+		# eixo de lado da manete e da direção do piloto: girando +, a ponta vem
+		# pra trás (pro piloto, z -). Com o BACK (z +) ela ia pra frente, longe
+		# da manopla (o Matheus achou)
+		var e := (ponta - piv).normalized().cross(Vector3.FORWARD).normalized()
 		var mn2 := _malha(m, arrs, func(st: Vector2i) -> bool: return mn.tris.has(st), piv)
 		out["manete_d" if sx > 0.0 else "manete_e"] = {"malha": mn2.malha, "sups": mn2.sups,
 			"pivo": piv, "eixo": e, "ponta": ponta - piv, "perfil": _perfil(pn, piv, ponta)}

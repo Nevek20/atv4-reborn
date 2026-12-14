@@ -4054,11 +4054,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Manopla gira 70° (as de motocross de giro rápido) e a mão gira junto só
     25°: a mão inteira presa na manopla a 40° levava o pulso 7 cm pra baixo
     (o braço acompanha pelo IK de 2 ossos, piloto.torcer_mao).
-  - Manetes puxam 12°. Os dedos (indicador e anelar, o anelar leva os 3 de
-    fora) vão pra frente da manete: no nó dos dedos projetado na linha
+  - Manetes puxam 12° (a ponta vem 3.3 cm pro piloto e fica a 1.6 cm da
+    manopla). Só o indicador vai pra frente da manete (motocross: 1 dedo),
+    o resto fica fechado na manopla: no nó dos dedos projetado na linha
     dela, a ponta em cima da quina da frente. Na frente ou embaixo dela o
     dedo não alcança (o nó fica 7 cm acima e atrás, o dedo tem 10 cm).
-    Freio = os dois freios do jogo juntos; embreagem = 1 - car.clutch.
+  - 2ª rodada (o Matheus testou): "dedos esquisitos, mão com os dedos muito
+    abertos", "o freio não funciona do jeito que deveria", "Espaço não mexe
+    a embreagem", "a manete não deveria vir pra trás? ela vai pra frente" e
+    "falta fluidez". Os 4 tinham causa:
+    - o eixo da manete era (ponta - pivô) x BACK: girando +, a ponta ia
+      pra frente (z +), pra longe da manopla. Agora x FORWARD;
+    - freio = os dois freios do jogo, e parado o jogo segura freio 1.0
+      (0x202df0): as manetes ficavam puxadas e o botão não mudava nada.
+      Embreagem = 1 - car.clutch: a automática fica aberta na lenta, então
+      ela também ficava puxada e o Espaço não mudava nada. Agora são os
+      botões: car.freio_mao (o freio que ele aperta, zero de ré, onde o
+      botão vira acelerador) e car.emb_in (o Espaço, suavizado pelo jogo);
+    - o indicador e o anelar (que leva os 3 de fora) iam juntos: a mão
+      abria inteira. Agora só o indicador;
+    - tudo ia atrás do botão numa exponencial de 0.05 s e o dedo pulava pro
+      peso da manete em 15% do caminho: o teclado (0 ou 1) dava tranco.
+      Agora é mola crítica (conta exata no passo, estável em qualquer dt):
+      manopla 0.16 s, manete 0.22 s, dedo 0.15 s, pedal 0.24 s (90%). O
+      dedo sai primeiro e a manete só vem da metade do caminho dele em
+      diante; soltando, ela volta com o dedo nela e ele só sai quando ela
+      já voltou. O toque do câmbio é seno² (sai e volta sem tranco).
   - Pedais (desenho nosso, metal escuro): freio no pé direito girando no
     eixo da pedaleira, braço por dentro e por baixo da bota, sapata por
     baixo da sola (deitada como ela); câmbio com o eixo no motor na frente
@@ -4093,9 +4114,11 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     minf(d, NaN) fica com o NaN (o mínimo saía só dos triângulos depois
     dele, 3 a 5 cm a mais). Comparar com "if dd < d".
   - teste_comandos_moto: nas 10 motos, divisão do guidão, manopla, mão,
-    manetes e dedos, sapata e pontinha pela pele da bota, a perna (quadril
-    parado, tornozelo no arco da pedaleira, pé no ângulo do pedal) e o
-    toque do câmbio; ATV não tem.
+    manetes (soltas paradas, a ponta vindo pro piloto) e o indicador, a
+    mola (a manete só sai com o dedo no caminho, 90% em 0.36 s, nada passa
+    de 0..1, volta a zero solta), sapata e pontinha pela pele da bota, a
+    perna (quadril parado, tornozelo no arco da pedaleira, pé no ângulo do
+    pedal) e o toque do câmbio; ATV não tem.
   - teste_moto conferia a palma direita no alvo do jogo: acelerando dava 20
     mm (a mão gira 25° com a manopla). Agora o alvo gira junto pela mesma
     conta do carro (car.torcao_manopla): 0.6 mm na reta.

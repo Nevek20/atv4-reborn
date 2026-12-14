@@ -7,8 +7,12 @@ extends SceneTree
 ##  - a malha do guidão se divide: manopla (48 faces) e as 2 manetes (40),
 ##    o guidão fica sem elas, e as peças ficam presas na malha do guidão;
 ##  - manopla gira CURSO_ACEL acelerando e a mão gira junto (MAO_ACEL);
-##    manetes puxam CURSO_MANETE e as pontas dos dedos (indicador e anelar
-##    das 2 mãos) chegam na frente da manete (< 1.5 cm do alvo);
+##    manetes puxam CURSO_MANETE com a ponta vindo pro piloto (z -, pra
+##    manopla: a 1ª versão jogava pra frente) e a ponta do indicador das 2
+##    mãos (Comandos.DEDOS, o resto fica fechado na manopla) chega na frente
+##    da manete (< 1.5 cm do alvo);
+##  - mola crítica: o botão apertado e solto anda sem passar de 0..1 e
+##    assenta (manete, dedo e manopla), parado as manetes ficam soltas;
 ##  - pedais pela pele das botas (os triângulos da bota na pose de agora):
 ##    sapata do freio por baixo da sola (vão de 0 a 8 mm parado, o mesmo
 ##    freando: o pé rola na pedaleira junto, no mesmo eixo), pontinha do
@@ -351,6 +355,9 @@ func _confere_perna(car, lado: String, ang: float, nome: String) -> void:
 # ---- etapas ----
 
 func _parado(car, cm) -> void:
+	_faixa("manete do freio parado (°)", rad_to_deg(cm.manete_d.basis.get_rotation_quaternion().get_angle()), 0.0, 0.01)
+	_faixa("manete da embreagem parado (°)", rad_to_deg(cm.manete_e.basis.get_rotation_quaternion().get_angle()), 0.0, 0.01)
+	_mola(car, cm)
 	var botas := _botas(car)
 	var vs := _vao_sapata(cm, botas)
 	var vp := _vao_pino(cm, botas)
@@ -373,13 +380,18 @@ func _freio(car, cm) -> void:
 	_faixa("sapata freando (maior)", vs.y, -0.001, 0.009)
 	_faixa("manete do freio (°)", rad_to_deg(cm.manete_d.basis.get_rotation_quaternion().get_angle()), 11.9, 12.1)
 	_faixa("manete da embreagem (°)", rad_to_deg(cm.manete_e.basis.get_rotation_quaternion().get_angle()), 11.9, 12.1)
+	# a ponta vem pro piloto (z -, 3.3 cm: manete de ~16 cm a 12°; a manopla fica a 1.6 cm)
+	for lado in [["freio", cm.manete_d, cm.div.manete_d], ["embreagem", cm.manete_e, cm.div.manete_e]]:
+		var ponta: Vector3 = lado[2].ponta
+		var puxada: Vector3 = (lado[1] as Node3D).basis * ponta
+		_faixa("ponta da manete do %s z (m)" % lado[0], puxada.z - ponta.z, -0.04, -0.02)
 	# pontas dos dedos x alvo (a frente da manete na altura do nó)
 	var pil = car.piloto
 	var sk: Skeleton3D = pil.skel
 	var pior := 0.0
 	for lado in [["right", cm.manete_d, cm.div.manete_d], ["left", cm.manete_e, cm.div.manete_e]]:
 		var gx: Transform3D = (lado[1] as Node3D).global_transform
-		for dedo in ["index", "ring"]:
+		for dedo in Comandos.DEDOS:
 			var d: Array = pil._dedos.get(lado[0] + "_" + dedo, [])
 			if d.is_empty():
 				_falha("%s: sem o dedo %s_%s" % [lista[i], lado[0], dedo])
@@ -429,3 +441,37 @@ func _toque(car, cm) -> void:
 	_faixa("toque no fim (°)", rad_to_deg(fim), -0.001, 0.001)
 	cm.passo(0.0, 0.0, 0.0, 0.0, 1.0, 1.0, car.gear, 0.0)  # volta pra marcha do carro sem tocar
 	cm.troca_t = Comandos.TROCA
+
+
+## mola crítica: aperta e solta o freio (teclado, 0 ou 1) a 50 Hz. Nada passa
+## de 0..1, a manete só sai com o dedo já no caminho (DEDO_PEGA), chega em
+## 90% em ~0.3 s e volta a zero solto. Restaura o estado no fim
+func _mola(car, cm) -> void:
+	var fixo: PackedFloat32Array = cm.fixo
+	cm.fixo = PackedFloat32Array()
+	var dt := 0.02
+	var m: int = maxi(car.gear, 1)
+	var t90 := -1.0
+	var antes_do_dedo := true
+	var fora := 0
+	for k in 40:                    # 0.8 s apertado
+		cm.passo(dt, 0.0, 1.0, 1.0, 1.0, 1.0, m, 1.0)
+		if cm.freio > 0.0 and cm.dedo_d < Comandos.DEDO_PEGA:
+			antes_do_dedo = false
+		if cm.freio < 0.0 or cm.freio > 1.0 or cm.dedo_d > 1.0 or cm.embreagem > 1.0:
+			fora += 1
+		if t90 < 0.0 and cm.freio >= 0.9:
+			t90 = (k + 1) * dt
+	var cheio: float = cm.freio
+	for k in 40:                    # 0.8 s solto
+		cm.passo(dt, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0)
+		if cm.freio < 0.0 or cm.dedo_d < 0.0:
+			fora += 1
+	print("%s mola: manete em 90%% com %.2f s, cheia %.3f, solta %.4f (dedo %.4f)" % [lista[i], t90, cheio, cm.freio, cm.dedo_d])
+	if not antes_do_dedo or fora > 0:
+		_falha("%s: mola da manete (antes do dedo %s, fora de 0..1 %d vezes)" % [lista[i], not antes_do_dedo, fora])
+	_faixa("manete 90% (s)", t90, 0.15, 0.45)
+	_faixa("manete cheia", cheio, 0.99, 1.0)
+	_faixa("manete solta", cm.freio, 0.0, 0.001)
+	cm.fixo = fixo
+	cm.passo(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0)

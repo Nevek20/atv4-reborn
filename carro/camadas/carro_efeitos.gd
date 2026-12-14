@@ -503,7 +503,7 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 			var mb: Array = manobra_anim.pose() if manobra_anim else []
 			if comandos_moto:      # NOSSO: manopla, manetes e pedais (mão fora do guidão = solta)
 				var fora := piloto_fora()
-				comandos_moto.passo(dt, throttle, brake_in, 1.0 - clutch,
+				comandos_moto.passo(dt, throttle, freio_mao, emb_in,
 					0.0 if fora else (float(mb[7]) if mb.size() >= 9 else 1.0),
 					0.0 if fora else (float(mb[8]) if mb.size() >= 9 else 1.0),
 					gear, 0.0 if fora or mb.size() >= 9 else 1.0 - piloto_moto[7])
