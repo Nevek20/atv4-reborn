@@ -331,6 +331,7 @@ const PAINEL_MOTOS := {
 }
 var acelerador: Node3D = null    # ATV: alavanca do acelerador e o polegar (melhoria nossa, acelerador.gd)
 var comandos_moto: Node3D = null # moto: manopla, manetes e pedais, com a mão e os pés (melhoria nossa, comandos_moto.gd)
+var suspensao_moto = null        # moto: garfo no eixo de direção e amortecedor na balança (melhoria nossa, suspensao_moto.gd)
 var sujeira_nivel := 0.0      # objeto da sujeira (veículo+0xa80) +0xc0, 0..1
 var sujeira = null
 # lama das rodas (0x224418/0x2242d0, mesmo objeto +0x10..+0x4c): vira a

@@ -4143,6 +4143,42 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_borrao_rodas: na BIKE_05 a malha da roda é a do jogo, o aro
     IG_WHEEL_MX recortado na roda e nas 8 cópias.
 
+- Suspensão da moto (NOSSO, "suspensao_moto", dez/2026; o Matheus: "as
+  suspensões das motos estão varando e saindo do lugar"). Dois problemas,
+  os dois são o jogo:
+  - Garfo: o tubo de cima (o grosso, de fora) é da malha do GUIDÃO (y 0.58
+    a 1.12) e o de baixo é o FrontShock (y 0.22 a 0.81): o garfo já é
+    telescópico no modelo. Mas o 0x21f488 sobe o FrontShock RETO no curso
+    da roda (W+0x20 = (0, 1, 0)) e o garfo é inclinado ~27° (eixo de
+    direção (0, 0.889, -0.459)): o tubo de baixo sai de lado do de cima
+    |x eixo.z|, 4.9 cm parada, 14.7 cm no máximo (x 0.32, furava a
+    carenagem) e 9.2 cm esticada (x -0.2). O curso das motos vai de -0.2 a
+    0.32 (Guv'nor 0.4) e parada fica em 0.105 a 0.129.
+    Agora ele corre no eixo de direção, s = x / eixo.y (a mesma altura do
+    jogo), e fica dentro do tubo de cima no curso todo (o topo vai de 0.605
+    a 1.125: o tubo de cima é 0.58 a 1.121). A roda da frente vai junto
+    com o garfo: z = pz + x eixo.z / eixo.y (-5.5 cm parada, -16.5 cm no
+    máximo; numa moto de verdade ela também anda pra trás comprimindo). A
+    física (esfera da roda) continua a do jogo.
+  - Amortecedor de trás: no jogo é da carroceria (parado) e a balança gira
+    em volta do ARM_PIVOT (até ~33° no máximo): ela atravessava o
+    amortecedor comprimindo e descolava dele esticando. Os 8 pedaços dele
+    (corpo, haste, mola, adesivo e olho de cima) são os mesmos nas 10
+    motos (BikeCompMap_Generic); saem da carroceria pela caixa (largura <
+    9 cm, |x| < 5 cm, y 0.33 a 0.82, z -0.40 a -0.16) e ficam presos no
+    olho de cima (T, no quadro) e no de baixo (B, em cima da balança: um
+    amortecedor direto na balança, como o PDS da KTM), esticando entre os
+    dois. No máximo ele fica com 80 a 85% do comprimento.
+  - Uma conta só nos dois modos: suspensao_moto.passo roda depois do
+    suspension_visual.update (GDScript ou C++ suspensao.cpp). A roda da
+    frente vai em z absoluto (o += dobrava no teste_cpp, que chama o update
+    duas vezes).
+  - teste_suspensao_moto: nas 10 motos nos cursos mínimo, parado e máximo,
+    topo do tubo de baixo no eixo (< 1 mm) subindo o x, o ponto do garfo
+    que fica no cubo no curso 0 continua no cubo, olho de cima parado e o
+    de baixo na balança (< 1 mm); desligada, o jogo (fora do eixo
+    |x eixo.z| e sem o nó do amortecedor).
+
 ## Pista CL01 (nov/2026)
 
 - O Matheus pediu outra pista pra testar o ATV "numa pista certa" (a dos

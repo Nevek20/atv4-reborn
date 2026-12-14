@@ -889,6 +889,8 @@ static func haste_estica(k: Dictionary, hs: Transform3D) -> Transform3D:
 func update(steer_angle: float) -> void:
 	_corrente_passo()
 	if _cpp and _cpp.update(steer_angle):
+		if car.suspensao_moto:           # NOSSO: depois da conta do jogo, nos 2 modos
+			car.suspensao_moto.passo(self, steer_angle)
 		return
 	for k in corners:
 		var w: Dictionary = k.wheel
@@ -944,3 +946,5 @@ func update(steer_angle: float) -> void:
 		var t: Dictionary = truck.RearAxle
 		t.rodas[0].pivot.position = off + p.RearAxle * t.hl
 		t.rodas[1].pivot.position = off + p.RearAxle * t.hr
+	if car.suspensao_moto:               # NOSSO: garfo no eixo e amortecedor na balança
+		car.suspensao_moto.passo(self, steer_angle)

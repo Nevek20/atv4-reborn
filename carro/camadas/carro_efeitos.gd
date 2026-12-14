@@ -144,6 +144,16 @@ func _load_painel_moto() -> void:
 		painel_moto = null
 
 
+## moto: garfo no eixo de direção e amortecedor de trás na balança (NOSSO).
+## Logo depois da suspensão visual: o amortecedor sai da malha da carroceria
+func _load_suspensao_moto() -> void:
+	if not (vehicle_id.begins_with("BIKE") and _tem("suspensao_moto")):
+		return
+	suspensao_moto = preload("res://carro/visual/suspensao_moto.gd").new()
+	if not suspensao_moto.montar(self):
+		suspensao_moto = null
+
+
 ## moto: manopla girando, manetes puxando e os pedais (NOSSO). Depois da
 ## suspensão visual (as peças saem da malha do guidão) e antes da sujeira
 func _load_comandos_moto() -> void:

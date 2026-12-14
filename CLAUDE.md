@@ -502,6 +502,12 @@ Frota
   Bicycle; teste_moto_manobras). Clipe = Animation Name -> Clip do
   AnimationSet (Heel_Clicker = HEELCLICKER), nunca o nome direto.
   Som do motor: bNN do gerar_motores (a moto real, docs/som_motor.md).
+  Suspensão (NOSSO, suspensao_moto.gd, teste_suspensao_moto): o tubo de
+  cima do garfo é da malha do GUIDÃO; o jogo sobe o FrontShock reto e ele
+  saía de lado (|x eixo.z|, 15 cm no máximo): aqui corre no eixo de direção
+  e a roda da frente vai junto (z = pz + x eixo.z / eixo.y). Amortecedor de
+  trás sai da carroceria e estica entre o quadro e a balança. Roda depois
+  do update da suspensão (GDScript ou C++): uma conta só.
   Comandos (NOSSO, comandos_moto.gd, teste_comandos_moto): manopla 70° e
   a mão só 25° (presa nela o pulso descia 7 cm), só o indicador na manete
   (com o anelar a mão abria), manete vem PRO PILOTO, pelos BOTÕES

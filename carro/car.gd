@@ -93,6 +93,7 @@ func _ready() -> void:
 			spare_mesh = load(wheel_rear_file) as Mesh
 		susp_vis.build(self, points, points_rot, asset_dir, pecas.get("pecas", {}),
 			pecas.get("rally", false), ESTEPES_NOSSOS.get(chave(), pecas.get("estepe", [])), spare_mesh)
+		_load_suspensao_moto()    # moto: o amortecedor sai da carroceria (antes do motor que treme)
 	_abrir_paralama()             # NOSSO: depois das rodas e da suspensão (roda parada)
 	_load_painel_moto()           # ATV: preso na malha do guidão (susp_vis)
 	_load_acelerador()            # ATV: alavanca do polegar, também no guidão
