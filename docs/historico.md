@@ -4428,6 +4428,18 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
   os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.
   Pedi um print do que ele vê.
+  - O print dele (dez/2026): falta a Body/Fairing inteira (tanque,
+    laterais, banco e paralama de trás); a capa do guidão, a do garfo e o
+    escape aparecem. Aqui ela monta completa no Compatibility e no Forward+
+    (lavapipe), com a pintura de fábrica e com cor trocada na oficina (a
+    montada não tem alfa: sem recorte). A carenagem é filha do model_root
+    (as câmeras escondem e mostram junto). No código o único jeito é o
+    19106_bloco.obj não carregar no PC dele, e isso só dava um
+    push_warning no console. Agora: car.faltando (o que o pecas.json pede e
+    não carregou) aparece no HUD em FALTANDO, teste_pecas_carregam confere
+    as 487 peças dos 48 veículos (existe, importou, não vazio; SEM ASSETS
+    no rodar_tudo) e teste_moto e teste_atv falham com o faltando. O
+    teste_moto só monta a Guv'nor (MOTO=), por isso não pegava.
 
 ## Pista CL01 (nov/2026)
 

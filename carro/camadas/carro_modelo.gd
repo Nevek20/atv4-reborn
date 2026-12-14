@@ -163,6 +163,7 @@ func _load_pecas_corpo(livery: Texture2D) -> void:
 		var mesh: Mesh = load(path) as Mesh if ResourceLoader.exists(path) else null
 		if mesh == null:
 			push_warning("sem %s: rode o tools/gerar_buggies.py" % path)
+			faltando.append(path)
 			continue
 		if mesh is ArrayMesh and _tem("acertar_giro"):
 			mesh = _acertar_giro(mesh)
@@ -316,6 +317,7 @@ func _load_acessorio(slot: String) -> MeshInstance3D:
 	var mesh: Mesh = load(path) as Mesh if ResourceLoader.exists(path) else null
 	if mesh == null:
 		push_warning("sem %s: rode o tools/gerar_buggies.py" % path)
+		faltando.append(path)
 		return null
 	if mesh is ArrayMesh and _tem("acertar_giro"):
 		mesh = _acertar_giro(mesh)

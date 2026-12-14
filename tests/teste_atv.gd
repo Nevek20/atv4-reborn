@@ -90,6 +90,9 @@ func _frota() -> void:
 		Main.configurar(c, v)
 		c.terrain = terrain
 		root.add_child(c)
+		# arquivo do pecas.json que não carregou (o modelo fica sem a peça)
+		if not c.faltando.is_empty():
+			_falha("%s: não carregou %s" % [v.name, ", ".join(c.faltando)])
 		# peças da carroceria pelo registro (o Exhaust vai pro escape que treme, motor_treme)
 		var nomes: Array = c.pecas_corpo.keys()
 		var pinta := 0

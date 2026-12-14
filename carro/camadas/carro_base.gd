@@ -319,6 +319,7 @@ const FAROL := true
 var farol: Node = null
 var body_mi: MeshInstance3D = null
 var pecas_corpo := {}                       # ATV: peças presas na carroceria (Fairing, Exhaust, Nerfbar) -> MeshInstance3D
+var faltando := PackedStringArray()        # arquivos do pecas.json que não carregaram (o HUD avisa; teste_moto e teste_atv falham)
 var parachoque_mi: MeshInstance3D = null   # para-choque comprado (carro_modelo._load_acessorios)
 var luzes_mi: MeshInstance3D = null        # barra de luz do teto comprada (idem)
 var acessorios := {}                        # slot (Bumper, Lighting, HandGuard, SkidPlate) -> malha comprada

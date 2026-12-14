@@ -73,6 +73,14 @@ func _pecas() -> void:
 			_falha("sem a peça %s na suspensão visual" % k)
 	if not tr.has("Handlebar") or not tr.has("FrontShock"):
 		return
+	# peças do corpo (carenagem, escape) e arquivos que não carregaram: sem
+	# isso a moto ficava sem a carenagem e o teste passava (a Avenger no PC
+	# do Matheus, dez/2026)
+	for k: String in pc:
+		if k.begins_with("Body/") and not car.pecas_corpo.has(k.get_slice("/", 1)):
+			_falha("a peça %s (%s) não carregou" % [k, pc[k]])
+	if not car.faltando.is_empty():
+		_falha("não carregou %s" % ", ".join(car.faltando))
 	var capa := 1 if pc.has("Handlebar/Fairing") else 0
 	if tr.Handlebar.mis.size() != 1 + capa or tr.FrontShock.mis.size() != 1 + int(pc.has("FrontShock/Fairing")):
 		_falha("guidão %d malhas, garfo %d (pecas.json: capas %s)" % [tr.Handlebar.mis.size(),
