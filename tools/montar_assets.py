@@ -2,7 +2,8 @@
 
     python tools/montar_assets.py                       -> dados em ../atv4-dados
     python tools/montar_assets.py C:\\caminho\\atv4-dados
-    python tools/montar_assets.py --so carros pista     -> só essas etapas
+    python tools/montar_assets.py --so carros pista     -> só essas etapas (carros
+        gera antes as texturas se a pasta <dados>/texturas não existir)
     python tools/montar_assets.py --so loops            -> só os motores (o clone
         pode ter só a pasta loops: git clone --filter=blob:none --sparse ... e
         git sparse-checkout set loops, ~170 MB em vez de ~3 GB)
@@ -178,6 +179,36 @@ def guardar_editados(dados: str) -> None:
     print("  %d arquivo(s) guardado(s) em %s%s" % (len(feitos), base, ": agora é o commit no atv4-dados" if feitos else ""))
 
 
+# etapas que leem <dados>/texturas (o gob_tex2png gera)
+PRECISA_TEXTURAS = {"carros"}
+
+
+def _rotulo(cmd: list) -> str:
+    """o tool e as opções com o valor (gerar_buggies.py --classe truck)"""
+    out = [os.path.basename(cmd[0])]
+    for i, c in enumerate(cmd[1:], 1):
+        if c.startswith("--"):
+            out.append(c)
+            if i + 1 < len(cmd) and not cmd[i + 1].startswith("--") and os.sep not in cmd[i + 1] and "/" not in cmd[i + 1]:
+                out.append(cmd[i + 1])
+    return " ".join(out)
+
+
+def _motivo(log: str, antes: int) -> str:
+    """a linha que explica o erro, do pedaço do log desta rodada: a do
+    [!] (sys.exit dos tools) ou a última (o fim do traceback)"""
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            f.seek(antes)
+            linhas = [x.rstrip() for x in f.read().splitlines() if x.strip()]
+    except OSError:
+        return "(sem o log %s)" % log
+    for x in linhas:
+        if x.lstrip().startswith("[!]"):
+            return x.strip()
+    return linhas[-1].strip() if linhas else "(log vazio)"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dados", nargs="?", default=os.path.join(os.path.dirname(RAIZ), "atv4-dados"))
@@ -199,19 +230,25 @@ def main():
     os.makedirs(SAIDA, exist_ok=True)
     ruins = []
     for nome, cmd, so_se in etapas(a.dados):
-        if a.so and nome not in a.so:
+        # as texturas vêm junto com os carros quando faltam (com --so carros
+        # o gerar_buggies saía na hora sem elas: o PC do Matheus, dez/2026)
+        if a.so and nome not in a.so and not (nome == "texturas" and PRECISA_TEXTURAS & set(a.so)):
             continue
         if so_se is not None and not so_se():
-            print("  pulado  %-9s (já existe)" % nome)
+            if not a.so or nome in a.so:
+                print("  pulado  %-9s (já existe)" % nome)
             continue
         t0 = time.time()
         log = os.path.join(SAIDA, "assets_%s.log" % os.path.splitext(os.path.basename(cmd[0]))[0])
+        antes = os.path.getsize(log) if os.path.exists(log) else 0
         with open(log, "a", encoding="utf-8") as f:
             p = subprocess.run([sys.executable] + cmd, cwd=RAIZ, stdout=f, stderr=subprocess.STDOUT)
         estado = "ok" if p.returncode == 0 else "ERRO"
-        print("  %-6s  %-9s %5.0f s  %s" % (estado, nome, time.time() - t0, " ".join([os.path.basename(cmd[0])] + [c for c in cmd[1:] if c.startswith("--")])), flush=True)
+        print("  %-6s  %-9s %5.0f s  %s" % (estado, nome, time.time() - t0, _rotulo(cmd)), flush=True)
         if p.returncode != 0:
-            ruins.append(log)
+            print("          " + _motivo(log, antes), flush=True)
+            if log not in ruins:
+                ruins.append(log)
     if not a.so or "loops" in a.so:
         if glob.glob(os.path.join(a.dados, "loops", "*", "*.wav")):
             print("  ok      loops     %5d copiados (som/loops)" % copiar_loops(a.dados), flush=True)

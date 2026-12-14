@@ -4440,6 +4440,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     as 487 peças dos 48 veículos (existe, importou, não vazio; SEM ASSETS
     no rodar_tudo) e teste_moto e teste_atv falham com o faltando. O
     teste_moto só monta a Guv'nor (MOTO=), por isso não pegava.
+  - A causa (o print e a saída dele): o montar_assets --so carros pulava
+    a etapa das texturas e no PC dele não tem o <dados>/texturas (clone
+    novo do atv4-dados em Documents\Godot\Projects): o gerar_buggies
+    saía na hora ("pasta de texturas não achada", ERRO em 0 s nas 4
+    classes) e os carros ficaram com os assets de antes do conserto da
+    carenagem da Avenger (f26737f, a lista de texturas depois do cabeçalho
+    binário); as motos bônus nem tinham pasta (teste_pecas_carregam: "Stinger
+    125 sem pecas.json"). Sem FALTANDO no HUD: o pecas.json velho não
+    pedia a peça que sumia. montar_assets: carros puxa as texturas quando
+    faltam e o ERRO mostra a linha do motivo (o [!] do tool ou o fim do log).
 
 ## Pista CL01 (nov/2026)
 
