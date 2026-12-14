@@ -526,6 +526,10 @@ Frota
   pintados (painel dobrado; o UV se repete atrás e no topo: vale o mais pra
   frente), vel na esquerda, 1.0x; defletor_transparente = a bolha (texel
   (126, 202) com y >= 1.14) num nó filho em alfa 0.5, a borda clara fica.
+  Lanterna (NOSSO, teste_moto_luzes): só Vandal, Raider e Guv'nor (as que
+  têm de verdade; o Matheus pediu). Ponto nosso (LUZES_NOSSAS) na lente da
+  ponta do paralama, que é da Fairing: o luzes.gd procura nela só na moto.
+  As de motocross têm a mesma lente (refletor): ficam apagadas.
 - ATVs (main.ATVS, os 10 na ordem do jogo; teste_atv): física do buggy,
   peças "Body/<tipo>" na carroceria (car.pecas_corpo), balanças e eixo =
   classes do truck. NOSSO: eixo na altura dos cubos (eixo_segue_roda),

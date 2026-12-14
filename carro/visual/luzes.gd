@@ -203,8 +203,15 @@ func montar(c) -> bool:
 	sh.code = SHADER % GLSL_MASCARA
 	var sh_halo := Shader.new()
 	sh_halo.code = SHADER_HALO
-	for tipo in TIPOS:
-		_montar_tipo(mi, tipo, sh, sh_halo)
+	var malhas: Array[MeshInstance3D] = [mi]
+	# moto (NOSSO): a lente fica na ponta do paralama de trás, que é da
+	# carenagem (peça Fairing), não da carroceria
+	var fa: MeshInstance3D = car.pecas_corpo.get("Fairing")
+	if String(car.vehicle_id).begins_with("BIKE") and fa and fa.mesh is ArrayMesh:
+		malhas.append(fa)
+	for m in malhas:
+		for tipo in TIPOS:
+			_montar_tipo(m, tipo, sh, sh_halo)
 	re_na_lanterna = faces.re == 0 and faces.freio > 0 and car.vehicle_id.begins_with("ATV") \
 			and car._tem("re_lanterna")
 	return faces.freio + faces.re > 0
@@ -212,6 +219,7 @@ func montar(c) -> bool:
 
 func _montar_tipo(mi: MeshInstance3D, tipo: String, sh: Shader, sh_halo: Shader) -> void:
 	var def: Dictionary = TIPOS[tipo].duplicate()
+	var antes: int = faces[tipo]       # a moto passa 2 malhas (carroceria e carenagem)
 	var aj: Dictionary = MASCARA_CARRO.get(car.vehicle_id, {}).get(tipo, {})
 	def.raio = aj.get("raio", def.raio)
 	var razao: Vector2 = aj.get("razao", Vector2(2.0, 4.0))
@@ -340,7 +348,7 @@ func _montar_tipo(mi: MeshInstance3D, tipo: String, sh: Shader, sh_halo: Shader)
 		malha.surface_set_material(malha.get_surface_count() - 1, mat)
 		_mats[tipo].append(mat)
 		faces[tipo] += por_sup[s].size() / 3
-	if faces[tipo] == 0:
+	if faces[tipo] == antes:
 		return
 	var no := MeshInstance3D.new()
 	no.name = "Lente_" + tipo

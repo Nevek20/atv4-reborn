@@ -4246,6 +4246,31 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_phoenix: 84 faces, alfa 0.5, nenhuma face da bolha ficou opaca na
     Fairing, repintando (car.pintar) a bolha pega a textura nova; com as 2
     melhorias desligadas a Fairing fica inteira (973 faces) e sem nó nosso.
+- Lanterna de freio das motos (NOSSO, "luzes", dez/2026). O Matheus:
+  "todas as motos tem uma luz de freio, mas apenas as motos Vandal, Raider,
+  e a Guv'nor" e, quando eu disse que o jogo não marca ponto de luz nas
+  motos, "mas as motos tem os modelos das lanternas de freio... pq n dá?".
+  - O .pts das motos não tem BRAKE_LIGHT nem TAIL_LIGHT, e o jogo não acende
+    nada nelas. Procurando a cor de lente (a máscara do luzes.gd) na metade
+    de trás das 10: 8 têm a mesma lente vermelha na ponta do paralama de
+    trás (7 x 3 a 5 cm, textura MXBike_Engine, cor 0.54 linear), a Vandal
+    uma facetada dela (10 x 6 cm, mais escura), a Phoenix a lanterna
+    desenhada na pintura (12 x 4 cm, com os 2 piscas laranja do lado) e a
+    Avenger nenhuma. O paralama é da carenagem (peça Fairing), não da
+    carroceria.
+  - Acende só nas 3 que ele pediu, as de trilha com lanterna de verdade
+    (DR-Z400E, CRF450X e XR650L); nas de motocross a lente é refletor e
+    fica apagada. Ponto nosso no meio da lente (car.LUZES_NOSSAS) e o
+    luzes.gd procura também na Fairing quando é moto (só nela: no ATV a
+    carenagem pintada perto do ponto acenderia junto). Mesmo freio dos
+    carros (brake_in: acende parado, como o jogo segura o freio), sem ré.
+  - teste_moto_luzes: nas 3, lente na Fairing, 1 brilho a 2 cm do ponto
+    virado pra trás, acende com o freio, apaga solto e não acende na ré; as
+    outras 7 sem lanterna.
+- Avenger "sem o corpo" (item 8 do Matheus, "copo" era "corpo"): aqui ela
+  monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
+  os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.
+  Pedi um print do que ele vê.
 
 ## Pista CL01 (nov/2026)
 

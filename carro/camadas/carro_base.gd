@@ -264,6 +264,14 @@ const LUZES_NOSSAS := {
 	"TRUCK_09": {"BRAKE_LIGHT": [Vector3(-0.56, 2.13, -0.88), Vector3(0.62, 2.13, -0.88),
 			Vector3(-0.95, 1.39, -3.19), Vector3(0.95, 1.39, -3.19),
 			Vector3(-0.95, 1.19, -3.23), Vector3(0.95, 1.19, -3.23)]},
+	# motos (o .pts não tem ponto de luz): a lente vermelha na ponta do
+	# paralama de trás (peça Fairing, textura MXBike_Engine; luzes.gd procura
+	# na carenagem da moto). O Matheus: só as que têm lanterna de verdade,
+	# Vandal (DR-Z400E), Raider (CRF450X) e Guv'nor (XR650L). As de motocross
+	# têm a mesma lente (refletor) e ficam apagadas
+	"BIKE_04": {"BRAKE_LIGHT": [Vector3(0.0, 0.972, -0.934)]},
+	"BIKE_07": {"BRAKE_LIGHT": [Vector3(-0.005, 0.974, -1.061)]},
+	"BIKE_10": {"BRAKE_LIGHT": [Vector3(-0.005, 0.976, -1.078)]},
 }
 # motor e escape tremendo (melhoria nossa, motor_treme.gd: peças soltas da
 # carroceria no cofre do motor; vibração pela rotação e balanço pela carga)
