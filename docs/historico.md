@@ -4264,9 +4264,14 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     luzes.gd procura também na Fairing quando é moto (só nela: no ATV a
     carenagem pintada perto do ponto acenderia junto). Mesmo freio dos
     carros (brake_in: acende parado, como o jogo segura o freio), sem ré.
-  - teste_moto_luzes: nas 3, lente na Fairing, 1 brilho a 2 cm do ponto
-    virado pra trás, acende com o freio, apaga solto e não acende na ré; as
-    outras 7 sem lanterna.
+  - Depois o Matheus: "n precisa na Phoenix, mas o resto das motos vc pode
+    procurar q tem lanterna de freio sim, aí vc pode colocar os freios
+    funcionais nela". Acende nas 8 com a lente (as de motocross também). A
+    Phoenix fica sem (só pintada) e a Avenger não tem lente: a ponta do
+    paralama dela é pintura vermelha com o logo DG (conferido de perto).
+  - teste_moto_luzes: nas 8, lente na Fairing, 1 brilho a 2 cm do ponto
+    virado pra trás, acende com o freio, apaga solto e não acende na ré;
+    Phoenix e Avenger sem lanterna.
 - Avenger "sem o corpo" (item 8 do Matheus, "copo" era "corpo"): aqui ela
   monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
   os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.

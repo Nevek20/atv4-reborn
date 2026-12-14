@@ -1,18 +1,19 @@
 extends SceneTree
-## Lanterna de freio das motos (NOSSO, "luzes", dez/2026; o Matheus: só as
-## que têm lanterna de verdade). O .pts da moto não tem ponto de luz: o ponto
-## é nosso (car.LUZES_NOSSAS) na lente vermelha da ponta do paralama de trás,
-## que é da carenagem (peça Fairing, textura MXBike_Engine). Confere nas 10:
-##  - Vandal, Raider e Guv'nor: lente achada na Fairing (não na carroceria),
-##    1 brilho a menos de 4 cm do ponto virado pra trás, sem ré; acende com
-##    o freio, apaga solto e não acende na ré;
-##  - as outras 7 (motocross com a mesma lente de refletor, Phoenix com a
-##    lanterna pintada e Avenger sem lente): sem lanterna.
+## Lanterna de freio das motos (NOSSO, "luzes", dez/2026; o Matheus: em
+## todas que têm a lente, menos a Phoenix). O .pts da moto não tem ponto de
+## luz: o ponto é nosso (car.LUZES_NOSSAS) na lente vermelha da ponta do
+## paralama de trás, que é da carenagem (peça Fairing, textura
+## MXBike_Engine; a da Vandal é outra). Confere nas 10:
+##  - as 8 com lente: achada na Fairing (não na carroceria), 1 brilho a
+##    menos de 4 cm do ponto virado pra trás, sem ré; acende com o freio,
+##    apaga solto e não acende na ré;
+##  - Phoenix (lanterna só pintada, ele não quis) e Avenger (sem lente):
+##    sem lanterna.
 ## Uso: godot --headless --path . -s res://tests/teste_moto_luzes.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 
-const COM := ["BIKE_04", "BIKE_07", "BIKE_10"]     # Vandal, Raider, Guv'nor
+const SEM := ["BIKE_08", "BIKE_09"]     # Phoenix, Avenger
 
 var ids: Array = []
 var i := -1
@@ -55,7 +56,7 @@ func _falha(msg: String) -> void:
 func _conferir() -> void:
 	var v: Dictionary = ids[i]
 	var l = car.luzes
-	var quer: bool = v.id in COM
+	var quer: bool = not (v.id in SEM)
 	if not quer:
 		print("%s %s: %s" % [v.id, v.name, "sem lanterna" if l == null else "COM lanterna"])
 		if l != null:

@@ -265,11 +265,16 @@ const LUZES_NOSSAS := {
 			Vector3(-0.95, 1.39, -3.19), Vector3(0.95, 1.39, -3.19),
 			Vector3(-0.95, 1.19, -3.23), Vector3(0.95, 1.19, -3.23)]},
 	# motos (o .pts não tem ponto de luz): a lente vermelha na ponta do
-	# paralama de trás (peça Fairing, textura MXBike_Engine; luzes.gd procura
-	# na carenagem da moto). O Matheus: só as que têm lanterna de verdade,
-	# Vandal (DR-Z400E), Raider (CRF450X) e Guv'nor (XR650L). As de motocross
-	# têm a mesma lente (refletor) e ficam apagadas
+	# paralama de trás (peça Fairing, textura MXBike_Engine; a da Vandal é
+	# outra, facetada; luzes.gd procura na carenagem da moto). O Matheus: em
+	# todas que têm a lente. A Phoenix tem a lanterna só pintada (ele não
+	# quis) e a Avenger não tem lente
+	"BIKE_01": {"BRAKE_LIGHT": [Vector3(-0.005, 0.922, -1.001)]},
+	"BIKE_02": {"BRAKE_LIGHT": [Vector3(-0.005, 0.895, -0.942)]},
+	"BIKE_03": {"BRAKE_LIGHT": [Vector3(-0.005, 0.98, -0.9)]},
 	"BIKE_04": {"BRAKE_LIGHT": [Vector3(0.0, 0.972, -0.934)]},
+	"BIKE_05": {"BRAKE_LIGHT": [Vector3(-0.007, 0.926, -1.001)]},
+	"BIKE_06": {"BRAKE_LIGHT": [Vector3(-0.004, 0.949, -0.993)]},
 	"BIKE_07": {"BRAKE_LIGHT": [Vector3(-0.005, 0.974, -1.061)]},
 	"BIKE_10": {"BRAKE_LIGHT": [Vector3(-0.005, 0.976, -1.078)]},
 }
