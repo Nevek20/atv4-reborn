@@ -164,6 +164,23 @@ carro fantasma do replay: o jogo usa.
   archive: saem brancas.
   O Matheus não reconhece nenhuma das duas (pinturas cortadas da beta):
   entram no remake como "pinturas resgatadas", marcadas assim no menu.
+  ACHADAS (dez/2026): as texturas soltas Generic/MXBikeFairing_256index
+  (vermelha e branca, número 2, SCOTT, elf) e MXBikeFairing_256index_blue
+  (azul e branca, número 8, Moose, Shoei), 256x256, nenhum XML cita. As 2
+  servem nas 2 motos (mesmo UV do material white). O Body.pts delas tem
+  BRAKE_LIGHT na ponta do paralama (as 10 de hoje não têm).
+  - Fury das motos: Fairing/Bike_05_fury e Bike_07_fury (+ _ui em 512, o
+    layout da pintura.png da RAW e da Raider): a do modo história, na
+    oficina como resgatada desde dez/2026.
+  - Peças da loja do jogo (catálogo, 750 cada): HANDGUARD_01..03 e
+    SKIDPLATE_01..03 (Handguard_0N e Skidplate_0N no 4K; texturas
+    carbono, arco-íris e inox, mais 3 _TEST). LIGHTRIG_MX_01..03 e
+    EXHAUST_MX_01..08 já estão no pecas.json das motos.
+  - Com nome em crc: 15 escapes no 4K (20 no Vehicles_UI), 1 roda
+    (#4a3c9abc) e 3 barras de luz (só no Vehicles_UI): versões antigas.
+  - PSP_MXWheel, RIDER_100 e Rider_template_128 no Generic: sobra da
+    versão de PSP e do piloto antigo. AITextures/Bike/Bike_01..09 (152
+    cada) são as pinturas prontas dos rivais: o jogo usa.
 - **Pistas** (pastas Levels/ x lista de ambientes do jogo, xml 14850, e os
   campeonatos, Track= nos xml 14840..14880):
   - NAT_09: pista inteira (242 modelos, Env e Event como as outras) fora da

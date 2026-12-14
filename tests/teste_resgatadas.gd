@@ -4,8 +4,8 @@ extends SceneTree
 ## no lugar da pintura montada. Confere:
 ##  - quais carros têm: Hawk (ATV_04) SandStorm e WolfTrekker; Fury (a do
 ##    modo história, P2PStoryMode="TRUE") no Baron e Wildcat (ATV_06 e 08),
-##    McKenzies e Viper (BUGGY_08 e 09), Herbst Truggy e TT (TRUCK_07 e 08);
-##    os outros nenhuma;
+##    McKenzies e Viper (BUGGY_08 e 09), Herbst Truggy e TT (TRUCK_07 e 08),
+##    RAW e Raider (BIKE_05 e 07); os outros nenhuma;
 ##  - carregando com a resgatada, a carroceria usa a textura dela (pixel a
 ##    pixel) e o pintar({}) volta pra montada;
 ##  - a escolha salva e volta do user://oficina.json;
@@ -20,7 +20,8 @@ const P := preload("res://carro/visual/pintura.gd")
 const Lascas := preload("res://efeitos/lascas.gd")
 
 const ESPERADO := {"ATV_04": ["SandStorm", "WolfTrekker"], "ATV_06": ["Fury"], "ATV_08": ["Fury"],
-	"BUGGY_08": ["Fury"], "BUGGY_09": ["Fury"], "TRUCK_07": ["Fury"], "TRUCK_08": ["Fury"]}
+	"BUGGY_08": ["Fury"], "BUGGY_09": ["Fury"], "TRUCK_07": ["Fury"], "TRUCK_08": ["Fury"],
+	"BIKE_05": ["Fury"], "BIKE_07": ["Fury"]}
 
 const SALVAS := "user://oficina.json"
 

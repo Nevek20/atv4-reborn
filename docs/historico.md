@@ -3262,6 +3262,10 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Lasquinha da batida: a cor que mais aparece na pintura pronta
     (lascas.cor_dominante; a SandStorm dá amarelo).
   - teste_resgatadas; print_tela RESGATADA=SandStorm.
+  - Motos 05 e 07 (dez/2026, o Matheus pediu "as pinturas da equipe
+    Fury"): Bike_05_fury_ui e Bike_07_fury_ui (512, o layout da pintura.png
+    da RAW e da Raider) no pinturas_resgatadas.py. teste_resgatadas confere
+    as 9.
 - Peças da oficina do ATV (dez/2026, coisas escondidas). O catálogo
   (componentes.xml, seção ATV) tem para-choque (BUMPER_ATV_ACMOD_01..04 e
   DGMOD_01..04 = "Bumper 01..08" no texto do jogo), barra de luz
@@ -4272,6 +4276,22 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_moto_luzes: nas 8, lente na Fairing, 1 brilho a 2 cm do ponto
     virado pra trás, acende com o freio, apaga solto e não acende na ré;
     Phoenix e Avenger sem lanterna.
+- Coisas escondidas das motos (dez/2026, o Matheus: "procura se tem coisas a
+  mais nas motos q n foi utilizado no jogo principal e as pinturas da
+  equipe Fury"). Inventário no docs/assets.md. Resumo:
+  - Fury das motos 05 e 07: na oficina como resgatada (seção ATVs,
+    "Pinturas resgatadas").
+  - CHASSIS_Bike_01 e 02 (#73f00a07 e #eaf95bbd): motos inteiras, com os
+    plásticos na malha, que o inventário de out/2026 deixou brancas (a
+    pintura delas, Bike_0N_Fairing, não está no archive). As texturas
+    soltas Generic/MXBikeFairing_256index (vermelha, número 2) e _blue
+    (azul, número 8) servem nas 2 (mesmo UV): conferido com render. O
+    Body.pts delas tem BRAKE_LIGHT na ponta do paralama: as motos tinham
+    lanterna marcada antes de separar a carenagem.
+  - Peças da loja que ainda não temos nas motos: protetor de mão
+    (HANDGUARD_01..03) e protetor de cárter (SKIDPLATE_01..03).
+  - Versões antigas com nome em crc (escapes, 1 roda, barras de luz):
+    fora, como no ATV.
 - Avenger "sem o corpo" (item 8 do Matheus, "copo" era "corpo"): aqui ela
   monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
   os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.

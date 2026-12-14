@@ -2,7 +2,7 @@
 pinturas_resgatadas.py
 ======================
 Pinturas prontas que o jogo tem no archive e não usa (docs/assets.md,
-"coisas escondidas"): copia pra pasta do ATV que elas cabem, em
+"coisas escondidas"): copia pra pasta do veículo que elas cabem, em
 assets/carros/<atv>/resgatadas/<Nome>.png. A oficina (aba Pintura) mostra
 como "pintura resgatada" no lugar da montada pelas camadas.
 
@@ -13,7 +13,8 @@ como "pintura resgatada" no lugar da montada pelas camadas.
                              em 512, a do menu: usa ela). Não é abandonada:
                              é a do modo história (0x17cc90), dos 8 com
                              P2PStoryMode="TRUE": também Buggy_08 e 09
-                             (McKenzies e Viper) e Truck_07 e 08
+                             (McKenzies e Viper), Truck_07 e 08 e as
+                             motos Bike_05 e 07 (RAW e Raider)
 
 O caminho do archive vira o arquivo da pasta de texturas pelo
 data/arquivos.tsv (nunca pela posição no unpacked).
@@ -32,11 +33,14 @@ RESGATADAS = {
                ("WolfTrekker", "Vehicles/AtV/Textures/Generic/WolfTrekker.bog")],
     "atv_06": [("Fury", "Vehicles/AtV/Textures/Fairing/ATV_06_fury_ui.bog")],
     "atv_08": [("Fury", "Vehicles/AtV/Textures/Fairing/ATV_08_fury_ui.bog")],
-    # os outros com P2PStoryMode="TRUE" (as motos ainda não entraram)
+    # os outros com P2PStoryMode="TRUE"
     "buggy_08": [("Fury", "Vehicles/Buggy/Textures/Fairing/Buggy_08_fury_ui.bog")],
     "buggy_09": [("Fury", "Vehicles/Buggy/Textures/Fairing/Buggy_09_fury_ui.bog")],
     "truck_07": [("Fury", "Vehicles/Truck/Textures/Fairing/Truck_07_fury_ui.bog")],
     "truck_08": [("Fury", "Vehicles/Truck/Textures/Fairing/Truck_08_fury_ui.bog")],
+    # motos 05 e 07 (RAW e Raider): a _ui em 512, o layout da pintura.png
+    "bike_05": [("Fury", "Vehicles/Bike/Textures/Fairing/Bike_05_fury_ui.bog")],
+    "bike_07": [("Fury", "Vehicles/Bike/Textures/Fairing/Bike_07_fury_ui.bog")],
 }
 
 
