@@ -57,10 +57,14 @@ def cortar(x, rpm, dur=2.0):
     L = n * T
     w = 96                                     # ~2 ms de cada lado da emenda
     ini0 = int(0.2 * FS)
+    tol = max(T / 8, 40)
+    # o começo pode cair em qualquer zero até 1.2 s (cabendo o loop na
+    # gravação): só no 1º ciclo a lenta da Avenger (1 cilindro, rpm solto)
+    # não achava par bom (emenda 0.814, salto 52.7 = um estalo a cada 2 s)
+    ini1 = max(ini0 + int(T) + 1, min(int(1.2 * FS), len(x) - int(L + tol) - w - 1))
     melhor = None
-    for s in zeros_subindo(x, ini0, ini0 + int(T) + 1):
+    for s in zeros_subindo(x, ini0, ini1):
         alvo = s + L
-        tol = max(T / 8, 40)
         for e in zeros_subindo(x, int(alvo - tol), int(alvo + tol) + 1):
             if e + w >= len(x):
                 continue

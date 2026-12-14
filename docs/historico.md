@@ -5307,6 +5307,15 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     dinamômetro da MXA, 34.4 hp, como a YZ250). O 10 lido como a XR650L da
     tabela (XR650RL não existe; a XR650R é a 09). YZ125: 34.5 @ 10000 (reta
     de 33.6 a 34.5 entre 9000 e 11000), lenta 1700, energia 44.30.
+  - Lenta da Avenger "mt esquisita" (Matheus, dez/2026): o loop da lenta
+    tinha a pior emenda de todos os 45 motores (corr 0.814, salto 52.7; os
+    outros abaixo de 6): um estalo a cada 1.97 s. O cortar só procurava o
+    começo no 1º ciclo depois de 0.2 s; o monocilíndrico com o rpm solto
+    na lenta não tinha par bom ali. Agora o começo vai até 1.2 s (cabendo o
+    loop na gravação): lenta 0.994 e salto 1.05, os 31 loops da b09 com
+    emenda pior 0.985 (antes 0.961). Só a b09 foi regravada (o engine-sim
+    é determinístico: mesmo rpm e ganho, só o corte muda); os outros
+    motores pegam a regra na próxima gravação.
 - Piloto: LOD MID/LOW, nome no menu.
 - Câmera do piloto: referência do Matheus = cockpit do Dirt Rally 2.0
   (horizonte perto do meio, volante cortado embaixo, muita estrada).
