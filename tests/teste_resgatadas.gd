@@ -21,7 +21,7 @@ const Lascas := preload("res://efeitos/lascas.gd")
 
 const ESPERADO := {"ATV_04": ["SandStorm", "WolfTrekker"], "ATV_06": ["Fury"], "ATV_08": ["Fury"],
 	"BUGGY_08": ["Fury"], "BUGGY_09": ["Fury"], "TRUCK_07": ["Fury"], "TRUCK_08": ["Fury"],
-	"BIKE_05": ["Fury"], "BIKE_07": ["Fury"]}
+	"BIKE_05": ["Fury"], "BIKE_07": ["Fury"], "BIKE_BONUS_01": ["Azul 8"], "BIKE_BONUS_02": ["Vermelha 2"]}
 
 const SALVAS := "user://oficina.json"
 
@@ -60,7 +60,7 @@ func _process(_dt: float) -> bool:
 				Main.configurar(c, v)
 				var n: Array = c.pinturas_resgatadas().keys()
 				n.sort()
-				var e: Array = ESPERADO.get(v.id, [])
+				var e: Array = ESPERADO.get(c.chave(), [])
 				print("%s %s: %s" % [v.id, v.name, n])
 				if n != e:
 					_falha("%s: esperado %s" % [v.id, e])

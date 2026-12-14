@@ -42,8 +42,9 @@ var _pele := {}                   # cache por malha: posição, ossos, pesos, la
 
 
 func _initialize() -> void:
+	# pela pasta: as motos antigas (bônus) têm o id da Racoon e da Seismo
 	for v in Main.MOTOS:
-		lista.append(v.id)
+		lista.append(String(v.dir).get_file().to_upper())
 	lista.append("ATV_10")
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -72,7 +73,7 @@ func _process(_dt: float) -> bool:
 				print("  %-26s %+.4f .. %+.4f" % [k, piores[k][0], piores[k][1]])
 			print("teste_comandos_moto: %s" % ("ok" if falhas == 0 else "FALHA"))
 			return true
-		var ids: Array = Main.frota_jogo().map(func(x): return x.id)
+		var ids: Array = Main.frota_jogo().map(func(x): return String(x.dir).get_file().to_upper())
 		main.car.queue_free()
 		main.spawn_vehicle(ids.find(lista[i]), main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 		f0 = f
@@ -85,11 +86,12 @@ func _process(_dt: float) -> bool:
 	# depois da conta do quadro (aqui o carro ainda somava 1.9 x dt no 7)
 	car.piloto_moto_fixo = {7: 0.0, 3: 0.0}
 	var cm = car.comandos_moto
-	if lista[i].begins_with("ATV"):
+	# ATV e moto antiga (bônus, main.MOTO_ANTIGA_SEM): sem os comandos
+	if lista[i].begins_with("ATV") or lista[i].begins_with("BIKE_BONUS"):
 		if f - f0 >= 3:
 			print("%s: comandos_moto %s (esperado nenhum)" % [lista[i], cm != null])
 			if cm != null:
-				_falha("ATV com comandos da moto")
+				_falha("%s com comandos da moto" % lista[i])
 			etapa = 99
 		return false
 	if f - f0 == 2:

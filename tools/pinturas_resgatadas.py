@@ -47,6 +47,9 @@ RESGATADAS = {
     # motos 05 e 07 (RAW e Raider): a _ui em 512, o layout da pintura.png
     "bike_05": [("Fury", "Vehicles/Bike/Textures/Fairing/Bike_05_fury_ui.bog")],
     "bike_07": [("Fury", "Vehicles/Bike/Textures/Fairing/Bike_07_fury_ui.bog")],
+    # motos antigas (bônus, sem camadas): a pintura.png é uma, a outra aqui
+    "bike_bonus_01": [("Azul 8", "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index_blue.bog")],
+    "bike_bonus_02": [("Vermelha 2", "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index.bog")],
 }
 
 

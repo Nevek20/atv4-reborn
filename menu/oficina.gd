@@ -283,7 +283,8 @@ func _mostrar_resgatada() -> void:
 	var r := String(main.car.cores_pintura.get("resgatada", ""))
 	# a Fury é a pintura do modo história (0x17cc90), não abandonada; bônus
 	# travado até terminar o modo história quando ele existir (Pendente)
-	_nome_resg.text = "Montada (cores e logos)" if r == "" else "%s (%s)" % [r, "modo história" if r == "Fury" else "resgatada"]
+	var base := "Montada (cores e logos)" if main.car.tem_camadas() else "De fábrica (pronta)"
+	_nome_resg.text = base if r == "" else "%s (%s)" % [r, "modo história" if r == "Fury" else "resgatada"]
 
 
 func _passo_resgatada(d: int) -> void:

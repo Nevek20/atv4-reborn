@@ -764,10 +764,15 @@ func direcao_vis() -> float:
 	return 0.0 if largada_trava else steer
 
 
-## chave do carro nas tabelas por carro: o vehicle_id, menos no bônus (o
-## Lazarus usa o id do Jericho, TRUCK_04, pra física e peças)
+## chave do carro nas tabelas por carro: o vehicle_id, menos nos bônus (o
+## Lazarus usa o id do Jericho, TRUCK_04, e as motos antigas o da Racoon e
+## da Seismo, BIKE_01 e 02, pra física e peças)
 func chave() -> String:
-	return "LAZARUS" if asset_dir.ends_with("truck_bonus") else vehicle_id
+	if asset_dir.ends_with("truck_bonus"):
+		return "LAZARUS"
+	if asset_dir.get_file().begins_with("bike_bonus"):
+		return asset_dir.get_file().to_upper()      # BIKE_BONUS_01 e 02
+	return vehicle_id
 
 
 ## ponto do modelo do jogo -> frame do corpo no Godot (física, câmera)

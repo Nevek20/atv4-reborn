@@ -26,8 +26,9 @@ var piores := {}
 
 
 func _initialize() -> void:
+	# pela pasta: as motos antigas (bônus) têm o id da Racoon e da Seismo
 	for v in Main.MOTOS:
-		lista.append(v.id)
+		lista.append(String(v.dir).get_file().to_upper())
 	lista.append("BIKE_05:off")         # a mesma com a melhoria desligada
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
@@ -61,7 +62,7 @@ func _process(_d: float) -> bool:
 			return true
 		var id: String = lista[i].split(":")[0]
 		Melhorias.desligadas = PackedStringArray(["suspensao_moto"] if lista[i].ends_with(":off") else [])
-		var ids: Array = Main.frota_jogo().map(func(x): return x.id)
+		var ids: Array = Main.frota_jogo().map(func(x): return String(x.dir).get_file().to_upper())
 		main.car.queue_free()
 		main.spawn_vehicle(ids.find(id), main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 		f0 = f

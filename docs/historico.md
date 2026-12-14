@@ -4324,6 +4324,33 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     certo, no guidão (ou não), textura HANDGUARD, cárter embaixo do motor,
     virando o guidão (GDScript e C++) a barra e o protetor acompanham, o
     farol acha as light_64 da barra, de fábrica nada.
+- Motos antigas como bônus (NOSSO, dez/2026, o Matheus escolheu "2 motos
+  bônus"): CHASSIS_Bike_01 e 02 (#73f00a07 e #eaf95bbd), motos inteiras que
+  nenhum veículo usa, com plásticos, banco e escape na malha do quadro (o
+  .pts delas tem BRAKE_LIGHT; as 10 de hoje não). Entram como o Lazarus:
+  - gerar_buggies BONUS["bike"]: MX 01 (base BIKE_01) e MX 02 (base
+    BIKE_02), so_chassi (sem a carenagem e sem a peça de escape da moto de
+    base: o corpo antigo já tem o abafador, 60 a 70 vértices em volta do
+    EXHAUST). Física e peças da moto do mesmo número (o nome achado é
+    CHASSIS_Bike_01/02), pontos do quadro antigo. Pintura = a pronta do
+    Generic (MXBikeFairing vermelha 2 na MX 01, a azul 8 na MX 02), sem
+    camadas; a outra cor entra como resgatada (pinturas_resgatadas.py).
+    Sem camadas, "voltar pra de fábrica" na oficina = a pintura.png
+    (carro_materiais._textura_pintura).
+  - main.MOTOS com bonus (menu: "Bônus. MX 01"), som da Racoon e da Seismo
+    (b01 e b02). car.chave() = BIKE_BONUS_01/02 (tabelas por carro);
+    LUZES_NOSSAS agora pela chave (senão a MX 01 levava o ponto da lente
+    da Racoon no lugar do BRAKE_LIGHT dela).
+  - Sem comandos e corrente (main.MOTO_ANTIGA_SEM): o guidão antigo não
+    tem as peças soltas que o comandos_moto acha (a manopla esquerda da
+    MX 01 começa em |x| 0.267, a MX 02 tem uma peça a mais de cada lado) e
+    os pedais são do lugar da pedaleira das 10 de hoje (a MX 02 senta 10 cm
+    mais pra trás); a balança antiga não tem a faixa da corrente. O resto
+    (garfo no eixo, lanterna, fumaça, piloto) funciona.
+  - Andando: igual à moto de base (6 s no treino livre: 115.2 x 115.2 e
+    115.8 x 115.9 km/h), em pé. Testes que acham moto pelo id passaram a
+    achar pela pasta (o bônus tem o id da Racoon e da Seismo e eles
+    testavam a Racoon 2 vezes). teste_moto_bonus.
 - Avenger "sem o corpo" (item 8 do Matheus, "copo" era "corpo"): aqui ela
   monta inteira (Body 18993 + carenagem 19106, guidão 19108 e garfo 19107,
   os 3 da FAIRING_Bike_09), nos prints de lado, 3/4, guidão e corrida.

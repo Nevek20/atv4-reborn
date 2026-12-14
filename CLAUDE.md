@@ -478,11 +478,17 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   car.gd): função nova vai na camada do assunto; a de baixo não chama a de
   cima. Script novo do carro vai na subpasta do assunto (dados, fisica,
   piloto, visual), nada solto em carro/. Tabelas por carro no
-  carro_base.gd, pela car.chave() (o Lazarus tem o id do Jericho).
+  carro_base.gd, pela car.chave() (o Lazarus tem o id do Jericho e as motos
+  antigas o da Racoon e da Seismo).
 
 Frota
 - 12 buggies, 12 trucks, o bônus Lazarus (física NOSSA) e o Sphinx
-  speedrun (tudo no máximo, só do jogador).
+  speedrun (tudo no máximo, só do jogador). Motos antigas MX 01 e MX 02
+  (bônus NOSSO, teste_moto_bonus): CHASSIS_Bike_01/02 inteiras (plástico e
+  escape na malha: so_chassi), física/peças/som da Racoon e da Seismo,
+  pintura pronta MXBikeFairing (a outra cor resgatada), chave
+  BIKE_BONUS_0N; sem comandos e corrente (MOTO_ANTIGA_SEM). Teste que
+  acha moto pela frota: pela pasta, não pelo id.
 - Motos (main.MOTOS, ciclos 1 e 2; teste_moto): 2 rodas (o .pts só tem as
   da esquerda; nada de índice fixo de roda: frente/trás ou jit_order) e o
   equilíbrio 0x2138e8 (carro_atv._equilibrio_moto, GDScript nos 2 modos).

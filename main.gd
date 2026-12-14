@@ -143,6 +143,9 @@ const ATVS := [
 const BASE_BIKE := "res://data/vehicles/bike_base.xml"    # Setup/VehicleParams/Bike/Bike.xml
 # + o para-lama aberto (NOSSO) até o garfo e a balança se mexerem (ciclo 2)
 const DESLIGAR_MOTO := DESLIGAR_ATV + ["paralama_aberto"]
+# motos antigas (bônus): o guidão e a balança são outros, sem as peças soltas
+# que os comandos (manopla e manetes) e a corrente das 10 de hoje procuram
+const MOTO_ANTIGA_SEM := ["comandos_moto", "corrente_anima"]
 const MOTOS := [
 	{"name": "Racoon 125", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_01",
 		"data": "res://data/vehicles/bike_01.xml", "points": "res://data/vehicles/bike_01_points.bin", "base": BASE_BIKE,
@@ -174,6 +177,18 @@ const MOTOS := [
 	{"name": "Guv'nor 650", "id": "BIKE_10", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_10",
 		"data": "res://data/vehicles/bike_10.xml", "points": "res://data/vehicles/bike_10_points.bin", "base": BASE_BIKE,
 		"desligar": DESLIGAR_MOTO},
+	# bônus resgatados (NOSSO, dez/2026, o Matheus escolheu): CHASSIS_Bike_01
+	# e 02 (nomes em crc no archive), motos inteiras que nenhum veículo usa,
+	# com plásticos, banco e escape na malha do quadro. Pintura pronta do
+	# Generic (MXBikeFairing: vermelha 2 e azul 8, a outra como resgatada).
+	# Física, peças e som da moto do mesmo número (Racoon e Seismo);
+	# tools/gerar_buggies.py BONUS
+	{"name": "MX 01", "id": "BIKE_01", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_bonus_01",
+		"data": "res://data/vehicles/bike_bonus_01.xml", "points": "res://data/vehicles/bike_bonus_01_points.bin",
+		"base": BASE_BIKE, "desligar": DESLIGAR_MOTO + MOTO_ANTIGA_SEM, "bonus": true, "som": "res://som/loops/b01_racoon_yz125_2t"},
+	{"name": "MX 02", "id": "BIKE_02", "cams": "BikeCamSet_Generic", "dir": "res://assets/carros/bike_bonus_02",
+		"data": "res://data/vehicles/bike_bonus_02.xml", "points": "res://data/vehicles/bike_bonus_02_points.bin",
+		"base": BASE_BIKE, "desligar": DESLIGAR_MOTO + MOTO_ANTIGA_SEM, "bonus": true, "som": "res://som/loops/b02_seismo_yz250_2t"},
 ]
 var veh_idx := 0
 # largada do RX_01: centro das 4 rodas e direção do carro nos 6 save states

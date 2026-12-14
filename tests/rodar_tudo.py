@@ -58,7 +58,7 @@ AMBIENTE = {"teste_batida.gd": {"VEL": "20"}, "teste_lascas.gd": {"VEL": "20"},
             "teste_entrada.tscn": {"VEL": "110"}, "teste_modo_fiel.gd": {"MODO_FIEL": "1"},
             "teste_braco_guidao.gd": {"MANOBRAS": "todas"}}
 # os que rodam com passo fixo (o CLAUDE.md passa --fixed-fps 50)
-FIXO_50 = {"teste_treme.gd", "teste_ladeira.gd", "teste_ia.gd", "teste_corrida_cl01.gd", "teste_manobras.gd",
+FIXO_50 = {"teste_moto_bonus.gd", "teste_treme.gd", "teste_ladeira.gd", "teste_ia.gd", "teste_corrida_cl01.gd", "teste_manobras.gd",
            "teste_portao.gd", "teste_queda.gd", "teste_ragdoll.gd", "teste_ragdoll_protege.gd", "teste_ragdoll_batida.gd",
            "teste_ragdoll_chao.gd", "teste_ragdoll_carro.gd",
            "teste_queda_livre.gd", "teste_preload.gd", "teste_dor.gd",

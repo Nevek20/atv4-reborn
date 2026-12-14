@@ -8,7 +8,9 @@ extends SceneTree
 ##    menos de 4 cm do ponto virado pra trás, sem ré; acende com o freio,
 ##    apaga solto e não acende na ré;
 ##  - Phoenix (lanterna só pintada, ele não quis) e Avenger (sem lente):
-##    sem lanterna.
+##    sem lanterna;
+##  - motos antigas (bônus MX 01 e 02): o BRAKE_LIGHT é do .pts delas e a
+##    lente da malha do quadro (não têm carenagem).
 ## Uso: godot --headless --path . -s res://tests/teste_moto_luzes.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
@@ -34,8 +36,8 @@ func _process(_dt: float) -> bool:
 		car = null
 	i += 1
 	if i >= ids.size():
-		if ids.size() != 10:
-			_falha("%d motos na frota (esperado 10)" % ids.size())
+		if ids.size() != 12:
+			_falha("%d motos na frota (esperado 10 + as 2 antigas)" % ids.size())
 		print("teste_moto_luzes: %s" % ("ok" if falhas == 0 else "FALHA"))
 		quit(1 if falhas else 0)
 		return true
@@ -66,7 +68,8 @@ func _conferir() -> void:
 		print("%s %s: sem lanterna" % [v.id, v.name])
 		_falha("%s sem lanterna" % v.id)
 		return
-	var fa: MeshInstance3D = car.pecas_corpo.get("Fairing")
+	# moto antiga (bônus): sem carenagem, a lente é da malha do quadro
+	var fa: MeshInstance3D = car.pecas_corpo.get("Fairing", car.body_mi)
 	var bl: Vector3 = car.points.get("BRAKE_LIGHT", Vector3.INF)
 	var na_fairing := 0
 	var halo: MeshInstance3D = null
@@ -83,8 +86,8 @@ func _conferir() -> void:
 	var solto: float = l.aceso.freio
 	l.atualizar(1.0, 0.0, true)
 	var re: float = l.aceso.freio
-	print("%s %s: %d faces, %d brilho, na Fairing %d de %d, brilho a %.1f cm do ponto, virado %s, freio %.1f solto %.1f ré %.1f" % [
-		v.id, v.name, l.faces.freio, l.halos.freio, na_fairing, l._nos.freio.size(), dist * 100.0,
+	print("%s %s: %d faces, %d brilho, na %s %d de %d, brilho a %.1f cm do ponto, virado %s, freio %.1f solto %.1f ré %.1f" % [
+		v.id, v.name, fa.name, l.faces.freio, l.halos.freio, na_fairing, l._nos.freio.size(), dist * 100.0,
 		str(frente.snapped(Vector3.ONE * 0.01)), freio, solto, re])
 	if l.faces.freio < 5 or l.halos.freio != 1 or l.faces.re != 0 or l.re_na_lanterna:
 		_falha("%s: lente / brilho / ré" % v.id)

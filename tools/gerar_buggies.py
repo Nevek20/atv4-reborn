@@ -41,6 +41,7 @@ textura e o carro inteiro ficaria branco).
 """
 
 import argparse
+import shutil
 import json
 import os
 import re
@@ -70,6 +71,18 @@ NOMES_TRUCK = ["Buccaneer", "Shockwave", "Shinto", "Jericho", "Punisher", "Panth
 BONUS = {
     "truck": [{"n": 13, "base": "TRUCK_04", "chassis": "CHASSIS_Truck_04", "cams": "TruckCamSet_04",
                "nome": "Lazarus", "assets": "truck_bonus", "dados": "truck_bonus"}],
+    # motos antigas (NOSSO, dez/2026, o Matheus escolheu): CHASSIS_Bike_01 e
+    # 02 (nomes em crc no archive), motos inteiras que nenhum veículo usa:
+    # plásticos, banco e escape na própria malha (so_chassi: sem carenagem e
+    # sem a peça de escape). Pintura = as prontas soltas do Generic
+    # (MXBikeFairing: vermelha 2 e azul 8, servem nas 2). Física e peças da
+    # moto do mesmo número (BIKE_01 e 02)
+    "bike": [{"n": 11, "base": "BIKE_01", "chassis": "#73f00a07", "cams": "BikeCamSet_Generic",
+              "nome": "MX 01", "assets": "bike_bonus_01", "dados": "bike_bonus_01", "so_chassi": True,
+              "pintura": "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index.bog"},
+             {"n": 12, "base": "BIKE_02", "chassis": "#eaf95bbd", "cams": "BikeCamSet_Generic",
+              "nome": "MX 02", "assets": "bike_bonus_02", "dados": "bike_bonus_02", "so_chassi": True,
+              "pintura": "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index_blue.bog"}],
 }
 # ATVs: nome do menu do jogo (text/15205_en.txt, ATV_NN)
 NOMES_ATV = ["Nomad 250", "Misfit 250", "Warthog 350", "Hawk 350", "Ikon 450", "Baron 450",
@@ -168,7 +181,8 @@ def mapear(unpacked, classe="buggy"):
                   assets=k["assets"](n), dados=k["dados"] % n) for n in range(1, k.get("qtd", 12) + 1)]
     for b in BONUS.get(classe, []):
         lista.append(dict(cfg[b["base"]], n=b["n"], id=b["base"], nome=b["nome"], assets=b["assets"],
-                          dados=b["dados"], chassis=b["chassis"], cams=b["cams"], bonus=True))
+                          dados=b["dados"], chassis=b["chassis"], cams=b["cams"], bonus=True,
+                          **{x: b[x] for x in ("so_chassi", "pintura") if x in b}))
     carros = []
     for c in lista:
         vid = c["id"]
@@ -203,6 +217,8 @@ def mapear(unpacked, classe="buggy"):
             elif tipo == "SkidPlate":
                 c["ponto_protetor_carter"] = pos # moto: Body
             elif tipo in ("Fairing", "Exhaust", "Nerfbar"):
+                if c.get("so_chassi"):
+                    continue                     # moto antiga: tudo na malha do quadro
                 # ATV: peça escolhida na DefaultConfig, modelo pelo catálogo
                 comp = c.get({"Fairing": "fairing", "Exhaust": "exhaust", "Nerfbar": "nerfbar"}[tipo], "")
                 mod = modelo_catalogo(k.get("cat", k["id"]), comp) or comp
@@ -551,8 +567,21 @@ def main():
                 if b not in feitas:
                     pingu(a.unpacked, a.texturas, b, rodas_dir)
                     feitas.add(b)
-        r = subprocess.run([sys.executable, os.path.join(AQUI, "gerar_pintura.py"),
-                            a.unpacked, c["id"], out, "--chassis", c["chassis"]])
+        if c.get("pintura"):
+            # moto antiga: a pintura pronta do jogo (sem camadas), pelo arquivos.tsv
+            png = None
+            for ln in open(os.path.join(PROJ, "data", "arquivos.tsv"), encoding="utf-8"):
+                col = ln.rstrip("\n").split("\t")
+                if col[0] == c["pintura"] and len(col) >= 5:
+                    png = os.path.join(a.texturas, os.path.splitext(os.path.basename(col[4]))[0] + ".png")
+            if png and os.path.isfile(png):
+                shutil.copyfile(png, os.path.join(out, "pintura.png"))
+            else:
+                falhas_pintura.append(c["nome"])
+            r = subprocess.CompletedProcess([], 0)
+        else:
+            r = subprocess.run([sys.executable, os.path.join(AQUI, "gerar_pintura.py"),
+                                a.unpacked, c["id"], out, "--chassis", c["chassis"]])
         if r.returncode != 0:
             # sem pintura.png o carro fica todo branco (textura "white"); até
             # nov/2026 a falha passava calada (Fireball sem pintura)

@@ -433,12 +433,12 @@ func _load_physics() -> void:
 		var dx := Vector3.UP.cross(dz).normalized()
 		pts["EXHAUST"] = b[0]
 		points_rot["EXHAUST"] = Basis(dx, dz.cross(dx), dz)
-	for pref: String in LUZES_NOSSAS.get(vehicle_id, {}):
+	for pref: String in LUZES_NOSSAS.get(chave(), {}):
 		for k in pts.keys():
 			if String(k).begins_with(pref):
 				pts.erase(k)
 				points_rot.erase(k)
-		var lista: Array = LUZES_NOSSAS[vehicle_id][pref]
+		var lista: Array = LUZES_NOSSAS[chave()][pref]
 		for i in lista.size():
 			var nm: String = pref if i == 0 else "%s~n%d" % [pref, i]
 			pts[nm] = lista[i]

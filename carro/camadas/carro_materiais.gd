@@ -97,7 +97,7 @@ func textura_resgatada(nome: String) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _textura_pintura(cores: Dictionary) -> ImageTexture:
+func _textura_pintura(cores: Dictionary) -> Texture2D:
 	# pintura resgatada: pronta, sem cores, logos nem número (o SandStorm e o
 	# WolfTrekker já vêm com o 4)
 	if String(cores.get("resgatada", "")) != "":
@@ -107,6 +107,11 @@ func _textura_pintura(cores: Dictionary) -> ImageTexture:
 	if _pintura == null:
 		_pintura = preload("res://carro/visual/pintura.gd").carregar(pasta_carro(), livery_file)
 	if _pintura == null:
+		# sem camadas e com resgatadas (moto antiga, bônus): voltar = a pronta
+		# de fábrica (pintura.png)
+		var lp := pasta_carro().path_join(livery_file)
+		if not pinturas_resgatadas().is_empty() and ResourceLoader.exists(lp):
+			return load(lp) as Texture2D
 		return null
 	# o número do piloto (perfil) vai nos quadros do número do carro
 	var e := cores
