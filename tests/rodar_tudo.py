@@ -62,7 +62,7 @@ FIXO_50 = {"teste_moto_bonus.gd", "teste_treme.gd", "teste_ladeira.gd", "teste_i
            "teste_portao.gd", "teste_queda.gd", "teste_ragdoll.gd", "teste_ragdoll_protege.gd", "teste_ragdoll_batida.gd",
            "teste_ragdoll_chao.gd", "teste_ragdoll_carro.gd",
            "teste_queda_livre.gd", "teste_preload.gd", "teste_dor.gd",
-           "teste_levantar.gd", "teste_ia_manobra.gd", "teste_ia_preload.gd", "teste_moto_queda.gd", "teste_moto_manobras.gd"}
+           "teste_levantar.gd", "teste_ia_manobra.gd", "teste_ia_preload.gd", "teste_marcas.gd", "teste_moto_queda.gd", "teste_moto_manobras.gd"}
 ARGS = {"teste_treme.gd": ["--", "0"], "teste_ladeira.gd": ["--", "0"]}
 # o mesmo teste outra vez com outros argumentos (rótulo, argumentos, variáveis
 # a mais): aparece como teste_x@rótulo, com log próprio

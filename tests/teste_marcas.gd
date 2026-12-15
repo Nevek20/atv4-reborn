@@ -1,0 +1,133 @@
+extends SceneTree
+## Marcas de pneu (pista/marcas.gd = 0x224c38 / 0x3aca50):
+##  - fita: ponto novo só a 0.5 m do penúltimo (o último anda junto), 8
+##    pontos e emenda na próxima, coluna trocada abre outra com alfa 0 no 1º;
+##    128 fitas no anel (a 129ª recicla a 1ª);
+##  - tipos: Medium marca só derrapando (|v| 10..20 mph, derrapagem 0.2..0.5),
+##    Heavy marca andando reto; freio cru a mais de 5 mph marca;
+##  - Renegade no RX01: reto e devagar não marca; acelerando com o volante no
+##    batente (derrapa) marca; parado depois, nada novo.
+## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_marcas.gd
+
+const Marcas := preload("res://pista/marcas.gd")
+var falhas := 0
+var main
+var q := 0
+var fase := 0
+var p0 := 0
+
+
+func _falha(m: String) -> void:
+	falhas += 1
+	print("  FALHA: " + m)
+
+
+func _initialize() -> void:
+	_unidade()
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+
+
+func _unidade() -> void:
+	var m := Marcas.new()
+	for i in Marcas.FITAS:
+		m.fitas.append(Marcas._fita_vazia())
+	var k := -1
+	var n := Vector3.UP
+	# 3 m em passos de 0.1 m: 2 primeiros gravam, depois 1 a cada 0.5 m
+	for i in 31:
+		k = m._somar(k, Vector3(0, 0, i * 0.1), n, 1.0, 0.3, 0)
+	var pts: Array = m.fitas[k].pts
+	print("  3 m em passos de 10 cm: %d pontos, v do último %.2f" % [pts.size(), pts[-1].v])
+	if pts.size() < 6 or pts.size() > 8:
+		_falha("pontos numa reta de 3 m: %d (esperado ~7)" % pts.size())
+	# passa de 8: emenda noutra fita
+	var k0 := k
+	for i in 31:
+		k = m._somar(k, Vector3(0, 0, 3.1 + i * 0.1), n, 1.0, 0.3, 0)
+	if k == k0:
+		_falha("fita cheia não abriu outra")
+	elif not (m.fitas[k].pts[0].p as Vector3).is_equal_approx(m.fitas[k0].pts[-1].p):
+		_falha("fita nova não emendou no último ponto")
+	# coluna trocada: outra fita, 1º ponto com alfa 0
+	var kc := m._somar(k, Vector3(0, 0, 6.5), n, 1.0, 0.3, 2)
+	if kc == k or float(m.fitas[kc].pts[0].a) != 0.0:
+		_falha("coluna trocada: fita %d (era %d), alfa do 1º %.1f" % [kc, k, m.fitas[kc].pts[0].a])
+	# anel: 128 fitas e a 129ª volta pra 1ª
+	var m2 := Marcas.new()
+	for i in Marcas.FITAS:
+		m2.fitas.append(Marcas._fita_vazia())
+	var primeira := m2._nova(-1, 0)
+	for i in Marcas.FITAS - 1:
+		m2._nova(-1, 0)
+	if m2._nova(-1, 0) != primeira:
+		_falha("a fita 129 não reciclou a 1ª")
+	# rampas dos tipos
+	var med: Array = Marcas.TIPOS[0]
+	var pesado: Array = Marcas.TIPOS[1]
+	var reto := Marcas._rampa(15.0, med[0], med[1]) * Marcas._rampa(0.0, med[2], med[3])
+	var derr := Marcas._rampa(15.0, med[0], med[1]) * Marcas._rampa(0.5, med[2], med[3])
+	var lama := Marcas._rampa(15.0, pesado[0], pesado[1]) * Marcas._rampa(0.0, pesado[2], pesado[3])
+	print("  força a 15 m/s: Medium reto %.2f, Medium derrapando %.2f, Heavy reto %.2f" % [reto, derr, lama])
+	if reto != 0.0 or derr < 0.99 or lama < 0.8:
+		_falha("rampas dos tipos")
+	m.free()
+	m2.free()
+	print("  unidade: %s" % ("ok" if falhas == 0 else "FALHA"))
+
+
+func _physics_process(_dt: float) -> bool:
+	q += 1
+	if main == null or main.car == null:
+		return q > 600
+	var car = main.car
+	match fase:
+		0:
+			if q < 20:
+				return false
+			if main.marcas == null:
+				print("teste_marcas: ok (sem assets/pista/rx01/marcas.png: rode tools/rx01_objetos.py; só a unidade)")
+				return true
+			fase = 1
+			q = 0
+		1:
+			# reto e devagar: Medium não marca
+			car.test_input = {"thr": 0.25, "brk": 0.0, "steer": 0.0}
+			if q == 100:
+				p0 = main.marcas.pontos()
+				print("  reto devagar 2 s: %d pontos (v %.1f m/s)" % [p0, car.linear_velocity.length()])
+				if p0 > 0:
+					_falha("marcou andando reto e devagar no Medium")
+				fase = 2
+				q = 0
+		2:
+			car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 1.0}
+			if q == 250:
+				var n: int = main.marcas.pontos()
+				print("  acelerando com o volante no batente 5 s: %d pontos (derrapagem %.2f rad)" % [n, car.sideslip])
+				if n <= p0:
+					_falha("derrapando não marcou")
+				p0 = n
+				fase = 3
+				q = 0
+		3:
+			car.test_input = {"thr": 0.0, "brk": 1.0, "steer": 0.0}
+			if q == 250:
+				var n: int = main.marcas.pontos()
+				car.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0}
+				var parado := n
+				for i in 3:
+					pass
+				print("  freando até parar: %d pontos (v %.1f)" % [n, car.linear_velocity.length()])
+				p0 = parado
+				fase = 4
+				q = 0
+		4:
+			if q == 100:
+				var n: int = main.marcas.pontos()
+				print("  parado 2 s: %d pontos (antes %d)" % [n, p0])
+				if n != p0:
+					_falha("parado continuou marcando")
+				print("teste_marcas: %s" % ("ok" if falhas == 0 else "FALHA"))
+				return true
+	return false

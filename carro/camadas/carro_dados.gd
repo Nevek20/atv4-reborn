@@ -487,6 +487,7 @@ func _load_physics() -> void:
 			w.px = wpos[info[0]].x
 			w.pz = wpos[info[0]].z
 		w.r = d.f(path, "Radius", 0.45)
+		w.largura = d.f(path, "Width", 0.25)             # W+0x34: largura da marca de pneu
 		w.k = d.tuned(path, "Spring_rate", TUNE_SPRING)
 		w.c = d.tuned(path, "Damping_coefficient", TUNE_DAMPING)
 		w.min = d.f(path, "Minimum_position", -0.2)

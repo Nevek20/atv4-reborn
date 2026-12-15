@@ -1058,6 +1058,7 @@ def main():
     print("modelos em %s: %d" % (a.out, len(info)))
     print("céu: %s" % ", ".join(ceu(a.unpacked, ind, a.out)))
     print("detalhe do chão: %s" % detalhe_chao(a.unpacked, ind))
+    print("marcas de pneu: %s" % marcas_pneu(a.unpacked, ind, a.out))
 
 
 
@@ -1075,6 +1076,20 @@ def detalhe_chao(unpacked, ind):
     destino = os.path.join(PROJ, "assets", "pista", "terreno", "%s_detalhe.png" % PISTA)
     alfa.save(destino)
     return "%s (%dx%d)" % (os.path.relpath(destino, PROJ), alfa.size[0], alfa.size[1])
+
+
+def marcas_pneu(unpacked, ind, out):
+    """textura das marcas de pneu da pista (Levels/<nível>/Env/Skidmarks.bog;
+    0x3aa270 carrega "Levels/%s/Env/skidmarks"): 128 x 128, 4 colunas (uma
+    por SkidmarkIndex) -> assets/pista/<pista>/marcas.png (cor e alfa)"""
+    cam = achar(ind, NIVEL + "/Env/Skidmarks.bog")
+    if not cam or not ind[cam][3].startswith("gob/"):
+        return "não achado"
+    from gob_tex2png import convert
+    im, _ = convert(os.path.join(unpacked, ind[cam][3]))
+    destino = os.path.join(out, "marcas.png")
+    im.convert("RGBA").save(destino)
+    return "%s (%dx%d)" % (os.path.relpath(destino, PROJ), im.size[0], im.size[1])
 
 
 if __name__ == "__main__":

@@ -391,6 +391,11 @@ Pistas (main.catalogo(); F4 no treino livre ou PISTA=cl01)
 - Cor de luz da instância JÁ tem a luz do Environment: não multiplicar de
   novo (interativos também). Cúpula com Fog="1" sai na cor da névoa;
   textura dela repete na horizontal e fica PRESA na vertical.
+- Marcas de pneu (pista/marcas.gd = 0x224c38, teste_marcas): 128 fitas de 8
+  pontos pra todos, textura da pista em 4 colunas (SkidmarkIndex), Medium só
+  derrapando, Heavy sempre; não somem com o tempo. Puxadas 15 cm pra câmera
+  no shader (NOSSO: a malha visual do chão é de 2 em 2 m). Refaz só a fita
+  que mudou (as 128 juntas eram 3.4 ms por quadro).
 - Tamanho de caixa do XML (checkpoint, holeshot) JÁ É a meia medida: não
   dividir por 2.
 
@@ -685,8 +690,8 @@ Lista completa no fim do docs/historico.md. Os principais:
   P2P por último (carregamento por partes).
 - Fase dos menus: HUD separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes
-  disso entram as faltas FIÉIS: marcas de pneu (Skidmarks.bog de cada
-  pista), reflexo da lataria (some com a sujeira) e LOD. Material/luz novo
+  disso entram as faltas FIÉIS: marcas de pneu (feitas), reflexo da lataria
+  (some com a sujeira) e LOD. Material/luz novo
   num lugar só, pra chave "fiel x melhorado" entrar fácil depois.
 - Fury (modo história): quando o modo história existir, vira bônus
   liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.

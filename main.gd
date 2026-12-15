@@ -294,6 +294,7 @@ var terrain
 var corrida                              # pista/corrida.gd (Enter começa, Backspace volta pro treino)
 var objetos                              # objetos_rx01.gd (aviso() no HUD se faltar o assets/pista/rx01)
 var ceu                                  # ceu.gd (null sem assets/pista/rx01/ceu)
+var marcas                               # pista/marcas.gd (null sem assets/pista/<pista>/marcas.png)
 var cam_piloto                           # camera_piloto.gd: efeitos de velocidade e olhar livre
 # órbita da câmera de corrida pelo analógico direito / mouse (melhoria nossa,
 # o Forza; camera_orbita.gd). false = só a câmera do jogo
@@ -315,6 +316,14 @@ func _ready() -> void:
 	add_child(objetos)
 	objetos.montar()
 	# céu do jogo (SkyDome do Environment.xml: nuvens + montanhas, ceu.gd)
+	# marcas de pneu no chão (pista/marcas.gd: 128 fitas pra todos os carros)
+	var mc = preload("res://pista/marcas.gd").new()
+	mc.name = "Marcas"
+	if mc.montar(self, terrain):
+		add_child(mc)
+		marcas = mc
+	else:
+		mc.free()
 	ceu = Ceu.new()
 	ceu.name = "Ceu"
 	add_child(ceu)

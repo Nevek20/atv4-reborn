@@ -1955,6 +1955,36 @@ vazios). Tudo vem do evento:
 - PS2 sem tonemap. Godot faz a luz em espaço linear e o PS2 na cor da tela:
   o mesmo ambiente 0.66 clareava muito mais no remake.
 
+## Marcas de pneu (dez/2026, pista/marcas.gd)
+- Gerente único (0x3aa270, criado no carregamento da pista): 128 fitas de
+  até 8 pontos (0x3ad1a8 / 0x3abf20; fita 0xa0, ponto 0x60), textura
+  "Levels/%s/Env/skidmarks" (Skidmarks.bog, 128 x 128) em 4 colunas: U de
+  k/4 a (k+1)/4 (0x3ad048 -> tabela DAT_00551d88 pelo 0x3ac008).
+- Por veículo e passo: 0x224a28 (efeitos, depois da sujeira): +8 = min(|0x6c0|
+  (derrapagem), 1), depois 0x224c38. Termina tudo com o veículo sem desenho
+  (0xae0 = 0) ou a câmera a mais de 64 m (0xb0c > 4096). Por roda: na água
+  (0xae8 e 0xaec[i] > 0) termina; material (0xa88[i] -> registro 0x60)
+  SkidmarkType (+0x38: None -1, Medium 0, Heavy 1; tabela de nomes em
+  0x838e30, RAM) e SkidmarkIndex (+0x34). Tabela 0x583a98 (16 bytes por
+  tipo: |v| de/até, derrapagem de/até): Medium 4.47..8.94 m/s e 0.2..0.5
+  rad; Heavy 0.0447..17.88 m/s e -1..0 (sempre 1). Força = max(rampa(|v|) x
+  rampa(derrapagem), freio cru 0x38c x rampa(|v|, 2.2347 x 0.4474829) x
+  0.5); o termo do freio só com (corredor 0x9d0 -> +0xc4 -> +0x2c) != -1.
+  Força > 0 e a folga da roda (struct 0x9f0 + i x 0x20 + 0x30, +0x10) até 6
+  cm: força x (1 - folga x 16.67), ponto = W+0x500 - up (r - max(pen, 0) -
+  0.03), normal = +0x00 do mesmo struct, largura W+0x34; 0x3ad528(força,
+  largura, gerente, fita, ponto, normal, SkidmarkIndex - 1).
+- Fita (0x3aca50): coluna diferente -> 3 (abre outra). Com < 2 pontos
+  grava; senão grava se a distância do penúltimo passa de 0.5 m, ou com > 2
+  pontos passa de 0.15 m virando mais de 5° (cos 0.9961947). Gravar
+  (0x3ac1b0) = ponto novo com alfa = força, largura e v -8; cheia -> 4 (abre
+  outra emendada: 0x3ac020 copia o último ponto, alfa 0 se trocou a coluna,
+  v na fração). O último ponto sempre anda junto (posição, normal, lado =
+  normal x direção, v = v anterior + trecho). Fita nova (0x3ad3f8): a
+  próxima do anel, a de menor série. 0x3ace78 termina (+0x30 = 0).
+- Desenho (0x3ac760): 2 vértices por ponto (± largura/2 x lado), UV (coluna,
+  v), cor (1, 1, 1, força). Sem sumir com o tempo.
+
 ## Catálogo das pistas (dez/2026, tools/pistas_jogo.py)
 - Nível x tipo de evento: xml 14875 (Tracks: <NÍVEL><TIPO Weather Surface
   Surface2 TireBehavior/>); campeonatos: xml 14840 (Championships: Event,

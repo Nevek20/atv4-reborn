@@ -4934,6 +4934,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   largada medida na RAM onde tem (PISTAS: rx01, cl01) e, nas outras, a pole
   do grid (cStartPosition do corrida.json). Nome da pista do texto do jogo.
 
+## Marcas de pneu (dez/2026)
+
+- O Matheus: "pode então fazer as marcas de pneu, o reflexo da lataria e o
+  LOD?" (as faltas fiéis antes dos gráficos melhorados). Mapa no
+  engenharia_reversa ("Marcas de pneu").
+- Porta em pista/marcas.gd: gerente único de 128 fitas x 8 pontos, textura
+  da pista (Skidmarks.bog -> assets/pista/<pista>/marcas.png pelo
+  rx01_objetos), coluna pelo SkidmarkIndex, tipo pelo SkidmarkType (None,
+  Medium, Heavy: a tabela de nomes veio da RAM). No RX01 terra e asfalto são
+  Medium (coluna 1 e 4): marca derrapando entre 10 e 20 mph em diante.
+- Achados no caminho: a profundidade na água (car.agua_prof) só vale com o
+  carro numa caixa de água (car.agua), como o jogo (0xae8 e 0xaec).
+- NOSSO: a fita puxada 15 cm pra câmera no shader (a malha visual do chão
+  tem um ponto a cada 2 m); roda "no chão" = o raio dela (o jogo marca até 6
+  cm fora do chão com o alfa caindo); a reposição termina as fitas; o freio
+  marca em todo carro (a condição do jogo não foi lida).
+- CPU: refazer as 128 fitas por quadro custava 3.4 ms; cada fita guarda a
+  malha e só a que mudou é refeita: 0.3 ms com 8 mudando.
+- teste_marcas: a fita (0.5 m, 8 pontos, emenda, coluna trocada), o anel de
+  128, as rampas dos tipos e o Renegade no RX01 (reto devagar 0 pontos,
+  derrapando 516, parado nada novo). Print: tests/print/print_marcas.gd.
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando
