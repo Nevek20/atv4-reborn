@@ -14,7 +14,7 @@ extends SceneTree
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 const PP := preload("res://carro/piloto/piloto_pintura.gd")
-const SALVAS := "user://oficina.json"
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes
 
 var falhas := 0
 var etapa := 0

@@ -7,7 +7,7 @@ extends SceneTree
 ## user://oficina.json do PC volta como estava no fim.
 ## Uso: godot --headless --path . -s res://tests/teste_numero.gd
 
-const SALVAS := "user://oficina.json"
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes
 var main
 var q := 0
 var falhas := 0

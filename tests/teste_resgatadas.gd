@@ -23,7 +23,7 @@ const ESPERADO := {"ATV_04": ["SandStorm", "WolfTrekker"], "ATV_06": ["Fury"], "
 	"BUGGY_08": ["Fury"], "BUGGY_09": ["Fury"], "TRUCK_07": ["Fury"], "TRUCK_08": ["Fury"],
 	"BIKE_05": ["Fury"], "BIKE_07": ["Fury"], "BIKE_BONUS_01": ["Azul 8"], "BIKE_BONUS_02": ["Vermelha 2"]}
 
-const SALVAS := "user://oficina.json"
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes
 
 var falhas := 0
 var etapa := 0

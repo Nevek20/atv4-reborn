@@ -19,7 +19,7 @@ extends RefCounted
 ## número (00..99) é o lugar "NUMERO", com os 100 desenhados em cada caixa.
 
 const PALETA := "res://assets/pintura/paleta.json"
-const SALVAS := "user://oficina.json"   # NOSSO: o jogo guarda no perfil
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes   # NOSSO: o jogo guarda no perfil
 const CORES := ["base", "primary", "secondary"]
 
 var w := 0

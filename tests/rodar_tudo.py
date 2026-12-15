@@ -46,6 +46,7 @@ from concurrent.futures import ThreadPoolExecutor
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(PROJ, "tests")
 SAIDA = os.path.join(TESTS, ".saida")
+OFICINA_TESTES = os.path.join(SAIDA, "oficina_testes.json").replace("\\", "/")
 TEMPO = 900                       # s por teste
 ESPERA_ERRO = 3                   # s depois do 1º erro de script até parar o teste
 TRAVADO = 60                      # s sem gastar CPU = travou (só no Linux)
@@ -107,6 +108,9 @@ def rodar(g: str, arq: str, relatorio: bool, variante=None) -> dict:
     cmd += variante[1] if variante else ARGS.get(arq, [])
     amb = dict(os.environ)
     amb["MODELO_EDITADO"] = "0"     # a carroceria editada no Blender fica de fora (os testes medem o jogo)
+    # a oficina do PC (peças, pintura e piloto salvos) fica de fora: os testes
+    # medem o carro de fábrica (o Renegade com pneu e aro comprados falhava)
+    amb["OFICINA_ARQ"] = OFICINA_TESTES
     amb.update(AMBIENTE.get(arq, {}))
     if variante:
         amb.update(variante[2])
@@ -247,6 +251,8 @@ def main():
     a = ap.parse_args()
     g = godot()
     os.makedirs(SAIDA, exist_ok=True)
+    if os.path.exists(OFICINA_TESTES):
+        os.remove(OFICINA_TESTES)          # começa sem nada comprado
     lista = []
     for f in conferencias():
         lista.append((f, False, None))

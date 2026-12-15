@@ -29,6 +29,9 @@ na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
   limite). Antes de mudar física: `python tests/rodar_testes.py` e
   comparar com as referências. Se um número piorar, explicar por quê; se
   mudou de propósito, atualizar o limite do teste junto.
+- Os testes NUNCA leem o user://oficina.json do PC (peças compradas
+  mudavam pneu, aro e velocidade): o rodar_tudo põe OFICINA_ARQ num
+  arquivo só dele. Arquivo salvo novo: pelo SALVAS desses scripts.
 - Antes de mexer num assunto, ler a seção dele no `docs/historico.md`: lá
   está o que já foi tentado, medido e reprovado. Ao terminar, a história
   nova vai pro histórico e aqui só a regra curta.

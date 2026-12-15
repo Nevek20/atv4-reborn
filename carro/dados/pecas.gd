@@ -26,7 +26,7 @@ extends RefCounted
 
 const UPGRADES := "res://data/upgrades.xml"
 const VEICULOS := "res://data/vehicles.xml"
-const SALVAS := "user://oficina.json"
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes
 const COMPONENTES := "res://data/componentes.xml"   # catálogo de peças do jogo (xml 14882)
 const Terrain := preload("res://pista/terrain.gd")
 const SLOTS := ["EngineInternals", "EngineManagement", "EngineHeader", "Exhaust", "IntakeKit",

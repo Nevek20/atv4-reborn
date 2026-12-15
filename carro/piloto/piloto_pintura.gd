@@ -14,7 +14,7 @@ extends RefCounted
 
 const PASTA := "res://assets/piloto/camadas"
 const RESGATADAS := "res://assets/piloto/resgatadas"   # roupas prontas (tools/pinturas_resgatadas.py)
-const SALVAS := "user://oficina.json"   # NOSSO (o jogo guarda no perfil): chave "piloto"
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes   # NOSSO (o jogo guarda no perfil): chave "piloto"
 const CORES := ["base", "primary", "secondary", "text"]
 const PECAS := ["roupa", "capacete", "oculos", "luva", "bota"]
 const CAMADAS := ["base", "primary", "secondary", "detail", "wrinkle"]

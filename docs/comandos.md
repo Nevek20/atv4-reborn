@@ -180,6 +180,7 @@ python tools/rx01_corrida.py <unpacked> --pista cl01   :: o mesmo da CL01 (event
 set MODO_FIEL=1& %GODOT% --path .
 set MELHORIAS_OFF=volante_gira,fumaca& %GODOT% --path .   :: desliga só essas (comparar uma por vez)
 set MODELO_EDITADO=0& %GODOT% --path .   :: ignora a carroceria editada no Blender (<modelo>_editado.obj); o rodar_tudo já põe nos testes
+set OFICINA_ARQ=C:/caminho/outra.json& %GODOT% --path .   :: outro arquivo no lugar do user://oficina.json (peças, pintura, piloto); o rodar_tudo põe o tests/.saida/oficina_testes.json, apagado no começo: os testes medem o de fábrica
 
 :: checar um script sem abrir o editor
 %GODOT% --headless --path . --check-only --script res://carro/car.gd

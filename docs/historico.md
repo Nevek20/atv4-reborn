@@ -5000,6 +5000,18 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   rivais do RX01 com os 4 níveis (500 com ~1/4 dos vértices do 4K) e a volta
   pro 4K com a malha e os materiais de antes depois do fade.
 
+## Testes x oficina do PC (dez/2026)
+
+- No PC do Matheus falharam teste_pneu (pneu DIRT_PREMIUM e aro 06 no
+  Renegade), teste_moto_bonus (Stinger x1.13 da Racoon) e teste_marcas (o
+  carro freando não parava a tempo): os testes liam o user://oficina.json
+  dele, com as peças compradas. Na nuvem o arquivo é vazio.
+- Correção: SALVAS (pecas.gd, pintura.gd, piloto_pintura.gd e os testes que
+  mexem nele) = OFICINA_ARQ ou o user://oficina.json; o rodar_tudo põe
+  tests/.saida/oficina_testes.json e apaga no começo. Conferido pondo as
+  peças dele no arquivo daqui: as 2 falhas do teste_pneu voltam rodando
+  direto e somem no rodar_tudo.
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando
