@@ -2233,6 +2233,7 @@
  "comprimento": 1810.3982,
  "largada_offset": 1759.6567,
  "primeira_volta": 54.810444,
+ "aberta": false,
  "rota": [
   51,
   50,

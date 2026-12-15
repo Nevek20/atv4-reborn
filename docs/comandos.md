@@ -132,19 +132,31 @@ set TEMPO_CARGA=1& %GODOT% --headless --path . -s res://tests/medir/tempo_carga.
 :: casco de colisão de cada carro (esferas do VehicleWorld.hsc pelo id) -> data/vehicles/<id>_casco.json
 python tools/casco.py <unpacked>          :: --tabela mostra a caixa de todos os cascos do archive
 
+:: PISTAS (fase dos mapas): catálogo + um comando que monta a pista inteira
+python tools/pistas_jogo.py <unpacked>         :: catálogo -> data/pistas/catalogo.json (pista, evento, ambiente, stream; --lista só imprime)
+python tools/montar_pista.py --lista           :: as 114 do catálogo e se o arquivo do relevo (STREAMT) já está no atv4-dados
+python tools/montar_pista.py cl02              :: corrida + objetos + terreno de uma pista (data/pistas/cl02, assets/pista/cl02, terreno)
+python tools/montar_pista.py --grupo rx        :: todas as rx (cir, cl, sx, nat, p2p...); --todas = o catálogo inteiro
+::   --so corrida objetos terreno = só essas etapas; --so-json = objetos sem os modelos; logs em tests/.saida/pista_*.log
+::   só rx01, cl01 e o catálogo vão pro git (.gitignore); o terreno do rx01 mora no git e o montar_pista não regrava
+:: STREAMT da ISO (o relevo de todas): montar a ISO e copiar pro atv4-dados, uma pasta por push
+::   powershell -command "(Mount-DiskImage -ImagePath 'C:\caminho\ISO.iso' -PassThru | Get-Volume).DriveLetter"
+::   cd /d <atv4-dados> & git pull & robocopy E:\STREAMT stream /E & git config http.postBuffer 524288000
+::   for /d %d in (stream\*) do git add "%d" && git commit -m "stream: %~nxd" && git push
 :: terreno do RX01 (alturas + material) a partir do stream do jogo
 python tools/extrair_material.py <dados>/stream/RX01.000 assets/pista/terreno --materiais <dados>/unpacked/xml/12280
 :: terreno da CL_01 (fora do git: gerar no PC; sem ele o F4 não troca e PISTA=cl01 abre o RX01)
 :: o .001 é o do Env Supercross (o dos saves); o .000 (Default) tem o mesmo relevo, só a textura muda
-python tools/extrair_material.py <dados>/stream/CL01.001 assets/pista/terreno --textura --materiais data/materials_cl01.xml
+python tools/extrair_material.py <dados>/stream/CL01.001 assets/pista/terreno --textura --materiais data/pistas/cl01/materials.xml
 :: + --ram nome=arquivo.ram confere altura e material com as rodas de um save parado (tools/ler_savestate.py --dump)
 :: treino livre noutra pista: F4 troca (recarrega a cena) ou PISTA=cl01 abre direto (vale nos prints e gravar_*)
 set PISTA=cl01& %GODOT% --path .
 %GODOT% --headless --path . -s res://tests/teste_cl01.gd   :: CL01: altura e material x RAM na largada, plano de contato do atv_2rodas, Z0 1536, ATV parado nas 4 rodas
-:: objetos e céu do RX01 (posições + colisão -> data/rx01_objetos.json, Environment.xml -> data/environment_rx01.xml;
+:: objetos e céu do RX01 (posições + colisão -> data/pistas/rx01/objetos.json; Environment.xml, Env/Materials.xml e
+:: Env/Dust.xml da pista -> data/pistas/rx01/environment.xml, materials.xml, dust.xml;
 :: modelos, texturas e cúpulas do céu -> assets/pista/rx01)
 python tools/rx01_objetos.py <unpacked>          :: --so-json só o JSON; depois abrir o editor (importa os .obj)
-python tools/rx01_objetos.py <unpacked> --pista cl01   :: objetos e céu da CL01 (data/cl01_objetos.json, assets/pista/cl01)
+python tools/rx01_objetos.py <unpacked> --pista cl01   :: objetos e céu da CL01 (data/pistas/cl01/objetos.json, assets/pista/cl01)
 %GODOT% --path . --write-movie corrida.avi --fixed-fps 30 -s res://tests/gravar/gravar_corrida.gd  :: vídeo da largada: intro, acelerando preso, VAI (DEPOIS=6 s, PULAR=1 pula a intro, CHECA_NAN=1 acha nó com NaN)
 %GODOT% --headless --path . -s res://tests/teste_corrida.gd   :: modo corrida: introdução, espera acelerando sem andar, VAI pra frente, 5 voltas pelo traçado, atalho pela linha não conta
 %GODOT% --headless --path . -s res://tests/teste_batida_carros.gd   :: rival a VEL km/h (50) na traseira do jogador: cascos do VehicleVehicle, empurrão, lasquinhas, som Vehicle
@@ -161,8 +173,8 @@ bash: TIMEFORMAT=%U; time $GODOT --headless --path . --fixed-fps 50 -s res://tes
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_portao.gd   :: portão da largada da CL01: de pé e deitado x RAM, espera [0, 2), trava 0x205230 depois de 1 s (o ATV bate e volta, não vira, o piloto inclina), soltura na queda (16 passos), demora dos rivais, batente
 %GODOT% --path . --fixed-fps 50 -s res://tests/print/print_ia.gd -- ia   :: prints da corrida com rivais (QUANDO=-1,2,25: -1 = no grid)
 python tools/ia_dados.py <unpacked>             :: pilotos (AIPlayers) e catchup -> data/ia.json
-python tools/rx01_corrida.py <unpacked>          :: traçado da IA, checkpoint e voltas do RX01 -> data/rx01_corrida.json
-python tools/rx01_corrida.py <unpacked> --pista cl01   :: o mesmo da CL01 (evento Supercross) -> data/cl01_corrida.json: 2 checkpoints, rota em grafo (anel + reta da largada), holeshot
+python tools/rx01_corrida.py <unpacked>          :: traçado da IA, checkpoint e voltas do RX01 -> data/pistas/rx01/corrida.json
+python tools/rx01_corrida.py <unpacked> --pista cl01   :: o mesmo da CL01 (evento Supercross) -> data/pistas/cl01/corrida.json: 2 checkpoints, rota em grafo (anel + reta da largada), holeshot
 
 :: modo fiel: só o que o jogo faz (melhorias.gd, a LISTA com o porquê de cada uma)
 set MODO_FIEL=1& %GODOT% --path .

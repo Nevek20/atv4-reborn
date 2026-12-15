@@ -8,7 +8,7 @@ extends Node3D
 ## 0.1 mm e material igual (tests/teste_chao.gd).
 ##   rx01_height.bin   float32, altura do jogo (FUN_00299a60)
 ##   rx01_material.bin u8, índice i do material = Material_(i+1) do
-##                     Levels/RX_01/Env/Materials.xml (data/materials_rx01.xml);
+##                     Levels/RX_01/Env/Materials.xml (data/pistas/rx01/materials.xml);
 ##                     célula de 2 m (entrada E do tile, byte0 & 0xF)
 ## Os .bin estão no layout do jogo (linha = z do jogo, coluna = x).
 ##
@@ -21,6 +21,15 @@ extends Node3D
 const Melhorias := preload("res://melhorias.gd")
 
 static var pista := "rx01"
+## dados de cada pista (fase dos mapas, dez/2026): data/pistas/<pista>/ com
+## corrida.json (tools/rx01_corrida.py), objetos.json e environment.xml
+## (tools/rx01_objetos.py), materials.xml e dust.xml (Env da pista no archive)
+const DADOS := "res://data/pistas/"
+
+
+## arquivo de dados da pista (a de agora sem a 2ª)
+static func dado(nome: String, de: String = "") -> String:
+	return DADOS + (de if de != "" else pista) + "/" + nome
 var height_path := ""
 var material_path := ""
 var materials_xml := ""
@@ -63,7 +72,7 @@ func _ready() -> void:
 	var base := "res://assets/pista/terreno/" + pista
 	height_path = base + "_height.bin"
 	material_path = base + "_material.bin"
-	materials_xml = "res://data/materials_%s.xml" % pista
+	materials_xml = dado("materials.xml")
 	texture_path = base + "_terrain.jpg"
 	size = int(Z0) + 1
 	var f := FileAccess.open(height_path, FileAccess.READ)

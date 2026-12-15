@@ -929,7 +929,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   média (até 32 m).
 - Material: entrada E do tile, uma a cada 2 m, byte0 & 0xF = índice i ->
   Material_(i+1) do Levels/RX_01/Env/Materials.xml (unpacked/xml/12280,
-  copiado em data/materials_rx01.xml). Mapa em rx01_material.bin.
+  copiado em data/pistas/rx01/materials.xml). Mapa em rx01_material.bin.
 - Os .bin ficam no layout do jogo (linha = z, coluna = x); terrain.gd
   transpõe na carga (ver Mão abaixo).
 - Outras pistas (nov/2026, CL_01): mesmo formato com N tiles por lado (RX01
@@ -943,8 +943,8 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   Relevo e material IGUAIS nos 2 (byte a byte nos .bin gerados); muda só a
   textura dos tiles (luz assada pro sol de cada Env: no .001, sol baixo,
   mais escura, sombras dos morros pro outro lado). Materials da CL_01 =
-  unpacked/xml/03432 (data/materials_cl01.xml); Environment do Supercross =
-  xml/03439 (data/environment_cl01.xml: sol baixo, névoa de 2.3 m até o
+  unpacked/xml/03432 (data/pistas/cl01/materials.xml); Environment do Supercross =
+  xml/03439 (data/pistas/cl01/environment.xml: sol baixo, névoa de 2.3 m até o
   DrawDistance 315.2, céu SKY_Sunrise_LowCloud).
 - Largada da CL01 (atv_cl01_largada e atv_parado_vira): rodas no jogo em
   (832.3, 4.0, z 2400.7), chão plano; no remake (864.7, 832.33) e −89,1°
@@ -1109,7 +1109,7 @@ fora do git); parâmetros em data/sound_database.xml (Audio/SoundDatabase.xml).
 ## Poeira dos pneus
 
 Porta em poeira.gd (nov/2026). Dados: Setup/Dust.xml (data/dust.xml) e
-Levels/<pista>/Env/Dust.xml (data/dust_rx01.xml: Dust 32 grupos x 32
+Levels/<pista>/Env/Dust.xml (data/pistas/rx01/dust.xml: Dust 32 grupos x 32
 partículas, Dirt 16 x 32). Textura Sprites/WorldFXdust (atlas 2 x 3 de
 nuvens; tools/fx_jogo.py -> assets/efeitos/poeira.png).
 - Material (0x3a9608, registro de 0x60): +0x10 DustColour, +0x20 DirtColour
@@ -1325,7 +1325,7 @@ vazios). Tudo vem do evento:
   cFenceNodeEntity + 26 cFenceLinkEntity (cercas entre nós, com os .clm
   GEN_Barrier_RallyFence / SAM_Barrier_RallyFence / SAM_Crowd_BarrierTG).
   Cada uma com pos (3ef310bc), dir (74f784c3), tamanho (44c2fa64).
-- Corrida do RX01 (nov/2026, tools/rx01_corrida.py -> data/rx01_corrida.json):
+- Corrida do RX01 (nov/2026, tools/rx01_corrida.py -> data/pistas/rx01/corrida.json):
   #b953876a (other/12288) = "AIT 1.1 ExportedTrack", o traçado da IA: 75
   links de 0x70 bytes a partir de 0x3c (+0x00 ponto, +0x0c direção, +0x18
   normal, +0x28 próximo link, +0x2c/+0x3c anteriores/seguintes, +0x5c
@@ -1955,6 +1955,41 @@ vazios). Tudo vem do evento:
 - PS2 sem tonemap. Godot faz a luz em espaço linear e o PS2 na cor da tela:
   o mesmo ambiente 0.66 clareava muito mais no remake.
 
+## Catálogo das pistas (dez/2026, tools/pistas_jogo.py)
+- Nível x tipo de evento: xml 14875 (Tracks: <NÍVEL><TIPO Weather Surface
+  Surface2 TireBehavior/>); campeonatos: xml 14840 (Championships: Event,
+  Vehicle, Laps, NumRankings, Flow com os LevelName e o ProgressCriterion:
+  MinPlacement 3 nas etapas 1 e 2 da P2P, MinChampionshipPoints no fim).
+  Nomes: text/15205_en (CIR_01 = Harlan Raceway...).
+- Pasta do evento pelo tipo (0x4b10a8): 3 NATIONAL_LIGHT "BIKES", 4
+  NATIONAL_HEAVY "TRUCKS", 5..8 HILLCLIMB_LIGHT_UP/LIGHT_DOWN/HEAVY_UP/
+  HEAVY_DOWN "BIKES_UP" / "BIKES_DOWN" / "TRUCKS_UP" / "TRUCKS_DOWN", 9/10
+  HEAD2HEAD_LIGHT/HEAVY "HEAD2HEAD_BIKES" / "HEAD2HEAD_TRUCKS" (strings em
+  0x5e4c30..0x5e4c98); o resto pelo nome do tipo (0x4b12c0, tabela
+  0x83dda0). O archive guarda as pastas com outra caixa (Rallycross, P2p).
+- Pasta do evento: AIT ("AIT 1.1"), XML dos checkpoints (<CP), XML do
+  circuito (mCircuitLength), <TIPO>.bin (entidades), TrackSetup/<TIPO>.xml,
+  IntroCameras.XML + CameraSpline.XML e uma subpasta por ambiente com as
+  instâncias (Default/#..., Supercross/#..., NATIONAL_HEAVY/#...).
+- Ambiente: Levels/<nível>/Env/<env> com o nome do tipo (Supercross,
+  NATIONAL_HEAVY, HILLCLIMB_HEAVY_DOWN, HEAD2HEAD_HEAVY); sem ela, Default.
+  Conferido na CL01 (RAM), o resto pela mesma regra.
+- Relevo: Levels/<nível>/Env/<env>/Default/stream.header traz
+  "NATIVE|/StreamT/<pasta>/<arquivo>.00N" (101 arquivos, 14 pastas: CI, CL,
+  FS, H2, HC, LF, LN, LS, MI, NA, P2, RX, SX, TE). Regra (bate nos 103
+  lidos): pasta = 2 primeiras letras do nível, arquivo = nível sem "_" até 8
+  letras (MINBowli, NATTRAIN), .000 = Default e os outros ambientes em ordem
+  alfabética. 9 stream.header viraram pasta no unpacked (FS_08, LFS_01,
+  LNA_02, MIN_01/02...): pela regra.
+- SX_02 (Baron Stadium) existe: a pasta no archive é Levels/KhIB.skn
+  (stream /StreamT/SX/SX02.000). NAT_NEW = Circuito del Primo, o NAT09 dos
+  campeonatos.
+- P2P: 3 níveis por continente com coordenadas próprias (AUS_01 x 308..1164
+  z 500..4639, AUS_02 x 87..4691, AUS_03 x 260..6049), 720 a 1232 links
+  (África 3: 17.8 km). Ligadas só pelo campeonato (14840 Flow).
+- Dados que o jogo tem errados: NAT_05 Bikes com mFirstLink 135 e 135 links
+  (0..134); NAT_TRAINING com AIT vazio (13 bytes).
+
 ## Objetos e céu de outras pistas (CL01, nov/2026)
 
 - tools/rx01_objetos.py --pista cl01: evento CL_01_SUPERCROSS (nome na
@@ -2034,7 +2069,7 @@ Só na CL01 (GEN_StartTrap, InstanceDatabase <StartTrap ModelName=
 ## Céu (SkyDome)
 
 Porta em ceu.gd (nov/2026). Environment.xml da pista (Levels/RX_01/Env/
-Default/Environment.xml = xml/12282, data/environment_rx01.xml): SkyDome com
+Default/Environment.xml = xml/12282, data/pistas/rx01/environment.xml): SkyDome com
 Outer (SKY_Bright_LowCloud, yOffset 12.5, rotation 234.8) e Inner
 (BACKDROP_Asia_1, 23.4, 154.5), alpha 1, fog 0. O XML diz .clm; o loader
 (0x1d62b8, FUN_00287f50) abre o .pingu de Levels/SkyDomes (textura pela

@@ -34,15 +34,25 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SAIDA = os.path.join(RAIZ, "tests", ".saida")
 
 
+def achar_stream(st: str, nome: str) -> str:
+    """o arquivo de relevo da pista (RX01.000, CL01.001...) em <dados>/stream,
+    solto ou em qualquer subpasta (a STREAMT da ISO copiada como está:
+    stream/<tipo>/<pista>.00N), sem ligar pra maiúscula. "" = não tem"""
+    alvo = nome.lower()
+    for raiz, _, arqs in os.walk(st):
+        for a in sorted(arqs):
+            if a.lower() == alvo:
+                return os.path.join(raiz, a)
+    return ""
+
+
 def etapas(dados: str) -> list:
     u = os.path.join(dados, "unpacked")
     t = os.path.join(dados, "texturas")
     st = os.path.join(dados, "stream")
     # CL01: o .001 é o do Env Supercross (o dos saves); o .000 tem o mesmo
     # relevo e material, só a luz assada na textura muda
-    cl01 = os.path.join(st, "CL01.001")
-    if not os.path.exists(cl01):
-        cl01 = os.path.join(st, "CL01.000")
+    cl01 = achar_stream(st, "CL01.001") or achar_stream(st, "CL01.000")
     return [
         ("texturas", ["tools/gob_tex2png.py", os.path.join(u, "gob"), "--out", t], lambda: not os.path.isdir(t)),
         ("carros", ["tools/gerar_buggies.py", u, t, "--classe", "buggy"], None),
@@ -58,7 +68,7 @@ def etapas(dados: str) -> list:
         ("pista", ["tools/rx01_objetos.py", u], None),
         ("pista", ["tools/rx01_objetos.py", u, "--pista", "cl01"], None),
         ("pista", ["tools/extrair_material.py", cl01, "assets/pista/terreno", "--textura",
-                   "--materiais", "data/materials_cl01.xml"], None),
+                   "--materiais", "data/pistas/cl01/materials.xml"], None),
     ]
 
 

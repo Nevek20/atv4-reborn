@@ -5,7 +5,7 @@ extends Node3D
 ## guard-rail, cercas, fardos, pedras, cactos, árvores e moitas.
 ##
 ## Posições: Levels/RX_01/Event/Rallycross/Default/#def5772a (57 pingus e 651
-## bantams, data/rx01_objetos.json). Cada instância tem a matriz do jogo
+## bantams, data/pistas/rx01/objetos.json). Cada instância tem a matriz do jogo
 ## (linhas = eixos do modelo no mundo, com escala) e a posição; o remake leva
 ## pro mundo dele com Terrain.do_jogo (X = z - 1024, Y = y, Z = x), o que vira
 ## uma base com determinante -1 (o Godot desenha espelhado certo, como o nó
@@ -26,10 +26,10 @@ extends Node3D
 
 const Terrain := preload("res://pista/terrain.gd")
 const Melhorias := preload("res://melhorias.gd")
-## por pista (Terrain.pista): data/<pista>_objetos.json e assets/pista/<pista>/
+## por pista (Terrain.pista): data/pistas/<pista>/objetos.json e assets/pista/<pista>/
 ## (tools/rx01_objetos.py --pista <pista>)
 static var ARQ: String:
-	get: return "res://data/%s_objetos.json" % Terrain.pista
+	get: return Terrain.dado("objetos.json")
 static var PASTA: String:
 	get: return "res://assets/pista/%s/" % Terrain.pista
 const COR_K_SRGB := 255.0 / 128.0       # car.gd: no albedo vira o COR_K do pingu2obj
@@ -58,7 +58,7 @@ var aguas: Array = []                    # [{inv, cx, cz, hx, hz, y, cor}]
 ## cor da água no objeto (+0x70; o espirro usa com alfa x 0.6), da RAM do RX01
 const COR_AGUA := Color(0.5882, 0.6067, 0.6143, 1.0)
 
-## Objetos interativos (Setup/InstanceDatabase.xml -> rx01_objetos.json
+## Objetos interativos (Setup/InstanceDatabase.xml -> objetos.json
 ## "interativos"; classes registradas no 0x547738). No RX01:
 ##  - cObjectFlimsyFence (as 2 cercas, GEN de plástico e SAM de madeira):
 ##    parada (Mass 0) até quebrar. 0x141640: a cada passo soma o impulso das

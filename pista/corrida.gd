@@ -1,6 +1,6 @@
 extends Node
 ## Modo corrida (Enter no jogo; o treino livre continua sendo o padrão). RX01
-## e CL01 (nov/2026, etapa 3a). Dados do jogo em data/<pista>_corrida.json
+## e CL01 (nov/2026, etapa 3a). Dados do jogo em data/pistas/<pista>/corrida.json
 ## (tools/rx01_corrida.py --pista); abaixo, os números do RX01:
 ## grid (8 cStartPosition), linha de chegada (o checkpoint do evento, caixa
 ## 15.8 x 5.9 x 1.4 m), traçado da IA (75 links) e 5 voltas (eventos
@@ -30,8 +30,8 @@ extends Node
 ## Checkpoint" (reposição tipo 3). Sem a IA (reserva): a caixa e o atalho
 ## pelos links (AVANCO_MIN links desde a última passagem).
 
-# dados da pista (tools/rx01_corrida.py --pista <pista>): data/<pista>_corrida.json
-var arq := "res://data/rx01_corrida.json"
+# dados da pista (tools/rx01_corrida.py --pista <pista>): data/pistas/<pista>/corrida.json
+var arq := "res://data/pistas/rx01/corrida.json"
 # largada do vídeo do speedrun (Amateur National, Hunter Valley; a intro
 # pulada): a câmera de corrida entra com "Get Ready" por 2.25 s, 2.75 s sem
 # nada, "Go!" com o sinal verde e o cronômetro começa
@@ -47,6 +47,7 @@ const DESCIDA := 5.0
 const DESCIDA_ALTURA := 5.0
 const AVANCO_MIN := 60          # dos 75 links
 const Truques := preload("res://pista/truques.gd")
+const Terrain := preload("res://pista/terrain.gd")
 # tela de resultados (menu/resultados.gd, estado 0x4c18e0 do exe): entra na
 # sua chegada; a tabela começa vazia e a cada RESULTADO_PASSO s (o relógio
 # começa em RESULTADO_INI: a 1ª vez em 3 s) é refeita com quem já chegou
@@ -117,7 +118,7 @@ var _arco_alvo: Array = []
 
 ## jogo (x, y, z) -> mundo do Godot (z - 1024, y, x)
 static func mundo(p: Array) -> Vector3:
-	return Vector3(p[2] - preload("res://pista/terrain.gd").Z0, p[1], p[0])
+	return Vector3(p[2] - Terrain.Z0, p[1], p[0])
 
 
 static func dir_mundo(d: Array) -> Vector3:
@@ -126,7 +127,7 @@ static func dir_mundo(d: Array) -> Vector3:
 
 func montar(m) -> bool:
 	main = m
-	arq = "res://data/%s_corrida.json" % m.pista()
+	arq = Terrain.dado("corrida.json", m.pista())
 	if not FileAccess.file_exists(arq):
 		return false
 	dados = JSON.parse_string(FileAccess.get_file_as_string(arq))

@@ -51,7 +51,7 @@ def main():
     norm = lambda a: math.sqrt(dot(a, a))
     xz = lambda a: [a[0], 0.0, a[2]]
 
-    d = json.load(open(os.path.join(AQUI, "..", "data", "rx01_corrida.json")))
+    d = json.load(open(os.path.join(AQUI, "..", "data", "pistas", "rx01", "corrida.json")))
     links = d["links"]
     ordem = [d["primeiro_link"]]
     while links[ordem[-1]]["prox"] not in (ordem[0], -1) and len(ordem) <= len(links):

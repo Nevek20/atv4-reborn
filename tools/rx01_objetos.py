@@ -39,10 +39,10 @@ Mundo do jogo -> remake: (X, Y, Z) = (z - 1024, y, x) (terrain.gd, mão).
 
 Uso:
     python tools/rx01_objetos.py <unpacked> [<texturas>] [--out assets/pista/rx01]
-        [--so-json]   só o data/rx01_objetos.json (posições), sem modelos
+        [--so-json]   só o data/pistas/rx01/objetos.json (posições), sem modelos
 Sai:
-    data/rx01_objetos.json   instâncias (modelo, matriz do jogo, cor) e entidades
-    data/environment_rx01.xml  o Environment.xml da pista (luz, céu, névoa)
+    data/pistas/rx01/objetos.json   instâncias (modelo, matriz do jogo, cor) e entidades
+    data/pistas/rx01/environment.xml  o Environment.xml da pista (luz, céu, névoa)
     assets/pista/rx01/<modelo>.obj/.mtl + texturas (fora do git, como os carros)
     assets/pista/rx01/ceu/<cúpula>.obj  as cúpulas do céu (SkyDome do Environment.xml)
 """
@@ -68,37 +68,32 @@ VX, VY, VZ = 0x484DC9B4, 0x3F4AF922, 0xA643A898
 T_PINGUS, T_BANTAMS, T_MODELO, T_GRUPO = 0x1C85CAC0, 0xE0BAF2B2, 0xE9ABA222, 0x1B05A8D9
 K_PARTES = 0x97862B6C
 
-# blocos do archive (data/arquivos.tsv), por pista (--pista). O evento é o
-# que o jogo carrega (RAM): RX01 Rallycross; CL01 CL_01_SUPERCROSS, com as
-# instâncias da pasta do Env Supercross (o .001 do stream)
-PISTAS = {
-    "rx01": {"nivel": "RX_01",
-             "instancias": "Levels/RX_01/Event/Rallycross/Default/#def5772a",
-             "entidades": "Levels/RX_01/Event/Rallycross/RALLYCROSS.bin",
-             "ambiente": "Levels/RX_01/Env/Default/Environment.xml",
-             "multidao": ("Levels/RX_01/Models/Wahoos/RX01_Crowds.wahoo", "Levels/RX_01/Models/Wahoos/#5d1b7d96"),
-             "detalhe": "Levels/RX_01/Env/Default/Default/DETAIL.bog"},
-    "cl01": {"nivel": "CL_01",
-             "instancias": "Levels/CL_01/Event/Supercross/Supercross/#488ff0f6",
-             "entidades": "Levels/CL_01/Event/Supercross/SUPERCROSS.bin",
-             "ambiente": "Levels/CL_01/Env/Supercross/Environment.xml",
-             # o único .wahoo da pasta (#c080c6ae + o .wfn #b971edfc) são
-             # prédios de LA (texturas LA_Building*) em x -497..329, z -148..183:
-             # fora do mapa da CL01 (x 0..1536, z 1536..3072), sobra de outra
-             # pista. Sem multidão
-             "multidao": None,
-             "detalhe": "Levels/CL_01/Env/Supercross/Default/DETAIL.bog"},
-}
+# blocos do archive de cada pista: o catálogo (tools/pistas_jogo.py) acha o
+# evento, as instâncias do env, o Environment.xml, a multidão e o detalhe do
+# chão como o jogo (RX01 Rallycross; CL01 CL_01_SUPERCROSS com as instâncias
+# da pasta do Env Supercross, o .001 do stream). Sem multidão na CL01: o
+# único .wahoo da pasta (#c080c6ae + o .wfn #b971edfc) são prédios de LA
+# (texturas LA_Building*) em x -497..329, z -148..183, fora do mapa (x
+# 0..1536, z 1536..3072); o catálogo só pega .wahoo com nome, como o do RX01
 PISTA = "rx01"
 NIVEL = "Levels/RX_01"
-ARQ_INSTANCIAS = PISTAS["rx01"]["instancias"]
-ARQ_ENTIDADES = PISTAS["rx01"]["entidades"]
 
 
-def usar_pista(nome):
+def pasta_dados(pista=None):
+    """data/pistas/<pista>/ (fase dos mapas, dez/2026): corrida.json,
+    objetos.json, environment.xml, materials.xml e dust.xml de cada pista"""
+    d = os.path.join(PROJ, "data", "pistas", pista or PISTA)
+    os.makedirs(d, exist_ok=True)
+    return d
+ARQ_INSTANCIAS = ARQ_ENTIDADES = ARQ_AMBIENTE = ARQ_MULTIDAO = ARQ_MULTIDAO_NOMES = ARQ_DETALHE = None
+
+
+def usar_pista(nome, unpacked):
+    """os arquivos da pista pelo catálogo (data/pistas/catalogo.json)"""
     global PISTA, NIVEL, ARQ_INSTANCIAS, ARQ_ENTIDADES, ARQ_AMBIENTE, ARQ_MULTIDAO, ARQ_MULTIDAO_NOMES, ARQ_DETALHE
-    c = PISTAS[nome]
-    PISTA, NIVEL = nome, "Levels/" + c["nivel"]
+    import pistas_jogo
+    c = pistas_jogo.config(nome, unpacked)
+    PISTA, NIVEL = nome, "Levels/" + c["pasta"]
     ARQ_INSTANCIAS, ARQ_ENTIDADES, ARQ_AMBIENTE, ARQ_DETALHE = c["instancias"], c["entidades"], c["ambiente"], c["detalhe"]
     ARQ_MULTIDAO, ARQ_MULTIDAO_NOMES = c["multidao"] or (None, None)
 
@@ -693,19 +688,33 @@ KDT_POR_CAIXA = {
 KDT_POR_CAIXA["d84cda80"] += ["GEN_AD_Board_02_Laegers.bantam", "GEN_AD_Board_02_TrinityRacing.bantam"]
 
 
-ARQ_AMBIENTE = PISTAS["rx01"]["ambiente"]
+
+
+def env_da_pista(unpacked, ind):
+    """os XMLs do Env da pista (Levels/<nível>/Env/) que o jogo lê por pista:
+    Materials.xml (materiais do chão: atrito, poeira, som, lama do pneu) e
+    Dust.xml (quantas nuvens de poeira e de terra) -> data/pistas/<pista>/
+    materials.xml e dust.xml. Pista sem Dust.xml (LNA_01, LSX, LFS, MIN):
+    fica sem o arquivo e a poeira.gd usa o padrão"""
+    feitos = []
+    for nome in ("Materials.xml", "Dust.xml"):
+        cam = achar(ind, NIVEL + "/Env/" + nome)
+        if cam:
+            open(os.path.join(pasta_dados(), nome.lower()), "wb").write(bloco(unpacked, ind, cam))
+            feitos.append(nome.lower())
+    return feitos
 
 
 def ceu(unpacked, ind, out):
     """céu do RX01 (Environment.xml, SkyDome): cada Outer/Inner é um .pingu de
     Levels/SkyDomes (o XML diz .clm; o loader 0x1d62b8 troca pela extensão
     do modelo) com a textura do .pfn ao lado. Sai assets/pista/rx01/ceu/<nome>.obj
-    e copia o Environment.xml pra data/environment_rx01.xml"""
+    e copia o Environment.xml pra data/pistas/rx01/environment.xml"""
     import re
     import hashlib
     import pingu2obj
     xml = bloco(unpacked, ind, ARQ_AMBIENTE)
-    open(os.path.join(PROJ, "data", "environment_%s.xml" % PISTA), "wb").write(xml)
+    open(os.path.join(pasta_dados(), "environment.xml"), "wb").write(xml)
     pasta = os.path.join(out, "ceu")
     os.makedirs(os.path.join(pasta, "tex"), exist_ok=True)
     feitas = {}
@@ -903,7 +912,6 @@ def quebraveis(ind, nomes, unpacked=None):
     return out
 
 
-ARQ_MULTIDAO, ARQ_MULTIDAO_NOMES = PISTAS["rx01"]["multidao"]    # o .wahoo e o .wfn (nomes)
 
 
 def anims_uv():
@@ -983,7 +991,8 @@ def multidao(unpacked, ind):
                 for i in range(num):
                     atual["cor"].append(list(struct.unpack_from("<4B", d, q + i * 4)))
             p = q + tam
-        objs.append({"textura": texs[mat_tex[mat]] if 0 <= mat < len(mat_tex) else "", "anim": anim,
+        tx = mat_tex[mat] if 0 <= mat < len(mat_tex) else -1
+        objs.append({"textura": texs[tx] if 0 <= tx < len(texs) else "", "anim": anim,
                      "lotes": [l for l in lotes if len(l["uv"]) == len(l["pos"])]})
     return {"fonte": ARQ_MULTIDAO, "texturas": texs, "objetos": objs, "anims": anims_uv()}
 
@@ -991,11 +1000,11 @@ def multidao(unpacked, ind):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
-    ap.add_argument("--pista", default="rx01", choices=sorted(PISTAS))
+    ap.add_argument("--pista", default="rx01", help="chave do data/pistas/catalogo.json (tools/pistas_jogo.py)")
     ap.add_argument("--out")
     ap.add_argument("--so-json", action="store_true")
     a = ap.parse_args()
-    usar_pista(a.pista)
+    usar_pista(a.pista, a.unpacked)
     if a.out is None:
         a.out = os.path.join(PROJ, "assets", "pista", PISTA)
     ind = ler_indice()
@@ -1031,7 +1040,8 @@ def main():
               sum(sum(len(l["pos"]) for l in o["lotes"]) for o in md["objetos"]) // 4))
     json.dump({"fonte": [ARQ_INSTANCIAS, ARQ_ENTIDADES], "instancias": inst, "entidades": ents,
                "colisao": col, "interativos": qb, "multidao": md},
-              open(os.path.join(PROJ, "data", "%s_objetos.json" % PISTA), "w"), separators=(",", ":"))
+              open(os.path.join(pasta_dados(), "objetos.json"), "w"), separators=(",", ":"))
+    print("Env da pista: %s" % ", ".join(env_da_pista(a.unpacked, ind)))
     if a.so_json:
         return
     os.makedirs(a.out, exist_ok=True)
@@ -1050,7 +1060,6 @@ def main():
     print("detalhe do chão: %s" % detalhe_chao(a.unpacked, ind))
 
 
-ARQ_DETALHE = PISTAS["rx01"]["detalhe"]
 
 
 def detalhe_chao(unpacked, ind):

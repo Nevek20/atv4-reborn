@@ -1,7 +1,7 @@
 """
 rx01_corrida.py
 ===============
-Dados da corrida do RX01 (Rallycross) -> data/rx01_corrida.json.
+Dados da corrida do RX01 (Rallycross) -> data/pistas/rx01/corrida.json.
 
 Fontes (Levels/RX_01/Event/Rallycross, data/arquivos.tsv):
   #b953876a (other/12288) "AIT 1.1 ExportedTrack": o traçado da IA. Cabeçalho
@@ -57,36 +57,21 @@ PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # arquivos do evento de cada pista (caminho no archive; o nome que só existe
 # como #crc vale o nome do hash, como o jogo acha)
-PISTAS = {
-    "rx01": {"evento": "Levels/RX_01/Event/Rallycross", "ait": "#b953876a",
-             "cps": "#7c14cf48", "circuito": "#c0675b52",
-             "entidades": "RALLYCROSS.bin", "setup": "TrackSetup/RALLYCROSS.xml",
-             "corrida_xml": ("Rallycross", "Amateur"), "tipo": "RALLYCROSS"},
-    "cl01": {"evento": "Levels/CL_01/Event/Supercross", "ait": "#da5dcf5e",
-             "cps": "#8f5006ce", "circuito": "#561ddc8e",
-             "entidades": "SUPERCROSS.bin", "setup": "TrackSetup/SUPERCROSS.xml",
-             "corrida_xml": ("AMATEUR_SX_ATV_NORMAL", None), "tipo": "SUPERCROSS"},
-}
+LIMITE_BUSCA = 200000      # passos da busca de anel (grafos grandes: o 1º anel achado serve)
 
 
-def voltas_do_evento(u, nome, nivel):
-    """Laps / NumRankings do evento no 14840 (eventos): pelo nome do elemento
-    (CL01: AMATEUR_SX_ATV_NORMAL) ou, no RX01, o Rallycross Amateur"""
-    x = open(os.path.join(u, "xml", "14840_root.xml"), encoding="latin1").read()
-    for m in re.finditer(r'<(\w+)([^>]*Laps="(\d+)"[^>]*NumRankings="(\d+)"[^>]*)>', x):
-        if m.group(1) == nome or (nivel and nome.lower() in m.group(2).lower() and nivel in m.group(2)):
-            return int(m.group(3)), int(m.group(4))
-    return 5, 8
-
-
-def rota(links, lig, primeiro, comp_jogo):
+def rota(links, lig, primeiro, comp_jogo, aberta=False):
     """a rota da corrida pelo grafo do AIT: do mFirstLink, a cada link o
     seguinte é a ligação que fica à frente (direção +0x0c do link); numa
     bifurcação vale a que fecha o anel com o comprimento mais perto do
     mCircuitLength. RX01: um anel na ordem contrária dos índices; CL01: a reta
     da largada (37, 38) entra no anel no link 1 e no 31 o anel segue pro 32
     (o 33..36 volta pro portão). Devolve [anel a partir da entrada, links
-    antes da entrada, comprimento do anel nos pontos]"""
+    antes da entrada, comprimento do anel nos pontos]. Aberta (P2P, sem
+    volta): o caminho da largada até onde não tem mais link à frente, na
+    bifurcação o que ainda não passou; devolve [caminho, [], comprimento].
+    A busca de todos os caminhos é exponencial (as P2P têm 720 a 990 links:
+    estourou a memória): tem teto de passos e anda sem copiar o caminho"""
     import math
 
     def frente(k):
@@ -98,19 +83,41 @@ def rota(links, lig, primeiro, comp_jogo):
                              (links[anel[(i + 1) % len(anel)]]["p"][0], links[anel[(i + 1) % len(anel)]]["p"][2]))
                    for i in range(len(anel)))
 
-    def andar(caminho):
-        """todos os caminhos até repetir um link: [caminho, onde fechou]"""
-        k = caminho[-1]
-        saidas = []
-        for j in frente(k):
-            if j in caminho:
-                saidas.append((caminho, caminho.index(j)))
-            else:
-                saidas += andar(caminho + [j])
-        return saidas
+    if aberta:
+        cam = [primeiro]
+        visto = {primeiro}
+        while True:
+            prox = [j for j in frente(cam[-1]) if j not in visto]
+            if not prox:
+                break
+            cam.append(prox[0])
+            visto.add(prox[0])
+        c = sum(math.dist((links[cam[i]]["p"][0], links[cam[i]]["p"][2]),
+                          (links[cam[i + 1]]["p"][0], links[cam[i + 1]]["p"][2])) for i in range(len(cam) - 1))
+        return cam, [], round(c, 3)
 
+    passos = [0]
+    saidas = []
+
+    def andar(caminho, visto):
+        """todos os caminhos até repetir um link: [caminho, onde fechou]"""
+        for j in frente(caminho[-1]):
+            passos[0] += 1
+            if passos[0] > LIMITE_BUSCA and saidas:
+                return
+            if j in visto:
+                saidas.append((list(caminho), caminho.index(j)))
+            else:
+                caminho.append(j)
+                visto.add(j)
+                andar(caminho, visto)
+                caminho.pop()
+                visto.discard(j)
+
+    sys.setrecursionlimit(max(sys.getrecursionlimit(), 4 * len(links) + 100))
+    andar([primeiro], {primeiro})
     melhor = None
-    for caminho, i in andar([primeiro]):
+    for caminho, i in saidas:
         anel = caminho[i:]
         if melhor is None or abs(comp(anel) - comp_jogo) < abs(comp(melhor[0]) - comp_jogo):
             melhor = (anel, caminho[:i])
@@ -121,22 +128,31 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
-    ap.add_argument("--pista", default="rx01", choices=sorted(PISTAS))
+    ap.add_argument("--pista", default="rx01", help="chave do data/pistas/catalogo.json (tools/pistas_jogo.py)")
     a = ap.parse_args()
     u = a.unpacked
-    cfg = PISTAS[a.pista]
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rx01_objetos
+    import pistas_jogo
     ind = rx01_objetos.ler_indice()
+    # os arquivos do evento pelo catálogo (AIT, checkpoints, circuito,
+    # entidades, TrackSetup), como o jogo acha (exe 0x4b10a8)
+    cfg = pistas_jogo.config(a.pista, u, ind)
+    evento = "Levels/%s/Event/%s" % (cfg["pasta"], cfg["evento"])
 
-    def arq(nome):
-        cam = rx01_objetos.achar(ind, cfg["evento"] + "/" + nome)
-        assert cam, "sem %s/%s no data/arquivos.tsv" % (cfg["evento"], nome)
+    def arq(chave):
+        """um arquivo do evento: pela chave do catálogo (ait, cps...) ou pelo
+        nome dentro da pasta do evento (IntroCameras.XML)"""
+        cam = cfg.get(chave) if chave in cfg else rx01_objetos.achar(ind, evento + "/" + chave)
+        assert cam, "%s: sem %s em %s (data/arquivos.tsv)" % (a.pista, chave, evento)
         return rx01_objetos.bloco(u, ind, cam)
 
-    d = arq(cfg["ait"])
+    d = arq("ait")
     assert d[:7] == b"AIT 1.1"
-    n = struct.unpack_from("<i", d, 0x14)[0]
+    n = struct.unpack_from("<i", d, 0x14)[0] if len(d) >= 0x18 else 0
+    if n <= 0:
+        # AIT vazio (só o cabeçalho: NAT_TRAINING): pista sem rota de IA
+        sys.exit("%s: AIT sem links (%s): pista sem rota da IA" % (a.pista, cfg["ait"]))
     links = []
     for k in range(n):
         o = 0x3c + k * 0x70
@@ -159,9 +175,10 @@ def main():
     lig = []
     for k in range(n):
         o = 0x3c + k * 0x70
-        lig.append([x for x in struct.unpack_from("<4i", d, o + 0x28) + struct.unpack_from("<4i", d, o + 0x38) if x >= 0])
-    cpx = arq(cfg["cps"]).decode("latin1")
-    circ = arq(cfg["circuito"]).decode("latin1")
+        # ligação fora da lista (NAT_05 tem): ignora
+        lig.append([x for x in struct.unpack_from("<4i", d, o + 0x28) + struct.unpack_from("<4i", d, o + 0x38) if 0 <= x < n])
+    cpx = arq("cps").decode("latin1")
+    circ = arq("circuito").decode("latin1")
     pega = lambda s, k: float(re.search(k + r'="([-\d.]+)"', s).group(1))
     talvez = lambda s, k, pad: float(re.search(k + r'="([-\d.]+)"', s).group(1)) if re.search(k + r'="([-\d.]+)"', s) else pad
     # checkpoints (cada <CP>: tipo, caixa, AILink {link, fração} e os NextCP).
@@ -177,9 +194,10 @@ def main():
             "prox": [[int(c), int(l)] for c, l in re.findall(r'<NextCP mpCheckpoint="(-?\d+)" mLinkIndex="(-?\d+)"', corpo)],
         })
     i_volta = int(talvez(circ, "mLapCheckpoint", 0))
-    voltas, corredores = voltas_do_evento(u, *cfg["corrida_xml"])
+    # voltas e corredores do campeonato (14840; o 1º Amateur com o nível)
+    voltas, corredores = cfg["voltas"] or 5, cfg["corredores"] or 8
     out = {
-        "fonte": "%s (tools/rx01_corrida.py)" % cfg["evento"],
+        "fonte": "%s (tools/rx01_corrida.py)" % evento,
         "voltas": voltas, "corredores": corredores,
         "evento": cfg["tipo"],          # tipo do evento (catchup da IA: CatchupDatabase)
         "links": links,
@@ -193,12 +211,22 @@ def main():
         "largada_offset": pega(circ, "mStartingOffset"),
         "primeira_volta": pega(circ, "mFirstLapLength"),
     }
-    out["rota"], out["largada_links"], out["rota_comp"] = rota(links, lig, out["primeiro_link"], out["comprimento"])
+    if not 0 <= out["primeiro_link"] < n:
+        # dado do jogo fora da lista (NAT_05 Bikes: mFirstLink 135 com 135
+        # links): começa no link do checkpoint da volta. Como o jogo trata
+        # isso não foi visto
+        print("mFirstLink %d fora dos %d links: uso o do checkpoint da volta (%d)" % (
+            out["primeiro_link"], n, cps[i_volta]["link"]))
+        out["primeiro_link_jogo"] = out["primeiro_link"]
+        out["primeiro_link"] = int(cps[i_volta]["link"])
+    out["aberta"] = cfg["tipo"] == "P2P"          # P2P: largada -> chegada, sem volta
+    out["rota"], out["largada_links"], out["rota_comp"] = rota(links, lig, out["primeiro_link"], out["comprimento"],
+                                                               out["aberta"])
     if re.search(r"mSecondLapLength=", circ):
         out["segunda_volta"] = pega(circ, "mSecondLapLength")
         out["link_volta_ate_cp"] = pega(circ, "mLapLinkToCPLength")
     # grid: os cStartPosition do .bin do evento, pela posição (campo 43b8a9bf)
-    ents = rx01_objetos.entidades(arq(cfg["entidades"]))
+    ents = rx01_objetos.entidades(arq("entidades"))
     grid = [e for e in ents if e["classe"] == "cStartPosition"]
     grid.sort(key=lambda e: e["campos"]["43b8a9bf"])
     out["grid"] = [{"pos": [round(x, 3) for x in e["pos"]], "dir": [round(x, 4) for x in e["dir"]]} for e in grid]
@@ -214,7 +242,7 @@ def main():
     if hs:              # Holeshot (só ATV e moto; o RX01 não tem): etapa 3c
         out["holeshot"] = {"pos": [round(x, 3) for x in hs[0]["pos"]], "dir": [round(x, 4) for x in hs[0]["dir"]],
                            "tamanho": [round(x, 3) for x in hs[0]["tamanho"]]}
-    ts = arq(cfg["setup"])
+    ts = arq("setup")
     ts = ts[:ts.find(b"</Root>")].decode("latin1")
     for sec in ("Respotting", "Logic", "Boundary", "RollingStart"):
         m = re.search(r"<%s ([^/>]*)/>" % sec, ts)
@@ -229,12 +257,16 @@ def main():
     grupos = {}
     for nome, corpo in re.findall(r'<cGroupEntity Name="(\w+)">(.*?)</cGroupEntity>', sp, re.S):
         grupos[nome] = [[float(x) for x in m] for m in re.findall(r'X="([-\d.]+)" Y="([-\d.]+)" Z="([-\d.]+)"', corpo)]
-    out["intro"] = {
-        "caminho": grupos[re.search(r' SplineName="(\w+)"', ic).group(1)],
-        "alvo": grupos[re.search(r'LookAtSplineName="(\w+)"', ic).group(1)],
-        "vel": pega(ic, "SpeedOnSpline"), "vel_alvo": pega(ic, "SpeedOnLookAtSpline"),
-    }
-    sai = os.path.join(PROJ, "data", "%s_corrida.json" % a.pista)
+    sp_nome = re.search(r' SplineName="(\w+)"', ic)
+    alvo_nome = re.search(r'LookAtSplineName="(\w+)"', ic)
+    if sp_nome and alvo_nome and sp_nome.group(1) in grupos and alvo_nome.group(1) in grupos:
+        out["intro"] = {
+            "caminho": grupos[sp_nome.group(1)], "alvo": grupos[alvo_nome.group(1)],
+            "vel": pega(ic, "SpeedOnSpline"), "vel_alvo": pega(ic, "SpeedOnLookAtSpline"),
+        }
+    else:
+        print("sem câmera de introdução (IntroCameras.XML vazio ou sem os caminhos)")
+    sai = os.path.join(rx01_objetos.pasta_dados(a.pista), "corrida.json")
     json.dump(out, open(sai, "w"), indent=1)
     print(n, "links,", len(cps), "checkpoints,", out["comprimento"], "m,", voltas, "voltas ->", sai)
 

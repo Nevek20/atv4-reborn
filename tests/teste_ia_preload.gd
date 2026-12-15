@@ -114,7 +114,7 @@ func _maquina() -> void:
 
 func _dados() -> void:
 	for p in ["rx01", "cl01"]:
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/%s_corrida.json" % p))
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pistas/%s/corrida.json" % p))
 		var com: Array = []
 		for k in d.links.size():
 			if float(d.links[k].get("preload", 0.0)) > 0.0:

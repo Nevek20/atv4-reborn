@@ -96,7 +96,8 @@ pista/               terrain.gd (relevo e material por pista: RX01, CL01), objet
 som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão, pouso, batida do jogo),
                      som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados: o info.csv
                      no git, os .wav no atv4-dados/loops, o montar_assets copia)
-data/                XMLs e JSONs do jogo (física buggy_NN.xml, pontos, câmeras, peças, pista)
+data/                XMLs e JSONs do jogo (física buggy_NN.xml, pontos, câmeras, peças); pistas/<pista>/ = os
+                     dados de cada pista (corrida.json, objetos.json, environment, materials e dust .xml; Terrain.dado)
 assets/              gerados pelos tools (fora do git, menos o terreno do RX01): carros/ (buggy_NN, truck_NN,
                      truck_bonus, rodas, parachoques, luzes), piloto/, pista/ (rx01, terreno), efeitos/, sons/, hud/
 fisica_cpp/          física do carro em C++ (GDExtension; godot-cpp 4.5 é submódulo): src/ (motor.cpp,
@@ -351,15 +352,22 @@ Câmeras
   (COTOVELO_OLHA x car.luvas_olha; lado fixo maior e realimentação não
   serviram; teste_luvas_empina com as 22).
 
-Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
+Pistas (main.catalogo(); F4 no treino livre ou PISTA=cl01)
+- Catálogo (tools/pistas_jogo.py -> data/pistas/catalogo.json, 114 pistas e
+  eventos): pasta do evento pelo tipo como o exe (0x4b10a8: BIKES, TRUCKS,
+  HEAD2HEAD_*...), ambiente = Env com o nome do tipo ou Default, relevo pelo
+  stream.header. Nada de tabela à mão por pista. Dados em data/pistas/<pista>/
+  (Terrain.dado); no git só rx01, cl01 e o catálogo. Uma pista inteira =
+  tools/montar_pista.py <pista> (corrida, objetos, terreno). P2P = rota
+  ABERTA (sem volta); busca de anel com teto (a exaustiva estourou a memória).
 - Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de
   1024 fixo: Terrain.Z0 (Terrain.usar_pista antes do new()). Terreno de pista
-  nova fica fora do git (extrair_material no PC).
+  nova fica fora do git (montar_pista no PC; o do RX01 mora no git).
 - CL01 = Env Supercross, terreno do CL01.001 (teste_cl01). O contato da RAM
   fica ABAIXO do chão: comparar o relevo com o plano W+0x110, não com o
   ponto. Objetos e céu: rx01_objetos.py --pista cl01. Arquivo do archive:
   achar() (maiúscula e hash).
-- Corrida: data/<pista>_corrida.json (rx01_corrida.py --pista). Rota da
+- Corrida: data/pistas/<pista>/corrida.json (rx01_corrida.py --pista). Rota da
   CL01 é GRAFO: a reta depois do anel tem s < 0, nunca (i + 1) % n. Com
   reta a linha é GDScript (linha_ia.cpp ainda não). Checkpoints tipo 1
   intermediário, 2..4 contam; tipo 2 a 1ª passagem é a largada, tipo 4 já
@@ -671,9 +679,10 @@ jogadores (não amarrar nada novo a "um jogador só").
 
 Lista completa no fim do docs/historico.md. Os principais:
 - RX01: LOD das árvores (na fase dos mapas). Fechado no resto.
-- Fase dos mapas: data/ com uma pasta por pista (corrida, objetos,
-  environment, materials, dust) e poeira.gd (dust_rx01.xml) e pecas.gd
-  (materials_rx01.xml) lendo o da pista de agora (hoje fixos no RX01).
+- Fase dos mapas: base feita (dez/2026: catálogo, data/pistas, montar_pista,
+  poeira e atrito pela pista). Falta o STREAMT da ISO no atv4-dados (o
+  Matheus manda) e abrir grupo a grupo: CL_02..04 -> RX -> SX -> CIR -> NAT;
+  P2P por último (carregamento por partes).
 - Fase dos menus: HUD separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Fury (modo história): quando o modo história existir, vira bônus
   liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.

@@ -35,6 +35,7 @@ extends Node3D
 ## luz do lugar (corpo+0xc0) e a água.
 
 const TEXTURA := "res://assets/efeitos/poeira.png"
+const Terrain := preload("res://pista/terrain.gd")
 ## espirro na água (tipo Water do Dust.xml, Sprites/WorldFXwater_dust; mesmo
 ## atlas 2 x 3 da poeira, só as 4 de cima desenhadas). Sem ela não espirra
 const TEXTURA_AGUA := "res://assets/efeitos/agua.png"
@@ -192,7 +193,8 @@ func montar(c) -> bool:
 	tipos = _ler_tipos("res://data/dust.xml", conjunto)
 	if tipos.is_empty():
 		return false
-	var cfg := _ler_config("res://data/dust_rx01.xml")
+	# quantas nuvens: o Dust.xml do Env da pista (RX01 32 x 32, CL01 48 x 32)
+	var cfg := _ler_config(Terrain.dado("dust.xml"))
 	if not cfg.is_empty():
 		max_nuvens = cfg.grupos * cfg.por_grupo
 		por_grupo = cfg.por_grupo

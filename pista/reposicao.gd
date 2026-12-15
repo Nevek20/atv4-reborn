@@ -5,7 +5,7 @@ extends RefCounted
 ## (o jogador e os 7 rivais têm o mesmo, todos com reposição ligada na RAM).
 ## pista/ia.gd cria e chama passo() a cada passo da física.
 ##
-## Logic do TrackSetup/RALLYCROSS.xml (lida em 0x1bf6d8; data/rx01_corrida.json
+## Logic do TrackSetup/RALLYCROSS.xml (lida em 0x1bf6d8; data/pistas/rx01/corrida.json
 ## "logic"): mWarningStray 4, mCheatingStray 8, mCheatingProgress 30,
 ## mBackwardLimit 100 (m), mRespotSpeed 40 (mph, o botão).
 ##
@@ -90,7 +90,7 @@ var _d1 := 0.0
 var _d2 := 0.0
 var _dc := 0.0
 
-# os checkpoints na linha da IA (data/<pista>_corrida.json "checkpoints"; o
+# os checkpoints na linha da IA (data/pistas/<pista>/corrida.json "checkpoints"; o
 # RX01 tem 1, a CL01 2: o 0 tipo 4 = o da volta, o 1 tipo 1). Cada um:
 # trecho (o AILink), s da face de entrada (a fração do link), s do centro
 # da caixa, tipo, caixa (posição, eixo de lado, frente = o sentido da

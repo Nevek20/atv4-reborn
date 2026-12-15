@@ -22,7 +22,7 @@ const Corrida := preload("res://pista/corrida.gd")
 const Ragdoll := preload("res://carro/fisica/ragdoll.gd")
 const Melhorias := preload("res://melhorias.gd")
 
-const LINKS := [30, 48, 60, 66]                  # pontos da rota do RX01 (data/rx01_corrida.json)
+const LINKS := [30, 48, 60, 66]                  # pontos da rota do RX01 (data/pistas/rx01/corrida.json)
 const GIROS := [-0.5, 1.5, -1.5, 1.5]            # giro em pé na queda (rad/s)
 const VEL := 25.0
 const OSSOS := ["left_hand", "right_hand", "left_foot", "right_foot"]
@@ -45,7 +45,7 @@ func _initialize() -> void:
 	Melhorias.desligadas.append("ragdoll_batida")
 	terrain = Terrain.new()
 	root.add_child(terrain)
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/rx01_corrida.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/pistas/rx01/corrida.json"))
 	for k in LINKS.size():
 		var l: Dictionary = d.links[LINKS[k]]
 		casos.append([Corrida.mundo(l.p), Corrida.dir_mundo(l.dir), GIROS[k]])

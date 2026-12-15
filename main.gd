@@ -199,36 +199,71 @@ var veh_idx := 0
 const SPAWN_XZ := Vector2(540.3, 580.8)
 const SPAWN_YAW := -154.9                 # graus, frente = +Z do carro
 # pistas do treino livre (F4 troca e recarrega a cena; PISTA=cl01 abre direto;
-# até ter o menu). Largada da CL_01 = centro das 4 rodas do atv_cl01_largada.p2s
-# (jogo (832.3, z 2400.7), chão plano a 4.0 m, a altura do stream bate com a
-# RAM a 0.1 mm). Ambiente = o Env do evento: Supercross na CL_01 (o dos saves).
-# Objetos e céu em todas (CL01 etapa 2); corrida em toda pista com o
-# data/<pista>_corrida.json (CL01 etapa 3a)
+# até ter o menu): as do catálogo (data/pistas/catalogo.json, tools/
+# pistas_jogo.py) com o terreno gerado (tools/montar_pista.py). Largada: a
+# medida na RAM quando tem (PISTAS); senão a pole do grid da pista
+# (corrida.json, cStartPosition). Largada da CL_01 = centro das 4 rodas do
+# atv_cl01_largada.p2s (jogo (832.3, z 2400.7), chão plano a 4.0 m, a altura
+# do stream bate com a RAM a 0.1 mm). Ambiente = o Env do evento (catálogo):
+# Supercross na CL_01 (o dos saves)
 const PISTAS := {
-	"rx01": {"nome": "RX_01", "spawn": SPAWN_XZ, "yaw": SPAWN_YAW,
-		"ambiente": "res://data/environment_rx01.xml"},
-	"cl01": {"nome": "CL_01", "spawn": Vector2(864.7, 832.33), "yaw": -89.1,
-		"ambiente": "res://data/environment_cl01.xml"},
+	"rx01": {"spawn": SPAWN_XZ, "yaw": SPAWN_YAW},
+	"cl01": {"spawn": Vector2(864.7, 832.33), "yaw": -89.1},
 }
 static var pista_atual := ""
+static var _catalogo := {}
+
+
+## o catálogo das pistas do jogo: chave -> nível, nome, tipo, evento, env...
+static func catalogo() -> Dictionary:
+	if _catalogo.is_empty() and FileAccess.file_exists("res://data/pistas/catalogo.json"):
+		var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/pistas/catalogo.json"))
+		if j is Dictionary:
+			_catalogo = j.get("pistas", {})
+	return _catalogo
+
+
+## a pista tem terreno gerado (dá pra andar nela)
+static func tem_terreno(p: String) -> bool:
+	return FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % p)
 
 
 ## a pista desta cena: a do F4, senão PISTA=, senão o RX01; sem o terreno
-## gerado (tools/extrair_material.py) volta pro RX01
+## gerado (tools/montar_pista.py) volta pro RX01
 static func pista() -> String:
 	if pista_atual == "":
 		pista_atual = OS.get_environment("PISTA").to_lower() if OS.has_environment("PISTA") else "rx01"
-	if not PISTAS.has(pista_atual) or not FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % pista_atual):
+	if not (PISTAS.has(pista_atual) or catalogo().has(pista_atual)) or not tem_terreno(pista_atual):
 		pista_atual = "rx01"
 	return pista_atual
 
 
+## nome da pista no jogo (texto do jogo em inglês)
+static func nome_pista(p: String = "") -> String:
+	var c: Dictionary = catalogo().get(p if p != "" else pista(), {})
+	return "%s (%s)" % [c.get("nome", p), String(c.get("tipo", "")).to_lower()] if not c.is_empty() else p
+
+
+## largada sem medida da RAM: a pole do grid (corrida.json); sem grid, o meio
+## do terreno. [Vector2 xz do remake, yaw em graus]
+func _largada_grid() -> Array:
+	var arq := Terrain.dado("corrida.json", pista())
+	if FileAccess.file_exists(arq):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(arq))
+		if d is Dictionary and not d.get("grid", []).is_empty():
+			var g: Dictionary = d.grid[0]
+			var p := Terrain.do_jogo(Vector3(g.pos[0], g.pos[1], g.pos[2]))
+			var dd := Terrain.dir_do_jogo(Vector3(g.dir[0], g.dir[1], g.dir[2]))
+			return [Vector2(p.x, p.z), rad_to_deg(atan2(dd.x, dd.z))]
+	return [Vector2(Terrain.Z0 * 0.5, Terrain.Z0 * 0.5), 0.0]
+
+
 func spawn_xz() -> Vector2:
-	return PISTAS[pista()].spawn
+	return PISTAS[pista()].spawn if PISTAS.has(pista()) else _largada_grid()[0]
 
 
 func spawn_yaw() -> float:
-	return PISTAS[pista()].yaw
+	return PISTAS[pista()].yaw if PISTAS.has(pista()) else _largada_grid()[1]
 
 const Car := preload("res://carro/car.gd")
 const Terrain := preload("res://pista/terrain.gd")
@@ -288,7 +323,7 @@ func _ready() -> void:
 		ceu = null
 
 	spawn_vehicle(0, spawn_point(), deg_to_rad(spawn_yaw()))
-	# corrida em toda pista com data/<pista>_corrida.json (corrida.montar)
+	# corrida em toda pista com data/pistas/<pista>/corrida.json (corrida.montar)
 	corrida = preload("res://pista/corrida.gd").new()
 	corrida.name = "Corrida"
 	add_child(corrida)
@@ -464,7 +499,7 @@ func _physics_process(dt: float) -> void:
 ## No RX01: ambiente 0.66 x (0.92, 0.95, 0.96), sol 1.0 x (0.98, 0.97, 0.90),
 ## névoa linear de 87.5 m até 400 m na cor (0.48, 0.44, 0.42). O PS2 não tem
 ## tonemap: saída linear (o filmic do Godot achatava e clareava tudo)
-const AMBIENTE_XML := "res://data/environment_rx01.xml"
+const AMBIENTE_XML := "res://data/pistas/rx01/environment.xml"
 
 
 static func ler_ambiente(caminho: String = AMBIENTE_XML) -> Dictionary:
@@ -510,7 +545,7 @@ static func ler_ambiente(caminho: String = AMBIENTE_XML) -> Dictionary:
 
 
 func _make_environment() -> void:
-	var amb := ler_ambiente(PISTAS[pista()].ambiente)
+	var amb := ler_ambiente(Terrain.dado("environment.xml", pista()))
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.36, 0.52, 0.74)
 	sky_mat.sky_horizon_color = Color(0.78, 0.74, 0.66)
@@ -759,7 +794,7 @@ func _process(delta: float) -> void:
 	hud.text = "%d km/h   %d mph\nmarcha %s   %d rpm   câmbio %s   sujeira %d%%%s\nfísica: %s\n\nW/S ou setas: acelerar/frear (parado, segurar S = ré)   A/D: virar   Espaço ou A: embreagem (toque virando e acelerando = Clutch Turn)\nM: câmbio auto/manual   E/Q: sobe/desce marcha   R: desvirar   T: voltar pro início   Enter: corrida (5 voltas)   Backspace: treino livre\nV ou Select: câmera (%s)%s   Tab: menu de veículos   J/K/L ou Z/X/C: manobras   O: pintura   F: girar o modelo   B: volante (%s)   N: som %s   H: farol %s   F1: HUD (tudo / só o do jogo / nada)   F2: FPS   F3: C++ liga/desliga   F4: pista (%s)   Esc: sair" % [
 		int(kmh), int(kmh / 1.609), car.gear_label(), int(car.rpm), "MANUAL" if car.manual else "AUTO", int(car.sujeira_nivel * 100.0), (" (%s)" % car.sujeira.aviso if car.sujeira and car.sujeira.aviso != "" else ("" if car.sujeira else " (sem assets/efeitos: rode o fx_jogo)")), car.vehicle_name, CAM_NAMES[cam_mode],
 		" (analógico direito ou botão direito do mouse: girar em volta do carro)" if ORBITA and cam_mode <= 1 else "", car.volante_estilo if car.sw_malha else "do jogo", ("mudo" if AudioServer.is_bus_mute(0) else (car.som.pasta.get_file() if car.som else "sem loops")),
-		("ligado" if Farol.ligado else "desligado") if (car.farol or (car.luzes and car.luzes.faces.farol > 0)) else "(sem farol no modelo)", PISTAS[pista()].nome]
+		("ligado" if Farol.ligado else "desligado") if (car.farol or (car.luzes and car.luzes.faces.farol > 0)) else "(sem farol no modelo)", nome_pista()]
 	hud.text += fp
 	var aviso_som: String = SomJogo.aviso()
 	if aviso_som != "":
@@ -864,13 +899,15 @@ func ground_normal(x: float, z: float) -> Vector3:
 
 ## F3: liga/desliga a física, o visual e o som em C++ em todos os carros, na
 ## hora (comparar o F2 no mesmo lugar). Sem a biblioteca não faz nada.
-## F4: próxima pista do PISTAS (só as com o terreno gerado) e recarrega a cena
+## F4: próxima pista do catálogo (só as com o terreno gerado) e recarrega a cena
 func _troca_pista() -> void:
-	var nomes: Array = PISTAS.keys()
+	var nomes: Array = catalogo().keys()
+	if nomes.is_empty():
+		nomes = PISTAS.keys()
 	var i := nomes.find(pista())
 	for k in range(1, nomes.size() + 1):
 		var n: String = nomes[(i + k) % nomes.size()]
-		if FileAccess.file_exists("res://assets/pista/terreno/%s_height.bin" % n):
+		if tem_terreno(n):
 			if n != pista():
 				pista_atual = n
 				get_tree().reload_current_scene()

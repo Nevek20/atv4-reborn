@@ -14,7 +14,7 @@ extends SceneTree
 ##    ponto W+0x130 em si fica 4.3 / 2.8 cm ABAIXO desse plano (roda afundada,
 ##    suspensão no fim do curso): não comparar ele com a altura do chão;
 ##  - o ATV_10 solto na largada assenta com as 4 rodas no chão e fica parado;
-##  - etapa 2: o evento CL_01_SUPERCROSS (data/cl01_objetos.json, do
+##  - etapa 2: o evento CL_01_SUPERCROSS (data/pistas/cl01/objetos.json, do
 ##    tools/rx01_objetos.py --pista cl01): 822 instâncias (85 pingus, 737
 ##    bantams), 25 modelos com KDt, os TrackBlox soltos (Wildcard do
 ##    InstanceDatabase, casco GEN_TrackBlox(_Long).hsc). Com os modelos
@@ -62,7 +62,7 @@ func _falha(msg: String) -> void:
 
 func _initialize() -> void:
 	if not FileAccess.file_exists("res://assets/pista/terreno/cl01_height.bin"):
-		print("teste_cl01: ok (sem assets/pista/terreno/cl01_*: python tools/extrair_material.py <dados>/stream/CL01.001 assets/pista/terreno --textura --materiais data/materials_cl01.xml)")
+		print("teste_cl01: ok (sem assets/pista/terreno/cl01_*: python tools/extrair_material.py <dados>/stream/CL01.001 assets/pista/terreno --textura --materiais data/pistas/cl01/materials.xml)")
 		quit(0)
 		return
 	Terrain.usar_pista("cl01")
@@ -82,9 +82,9 @@ func _initialize() -> void:
 
 ## etapa 2: o evento (JSON, sempre) e, com os modelos gerados, a montagem
 func _conferir_objetos() -> void:
-	var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/cl01_objetos.json"))
+	var j = JSON.parse_string(FileAccess.get_file_as_string("res://data/pistas/cl01/objetos.json"))
 	if not j is Dictionary:
-		_falha("sem data/cl01_objetos.json")
+		_falha("sem data/pistas/cl01/objetos.json")
 		return
 	var pingus := 0
 	var blocos_json := 0

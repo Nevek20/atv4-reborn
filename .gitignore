@@ -7,11 +7,13 @@ assets/efeitos/
 assets/pintura/
 assets/hud/
 assets/ui/
-assets/pista/rx01/
-assets/pista/cl01/
+# pistas: tudo gerado no PC (tools/montar_pista.py), menos o terreno do RX01
+assets/pista/*/
+!assets/pista/terreno/
 assets/pista/terreno/hd/
 # terreno das pistas novas: gerado no PC pelo tools/extrair_material.py (docs/comandos.md)
-assets/pista/terreno/cl01_*
+assets/pista/terreno/*
+!assets/pista/terreno/rx01_*
 assets/**/*.import
 # pastas antigas de assets (até nov/2026; quem ainda tiver pode apagar)
 assets/renegade/
@@ -57,3 +59,9 @@ fisica_cpp/.sconsign.dblite
 *.exp
 # kit do Blender (tools/kit_blender.py): tem os modelos do jogo
 kit_blender/
+
+# dados das pistas gerados pelo tools/montar_pista.py (fase dos mapas): só
+# entram no git o catálogo e as pistas já abertas (as outras: gere na máquina)
+data/pistas/*/
+!data/pistas/rx01/
+!data/pistas/cl01/

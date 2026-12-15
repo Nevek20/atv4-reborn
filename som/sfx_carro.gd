@@ -9,7 +9,7 @@ extends Node
 ## com patinada 0x600 > 0.2, no máximo 1.
 ## Rodas (0x370548): só a frente esquerda (FL) e a traseira esquerda (RL)
 ## tocam o patch principal do material do chão; a FL toca também o
-## secundário (no asfalto, o Screech). Material = SFX do materials_rx01.xml.
+## secundário (no asfalto, o Screech). Material = SFX do materials.xml da pista.
 ##   volume: V = Min + spd·(Max - Min) (x40·spd abaixo de 0.025), + side·Side
 ##   + ws·Wheelspin [+ WheelLock travada acima de 5 mph] [+ AttackLevel no
 ##   passo em que o chão muda], x (|direção|·Steer + 1)·(acelerador·Acc + 1),
@@ -170,7 +170,7 @@ func _f(d: Dictionary, k: String, padrao := 0.0) -> float:
 	return float(d.get(k, padrao))
 
 
-## nome do material de som do chão embaixo da roda (SFX do materials_rx01.xml)
+## nome do material de som do chão embaixo da roda (SFX do materials.xml da pista)
 func _sfx_chao(m: int) -> String:
 	if car.terrain and car.terrain.has_method("sfx"):
 		return car.terrain.sfx(m)

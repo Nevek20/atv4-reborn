@@ -49,7 +49,7 @@ func _initialize() -> void:
 	desligadas_orig = Melhorias.desligadas
 	terrain = Terrain.new()
 	root.add_child(terrain)
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/rx01_corrida.json"))
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/pistas/rx01/corrida.json"))
 	for l in LINKS:
 		for v in VELS:
 			for lado in [1.0, -1.0]:

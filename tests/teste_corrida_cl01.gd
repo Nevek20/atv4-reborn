@@ -1,6 +1,6 @@
 extends SceneTree
 ## Corrida na CL01 (etapa 3a, nov/2026): o evento Supercross de ATV com a rota
-## em grafo (data/cl01_corrida.json: anel de 63 links + a reta da largada 37,
+## em grafo (data/pistas/cl01/corrida.json: anel de 63 links + a reta da largada 37,
 ## 38 que entra no anel no link 1; pista/ia.gd guarda a reta depois do anel
 ## com s negativo). O ATV_10 do jogador é pilotado pela mesma IA (como no
 ## teste_ia). Confere:
@@ -60,7 +60,7 @@ func _physics_process(dt: float) -> bool:
 			if q < 20:
 				return false
 			if main.corrida == null:
-				_falha("sem corrida na CL01 (data/cl01_corrida.json)")
+				_falha("sem corrida na CL01 (data/pistas/cl01/corrida.json)")
 				fase = 9
 				return false
 			# o jogador num ATV (o Samurai 650 do save state)

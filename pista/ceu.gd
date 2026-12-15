@@ -1,6 +1,6 @@
 extends Node3D
 ## Céu da pista (PORTA do jogo; docs/engenharia_reversa.md, Céu): as cúpulas
-## do SkyDome do Environment.xml do RX01 (data/environment_rx01.xml):
+## do SkyDome do Environment.xml do RX01 (data/pistas/rx01/environment.xml):
 ##   Outer = SKY_Bright_LowCloud (o céu com nuvens), Inner = BACKDROP_Asia_1
 ##   (a faixa de montanhas azuis em volta)
 ## Leitura (0x1d5c40): fileName, yOffset, rotation (graus), rotationSpeed,
@@ -21,7 +21,7 @@ const Melhorias := preload("res://melhorias.gd")
 ## por pista (Terrain.pista): o Environment.xml dela e as cúpulas em
 ## assets/pista/<pista>/ceu (CL01: SKY_Sunrise_LowCloud, sem Inner)
 static var ARQ: String:
-	get: return "res://data/environment_%s.xml" % Terrain.pista
+	get: return Terrain.dado("environment.xml")
 static var PASTA: String:
 	get: return "res://assets/pista/%s/ceu/" % Terrain.pista
 const ESCALA := 70.0                     # 43 m -> 3 km (a câmera vê até 4 km)

@@ -37,7 +37,7 @@ func _process(_dt: float) -> bool:
 	frames += 1
 	if frames == 2:
 		var ids: Array = main.frota_jogo().map(func(x): return x.id)
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/rx01_corrida.json"))
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/pistas/rx01/corrida.json"))
 		var l := int(_env("LINK", 5))
 		var p: Vector3 = Corrida.mundo(d.links[l].p)
 		var dv: Vector3 = Corrida.dir_mundo(d.links[l].dir).rotated(Vector3.UP, deg_to_rad(_env("GIRO", 30.0)))

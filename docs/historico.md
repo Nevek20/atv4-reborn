@@ -4885,6 +4885,55 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     do tipo do evento (CatchupDatabase: SUPERCROSS = STDL_04 no Normal); o
     14840 diz STDL_01 pra CL01 no campeonato: conferir na RAM (3b).
 
+## Fase dos mapas: a base (dez/2026)
+
+- O Matheus: "oq acha de fazermos o resto das pistas? pq fazer um
+  multiplayer agr n vai valer a pena". Combinado: a base agora (sem ele em
+  casa), ele manda a pasta STREAMT da ISO pro atv4-dados (o relevo de todas)
+  e aí abrimos grupo a grupo. P2P: "Austrália 1, 2, 3 precisam se
+  interligar": são 3 mapas separados (coordenadas próprias, 720 a 990
+  links); quem liga é o campeonato (14840 Flow: top 3 nas etapas 1 e 2,
+  pontos na 3), que é da fase dos modos.
+- Dados por pista em data/pistas/<pista>/ (corrida.json, objetos.json,
+  environment.xml, materials.xml, dust.xml; Terrain.dado). Antes: data/
+  rx01_corrida.json, environment_cl01.xml... soltos, e a poeira (dust_rx01)
+  e o atrito dos pneus da oficina (materials_rx01) fixos no RX01. Agora
+  pela pista de agora: a CL01 tem 48 grupos de poeira (o RX01 32) e passou
+  a usar os dela.
+- Catálogo (tools/pistas_jogo.py -> data/pistas/catalogo.json): 114 pistas
+  e eventos. A pasta do evento vem do exe (0x4b10a8: NATIONAL_LIGHT =
+  BIKES, NATIONAL_HEAVY = TRUCKS, Hill Climb e H2H também trocam; o resto
+  pelo nome do tipo), o ambiente é o Env com o nome do tipo (Supercross,
+  NATIONAL_HEAVY...) ou o Default, e o relevo vem do stream.header de cada
+  ambiente (101 arquivos; a regra do nome bate nos 103 lidos e cobre os 9
+  que não abrem no unpacked). Achados: SX_02 Baron Stadium existe (pasta
+  KhIB.skn no archive); NAT_NEW = Circuito del Primo; NAT_05 Bikes com
+  mFirstLink 135 e só 135 links (o jogo tem o dado errado: começa no
+  link do checkpoint da volta); NAT_TRAINING sem rota de IA (AIT vazio).
+- rx01_corrida.py e rx01_objetos.py sem tabela à mão: pelo catálogo. RX01 e
+  CL01 saem byte a byte iguais (o corrida.json ganhou só "aberta": false).
+  rx01_objetos grava também o materials.xml e o dust.xml da pista.
+- tools/montar_pista.py <pista> | --grupo | --todas: corrida, objetos e
+  terreno (o relevo achado em qualquer subpasta de <dados>/stream, a STREAMT
+  como vem da ISO). O terreno do RX01 mora no git com outra compressão do
+  .jpg: o montar_pista não regrava.
+- Busca da rota: a antiga testava todos os caminhos do grafo; nas P2P
+  (até 1345 links) estourou a memória do container (o sistema matou o
+  processo). Agora a P2P é rota ABERTA (largada até onde não tem link à
+  frente) e o anel tem teto de passos (RX01 e CL01 iguais).
+- Extraído do archive (sem o relevo): 228 etapas, 0 erro (o Training é
+  pulado). Corrida com voltas: CIR 37 a 165 links (0.9 a 2.9 km), RX 75 a
+  151 (1.8 a 3.1 km), CL 69 a 95, SX 107 a 149, NAT 65 a 193 (até 4.4 km),
+  LNA/LSX, H2H com grid de 2. P2P 558 a 1345 links, 10.5 a 19.9 km, 1
+  volta. Multidão com .wahoo de nome só no RX01 e nos MIN (as outras podem
+  ter com nome em hash: ver por grupo). Modelos da CL02 conferidos (30, céu
+  SKY_Storm_HoveringCloud).
+- No git só o catálogo, rx01 e cl01 (.gitignore): os objetos.json passam de
+  0.5 MB e as P2P têm milhares de instâncias. Pista aberta = entra no git.
+- Godot: main.catalogo() (F4 passa pelas do catálogo com terreno gerado),
+  largada medida na RAM onde tem (PISTAS: rx01, cl01) e, nas outras, a pole
+  do grid (cStartPosition do corrida.json). Nome da pista do texto do jogo.
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando

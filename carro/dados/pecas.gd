@@ -28,7 +28,7 @@ const UPGRADES := "res://data/upgrades.xml"
 const VEICULOS := "res://data/vehicles.xml"
 const SALVAS := "user://oficina.json"
 const COMPONENTES := "res://data/componentes.xml"   # catálogo de peças do jogo (xml 14882)
-const MATERIAIS := "res://data/materials_rx01.xml"
+const Terrain := preload("res://pista/terrain.gd")
 const SLOTS := ["EngineInternals", "EngineManagement", "EngineHeader", "Exhaust", "IntakeKit",
 	"GearboxLevel", "Clutch", "Brake", "Suspension", "BodyMass", "Tire", "Alloy", "Bumper", "Lighting", "Nerfbar",
 	"HandGuard", "SkidPlate", "Chassis"]
@@ -84,7 +84,7 @@ static func opcoes(classe: String) -> Dictionary:
 
 
 ## pneus da classe (catálogo, slot Tire, na ordem do jogo) e o atrito de cada
-## um na terra comum do RX01 (materials_rx01.xml, COMMON_1: Override FRICTION
+## um na terra comum da pista (o materials.xml dela, Material_1: Override FRICTION
 ## TYRE <pneu> <valor>; é o que a física usa, terrain.atrito); aros (Alloy) e
 ## para-choques (Bumper) do catálogo, sem efeito
 static func _pneus(classe: String, out: Dictionary) -> void:
@@ -93,7 +93,7 @@ static func _pneus(classe: String, out: Dictionary) -> void:
 		return
 	var atrito := {}
 	var m := XMLParser.new()
-	if m.open(MATERIAIS) == OK:
+	if m.open(Terrain.dado("materials.xml")) == OK:
 		while m.read() == OK:
 			if m.get_node_type() == XMLParser.NODE_ELEMENT and m.get_node_name() == "Overrides":
 				for i in m.get_attribute_count():
