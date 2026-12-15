@@ -103,9 +103,12 @@ func _conferir(nome: String, c) -> void:
 			if mi == null or not ps.has(nm):
 				continue
 			var esperado: Transform3D = ps[nm]
-			# haste de trás esticando (melhoria nossa, suspension_visual haste_estica)
+			# haste de trás esticando e câmara encolhendo (melhorias nossas,
+			# suspension_visual haste_estica e camara_encolhe)
 			if nm == "piston" and c._tem("haste_estica"):
 				esperado = c.susp_vis.haste_estica(k, esperado)
+			if nm == "chamber" and k.has("camara"):
+				esperado = c.susp_vis.camara_encolhe(k, clampf(w.x, w.min, w.max) + w.jit, esperado)
 			var e: Transform3D = base * esperado
 			var g: Transform3D = mi.global_transform
 			var err := g.origin.distance_to(e.origin)

@@ -1313,7 +1313,9 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   light2_64 é a carcaça escura, não acende. Sem o z_min da carroceria
   (a barra fica atrás da roda da frente). teste_parachoque.
   O Matheus testou no PC: "tudo funcionando certinho" (nov/2026).
-  Renegade e Buccaneer de fábrica continuam sem farol.
+  Renegade e Buccaneer de fábrica continuam sem farol (o Buccaneer ganhou
+  os 2 dele em dez/2026, abaixo; o teste_parachoque conta os 4 do
+  para-choque à parte).
   Buccaneer, Herbst TT e Hammerhead (dez/2026, lista do Matheus: "não foi
   posto a luz do farol"): nenhum tem textura de farol, a lente é um pedaço
   de atlas ou é desenhada. Achados com o tests/mapa_lente.gd FRENTE=1 TEX=1
