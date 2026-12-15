@@ -82,6 +82,14 @@ const MAX_CENTROS := 8        # pontos por tipo no shader
 # razao / verm / claro / satur = as duas pontas do smoothstep (padrão 2-4,
 # 0.02-0.05, 0.15-0.30 e 0.40-0.55)
 const MASCARA_CARRO := {
+	# ré de lente cinza (sombra assada) colada na pintura branca: limiar baixo
+	# e raio do tamanho da lente (a cor das duas é a mesma; carro_base.gd
+	# LUZES_NOSSAS tem os pontos no meio delas)
+	"BUGGY_01": {"re": {"claro": Vector2(0.06, 0.10), "raio": 0.055}},
+	"LAZARUS": {"re": {"claro": Vector2(0.04, 0.08), "raio": 0.06}},
+	# Phoenix: a lanterna pintada no meio da traseira; o vermelho dos lados
+	# (|x| >= 0.09) fica de fora
+	"BIKE_08": {"freio": {"raio": 0.09}},
 	"TRUCK_01": {"re": {"claro": Vector2(0.06, 0.12)}},
 	"TRUCK_07": {"re": {"claro": Vector2(0.06, 0.12)}},
 	"TRUCK_08": {"re": {"claro": Vector2(0.10, 0.16), "raio": 0.07}},
@@ -220,7 +228,7 @@ func montar(c) -> bool:
 func _montar_tipo(mi: MeshInstance3D, tipo: String, sh: Shader, sh_halo: Shader) -> void:
 	var def: Dictionary = TIPOS[tipo].duplicate()
 	var antes: int = faces[tipo]       # a moto passa 2 malhas (carroceria e carenagem)
-	var aj: Dictionary = MASCARA_CARRO.get(car.vehicle_id, {}).get(tipo, {})
+	var aj: Dictionary = MASCARA_CARRO.get(car.chave(), {}).get(tipo, {})
 	def.raio = aj.get("raio", def.raio)
 	var razao: Vector2 = aj.get("razao", Vector2(2.0, 4.0))
 	var verm: Vector2 = aj.get("verm", Vector2(0.02, 0.05))
@@ -256,6 +264,8 @@ func _montar_tipo(mi: MeshInstance3D, tipo: String, sh: Shader, sh_halo: Shader)
 			ix = a[Mesh.ARRAY_INDEX]
 		var tex: Texture2D = m.albedo_texture
 		var pintura := m.resource_name.ends_with("_white")
+		if pintura:
+			tex = _pintura_fabrica(tex)
 		sups[s] = [a, tex]
 		var img := _imagem(tex)
 		var cols = a[Mesh.ARRAY_COLOR]
@@ -303,7 +313,7 @@ func _montar_tipo(mi: MeshInstance3D, tipo: String, sh: Shader, sh_halo: Shader)
 	for tr in tris:
 		var vale := []
 		for am in tr[2]:
-			if not (tr[3] and lente[am[1]] >= LENTE_MIN and not (car.vehicle_id in PINTURA_E_LENTE)):
+			if not (tr[3] and lente[am[1]] >= LENTE_MIN and not (car.chave() in PINTURA_E_LENTE)):
 				vale.append(am)
 		if vale.is_empty():
 			continue
@@ -441,6 +451,17 @@ func _anda(tipo: String, alvo: float, delta: float) -> void:
 		for n in _nos[tipo]:
 			n.visible = ve
 		_aplicado[tipo] = aceso[tipo]
+
+
+## pintura de fábrica (a pintura.png): a lanterna desenhada na pintura sai
+## pela cor de fábrica dela, na CPU e no shader. Com a cor da oficina a
+## carroceria em volta passava por lente e acendia junto (o Chimera vermelho
+## do Matheus, dez/2026: os quadrados da lanterna ficavam apagados e a
+## lataria em cima acendia)
+func _pintura_fabrica(tex: Texture2D) -> Texture2D:
+	var p: String = car.pasta_carro().path_join(car.livery_file)
+	var t: Texture2D = load(p) as Texture2D if ResourceLoader.exists(p) else null
+	return t if t else tex
 
 
 func _imagem(tex: Texture2D) -> Image:

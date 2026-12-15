@@ -246,6 +246,23 @@ const ESCAPE_NOSSO := {
 # Shockwave: a lente de freio desce até 1.30 m e o ponto do jogo está em
 # 1.53 (raio 15 cm cortava a ponta de baixo): mais um ponto embaixo em cada
 const LUZES_NOSSAS := {
+	# dez/2026 (prints do Matheus; mapa da lente por cor, tests/_mapa_lente):
+	# Mosquito: a ré é o hexágono branco (pintura + light_64 no miolo, cinza
+	# 0.15) e o ponto do jogo fica na borda dele: com 12 cm a lataria branca
+	# do lado acendia. Ponto no meio do hexágono (MASCARA_CARRO: raio 5.5 cm)
+	"BUGGY_01": {"REVERSE_LIGHT": [Vector3(-0.805, 1.09, -2.014)]},
+	# Storm: a parte branca da ré (em cima, do lado de dentro) existe nas 2
+	# lanternas e o jogo só pôs o ponto na direita: a esquerda é o espelho
+	"BUGGY_12": {"REVERSE_LIGHT": [Vector3(0.828, 1.12, -2.449), Vector3(-0.835, 1.125, -2.453)]},
+	# Lazarus: a lente vermelha vai de y 1.24 a 1.70 e o ponto do jogo (1.56)
+	# com 15 cm não pegava a parte de baixo: mais um ponto embaixo de cada
+	# lado. Ré = o retângulo cinza do lado de dentro, no meio (x 0.97-1.06,
+	# y 1.33-1.40, brilho 0.10: não passava do limite e acendia a pintura
+	# branca da caçamba do lado); o jogo só tem a da direita, a esquerda é o
+	# espelho (x -1.09 a -1.01)
+	"LAZARUS": {"BRAKE_LIGHT": [Vector3(-1.022, 1.553, -3.637), Vector3(1.014, 1.567, -3.634),
+			Vector3(-1.06, 1.29, -3.637), Vector3(1.06, 1.29, -3.634)],
+		"REVERSE_LIGHT": [Vector3(1.015, 1.365, -3.632), Vector3(-1.05, 1.36, -3.637)]},
 	"TRUCK_01": {"REVERSE_LIGHT": [Vector3(0.783, 0.755, -1.938), Vector3(-0.770, 0.755, -1.938)]},
 	"TRUCK_02": {"REVERSE_LIGHT": [Vector3(0.94, 1.71, -3.03), Vector3(-0.94, 1.71, -3.03)],
 		"BRAKE_LIGHT": [Vector3(-0.957, 1.533, -3.029), Vector3(0.953, 1.529, -3.027),
@@ -267,8 +284,11 @@ const LUZES_NOSSAS := {
 	# motos (o .pts não tem ponto de luz): a lente vermelha na ponta do
 	# paralama de trás (peça Fairing, textura MXBike_Engine; a da Vandal é
 	# outra, facetada; luzes.gd procura na carenagem da moto). O Matheus: em
-	# todas que têm a lente. A Phoenix tem a lanterna só pintada (ele não
-	# quis) e a Avenger não tem lente
+	# todas que têm a lente. A Avenger não tem lente. A Phoenix tem a
+	# lanterna só pintada na carenagem (x -0.10 a 0.05, y 1.00 a 1.08, z
+	# -1.073); primeiro ele não quis, depois pediu (dez/2026): o ponto no
+	# meio, raio 9 cm (MASCARA_CARRO; o vermelho dos lados fica a 11 cm)
+	"BIKE_08": {"BRAKE_LIGHT": [Vector3(-0.025, 1.04, -1.073)]},
 	"BIKE_01": {"BRAKE_LIGHT": [Vector3(-0.005, 0.922, -1.001)]},
 	"BIKE_02": {"BRAKE_LIGHT": [Vector3(-0.005, 0.895, -0.942)]},
 	"BIKE_03": {"BRAKE_LIGHT": [Vector3(-0.005, 0.98, -0.9)]},

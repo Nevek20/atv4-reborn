@@ -127,7 +127,7 @@ func _initialize() -> void:
 
 
 func _overrides() -> bool:
-	for k in ["PASTA", "PONTOS", "RODA_F", "RODA_T", "DESLIGAR", "PECAS", "RESGATADA", "ROUPA"]:
+	for k in ["PASTA", "PONTOS", "RODA_F", "RODA_T", "DESLIGAR", "PECAS", "RESGATADA", "ROUPA", "CORES"]:
 		if OS.has_environment(k):
 			return true
 	return false
@@ -151,6 +151,12 @@ func _spawn(i: int) -> void:
 	if OS.has_environment("PECAS"):             # PECAS=Bumper:BUMPER_03_HEAVYCLASS_LARGE,Tire:MUD_PREMIUM
 		for par in OS.get_environment("PECAS").split(",", false):
 			c.pecas_escolhidas[par.get_slice(":", 0)] = par.get_slice(":", 1)
+	if OS.has_environment("CORES"):             # CORES=base:71,primary:20: cores da oficina (índice da paleta)
+		var cs := {}
+		var pal: Array[Color] = preload("res://carro/visual/pintura.gd").paleta()
+		for par in OS.get_environment("CORES").split(",", false):
+			cs[par.get_slice(":", 0)] = pal[int(par.get_slice(":", 1))]
+		c.cores_pintura = cs
 	if OS.has_environment("RESGATADA"):         # RESGATADA=SandStorm: pintura resgatada (oficina)
 		c.cores_pintura = {"resgatada": OS.get_environment("RESGATADA")}
 	if OS.has_environment("ROUPA"):             # ROUPA=Fury: roupa pronta do piloto (oficina, aba Piloto)

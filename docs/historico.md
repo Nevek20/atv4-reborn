@@ -1277,6 +1277,35 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (a barra fica atrás da roda da frente). teste_parachoque.
   O Matheus testou no PC: "tudo funcionando certinho" (nov/2026).
   Renegade e Buccaneer de fábrica continuam sem farol.
+  Lanternas, 3ª rodada (dez/2026, prints e lista do Matheus). Ferramenta:
+  tests/mapa_lente.gd (mapa ASCII da cor da lente por célula, com
+  brilho/saturação/z de cada classe num retângulo).
+  - Chimera "muito forte, saindo da lanterna": o dele estava pintado de
+    vermelho na oficina. A lanterna é desenhada na pintura e a máscara saía
+    da pintura montada: a lataria vermelha em volta passava por lente (82
+    faces e 4 brilhos, contra 15 e 2 de fábrica; os quadrados ficavam
+    apagados). luzes._pintura_fabrica: a máscara (CPU e shader) sai da
+    pintura.png. teste_luzes monta o Chimera vermelho e compara.
+  - Lazarus: a lente vermelha vai de y 1.24 a 1.70 e o ponto do jogo (1.56)
+    com 15 cm não pegava a parte de baixo: mais um ponto de freio embaixo de
+    cada lado (1.29). Ré: o retângulo cinza do lado de dentro, no meio (x
+    0.97-1.06, y 1.33-1.40) tem brilho 0.10 (limiar 0.15-0.30) e não
+    acendia; acendia a pintura branca da caçamba do lado (0.27). Limiar
+    0.04-0.08 com raio 6 cm (a cor das duas é a mesma: quem separa é o
+    raio) e a esquerda no espelho (o jogo só tem a da direita).
+  - Storm: a parte branca da ré existe nas 2 lanternas (em cima, do lado de
+    dentro) e o jogo só tem o ponto da direita: a esquerda no espelho.
+  - Mosquito: a ré é o hexágono branco (pintura com a light_64 no miolo,
+    cinza 0.15) e o ponto do jogo fica na borda dele: com 12 cm a lataria
+    branca do lado (0.16-0.31, a mesma cor) acendia. Ponto no meio, raio
+    5.5 cm, limiar 0.06-0.10.
+  - Phoenix: lanterna só pintada na carenagem (antes ele não quis; agora
+    pediu): ponto nosso no meio (z -1.073), raio 9 cm (o vermelho dos lados
+    fica a 11 cm). teste_moto_luzes espera a lanterna nela (a Avenger
+    continua sem). O print do teste tinha os argumentos fora de ordem
+    (String formatting error a cada moto, sem derrubar o teste): arrumado.
+  - MASCARA_CARRO e PINTURA_E_LENTE agora pela car.chave() (o Lazarus tem o
+    id do Jericho).
 
 - Oficina do piloto (nov/2026, prints e saves gear.p2s / Paint_Shop.p2s do
   Matheus; no jogo Garage -> Rider: Gear e Paint Shop): a textura do piloto
@@ -4937,6 +4966,13 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Velocidade (0x477fc0) = int(|corpo+0x418| x 3.6) até 999 (RAM: 35.655
     m/s -> 128; nos 3 save states andando = a velocidade pra frente e a das
     rodas, 1.0x). Marcha = corpo+0x2f0, neutro em branco (0x474f58).
+    Ré (dez/2026, o Matheus viu "-1"): o 0x477fc0 só separa o 0 (branco,
+    0x474f58); o resto vai pro 0x474f90 -> 0x475110 -> 0x494c10, que
+    volta sem desenhar número negativo quando o objeto não tem
+    mAllowNegative (o GEAR não tem; o sinal da fonte só sai com ele): na
+    ré fica o que estava (de 1 direto pra ré, o "1"; depois do neutro, o
+    branco). O nosso mostrava "-1". marcha_r (NOSSO, o Matheus pediu):
+    "R" da FONT_MEDIUM (tem as letras); MODO_FIEL faz o do jogo.
   - Barras (0x489ad0 / 0x489ee0 / 0x4898a8): blocos = int(pedal suavizado
     x 16) (RAM: freio 0.20 -> 3); cores do XML x 128 (acelerador 0,128,0;
     freio 255,0,0; apagado 38,38,38, iguais na RAM). PRELOAD_BAR não existe

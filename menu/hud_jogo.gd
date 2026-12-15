@@ -93,6 +93,7 @@ const NOME_JOGADOR := "PLAYER"            # o nome do perfil do jogo (NOSSO: ain
 # melhorias NOSSAS (pedido do Matheus; no PAL o número sai torto/vaza da caixa):
 var SCORE_CENTRADO := Melhorias.ligada("score_centrado")             # o SCORE embaixo do meio do rótulo
 const VELOCIDADE_CABE := 0.8              # 3 dígitos: largura x 0.8 (cabem na caixa)
+var MARCHA_R := Melhorias.ligada("marcha_r")                         # ré = "R" (o jogo não desenha negativo ali)
 var BEST_LAP_ALINHADO := Melhorias.ligada("best_lap_alinhado")          # "BEST LAP" termina onde o "Total" termina (no PAL fica longe do tempo)
 # LEAD: atrás do líder vermelho com "-" (print do PAL: 248,44,44); na frente
 # verde (vídeo NTSC ~30,208,24; o par do vermelho). NOSSO: a conta (o tempo
@@ -466,7 +467,7 @@ func _desenha(no: Dictionary, pai: Rect2, a: float, passe: int) -> void:
 			"OBJECT_INTEGER":
 				var v = valores.get(no.nome, 0)
 				if v != null:
-					var dig := str(absi(int(v))).length()
+					var dig := String(v).length() if v is String else str(absi(int(v))).length()
 					var cx := NAN
 					var cond := 1.0
 					if no.nome == "TOTAL_TRICK_SCORE" and SCORE_CENTRADO:
@@ -577,6 +578,8 @@ func desvio_rotulo(no: Dictionary, pai: Rect2, a: float) -> float:
 ## zero à esquerda com mZeroPad), o valor da esquerda pra direita
 func _valor(no: Dictionary) -> String:
 	var v = valores.get(no.nome, null)
+	if v is String:
+		return v                                # a ré como letra (marcha_r)
 	var modelo := String(no.at.get("mText", "0"))
 	var n: int = v if v != null else 0
 	if String(no.at.get("mZeroPad", "0")) == "1":
@@ -1067,7 +1070,14 @@ func atualizar(dt: float, car, corrida) -> void:
 		passo_preload(passo, car.pl_ok, car.pl_solta)
 	valores.SPEED = clampi(int(absf(car.linear_velocity.dot(car.global_transform.basis.z)) * 3.6), 0, 999)
 	var g: int = car.gear
-	valores.GEAR = null if g == 0 else g       # neutro: em branco (0x474f58)
+	# neutro: em branco (0x474f58). Ré: o GEAR não tem mAllowNegative e o
+	# 0x494c10 volta sem desenhar número negativo: fica o que estava (o
+	# branco do neutro). NOSSO (marcha_r, o Matheus pediu): "R" na FONT_MEDIUM
+	if g < 0:
+		if MARCHA_R:
+			valores.GEAR = "R"
+	else:
+		valores.GEAR = null if g == 0 else g
 	em_corrida = corrida != null and corrida.estado != 0
 	if em_corrida:
 		valores.CURRENT_LAP = maxi(corrida.volta, 1)

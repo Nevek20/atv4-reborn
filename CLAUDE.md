@@ -450,6 +450,8 @@ HUD (menu/hud_jogo.gd)
 - Mensagens = fila do jogo disparada pelos eventos do exe (hud_jogo
   _eventos). Com o HUD do jogo o label da corrida não repete.
 - Modelo sem textura (seta 3D): cor do vértice = byte / 255, não o x2.
+- Marcha na ré: o jogo não desenha negativo no GEAR (sem mAllowNegative,
+  0x494c10) e fica o que estava; "R" é NOSSO (marcha_r).
 - Score (pista/truques.gd): buggy/truck só Slide e AirTime. Troca direta de
   truque não zera os pontos: o jogo é assim. FECHADO.
 
@@ -465,6 +467,10 @@ Telas (menu/resultados.gd)
   print_resultados com BOTOES=ps/xbox/pc.
 
 Carro por dentro (melhorias nossas, cada uma aprovada com print)
+- Lanterna pintada na pintura: a máscara sai da pintura de FÁBRICA
+  (luzes._pintura_fabrica), nunca da da oficina (o Chimera vermelho acendia
+  a lataria). Lente cinza colada em pintura da mesma cor: quem separa é o
+  raio (MASCARA_CARRO, pela chave()); o lugar sai do tests/mapa_lente.gd.
 - Lanterna e farol: o nosso, não o halo do jogo. Lente apagada escondida
   (a névoa somava em material aditivo).
 - Volante gira (no jogo não), um estilo por carro. Alisar o aro do jogo

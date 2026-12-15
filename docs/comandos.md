@@ -96,7 +96,7 @@ set GIRO_DEBUG=1 & %GODOT% --headless --path . -s res://tests/teste_luzes.gd   :
 %GODOT% --headless --path . -s res://tests/teste_farol.gd         :: farol: lentes achadas (Hurricane 2, Storm 6, 4 trucks e o Lazarus), lente e brilho, acende e apaga
 :: + print_tela com FAROL=1/0 força o farol aceso/apagado
 :: + print_tela com FREIO=1/0 e RE=1/0 forçam lanterna e ré acesas/apagadas, COR_VERTICE=0 tira a cor do vértice
-:: + print_tela com PECAS=Bumper:BUMPER_04_HEAVYCLASS_LARGE,Alloy:WHEEL_05 monta com peças da oficina só no print, RESGATADA=SandStorm pinta com a resgatada
+:: + print_tela com PECAS=Bumper:BUMPER_04_HEAVYCLASS_LARGE,Alloy:WHEEL_05 monta com peças da oficina só no print, RESGATADA=SandStorm pinta com a resgatada, CORES=base:71,primary:20 pinta com as cores da oficina (índice da paleta)
 %GODOT% --path . --write-movie motor.avi --fixed-fps 60 -s res://tests/gravar_motor.gd -- 7   :: prévia: lenta, 7000 e volta (CAM_OFF/CAM_ALVO)
 %GODOT% --path . --write-movie fumaca.avi --fixed-fps 60 -s res://tests/gravar_fumaca.gd -- 0  :: câmera presa no cano acelerando (FUMACA_COR=1 vermelha)
 %GODOT% --headless --path . -s res://tests/teste_poeira.gd        :: poeira dos pneus na largada do RX01: parado não, asfalto não, terra sim, rastro no pulo
@@ -212,6 +212,7 @@ python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pau
 %GODOT% --headless --path . -s res://tests/teste_parachoque.gd       :: para-choque: 8 do catálogo + Nenhum, no ponto BUMPER da frota toda, Storm/Chimera sem, não mexe na física, lâmpadas no farol; barra de luz do teto do tamanho do carro
 %GODOT% --headless --path . -s res://tests/teste_hud.gd             :: HUD do jogo x RAM: 50 quadros a 640x480, conta-giros em tela larga, ponteiro/barras/velocidade dos save states, kerning
 %GODOT% --headless --path . -s res://tests/teste_resultados.gd      :: resultados, pausa e Race again x RAM (placar_final, pause, finish_2), seletor, formato do tempo, quando aparece
+IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://tests/mapa_lente.gd   :: mapa da cor da lente (R freio, W ré, w claro na sombra) numa caixa do frame do jogo; STATS=x0,x1,y0,y1 dá brilho/saturação/z (pra LUZES_NOSSAS e MASCARA_CARRO)
 %GODOT% --headless --path . -s res://tests/teste_pecas_carregam.gd   :: toda peça do pecas.json dos 48 veículos carrega como malha (o .obj existe, importou e não está vazio); sem isso o carro monta sem a peça (o HUD mostra FALTANDO)
 %GODOT% --headless --path . -s res://tests/teste_menu_veiculos.gd   :: menu de veículos do Tab (menu/selecao.gd): 4 abas por classe, cada veículo numa só, até 13 por aba, cabe em 720 px, abre no de agora, setas trocam a aba, escolher monta e fecha
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_pausa.gd   :: pausa na corrida (congela, HUD some, Respot só parado, Esc volta, Quit com ARE YOU SURE?, sons) e Race again (Restart / Exit)

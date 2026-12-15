@@ -1,21 +1,21 @@
 extends SceneTree
 ## Lanterna de freio das motos (NOSSO, "luzes", dez/2026; o Matheus: em
-## todas que têm a lente, menos a Phoenix). O .pts da moto não tem ponto de
+## todas que têm a lente; a Phoenix, só pintada, ele pediu depois). O .pts da moto não tem ponto de
 ## luz: o ponto é nosso (car.LUZES_NOSSAS) na lente vermelha da ponta do
 ## paralama de trás, que é da carenagem (peça Fairing, textura
 ## MXBike_Engine; a da Vandal é outra). Confere nas 10:
 ##  - as 8 com lente: achada na Fairing (não na carroceria), 1 brilho a
 ##    menos de 4 cm do ponto virado pra trás, sem ré; acende com o freio,
 ##    apaga solto e não acende na ré;
-##  - Phoenix (lanterna só pintada, ele não quis) e Avenger (sem lente):
-##    sem lanterna;
+##  - Phoenix: a lanterna pintada na carenagem acende igual (ponto nosso);
+##  - Avenger (sem lente): sem lanterna;
 ##  - motos antigas (bônus MX 01 e 02): o BRAKE_LIGHT é do .pts delas e a
 ##    lente da malha do quadro (não têm carenagem).
 ## Uso: godot --headless --path . -s res://tests/teste_moto_luzes.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 
-const SEM := ["BIKE_08", "BIKE_09"]     # Phoenix, Avenger
+const SEM := ["BIKE_09"]     # Avenger
 
 var ids: Array = []
 var i := -1
@@ -87,7 +87,7 @@ func _conferir() -> void:
 	l.atualizar(1.0, 0.0, true)
 	var re: float = l.aceso.freio
 	print("%s %s: %d faces, %d brilho, na %s %d de %d, brilho a %.1f cm do ponto, virado %s, freio %.1f solto %.1f ré %.1f" % [
-		v.id, v.name, fa.name, l.faces.freio, l.halos.freio, na_fairing, l._nos.freio.size(), dist * 100.0,
+		v.id, v.name, l.faces.freio, l.halos.freio, fa.name, na_fairing, l._nos.freio.size(), dist * 100.0,
 		str(frente.snapped(Vector3.ONE * 0.01)), freio, solto, re])
 	if l.faces.freio < 5 or l.halos.freio != 1 or l.faces.re != 0 or l.re_na_lanterna:
 		_falha("%s: lente / brilho / ré" % v.id)

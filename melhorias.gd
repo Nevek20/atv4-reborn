@@ -70,6 +70,7 @@ const LISTA := {
 	# HUD (hud_jogo.gd)
 	"score_centrado": "SCORE centrado embaixo do rótulo (no PAL sai torto)",
 	"best_lap_alinhado": "\"BEST LAP\" termina junto com o \"Total\"",
+	"marcha_r": "HUD do jogo: na ré a caixa da marcha mostra R (no jogo ela não desenha número negativo e fica o que estava: o branco do neutro)",
 }
 
 static var fiel := OS.get_environment("MODO_FIEL") == "1"
