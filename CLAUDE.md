@@ -684,6 +684,10 @@ Lista completa no fim do docs/historico.md. Os principais:
   Matheus manda) e abrir grupo a grupo: CL_02..04 -> RX -> SX -> CIR -> NAT;
   P2P por último (carregamento por partes).
 - Fase dos menus: HUD separado dos menus (menu/hud_*.gd numa pasta hud/).
+- Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes
+  disso entram as faltas FIÉIS: marcas de pneu (Skidmarks.bog de cada
+  pista), reflexo da lataria (some com a sujeira) e LOD. Material/luz novo
+  num lugar só, pra chave "fiel x melhorado" entrar fácil depois.
 - Fury (modo história): quando o modo história existir, vira bônus
   liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.
 - Pausa: Game options (vai ter vídeo, áudio e controle: só quando essas
