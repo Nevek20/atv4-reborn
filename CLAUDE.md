@@ -664,6 +664,10 @@ jogadores (não amarrar nada novo a "um jogador só").
 
 Lista completa no fim do docs/historico.md. Os principais:
 - RX01: LOD das árvores (na fase dos mapas). Fechado no resto.
+- Fase dos mapas: data/ com uma pasta por pista (corrida, objetos,
+  environment, materials, dust) e poeira.gd (dust_rx01.xml) e pecas.gd
+  (materials_rx01.xml) lendo o da pista de agora (hoje fixos no RX01).
+- Fase dos menus: HUD separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Fury (modo história): quando o modo história existir, vira bônus
   liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.
 - Pausa: Game options (vai ter vídeo, áudio e controle: só quando essas
