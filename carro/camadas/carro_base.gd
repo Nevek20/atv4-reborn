@@ -270,7 +270,10 @@ const LUZES_NOSSAS := {
 	# Panther: a lente da esquerda é a mesma, mas o jogo pinta de âmbar (cor do
 	# vértice 0.37, 0.22, 0.04): não é ré, fica só a da direita (no centro)
 	"TRUCK_06": {"REVERSE_LIGHT": [Vector3(0.706, 1.696, -2.308)]},
-	"TRUCK_08": {"REVERSE_LIGHT": [Vector3(0.615, 2.235, -1.452), Vector3(-0.625, 2.235, -1.452)]},
+	# Herbst TT: + os 2 faróis desenhados na pintura do bico (NOSSO, o Matheus
+	# pediu dez/2026; em triângulos grandes: luzes.gd tipo "farol")
+	"TRUCK_08": {"REVERSE_LIGHT": [Vector3(0.615, 2.235, -1.452), Vector3(-0.625, 2.235, -1.452)],
+		"HEAD_LIGHT": [Vector3(-0.55, 1.425, 2.928), Vector3(0.575, 1.425, 2.927)]},
 	"TRUCK_05": {"BRAKE_LIGHT": [Vector3(-0.55, 2.39, -1.00), Vector3(0.55, 2.39, -1.00),
 			Vector3(-0.98, 1.53, -3.19), Vector3(0.98, 1.53, -3.19)],
 		"REVERSE_LIGHT": [Vector3(-0.98, 1.34, -3.19), Vector3(0.98, 1.34, -3.19)]},

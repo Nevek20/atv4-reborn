@@ -472,7 +472,9 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
   a lataria). Lente cinza colada em pintura da mesma cor: quem separa é o
   raio (MASCARA_CARRO, pela chave()); o lugar sai do tests/mapa_lente.gd.
 - Lanterna e farol: o nosso, não o halo do jogo. Lente apagada escondida
-  (a névoa somava em material aditivo).
+  (a névoa somava em material aditivo). Farol sem textura própria: pedaço do
+  atlas (farol.gd LAMPADAS_CARRO: Buccaneer, Hammerhead); desenhado em
+  triângulo grande (Herbst TT) = luzes.gd tipo "farol" com HEAD_LIGHT nosso.
 - Volante gira (no jogo não), um estilo por carro. Alisar o aro do jogo
   quebrou: não voltar. Mãos no aro por IK; mão escorregando foi reprovada.
 - Borrão nas rodas: shader com a MESMA cor do StandardMaterial + 8 cópias

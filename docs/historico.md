@@ -1277,6 +1277,21 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (a barra fica atrás da roda da frente). teste_parachoque.
   O Matheus testou no PC: "tudo funcionando certinho" (nov/2026).
   Renegade e Buccaneer de fábrica continuam sem farol.
+  Buccaneer, Herbst TT e Hammerhead (dez/2026, lista do Matheus: "não foi
+  posto a luz do farol"): nenhum tem textura de farol, a lente é um pedaço
+  de atlas ou é desenhada. Achados com o tests/mapa_lente.gd FRENTE=1 TEX=1
+  (o mais da frente, uma letra por textura com o retângulo de UV).
+  farol.gd LAMPADAS_CARRO (pela car.chave(), só na carroceria): Buccaneer =
+  o farol quadrado cromado do willys_jeep_style_details01 (u 0.54-1.0, v
+  0.60-1.0; 27 faces, 2 lâmpadas em x ±0.85, z 2.28), Hammerhead = o farol
+  com refletor do começo da chassis_tri02 (u 0-0.15, v 0-0.48; 8 faces, x
+  ±0.73, z 2.89). Herbst TT: os 2 faróis são desenhados na pintura em
+  triângulos grandes (nenhuma face cabe no retângulo da lente): vão pelo
+  luzes.gd, tipo "farol" (pontos HEAD_LIGHT nossos no carro_base
+  LUZES_NOSSAS, raio 17 cm, máscara branca da ré), acendendo no H junto com
+  o farol.gd (Farol.alvo()) e só com a melhoria farol. Lente desenhada na
+  pintura (_white) usa a pintura de fábrica no farol também (a do Wildcat).
+  teste_farol: 9 com lâmpada + o TT desenhado.
   Lanternas, 3ª rodada (dez/2026, prints e lista do Matheus). Ferramenta:
   tests/mapa_lente.gd (mapa ASCII da cor da lente por célula, com
   brilho/saturação/z de cada classe num retângulo).

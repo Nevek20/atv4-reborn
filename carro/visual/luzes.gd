@@ -43,6 +43,11 @@ const TIPOS := {
 		"halo": Color(1.0, 0.10, 0.04), "miolo": Color(0.45, 0.10, 0.06)},
 	"re": {"pontos": ["REVERSE_LIGHT"], "raio": 0.12, "modo": 1,
 		"halo": Color(1.0, 0.92, 0.80), "miolo": Color(0.35, 0.33, 0.30)},
+	# farol desenhado na pintura em triângulo grande (NOSSO, o Herbst TT):
+	# ponto nosso HEAD_LIGHT (carro_base LUZES_NOSSAS); acende no H como o
+	# farol.gd (o nome é o do VehicleHaloMap, que nenhum carro do jogo tem)
+	"farol": {"pontos": ["HEAD_LIGHT"], "raio": 0.17, "modo": 1,
+		"halo": Color(1.0, 0.95, 0.85), "miolo": Color(0.35, 0.33, 0.30)},
 }
 const LIGA := 0.05            # brake_in acima disso = freando
 # ATV (NOSSO, car._tem("re_lanterna"), o Matheus escolheu): nenhum ATV tem
@@ -192,12 +197,12 @@ void fragment() {
 """
 
 var car = null
-var faces := {"freio": 0, "re": 0}     # faces de lente achadas por tipo
-var halos := {"freio": 0, "re": 0}
-var aceso := {"freio": 0.0, "re": 0.0}
+var faces := {"freio": 0, "re": 0, "farol": 0}     # faces de lente achadas por tipo
+var halos := {"freio": 0, "re": 0, "farol": 0}
+var aceso := {"freio": 0.0, "re": 0.0, "farol": 0.0}
 var re_na_lanterna := false  # sem lente de ré: a ré acende a lanterna fraca (ATV)
-var _mats := {"freio": [], "re": []}
-var _nos := {"freio": [], "re": []}   # lente e brilhos de cada tipo (escondidos apagados)
+var _mats := {"freio": [], "re": [], "farol": []}
+var _nos := {"freio": [], "re": [], "farol": []}   # lente e brilhos de cada tipo (escondidos apagados)
 var _imgs := {}
 
 
@@ -219,10 +224,13 @@ func montar(c) -> bool:
 		malhas.append(fa)
 	for m in malhas:
 		for tipo in TIPOS:
+			# o farol desenhado é do farol.gd: só com a melhoria dele ligada
+			if tipo == "farol" and not (car.FAROL and car._tem("farol")):
+				continue
 			_montar_tipo(m, tipo, sh, sh_halo)
 	re_na_lanterna = faces.re == 0 and faces.freio > 0 and car.vehicle_id.begins_with("ATV") \
 			and car._tem("re_lanterna")
-	return faces.freio + faces.re > 0
+	return faces.freio + faces.re + faces.farol > 0
 
 
 func _montar_tipo(mi: MeshInstance3D, tipo: String, sh: Shader, sh_halo: Shader) -> void:
@@ -422,7 +430,7 @@ static var _RE_LIGADO := OS.get_environment("RE") == "1"
 var _aplicado := {}             # tipo -> último aceso mandado pro shader
 
 
-func atualizar(delta: float, freio: float, re := false) -> void:
+func atualizar(delta: float, freio: float, re := false, farol := 0.0) -> void:
 	var a_freio := 1.0 if freio > LIGA else 0.0
 	var a_re := 1.0 if re else 0.0
 	if _TEM_FREIO:
@@ -433,6 +441,8 @@ func atualizar(delta: float, freio: float, re := false) -> void:
 		a_freio = maxf(a_freio, RE_FRACA)
 	_anda("freio", a_freio, delta)
 	_anda("re", a_re, delta)
+	if faces.farol > 0:
+		_anda("farol", farol, delta)
 
 
 ## CPU: o shader só recebe o valor quando ele muda (aceso parado em 0 ou 1
@@ -459,7 +469,11 @@ func _anda(tipo: String, alvo: float, delta: float) -> void:
 ## do Matheus, dez/2026: os quadrados da lanterna ficavam apagados e a
 ## lataria em cima acendia)
 func _pintura_fabrica(tex: Texture2D) -> Texture2D:
-	var p: String = car.pasta_carro().path_join(car.livery_file)
+	return pintura_fabrica(car, tex)
+
+
+static func pintura_fabrica(c, tex: Texture2D) -> Texture2D:
+	var p: String = c.pasta_carro().path_join(c.livery_file)
 	var t: Texture2D = load(p) as Texture2D if ResourceLoader.exists(p) else null
 	return t if t else tex
 

@@ -47,6 +47,18 @@ const LAMPADAS_ATV := {
 	"ATV_05": {"GEN_Components": Rect2(0.62, 0.22, 0.07, 0.06)},
 	"ATV_08": {"_white": Rect2(0.029, 0.564, 0.041, 0.043)},
 }
+# trucks sem textura de farol (NOSSO, o Matheus pediu dez/2026): a lente num
+# pedaço de atlas (chave -> material, pelo nome do lote, do material ou da
+# textura -> retângulo(s) da lente na UV, v de cima pra baixo; achados com o
+# tests/mapa_lente.gd FRENTE=1 TEX=1). O Herbst TT tem os faróis desenhados
+# na pintura em triângulos grandes (nenhuma face cabe na lente): vai pelo
+# luzes.gd, tipo "farol", com os pontos HEAD_LIGHT nossos
+const LAMPADAS_CARRO := {
+	# Buccaneer: o farol quadrado cromado no canto de baixo do atlas de detalhes
+	"TRUCK_01": {"willys_jeep_style_details01": Rect2(0.54, 0.60, 0.47, 0.46)},
+	# Hammerhead: o farol com refletor no começo da chassis_tri02
+	"TRUCK_09": {"chassis_tri02": Rect2(0.0, 0.0, 0.15, 0.48)},
+}
 const FRENTE_MIN := 0.5      # lente conta como farol com a normal média nesse cone pra frente
 const JUNTA := 0.002         # m: vértices mais perto que isso ligam as faces (mesma lâmpada)
 const HALO_COR := Color(1.0, 0.95, 0.85)
@@ -74,7 +86,8 @@ func montar(c) -> bool:
 	for mi in [car.body_mi, car.parachoque_mi, car.luzes_mi]:
 		if mi != null and mi.mesh is ArrayMesh:
 			# frame da malha -> frame do jogo (acessório no ponto BUMPER/LIGHTRIG)
-			_montar_malha(mi, mi.position - car.model_offset, z_min if mi == car.body_mi else -INF)
+			var reg: Dictionary = LAMPADAS_CARRO.get(car.chave(), {}) if mi == car.body_mi else {}
+			_montar_malha(mi, mi.position - car.model_offset, z_min if mi == car.body_mi else -INF, reg)
 	var fairing: MeshInstance3D = car.pecas_corpo.get("Fairing")
 	if fairing and fairing.mesh is ArrayMesh and LAMPADAS_ATV.has(car.vehicle_id) and car._tem("farol_atv"):
 		_montar_malha(fairing, fairing.position - car.model_offset, -INF, LAMPADAS_ATV[car.vehicle_id])
@@ -107,8 +120,10 @@ func _montar_malha(mi: MeshInstance3D, desloc: Vector3, z_min: float, regioes :=
 		var m := mi.get_active_material(s) as StandardMaterial3D
 		var mat := ShaderMaterial.new()
 		mat.shader = sh
-		mat.set_shader_parameter("tex", m.albedo_texture)
-		mat.set_shader_parameter("tem_tex", m.albedo_texture != null)
+		# desenhado na pintura: a lente pela pintura de fábrica (luzes.gd)
+		var tex: Texture2D = Luzes.pintura_fabrica(car, m.albedo_texture) if m.resource_name.ends_with("_white") else m.albedo_texture
+		mat.set_shader_parameter("tex", tex)
+		mat.set_shader_parameter("tem_tex", tex != null)
 		mat.set_shader_parameter("ganho", Luzes.GANHO)
 		mat.set_shader_parameter("afasta", Luzes.AFASTA)
 		mat.set_shader_parameter("cor_k", car.cor_k())
@@ -156,10 +171,16 @@ static var _FAROL_LIGADO := OS.get_environment("FAROL") == "1"
 var _aplicado = null            # último aceso mandado pro shader
 
 
-func atualizar(delta: float) -> void:
-	var alvo := 1.0 if ligado else 0.0
+## 1 aceso, 0 apagado: o H (ligado) ou o FAROL do print_tela (luzes.gd usa
+## também, no farol desenhado na pintura)
+static func alvo() -> float:
 	if _TEM_FAROL:
-		alvo = 1.0 if _FAROL_LIGADO else 0.0
+		return 1.0 if _FAROL_LIGADO else 0.0
+	return 1.0 if ligado else 0.0
+
+
+func atualizar(delta: float) -> void:
+	var alvo := alvo()
 	aceso = move_toward(aceso, alvo, delta / (Luzes.ACENDE if alvo > aceso else Luzes.APAGA))
 	# CPU: só manda pro shader quando muda
 	if _aplicado == null or aceso != _aplicado:
@@ -186,13 +207,15 @@ static func achar_lampadas(mi: MeshInstance3D, z_min := -INF, atlas := false, re
 			continue
 		var nome := m.albedo_texture.resource_path.get_file().to_lower()
 		var lente := Rect2()
+		var lentes: Array = []          # retângulos da lente na UV (regioes: um ou mais)
 		if not regioes.is_empty():
 			var lote := mesh.surface_get_material(s)
-			var nl := lote.resource_name.to_lower() if lote else ""
+			# o nome do lote (.mtl), o do material ou o da textura
+			var nl := (lote.resource_name.to_lower() if lote else "") + "|" + String(m.resource_name).to_lower() + "|" + nome
 			for k: String in regioes:
 				if nl.contains(k.to_lower()):
-					lente = regioes[k]
-			if not lente.has_area():
+					lentes = regioes[k] if regioes[k] is Array else [regioes[k]]
+			if lentes.is_empty():
 				continue
 		elif not LAMPADAS.any(func(x): return nome.contains(x)):
 			if not atlas:
@@ -209,9 +232,10 @@ static func achar_lampadas(mi: MeshInstance3D, z_min := -INF, atlas := false, re
 		var ix := PackedInt32Array(range(vs.size()))
 		if a[Mesh.ARRAY_INDEX] != null:
 			ix = a[Mesh.ARRAY_INDEX]
+		if lente.has_area():
+			lentes = [lente]
 		for t in range(0, ix.size(), 3):
-			if lente.has_area() and (uvs == null or not (lente.has_point(uvs[ix[t]])
-					and lente.has_point(uvs[ix[t + 1]]) and lente.has_point(uvs[ix[t + 2]]))):
+			if not lentes.is_empty() and (uvs == null or not _na_lente(lentes, uvs[ix[t]], uvs[ix[t + 1]], uvs[ix[t + 2]])):
 				continue
 			var v0 := vs[ix[t]]
 			var v1 := vs[ix[t + 1]]
@@ -259,6 +283,14 @@ static func achar_lampadas(mi: MeshInstance3D, z_min := -INF, atlas := false, re
 		out.append({"c": s.c / s.a, "n": n, "tam": maxf(ext.x, maxf(ext.y, ext.z)), "faces": s.faces})
 	out.sort_custom(func(x, y): return x.c.x < y.c.x)
 	return out
+
+
+## os 3 UV da face dentro de um dos retângulos da lente
+static func _na_lente(lentes: Array, a: Vector2, b: Vector2, c: Vector2) -> bool:
+	for r: Rect2 in lentes:
+		if r.has_point(a) and r.has_point(b) and r.has_point(c):
+			return true
+	return false
 
 
 static func _raiz(g: Array, i: int) -> int:

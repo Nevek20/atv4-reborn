@@ -6,6 +6,8 @@ extends SceneTree
 ## trás vê), na carroceria e nas peças do corpo, com a pintura de fábrica.
 ## Com STATS=x0,x1,y0,y1: brilho, saturação e z (mín / mediana / máx) de
 ## cada classe nesse retângulo (pra pôr o ponto e o limiar).
+## FRENTE=1: o mais da frente (maior z, o farol). TEX=1: uma letra por
+## material (a lista sai no fim, com o retângulo de UV de cada um na caixa).
 ##   IDX=<índice na frota_jogo> CAIXA=x0,x1,y0,y1,z0,z1 [CEL=0.01] [STATS=...] \
 ##     godot --headless --path . -s res://tests/mapa_lente.gd
 const Car := preload("res://carro/car.gd")
@@ -31,6 +33,9 @@ func _process(_dt):
 	var nx := int(ceil((hi.x - lo.x) / cel))
 	var ny := int(ceil((hi.y - lo.y) / cel))
 	var grade := {}
+	var frente := OS.get_environment("FRENTE") == "1"
+	var por_tex := OS.get_environment("TEX") == "1"
+	var letras := {}                 # material -> [letra, uv lo, uv hi]
 	var stats := []
 	var k_cor: float = c.cor_k()
 	var malhas: Array = [c.body_mi]
@@ -95,9 +100,18 @@ func _process(_dt):
 							var sb := OS.get_environment("STATS").split(",")
 							if p.x >= float(sb[0]) and p.x <= float(sb[1]) and p.y >= float(sb[2]) and p.y <= float(sb[3]):
 								stats.append([mx, sat, ch, p.z])
+						if por_tex:
+							var nm: String = m.albedo_texture.resource_path.get_file() if m.albedo_texture else String(m.resource_name)
+							if not letras.has(nm):
+								letras[nm] = [String.chr(65 + letras.size()), Vector2.INF, -Vector2.INF]
+							ch = letras[nm][0]
+							if uvs != null:
+								var uv: Vector2 = uvs[i[0]] * b.x + uvs[i[1]] * b.y + uvs[i[2]] * b.z
+								letras[nm][1] = (letras[nm][1] as Vector2).min(uv)
+								letras[nm][2] = (letras[nm][2] as Vector2).max(uv)
 						var key := Vector2i(int((p.x - lo.x) / cel), int((p.y - lo.y) / cel))
-						# o mais de trás (menor z) ganha: é o que a câmera de trás vê
-						if not grade.has(key) or p.z < grade[key][1]:
+						# o mais de trás (menor z) ganha: é o que a câmera de trás vê (FRENTE: o maior)
+						if not grade.has(key) or (p.z > grade[key][1] if frente else p.z < grade[key][1]):
 							grade[key] = [ch, p.z]
 	print("mapa x %.3f..%.3f (colunas), y %.3f..%.3f (linhas, de cima pra baixo), cel %.3f" % [lo.x, hi.x, lo.y, hi.y, cel])
 	for yy in range(ny - 1, -1, -1):
@@ -110,6 +124,8 @@ func _process(_dt):
 		if String(k).begins_with("BRAKE") or String(k).begins_with("REVERSE") or String(k).begins_with("TAIL"):
 			pts.append("%s (%.3f, %.3f, %.3f)" % [k, c.points[k].x, c.points[k].y, c.points[k].z])
 	print("pontos: ", ", ".join(pts))
+	for nm in letras:
+		print("%s = %s  uv %s .. %s" % [letras[nm][0], nm, letras[nm][1], letras[nm][2]])
 	if not stats.is_empty():
 		for qual in ["w", "W", "R", "r", "."]:
 			var mxs := []

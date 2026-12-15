@@ -31,7 +31,7 @@ const LISTA := {
 	"motor_treme": "motor e escape tremendo (motor_treme.gd)",
 	"motor_anima": "ventoinhas, polias e correia girando (motor_anima.gd)",
 	"luzes": "lanterna de freio e luz de ré acesas (luzes.gd)",
-	"farol": "farol aceso no H (farol.gd)",
+	"farol": "farol aceso no H (farol.gd; o do Herbst TT, desenhado na pintura, pelo luzes.gd tipo farol)",
 	"fumaca": "fumaça do escapamento (fumaca.gd; o jogo tem o efeito e não usa)",
 	"re_lanterna": "ATV: a lanterna de freio acende fraca engatando a ré (o ATV não tem lente de ré)",
 	"farol_atv": "ATV: farol nos 5 que têm a lente na carenagem (Nomad, Misfit, Hawk, Ikon, Wildcat; farol.gd LAMPADAS_ATV)",

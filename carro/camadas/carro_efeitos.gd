@@ -276,7 +276,7 @@ func _process(delta: float) -> void:
 		motor_anima.atualizar(delta, rpm)
 	if perf_on: _t = _pf("q: motor anima", _t)
 	if luzes:
-		luzes.atualizar(delta, brake_in, gear == -1)
+		luzes.atualizar(delta, brake_in, gear == -1, preload("res://carro/visual/farol.gd").alvo())
 	if farol:
 		farol.atualizar(delta)
 	if perf_on: _t = _pf("q: luzes e farol", _t)
