@@ -393,6 +393,7 @@ const DEFLETORES := {"BIKE_08": ["Fairing", Vector2i(126, 202), 1.14]}   # Phoen
 var defletor_mi: MeshInstance3D = null
 var sujeira_nivel := 0.0      # objeto da sujeira (veículo+0xa80) +0xc0, 0..1
 var sujeira = null
+var brilho = null              # carro/visual/brilho.gd: brilho do sol na pintura (0x22ace8)
 # lama das rodas (0x224418/0x2242d0, mesmo objeto +0x10..+0x4c): vira a
 # paleta da UNI_TyreOverlay (0x224148). Alvo = DustColour do chão com alfa
 # WheelDirtAlpha (0 no asfalto: a lama some aos poucos)

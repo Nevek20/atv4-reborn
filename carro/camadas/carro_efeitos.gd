@@ -202,6 +202,14 @@ func _load_acelerador() -> void:
 		acelerador = null
 
 
+## brilho do sol na pintura (carro/visual/brilho.gd = a passada do 0x22ace8)
+func _load_brilho() -> void:
+	if OS.get_environment("BRILHO") == "0":      # diagnóstico: print sem o brilho
+		return
+	var amb := "res://data/pistas/%s/environment.xml" % preload("res://pista/terrain.gd").pista
+	brilho = preload("res://carro/visual/brilho.gd").montar(_mats_pintura, amb)
+
+
 func _load_sujeira() -> void:
 	if not SUJEIRA or not _tem("sujeira"):
 		return
@@ -282,6 +290,9 @@ func _process(delta: float) -> void:
 	if perf_on: _t = _pf("q: luzes e farol", _t)
 	if sujeira:
 		sujeira.atualizar(sujeira_nivel, roda_cor)
+	if brilho:
+		var cam := get_viewport().get_camera_3d()
+		brilho.atualizar(sujeira_nivel, global_position.distance_to(cam.global_position) if cam else 0.0)
 	if perf_on: _t = _pf("q: sujeira", _t)
 	if painel and not longe_vis:
 		painel.atualizar(delta)

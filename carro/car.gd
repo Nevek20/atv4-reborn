@@ -100,6 +100,7 @@ func _ready() -> void:
 	_load_acelerador()            # ATV: alavanca do polegar, também no guidão
 	_load_comandos_moto()         # moto: manopla e manetes saem da malha do guidão (antes da sujeira)
 	_load_sujeira()               # por último: precisa das rodas e das peças
+	_load_brilho()
 	_marca("suspensão+sujeira")
 
 

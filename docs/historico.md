@@ -4956,6 +4956,21 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   128, as rampas dos tipos e o Renegade no RX01 (reto devagar 0 pontos,
   derrapando 516, parado nada novo). Print: tests/print/print_marcas.gd.
 
+## Brilho da lataria (dez/2026)
+
+- Segunda falta fiel da lista (marcas, brilho, LOD). Mapa no
+  engenharia_reversa ("Brilho da lataria").
+- Porta em carro/visual/brilho.gd: next_pass aditivo nos materiais da
+  pintura, Phong do sol (Dir e Colour do ambiente) com expoente Power e
+  Fresnel por vértice (Gouraud, como o PS2), força Max x (1 - sujeira),
+  some de 20 a 30 m da câmera (rival longe não brilha).
+- NOSSO (o microcódigo do VU não foi lido): o Fresnel linear em 1 - N.V e
+  a sombra = 0 (o remake não mede a sombra dos objetos no carro).
+- No print do Renegade de frente: um risco de luz no bico do capô, sutil;
+  sujo, some. BRILHO=0 tira (print de comparação).
+- teste_brilho: os valores do environment.xml, a força com sujeira e
+  distância, a passada em todos os materiais da pintura.
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando

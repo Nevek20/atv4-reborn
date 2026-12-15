@@ -1985,6 +1985,17 @@ vazios). Tudo vem do evento:
 - Desenho (0x3ac760): 2 vértices por ponto (± largura/2 x lado), UV (coluna,
   v), cor (1, 1, 1, força). Sem sumir com o tempo.
 
+## Brilho da lataria (dez/2026, carro/visual/brilho.gd)
+- 0x22ace8 (desenho da carroceria) faz uma passada a mais só nos lotes
+  pintados (máscara +0x6e) com força = VehicleSpecular Max x ((1 - sombra)
+  + InShadowMultiply x sombra) x (1 - modelo+0x58), +0x58 = nível da sujeira
+  (o mesmo do objeto da sujeira), +0x54 = sombra. Na tela de menu a força é
+  1.5. 0x286c08 só empacota força x 127 no alfa do PS2; a conta por vértice
+  (Phong, Fresnel) roda no microcódigo do VU: não lido.
+- Dados: Environment.xml Lighting/Specular (InShadowMultiply, Colour, Dir)
+  e VehicleSpecular (MultipassFadeStart/End 20/30 m da câmera, FresnelMin
+  0.25, FresnelMax 1, Power 9, Max 0.9 no RX01).
+
 ## Catálogo das pistas (dez/2026, tools/pistas_jogo.py)
 - Nível x tipo de evento: xml 14875 (Tracks: <NÍVEL><TIPO Weather Surface
   Surface2 TireBehavior/>); campeonatos: xml 14840 (Championships: Event,
