@@ -89,9 +89,10 @@ menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla
                      hud_jogo.gd (o HUD do jogo pelo HUD_CIRCUIT.xml), hud_basico.gd (NOSSO, só sem assets/hud),
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
                      fader.gd (tela preta da reposição), botoes.gd (ícones PS / Xbox / PC, NOSSO)
-efeitos/             poeira.gd, pedras.gd, lascas.gd, palha.gd (portas do jogo), fumaca.gd (nossa)
-pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, portao.gd (portão da largada da CL01), multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas), ia.gd (rivais),
-                     reposicao.gd (reposição automática do jogo, R na corrida), truques.gd (Score: Slide e AirTime)
+efeitos/             poeira.gd, pedras.gd, lascas.gd, palha.gd (portas do jogo), fumaca.gd (nossa), ordem_fx.gd (ordem dos transparentes)
+pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, portao.gd (portão da largada da CL01), multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas),
+                     ia.gd (rivais; ia_ultrapassar.gd o cérebro, ia_manobra.gd as manobras do ATV), reposicao.gd (reposição automática
+                     do jogo, R na corrida; repor_carro.gd o objeto de cada corredor), truques.gd (Score: Slide e AirTime)
 som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão, pouso, batida do jogo),
                      som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados: o info.csv
                      no git, os .wav no atv4-dados/loops, o montar_assets copia)

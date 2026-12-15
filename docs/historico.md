@@ -2027,6 +2027,34 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   foi recompilada (Linux e Windows, mingw). O teste_mao falhou 1 vez no
   Storm (olho 6.7 cm) com a máquina compilando junto: o olho usa a posição
   interpolada do quadro; sozinho passou 3 de 3.
+- **Faxina 2: código morto, tests/ em pastas e README** (dez/2026, o
+  Matheus pediu: "organizar, colocar em pastas certas, tirar código morto e
+  arrumar o Readme"). Procurado por script (símbolos de classe sem uso fora
+  da definição, parâmetros e variáveis locais, scripts sem quem chame,
+  vulture nos .py, -Wunused no C++, melhorias da LISTA sem uso). O código
+  já estava limpo: saíram o _engine_torque e o _speed_at (carro_motor,
+  sobras da 1ª física), o Terrain.pro_jogo, o v2_90 do gerar_motores e o
+  rabo_de_cavalo do piloto.py (o rabo preso na cabeça, reserva de antes do
+  rabo.gd), 2 parâmetros sem uso (_placas_ventoinha raio, batida _par dt) e
+  2 sobras de teste. Os parâmetros sem uso das portas do exe (_entra ia,
+  _lateral_pedida car, _bicicleta left) ficaram: espelham a função do jogo.
+  Saíram o tools/pegar_pontos.py (achava os arquivos de pontos no começo,
+  o data/arquivos.tsv faz isso) e o tools/migrar_assets.py (todo mundo já
+  migrou). Os 54 nomes da LISTA das melhorias são todos usados.
+  tests/ tinha 157 arquivos soltos: os testes ficaram na raiz (o
+  rodar_tudo acha pelo teste_*.gd), as referências do jogo foram pra
+  tests/ref/, os prints pra tests/print/, as medidas pra tests/medir/ e o
+  que grava (vídeo, som, kit do Blender) pra tests/gravar/; caminhos
+  trocados por script no código, tools, re e docs (o histórico também).
+  data/ e menu/ ficaram como estão: as fases dos mapas e dos menus vão
+  reorganizar essas pastas (uma pasta por pista; o HUD separado dos menus).
+  Os 4 PNGs do Renegade no git (assets/carros/buggy_10) ficaram: sair do git
+  apagaria eles no pull de quem tem. README e LEIA-ME reescritos (48
+  veículos, 2 pistas, ATV e moto, montar_assets, controles de hoje),
+  re/README com todos os scripts, som_motor com o formato atual dos loops.
+  O "Parameter material is null" ao liberar carro nos testes é do
+  renderizador falso do modo sem tela (dummy material_storage), não do
+  jogo: a cena principal roda 600 quadros sem erro nem aviso. Suíte: 98 ok.
 - **info.csv dos motores fica "keep"** (dez/2026, faxina). O Godot importava
   o som/loops/<motor>/info.csv como tradução (cada coluna vira um idioma,
   gera .translation) e às vezes caía no import da 1ª vez (o montar_assets
