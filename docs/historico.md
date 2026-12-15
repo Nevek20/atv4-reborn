@@ -3834,9 +3834,37 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Só GDScript (carro_atv._preload): o C++ lê o gravity_scale do corpo.
   Numa rampa de 12° de teste o tapa no fim sobe 2.3 m a mais (5.7 -> 7.9
   m, a 81 mph). tests/teste_preload.gd; print_tela com PRELOAD=azul,pico.
-  Fica pendente: a IA do jogo também usa (0x350460 escreve a carga
-  pendente 0x6f0 a partir de um marcador no link da rota, +0x44 -> +4); o
-  remake ainda não lê esse marcador do AIT.
+  A IA do jogo também usa: feito em dez/2026, ver "IA usando o PreLoad".
+
+- IA usando o PreLoad (dez/2026, o Matheus escolheu da lista do que dava
+  pra fazer sem ele em casa). Mapa no engenharia_reversa (PreLoad da IA).
+  - O marcador: o bloco extra do link do AIT (+0x4c, copiado pelo
+    0x32a990) tem [0] o limite de velocidade e [1] a CARGA (+0x50 no
+    arquivo). RX01: 0 nos 75. CL01: 1.0 nos links 8, 20, 22, 45, 58 e 64,
+    todos cristas (o link mais alto que o de antes na rota). O
+    rx01_corrida.py grava "preload" no link quando tem.
+  - Qual trecho: o segmento do runtime vai do link k pros vizinhos +0x38
+    (pra frente da corrida) e o 0x350460 olha o link do FIM (+0x24). Ou
+    seja: o rival pede chegando na crista. O tempo até lá é o comprimento
+    que falta (lerp das 2 bordas pela fração na largura, DAT_00551558 = 1
+    na RAM) / |v|. No ia.gd: pl_carga por nó, pl_lo / pl_hi por trecho
+    (no grampo, trecho 61, a borda de dentro tem 12 m e a de fora 33 m).
+  - O +0x54 do seguidor é "mudou de segmento neste passo" (0x3574b8 zera
+    e liga quando o +0x44 muda): o rival só olha o link novo ao entrar no
+    trecho (ou logo depois de pedir, o +0xc).
+  - Porta: pista/ia_preload.gd (os 5 estados), chamado no _dirigir antes da
+    manobra, pro rival e pro piloto da IA do jogador depois da chegada. O
+    carro já consumia o car.pl_pendente no estado 0 do _preload.
+  - Medido (teste_ia_preload, CL01 45 s): 36 pedidos e 34 soltas (as 2
+    que faltam: o carro não estava liberado, regra do PreLoad), todas nas
+    cristas. Pulos > 0.3 s dos rivais: voo médio 0.79 -> 1.06 s, maior
+    1.82 -> 2.22 s. teste_corrida_cl01 igual (1 queda antes e depois).
+  - Consequência: a manobra da IA (0x350858), que nunca saía na CL01 (voo
+    máximo 1.82 s), agora sai às vezes: medir_ia_manobra 120 s, voo até
+    2.38 s e 1 manobra (Yoshi, Front_Varial, previsão 1.30 s).
+  - Achado e não portado: o 0x350330 (no mesmo 0x3502c8) põe ±1 no
+    piloto+0x48 com o ATV inclinado mais de 15° acima de 2 m/s; quem lê
+    esse campo não foi achado.
 
 - IA fazendo manobra no ATV (dez/2026, item 2 da lista do Matheus: "a IA
   faz manobras? n vi elas fazendo"). No jogo faz: o piloto da IA tem uma
@@ -3862,6 +3890,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     0.916. Voo mais longo 1.82 s. Ou seja: pela regra do jogo o rival não
     faz manobra na CL01 nem no RX01 (pulos de 0.5 a 0.9 s). Vai aparecer
     em pista com pulo de mais de ~2 s (freestyle e afins).
+    Dez/2026: com o PreLoad da IA os rivais pulam mais nas cristas da
+    CL01 (até 2.38 s) e sai 1 manobra em 120 s (ver "IA usando o PreLoad").
   - tests/teste_ia_manobra.gd: tabela (0.916 e 1.8 da RAM), previsão x a
     conta feita à parte, trava (1.9 m, 4.4 m/s), pulo bom (1 índice e 1
     -2, volta a 0), a última nunca sai, sem piloto nada, reposição zera, e
@@ -4867,13 +4897,13 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   gráficos (com chave "fiel x melhorado": poeira x 0.6, sem tonemap e névoa
   foram calibrados em prints do PS2) -> polimento. Música = do jogo, lida
   dos arquivos dele (licenciada, fora do git).
-- IA usando o PreLoad (0x350460): o link da rota tem um marcador (+0x44,
-  carga em +4); a 0.2 s, 0.1 s e 1 passo dele a IA pede a carga pelo
-  0x6f0. Falta achar o marcador no AIT (rx01_corrida.py) e ligar no ia.gd.
+- IA usando o PreLoad: FEITO (dez/2026, pista/ia_preload.gd). Fica o
+  0x350330 (±1 no piloto+0x48 com o ATV inclinado > 15°): achar quem lê.
 - Manobra da IA (pista/ia_manobra.gd): conferir quando tiver uma pista com
-  pulo grande (voo de uns 2 s pra cima). No RX01 e na CL01 a conta do jogo
-  nunca deixa (o Matheus, dez/2026: fila de espera, sem regra NOSSA pra
-  forçar). Rodar o tests/medir/medir_ia_manobra.gd na pista nova.
+  pulo grande (voo de uns 2 s pra cima). No RX01 a conta do jogo nunca
+  deixa; na CL01, com o PreLoad da IA, sai rara (o Matheus, dez/2026: fila
+  de espera, sem regra NOSSA pra forçar). Rodar o
+  tests/medir/medir_ia_manobra.gd na pista nova.
 - Carreira: peça Protótipo NÃO se compra. No jogo vem dos desafios de
   patrocinador, que também liberam roupas e grana extra pra quem vence em
   1º (o Matheus, dez/2026). Hoje a oficina vende tudo (provisório até ter

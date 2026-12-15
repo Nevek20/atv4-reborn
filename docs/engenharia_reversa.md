@@ -642,10 +642,37 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     max(0, pico - dt); relógio += dt; vermelho = 0x4898a8(pico) = int(pico
     x mNumBlocks). Azul += dt x (0x6d4 ? 2 : -2), entre 0 e 1 -> 0x489968:
     apagada = mInactiveColour (1 - azul) + mInactiveColour2 azul, x 128
-    preso em 255, repinta os blocos apagados. IA: 0x3502c8 -> 0x350460 (só
-    com o Enable do veículo): marcador no link (+0x44, carga em +4) -> a
-    0.2 s, 0.1 s e <= dt dele escreve 0x6f0 = carga; no passo seguinte
-    zera. Não portado ainda.
+    preso em 255, repinta os blocos apagados.
+  - PreLoad da IA (dez/2026, porta em pista/ia_preload.gd): o piloto da IA
+    (vtable 0x5ae0d0, 0x170 bytes) tem +0x168 -> objeto de 0x20 bytes
+    (0x34f560 cria: 0x350258 + 0x3502c0; 0x3506d0 zera: estado 0, carga 0,
+    link 0, +0xc = 1, +0x14 = veículo; chamado no 0x34f850). Passo: slot
+    0x34f9e8 -> 0x34faf8 -> 0x3502c8(dt, obj, &saida): saida = 0,
+    0x350330 e, com params+0xccc (Enable), 0x350460; saida vai pro
+    piloto+0x48. Objeto: [0] piloto, [1] estado, [2] carga, [3] recém, [4]
+    link, [5] veículo, [6] rodas no chão. Seguidor da rota = (piloto+0x14)
+    +0xc: +0x40 posição (+0x44 segmento, +0x48 fração na largura, +0x4c no
+    comprimento), +0x54 = 1 quando o segmento mudou no passo (0x3574b8 /
+    0x357788). Segmento (0xc0 bytes, 0x328370): +0x20 link de onde, +0x24
+    link pra onde (os +0x38 do AIT = pra frente da corrida), +0x80 / +0x84
+    comprimento nas 2 bordas. Link do runtime (0x50): +0x44 -> bloco extra
+    copiado do AIT +0x4c pelo 0x32a990 ([0] limite mph, [1] carga = AIT
+    +0x50, [2]/[3] flags, [4..6] centro, [8]/[9] larguras).
+    0x350460: estado 0, só com recém ou +0x54: link = segmento+0x24; com
+    bloco: recém = 0 e carga >= 0.0001 -> guarda carga e link, 1. Estado 1
+    (mesmo link): tempo <= 0.2 -> 2; estado 2: <= 0.1 -> guarda
+    veículo+0x8a8 (rodas no chão), 3; saiu do link no 1 ou 2: carga 0,
+    estado 0. Estado 3: parte das rodas no chão (0 < n < +0x250) com a
+    guardada > 0 -> escreve 0x6f0 = carga; tempo <= dt ou saiu do link ->
+    escreve, carga 0, estado 4. Estado 4: 0x6f0 = 0, estado 0, recém = 1.
+    Tempo (0x350718) = (1 - fração no comprimento) x 0x3295a8 / |v|
+    (piloto+0x18 +0xa0); 0x3295a8 com DAT_00551558 = 1 (RAM) = lerp(+0x80,
+    +0x84, fração na largura). RAM (atv_cl01_largada): os 7 com estado 0,
+    recém 1. Carga no AIT: 0 nos 75 do RX01; 1.0 nos links 8, 20, 22, 45,
+    58, 64 da CL01 (as cristas das rampas).
+    0x350330 (não portado): acima de 2 m/s, com o eixo de cima do veículo
+    (+0x70) . (0, 1, 0) (DAT_007f76d0) < 0.9659 (cos 15°, DAT_00837af4)
+    põe ±1 na saida pelo lado do giro; quem lê o piloto+0x48 não achado.
   - Entradas (corpo+0x368, 0x240f20 suaviza com 0x241220): direção
     0x36c/0x370, INCLINAÇÃO 0x374/0x378 (InputRates/Pitch; + = pra frente,
     - = pra trás), acelerador 0x37c/0x380, embreagem 0x384/0x388, freio
@@ -2468,9 +2495,9 @@ JSON "interativos"). tests/teste_quebra.gd.
     das que cabem só sai sozinha); segurar = min(sobra, 3) x x / 2^30 (com
     o +0x20 e sorte <= +0x1c: sobra + 1).
   - Na prática: o tempo previsto precisa de >= 0.916 s, ou seja o chão
-    previsto a 5 passos (2.25 s) ou mais. Na CL01 do remake o voo mais
-    longo dos rivais é 1.82 s (previsão 0.40 em 34 de 49 pulos): rival
-    não faz manobra no supercross nem no RX01.
+    previsto a 5 passos (2.25 s) ou mais. Na CL01 do remake sem o PreLoad
+    da IA o voo mais longo era 1.82 s (nenhuma manobra); com ele (dez/2026)
+    vai a 2.38 s e sai 1 manobra em 120 s. No RX01 nenhuma.
 
 ## Queda do piloto (dez/2026; porta em carro/fisica/queda.gd e carro_atv.gd)
 - 0x201f30(dt, veículo): do update 0x2017a8 quando (veículo+0xa6c)+0x8c ->

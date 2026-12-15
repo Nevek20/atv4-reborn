@@ -56,6 +56,7 @@ const SomJogo := preload("res://som/som_jogo.gd")
 const VehicleData := preload("res://carro/dados/vehicle_data.gd")
 const Ultrapassar := preload("res://pista/ia_ultrapassar.gd")
 const IaManobra := preload("res://pista/ia_manobra.gd")
+const IaPreload := preload("res://pista/ia_preload.gd")
 const Truques := preload("res://pista/truques.gd")
 const N_RIVAIS := 7
 # save state com rivais (objeto do piloto, vtable 0x5ae0d0): o alvo (+0x30)
@@ -121,6 +122,13 @@ var linha: Array = []            # pontos da linha (mundo), na ordem da corrida
 var b_lo: Array = []             # bordas da pista no link, m pro lado da linha (o sinal do
 var b_hi: Array = []             # _lateral): as do bloco extra, as que a IA usa (0x3525f8)
 var lat0: Array = []             # zero da IA (0x32a8d0: o centro +0x5c) pro lado da linha, m
+# PreLoad da IA (pista/ia_preload.gd): carga do bloco extra de cada nó (link)
+# da linha (-1 = sem bloco; 1.0 nas cristas da CL01) e o comprimento de cada
+# trecho (nó i -> prox(i)) nas 2 bordas (as do b_lo / b_hi; segmento +0x80 /
+# +0x84, 0x3295a8 faz o lerp pela fração na largura)
+var pl_carga: Array = []
+var pl_lo: Array = []
+var pl_hi: Array = []
 var acc: Array = []              # distância acumulada até cada ponto (m, plano)
 var esq: Array = []              # largura do AIT a partir do ponto da linha: esquerda (-) e
 var dir: Array = []              # direita (+) (+0x68 / +0x6c), na ordem da corrida
@@ -190,6 +198,11 @@ func montar(c) -> bool:
 		var e2 := _lateral(c.mundo([bb[1].x, bb[1].y, bb[1].z]), acc[i])
 		b_lo.append(minf(e1, e2))
 		b_hi.append(maxf(e1, e2))
+		pl_carga.append(float(ls[i].get("preload", 0.0)) if ls[i].get("bloco", false) else -1.0)
+	for i in ls.size():
+		var j := prox(i)
+		pl_lo.append(_borda_no(j, b_lo[j]).distance_to(_borda_no(i, b_lo[i])))
+		pl_hi.append(_borda_no(j, b_hi[j]).distance_to(_borda_no(i, b_hi[i])))
 	if _cpp:
 		_cpp.bordas(esq, dir)
 	batidas = preload("res://carro/fisica/batida_carros.gd").new()
@@ -563,6 +576,9 @@ func criar() -> void:
 			# manobra no ar (ATV; 0x350858, pista/ia_manobra.gd): o piloto da IA
 			# pede como o jogador, sorteando no rng da IA
 			"manobra": IaManobra.new(Truques.grupo_do(c)) if c.manobras != null else null,
+			# pré-pulo nas cristas marcadas da rota (0x350460, pista/ia_preload.gd),
+			# só com o PreLoad Enable do veículo (ATV e moto)
+			"preload": IaPreload.new() if c.P.pl_on else null, "pl_seg": -1,
 			# voltas do rival (tela de resultados): como as do jogador, a 1ª
 			# passagem pela caixa do checkpoint começa a volta 1 e cada uma fecha
 			"k_volta": -1, "t_volta": 0.0, "melhor": -1.0})
@@ -686,7 +702,7 @@ func pilotar_jogador() -> void:
 	piloto_jogador = {"car": main.car, "nome": "Você", "skill": 1.0, "r": jogador, "preso": 0.0,
 		"desvio": 0.0, "repostos": 0, "res": 0, "lod": 5, "lat": _lateral(p, jogador.prog + s_linha)
 		- lat_zero(jogador.prog + s_linha), "bonus": 0.0, "cu": 0.0, "comp": 0, "viz": {},
-		"vigia": vigia_jogador}
+		"vigia": vigia_jogador, "preload": IaPreload.new() if main.car.P.pl_on else null, "pl_seg": -1}
 
 
 func soltar() -> void:
@@ -861,6 +877,8 @@ func _dirigir(x: Dictionary, car, dt: float) -> void:
 	thr = roundf(thr * 7.0) / 7.0
 	brk = roundf(brk * 7.0) / 7.0
 	car.test_input = {"thr": thr, "brk": brk, "steer": st}
+	if x.get("preload") != null:
+		_preload_passo(x, car, dt)
 	if x.get("manobra") != null:
 		var ped: int = x.manobra.passo(dt, car, rng)
 		if ped != IaManobra.Manobras.NADA:
@@ -1116,6 +1134,34 @@ func _lateral(p: Vector3, s: float) -> float:
 	var q := ponto(s)
 	var adiante := _plano(ponto(s + 2.0) - q).normalized()
 	return _plano(p - q).dot(Vector3(adiante.z, 0.0, -adiante.x))
+
+
+## ponto da borda (lateral lat, a do _lateral) no nó i da linha
+func _borda_no(i: int, lat: float) -> Vector3:
+	var q: Vector3 = linha[i]
+	var adiante := _plano(ponto(float(acc[i]) + 2.0) - q).normalized()
+	return q + Vector3(adiante.z, 0.0, -adiante.x) * lat
+
+
+## PreLoad da IA (0x3502c8 -> 0x350460, pista/ia_preload.gd): o trecho da
+## rota em que o carro está (o seguidor do jogo: +0x44 segmento, +0x48 fração
+## na largura, +0x4c no comprimento, +0x54 mudou), o link do fim dele e o
+## tempo até lá (0x350718)
+func _preload_passo(x: Dictionary, car, dt: float) -> void:
+	var s := s_loc(float(x.r.prog) + s_linha)
+	var i := _seg(s)
+	var j := prox(i)
+	var mudou: bool = i != int(x.pl_seg)
+	x.pl_seg = i
+	var l0 := _plano(linha[j] - linha[i]).length()
+	var t := clampf((s - float(acc[i])) / maxf(l0, 1e-6), 0.0, 1.0)
+	var bb := bordas(s)
+	var f := clampf((_lateral(car.global_position, s) - bb.x) / maxf(bb.y - bb.x, 1e-6), 0.0, 1.0)
+	var resta: float = (1.0 - t) * lerpf(float(pl_lo[i]), float(pl_hi[i]), f)
+	var v: float = car.linear_velocity.length()
+	if v != 0.0:
+		resta /= v
+	x.preload.passo(dt, car, j, mudou, float(pl_carga[j]), resta)
 
 
 ## volta pro último progresso aceito (o jogo repõe sempre lá: 0x4d3538; com

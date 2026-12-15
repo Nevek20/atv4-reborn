@@ -91,7 +91,7 @@ menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla
                      fader.gd (tela preta da reposição), botoes.gd (ícones PS / Xbox / PC, NOSSO)
 efeitos/             poeira.gd, pedras.gd, lascas.gd, palha.gd (portas do jogo), fumaca.gd (nossa), ordem_fx.gd (ordem dos transparentes)
 pista/               terrain.gd (relevo e material por pista: RX01, CL01), objetos_rx01.gd, portao.gd (portão da largada da CL01), multidao.gd, ceu.gd, corrida.gd (Enter: introdução, contagem, voltas),
-                     ia.gd (rivais; ia_ultrapassar.gd o cérebro, ia_manobra.gd as manobras do ATV), reposicao.gd (reposição automática
+                     ia.gd (rivais; ia_ultrapassar.gd o cérebro, ia_manobra.gd as manobras do ATV, ia_preload.gd o pré-pulo), reposicao.gd (reposição automática
                      do jogo, R na corrida; repor_carro.gd o objeto de cada corredor), truques.gd (Score: Slide e AirTime)
 som/                 motor_som.gd (motor, nosso), sfx_carro.gd (pneu, suspensão, pouso, batida do jogo),
                      som_jogo.gd (tocador 989snd); engine_sim/ e loops/ (os motores gravados: o info.csv
@@ -312,8 +312,10 @@ Física
   > 20 mph, puxa e empurra o analógico -> força pra cima do chão e
   gravidade 0.85 até cair. Solta quando a inclinação PARA de subir (no
   teclado sempre cheio). Barra do HUD = 0x477fc0 (azul 2/s pelo 0x6d4,
-  vermelho segura 0.4 s). Só GDScript (o C++ lê o gravity_scale). IA do
-  jogo também usa (0x6f0 pelo marcador da rota): pendente.
+  vermelho segura 0.4 s). Só GDScript (o C++ lê o gravity_scale). IA
+  (pista/ia_preload.gd = 0x350460, teste_ia_preload): carga do bloco extra
+  (+0x50 do link) no link do FIM do trecho; pede no car.pl_pendente (0x6f0)
+  ao chegar nele (só na CL01: 6 cristas com 1.0; RX01 nenhuma).
 - Controles (o Matheus escolheu): Bicycling = L1 / LB. Teclado: Espaço
   embreagem, Shift levanta o bico, Ctrl abaixa, Alt Bicycling, V câmera.
   Manobras: controle = o original (direção + Triângulo / Bolinha / os dois;
@@ -364,8 +366,9 @@ Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
   é volta (teste_corrida_cl01).
 - IA de ATV faz manobra (pista/ia_manobra.gd = 0x350858, teste_ia_manobra):
   > 2 m do chão subindo > 10 mph, prevê o voo (passos de 0.45 s - 0.5) e
-  sorteia uma que caiba; precisa de >= 0.916 s previstos. No RX01 e na
-  CL01 os pulos não dão (voo máx 1.82 s): rival sem manobra É o jogo.
+  sorteia uma que caiba; precisa de >= 0.916 s previstos. No RX01 os
+  pulos não dão; na CL01, com o PreLoad da IA (voo até ~2.4 s), sai rara
+  (1 em 120 s): é o jogo, não forçar.
   get_gravity() do Godot já tem o gravity_scale.
 - Holeshot (0x546d08): o 1º na cHoleshotBox soma o Prestige da classe no
   combo. Só ATV e moto.

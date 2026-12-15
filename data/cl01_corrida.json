@@ -263,7 +263,8 @@
     1.0,
     0.0
    ],
-   "bloco": true
+   "bloco": true,
+   "preload": 1.0
   },
   {
    "p": [
@@ -611,7 +612,8 @@
     1.0,
     0.0
    ],
-   "bloco": true
+   "bloco": true,
+   "preload": 1.0
   },
   {
    "p": [
@@ -669,7 +671,8 @@
     1.0,
     0.0
    ],
-   "bloco": true
+   "bloco": true,
+   "preload": 1.0
   },
   {
    "p": [
@@ -1336,7 +1339,8 @@
     1.0,
     0.0
    ],
-   "bloco": true
+   "bloco": true,
+   "preload": 1.0
   },
   {
    "p": [
@@ -1713,7 +1717,8 @@
     1.0,
     0.0
    ],
-   "bloco": true
+   "bloco": true,
+   "preload": 1.0
   },
   {
    "p": [
@@ -1887,7 +1892,8 @@
     1.0,
     0.0
    ],
-   "bloco": true
+   "bloco": true,
+   "preload": 1.0
   },
   {
    "p": [

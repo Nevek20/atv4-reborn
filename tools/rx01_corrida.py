@@ -11,7 +11,8 @@ Fontes (Levels/RX_01/Event/Rallycross, data/arquivos.tsv):
     não é velocidade: 0x32a6c8/0x32a708 = -/+ metade dela), +0x28 4 ligações
     pra um lado e +0x38 4 pro outro (-1 = nenhuma; +0x28 = "prox"), +0x48 tem
     bloco extra (68 de 75), +0x4c bloco (0x32a990): limite de velocidade em
-    mph (-1 em todos = nenhum; vale 1..150 mph), +0x5c centro, +0x68 / +0x6c
+    mph (-1 em todos = nenhum; vale 1..150 mph), +0x50 carga do PreLoad da
+    IA (0x350460; 0 no RX01, 1.0 em 6 cristas da CL01), +0x5c centro, +0x68 / +0x6c
     largura à esquerda (negativa) / direita. Pra IA (o 0x3525f8 liga
     DAT_0055155c = 1) a pista vai dessas larguras do bloco e o zero
     (0x32a8d0) é o centro +0x5c; sem bloco, -+largura/2 em volta do ponto e
@@ -149,6 +150,11 @@ def main():
             "n": [round(x, 4) for x in struct.unpack_from("<3f", d, o + 0x18)],
             "bloco": struct.unpack_from("<i", d, o + 0x48)[0] != 0,
         })
+        # carga do PreLoad pra IA (bloco extra +4 = +0x50; 0x32a990 copia,
+        # 0x350460 lê no link do FIM do trecho): 1.0 nas 6 cristas da CL01,
+        # 0 em todos do RX01. Só sai no JSON quando tem (> 0)
+        if links[-1]["bloco"] and struct.unpack_from("<f", d, o + 0x50)[0] >= 0.0001:
+            links[-1]["preload"] = round(struct.unpack_from("<f", d, o + 0x50)[0], 4)
     # ligações de cada link: +0x28 e +0x38, 4 de cada (-1 = nenhuma)
     lig = []
     for k in range(n):
