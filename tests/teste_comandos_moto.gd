@@ -12,7 +12,8 @@ extends SceneTree
 ##    manetes puxam CURSO_MANETE com a ponta vindo pro piloto (z -, pra
 ##    manopla: a 1ª versão jogava pra frente) e a ponta do indicador das 2
 ##    mãos (Comandos.DEDOS, o resto fica fechado na manopla) chega na frente
-##    da manete (< 1.5 cm do alvo);
+##    da manete (< 1.5 cm do alvo) e a pele dele encosta nela (até 2.5 mm,
+##    5.5 nas antigas, e no máximo 3 vértices dentro);
 ##  - mola crítica: o botão apertado e solto anda sem passar de 0..1 e
 ##    assenta (manete, dedo e manopla), parado as manetes ficam soltas;
 ##  - pedais pela pele das botas (os triângulos da bota na pose de agora):
@@ -227,6 +228,102 @@ func _botas(car) -> Dictionary:
 	return out
 
 
+## pele do dedo (vértices com mais da metade do peso nos ossos dele) na pose
+## de agora, no global
+func _pele_dedo(car, prefixo: String) -> PackedVector3Array:
+	var pil = car.piloto
+	var sk: Skeleton3D = pil.skel
+	var mi: MeshInstance3D = pil.malha
+	var m: ArrayMesh = mi.mesh
+	var skin: Skin = mi.skin
+	var out := PackedVector3Array()
+	for s in m.get_surface_count():
+		var a := m.surface_get_arrays(s)
+		if a[Mesh.ARRAY_BONES] == null:
+			continue
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var bo = a[Mesh.ARRAY_BONES]
+		var we = a[Mesh.ARRAY_WEIGHTS]
+		var nb: int = bo.size() / vs.size()
+		for v in vs.size():
+			var wd := 0.0
+			var p := Vector3.ZERO
+			for j in nb:
+				var w: float = we[v * nb + j]
+				if w <= 0.0:
+					continue
+				var bind: int = bo[v * nb + j]
+				var bone := skin.get_bind_bone(bind)
+				if bone < 0:
+					bone = sk.find_bone(skin.get_bind_name(bind))
+				if sk.get_bone_name(bone).begins_with(prefixo):
+					wd += w
+				p += w * ((sk.get_bone_global_pose(bone) * skin.get_bind_pose(bind)) * vs[v])
+			if wd > 0.5:
+				out.append(sk.global_transform * p)
+	return out
+
+
+## menor distância dos pontos à malha da manete (x) e quantos ficam dentro
+## dela (y: o raio cruza a malha um número ímpar de vezes)
+static func _vao_manete(pts: PackedVector3Array, manete: Node3D) -> Vector2:
+	var tris := PackedVector3Array()
+	for mi in manete.find_children("*", "MeshInstance3D", true, false):
+		var gt: Transform3D = mi.global_transform
+		for s in mi.mesh.get_surface_count():
+			var a = mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var ix = a[Mesh.ARRAY_INDEX]
+			if ix == null or ix.size() == 0:
+				ix = PackedInt32Array(range(vs.size()))
+			for t in ix:
+				tris.append(gt * vs[t])
+	var vao := INF
+	var dentro := 0
+	var dirv := Vector3(0.3, 0.9, 0.31).normalized()
+	for p in pts:
+		var cruza := 0
+		for t in range(0, tris.size(), 3):
+			vao = minf(vao, _mais_perto(p, tris[t], tris[t + 1], tris[t + 2]).distance_to(p))
+			if Geometry3D.ray_intersects_triangle(p, dirv, tris[t], tris[t + 1], tris[t + 2]) != null:
+				cruza += 1
+		if cruza % 2 == 1:
+			dentro += 1
+	return Vector2(vao, dentro)
+
+
+## ponto do triângulo mais perto de p (Ericson, Real-Time Collision Detection 5.1.5)
+static func _mais_perto(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab := b - a
+	var ac := c - a
+	var ap := p - a
+	var d1 := ab.dot(ap)
+	var d2 := ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0:
+		return a
+	var bp := p - b
+	var d3 := ab.dot(bp)
+	var d4 := ac.dot(bp)
+	if d3 >= 0.0 and d4 <= d3:
+		return b
+	var vc := d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0:
+		return a + ab * (d1 / (d1 - d3))
+	var cp := p - c
+	var d5 := ab.dot(cp)
+	var d6 := ac.dot(cp)
+	if d6 >= 0.0 and d5 <= d6:
+		return c
+	var vb := d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0:
+		return a + ac * (d2 / (d2 - d6))
+	var va := d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0:
+		return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)))
+	var den := 1.0 / (va + vb + vc)
+	return a + ab * (vb * den) + ac * (vc * den)
+
+
 ## primeiro triângulo no raio (distância; INF sem)
 static func _raio(tris: PackedVector3Array, de: Vector3, dir: Vector3) -> float:
 	var melhor := INF
@@ -365,6 +462,7 @@ func _parado(car, cm) -> void:
 	_faixa("manete do freio parado (°)", rad_to_deg(cm.manete_d.basis.get_rotation_quaternion().get_angle()), 0.0, 0.01)
 	_faixa("manete da embreagem parado (°)", rad_to_deg(cm.manete_e.basis.get_rotation_quaternion().get_angle()), 0.0, 0.01)
 	_mola(car, cm)
+	_emb_troca(car, cm)
 	var botas := _botas(car)
 	var vs := _vao_sapata(cm, botas)
 	var vp := _vao_pino(cm, botas)
@@ -409,6 +507,15 @@ func _freio(car, cm) -> void:
 			pior = maxf(pior, ponta.distance_to(alvo))
 	print("%s freio e embreagem: sapata %.4f..%.4f, dedos a %.4f do alvo" % [lista[i], vs.x, vs.y, pior])
 	_faixa("dedos x manete", pior, 0.0, 0.015)
+	# a pele do indicador encosta na manete (o Matheus: "o dedo não alcança a
+	# manete da embreagem"; a ponta no alvo não garante a pele)
+	var lim := 0.0055 if String(lista[i]).begins_with("BIKE_BONUS") else 0.0025
+	for lado in [["right", cm.manete_d], ["left", cm.manete_e]]:
+		var pele := _pele_dedo(car, lado[0] + "_index")
+		var vao := _vao_manete(pele, lado[1])
+		print("%s pele do indicador %s: %.1f mm da manete, %d vértices dentro" % [lista[i], lado[0], vao.x * 1000.0, int(vao.y)])
+		_faixa("pele do indicador %s x manete (m)" % lado[0], vao.x, 0.0, lim)
+		_faixa("vértices do indicador %s dentro da manete" % lado[0], vao.y, 0.0, 3.0)
 	_confere_perna(car, "right", Comandos.CURSO_FREIO_PE, "freando")     # refaz a pose (sem os dedos)
 
 
@@ -448,6 +555,35 @@ func _toque(car, cm) -> void:
 	_faixa("toque no fim (°)", rad_to_deg(fim), -0.001, 0.001)
 	cm.passo(0.0, 0.0, 0.0, 0.0, 1.0, 1.0, car.gear, 0.0)  # volta pra marcha do carro sem tocar
 	cm.troca_t = Comandos.TROCA
+
+
+## embreagem na troca de marcha: o câmbio trocando puxa a manete (o dedo vai
+## e ela vem) e ela fica EMB_TROCA depois; sem troca e sem o botão, solta
+## (parado a embreagem do jogo fica aberta e a manete não pode vir com ela)
+func _emb_troca(car, cm) -> void:
+	var fixo: PackedFloat32Array = cm.fixo
+	cm.fixo = PackedFloat32Array()
+	var dt := 0.02
+	var m: int = maxi(car.gear, 1)
+	for k in 40:                    # parado, sem troca: solta
+		cm.passo(dt, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0, false)
+	var parado: float = cm.embreagem
+	for k in 20:                    # 0.4 s trocando
+		cm.passo(dt, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0, true)
+	var trocando: float = cm.embreagem
+	for k in 5:                     # 0.1 s depois da troca: ainda puxada (EMB_TROCA 0.2)
+		cm.passo(dt, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0, false)
+	var depois: float = cm.embreagem
+	for k in 50:                    # 1 s depois: solta
+		cm.passo(dt, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0, false)
+	print("%s embreagem na troca: parado %.3f, trocando %.3f, 0.1 s depois %.3f, 1 s depois %.4f" % [
+		lista[i], parado, trocando, depois, cm.embreagem])
+	_faixa("embreagem parado", parado, 0.0, 0.001)
+	_faixa("embreagem trocando", trocando, 0.7, 1.0)
+	_faixa("embreagem logo depois", depois, 0.7, 1.0)
+	_faixa("embreagem solta", cm.embreagem, 0.0, 0.001)
+	cm.fixo = fixo
+	cm.passo(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, m, 1.0)
 
 
 ## mola crítica: aperta e solta o freio (teclado, 0 ou 1) a 50 Hz. Nada passa

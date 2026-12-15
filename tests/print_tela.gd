@@ -240,6 +240,8 @@ func _process(_dt: float) -> bool:
 	if frames == 95:
 		root.get_viewport().get_texture().get_image().save_png(out)
 		print("print salvo em ", out)
+		if main._luvas:
+			print("luvas do guidão: %s" % ("sumidas" if main._luvas_some else "aparecendo"))
 		if OS.has_environment("PICK"):
 			for xy in OS.get_environment("PICK").split(";", false):
 				var q := xy.split(",")

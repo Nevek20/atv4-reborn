@@ -21,7 +21,9 @@ extends Node3D
 ## Comandos = os botões do piloto: freio = o que ele aperta (car.freio_mao,
 ## sem o freio que o jogo segura parado: parado as manetes ficavam puxadas
 ## e o botão não mudava nada), embreagem = o botão dela (car.emb_in, o
-## Espaço). Só o indicador vai pra manete (motocross), o resto fica fechado
+## Espaço) ou a troca de marcha (o câmbio trocando, car.shift_to != gear, e
+## mais EMB_TROCA depois: a 1ª versão puxava pelo 1 - car.clutch, que fica
+## aberta parado; o Matheus sentiu falta dela na troca). Só o indicador vai pra manete (motocross), o resto fica fechado
 ## na manopla. Tudo anda em mola crítica (sai devagar e assenta sem passar):
 ## o dedo chega na manete e ela vem junto com ele.
 ## Pedais (o modelo do jogo não tem: desenho nosso, metal escuro). Na pose
@@ -64,11 +66,14 @@ const CURSO_ACEL := deg_to_rad(70.0)
 ## presa na manopla levava o pulso 7 cm pra baixo a 40°
 const MAO_ACEL := deg_to_rad(25.0)
 const CURSO_MANETE := deg_to_rad(12.0)   # manete puxada até encostar perto da manopla
-## ponta do dedo: em cima da quina da frente da manete (m, frame dela; a
-## almofada da luva fica 8 mm abaixo da ponta) e a junta do meio pro alto e
-## pra frente. O nó dos dedos fica 7 cm acima e atrás da manete e o dedo tem
-## 10 cm: na frente ou embaixo dela ele não alcança (sai esticado)
-const DEDO_FRENTE := Vector3(0.0, 0.013, 0.003)
+## ponta do dedo: em cima da manete, logo atrás da quina da frente (m, frame
+## dela) e a junta do meio pro alto e pra frente. O nó dos dedos fica 7 cm
+## acima e atrás da manete e o dedo tem 10 cm: na frente ou embaixo dela ele
+## não alcança (sai esticado). Com (0, 13 mm, 3 mm) a pele do indicador
+## ficava a 3.3-5 mm da manete do freio e 5-8.6 mm da embreagem (o Matheus:
+## "o dedo não alcança a manete da embreagem"); assim fica a 1.0-1.6 mm nas
+## 10 motos, sem entrar nela (teste_comandos_moto, pela pele do dedo)
+const DEDO_FRENTE := Vector3(0.0, 0.008, -0.003)
 const DEDO_POLO := Vector3(0.0, 0.05, 0.03)
 
 static var _cache := {}         # malha do guidão do jogo -> divisão (_dividir)
@@ -94,6 +99,7 @@ const CAMBIO_PINO := Vector2(0.008, 0.05)              # raio e comprimento da p
 const CURSO_FREIO_PE := deg_to_rad(10.0)    # sapata desce 2.5 cm (e vai 1 cm pra trás)
 const CURSO_CAMBIO := deg_to_rad(12.0)      # pontinha sobe / desce 1.9 cm
 const TROCA := 0.3                          # s: o toque do câmbio (sobe e volta)
+const EMB_TROCA := 0.2                      # s: a embreagem fica puxada depois da troca (o toque do pé)
 ## quanto o pé rola na pedaleira por grau da alavanca do câmbio, pro dedão
 ## acompanhar a pontinha (a mesma descida: o dedão fica 15 cm na frente da
 ## pedaleira e a pontinha 9 cm na frente do eixo dela). O do freio gira no
@@ -120,6 +126,7 @@ var freio_pe := 0.0             # freio no pedal (0..1, só com o pé na pedalei
 var pes_peso := 1.0             # pé na pedaleira (suavizado): o toque do câmbio só gira o pé com ele
 var troca_t := TROCA            # s desde a última troca de marcha
 var troca_lado := 0.0           # 1 subiu, -1 desceu
+var emb_troca := 0.0            # s que a embreagem ainda fica puxada pela troca
 var _marcha := 1
 
 
@@ -243,15 +250,18 @@ func _peca(nome: String, p: Dictionary, mats: Array) -> Node3D:
 ## (o botão, car.emb_in). "mao" = 0 com a mão fora do guidão (manobra):
 ## solta. marcha = a de agora (o toque do câmbio a cada troca); pes = 1 com
 ## os pés nas pedaleiras (0 parado ou em manobra: os pedais soltos, o pé
-## não gira)
+## não gira); trocando = o câmbio no meio de uma troca (a embreagem vem)
 func passo(dt: float, acelerador: float, freio_in: float, emb: float, mao_d := 1.0, mao_e := 1.0,
-		marcha := 1, pes := 1.0) -> void:
+		marcha := 1, pes := 1.0, trocando := false) -> void:
 	if marcha != _marcha:
 		if marcha >= 1 and _marcha >= 1 and pes > 0.5:
 			troca_lado = signf(marcha - _marcha)
 			troca_t = 0.0
 		_marcha = marcha
 	troca_t += maxf(dt, 0.0)
+	emb_troca = EMB_TROCA if trocando else maxf(emb_troca - maxf(dt, 0.0), 0.0)
+	if emb_troca > 0.0:
+		emb = 1.0
 	if fixo.size() >= 3:
 		acelerador = fixo[0]
 		freio_in = fixo[1]

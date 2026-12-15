@@ -807,6 +807,7 @@ var _luvas := false                     # câmera do guidão com as luvas
 # saem do guidão e as pernas chegam a 16 cm da câmera): as luvas somem, como
 # o jogo esconde o piloto nessa câmera, e voltam com a borda a FOLGA da beira
 var _luvas_some := false
+var _luvas_motivo := ""          # por que sumiram (diagnóstico: corte na tela / plano de perto)
 var gcams := []                           # câmeras do jogo, uma por modo (0..3)
 var cam_ready := false
 # a câmera do piloto não existe no jogo; tremer igual à do capô é melhoria nossa
@@ -1110,6 +1111,7 @@ func _update_camera(delta: float) -> void:
 		# (o cotovelo vai pra fora da tela dela: piloto.antebraco_fixo)
 		var fl := Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(o.x) + olha)
 		car.luvas_olho = Transform3D(Basis.looking_at(fl, Vector3.UP), car.corpo(Vector3.ZERO) + g.pos_off)
+		car.luvas_olha = olha
 		sk = car.piloto.skel.get_global_transform_interpolated()
 		cortes = sk * car.piloto.cortes_fp()
 	if _guidao_gira():
@@ -1126,8 +1128,10 @@ func _update_camera(delta: float) -> void:
 		# voltam com folga
 		var folga := GuidaoLivre.FOLGA if _luvas_some else 0.0
 		var olho := Transform3D(GuidaoLivre.girar(base.basis.orthonormalized(), gl), base.origin)
-		_luvas_some = GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, folga) \
-			or car.piloto.fatia_fp(olho.affine_inverse() * sk, cam.near, tv * aspecto, tv, folga)
+		var tela_corte := GuidaoLivre.na_tela(gl, base, cortes, tv, aspecto, cam.near, folga)
+		var fatia: bool = not tela_corte and car.piloto.fatia_fp(olho.affine_inverse() * sk, cam.near, tv * aspecto, tv, folga)
+		_luvas_some = tela_corte or fatia
+		_luvas_motivo = "corte na tela" if tela_corte else ("plano de perto fatia" if fatia else "")
 		car.piloto.malha_fp.visible = not _luvas_some
 	fwd = GameCamera.CameraJitter.aplicar(fwd, g.jit.n)
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT

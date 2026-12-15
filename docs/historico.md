@@ -557,6 +557,17 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       frente) e o cotovelo fica no ponto mais perto, uns 8° fora da tela.
       (55, 50), (55, 70), (65, 65) e (50, 75) deixaram corte na tela ou
       menos olhar livre.
+      Empinando muito (dez/2026, o Matheus: "no ATV e nas motos as mãos
+      somem"): o guidao_olha põe a câmera 0.4 do bico mais pra baixo e a
+      borda do corte entrava na tela (main._luvas_motivo "corte na tela"):
+      moto a 67°, ATV a 50°. O lado fixo 58 ainda deixava a Cyclone (mão
+      nossa) e 60 o Hawk 350 (pedia 62); abrir pela realimentação (o corte
+      perto da tela abre, longe fecha) ficava preso aberto (abrir nem sempre
+      afasta a borda). Ficou: o lado abre junto com o olhar pra baixo,
+      COTOVELO_LADO + COTOVELO_OLHA (0.5) x car.luvas_olha; parado continua
+      55, 60. teste_luvas_empina: as 22 (10 ATVs e 12 motos) acelerando e
+      puxando o bico até cair (ATV 50°, moto 68 a 70°) sem sumir; o
+      teste_braco_guidao continua igual.
       Olhar livre (guidao_livre, NOSSO, camera/guidao_livre.gd): mouse com o
       botão direito ou analógico direito, gira em volta da câmera, e para
       antes da borda do corte (piloto.cortes_fp, os vértices da borda com a
@@ -4202,6 +4213,21 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     de 0..1, volta a zero solta), sapata e pontinha pela pele da bota, a
     perna (quadril parado, tornozelo no arco da pedaleira, pé no ângulo do
     pedal) e o toque do câmbio; ATV não tem.
+  - 3ª rodada (dez/2026, lista do Matheus): "o piloto não puxa mais a
+    embreagem pra trocar a marcha (ele fazia)": a 1ª versão puxava pelo 1 -
+    car.clutch (que fica aberta parado; por isso virou o botão). Agora a
+    manete também vem com o câmbio trocando (car.shift_to != gear, só entre
+    marchas pra frente) e fica EMB_TROCA 0.2 s depois (o toque do pé); a
+    troca da moto dura 0.2 a 0.3 s (embreagem 10/s, Change_time 0.1 a 0.2)
+    e a manete chega a 95%. "O dedo não alcança a manete da embreagem": a
+    ponta ia no alvo (0.1 mm), mas medindo a PELE do indicador (malha com
+    os ossos de agora) ela ficava a 5 a 8.6 mm da embreagem e 3.3 a 5 mm do
+    freio: a frente da manete esquerda, onde o dedo pousa, fica 12 mm mais
+    pra frente que na direita. DEDO_FRENTE (0, 13, 3 mm) -> (0, 8, -3 mm):
+    a ponta em cima da manete, logo atrás da quina; a pele fica a 1.0 a 1.7
+    mm nas 10 motos (2 vértices dentro nas 450/650, 0.9 a 4.8 mm nas
+    antigas). (0, 10, 0) deixava a esquerda a 1.4 a 4.4 mm e (0, 6, -6)
+    oscilava 0.8 a 2.5. O teste confere a pele e a embreagem na troca.
   - teste_moto conferia a palma direita no alvo do jogo: acelerando dava 20
     mm (a mão gira 25° com a manopla). Agora o alvo gira junto pela mesma
     conta do carro (car.torcao_manopla): 0.6 mm na reta.

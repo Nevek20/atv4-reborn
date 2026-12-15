@@ -616,6 +616,13 @@ var luvas_olho = null
 # põe o cotovelo em 54, 49)
 var COTOVELO_LADO := deg_to_rad(55.0)
 var COTOVELO_CIMA := deg_to_rad(60.0)
+# empinando a câmera olha pra baixo (luvas_olha, o guidao_olha do main) e a
+# borda do corte entrava na tela (o Matheus dez/2026: "empinando muito as
+# mãos somem"; moto a 67°, ATV a 50°): o lado abre junto, COTOVELO_OLHA x o
+# olhar (só pra baixo). Um lado fixo maior não servia pra todos (o Hawk pedia
+# 62, a Cyclone 60) e mudava a pose aprovada parado. teste_luvas_empina
+const COTOVELO_OLHA := 0.5
+var luvas_olha := 0.0            # rad, + = a câmera do guidão olhando mais pra baixo
 var sideslip := 0.0          # rad, + = bico à direita da trajetória (0x6c0 do jogo com sinal trocado)
 var grounded := 0
 

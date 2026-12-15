@@ -336,7 +336,9 @@ Câmeras
   luvas somem (teste_braco_guidao com as 24 manobras, ATV_10 e @moto).
   Braço inteiro, antebraço esticado e cotovelo fixo no esqueleto foram
   reprovados pela medida; vértice perto do plano sem a aresta escondia à
-  toa no ATV.
+  toa no ATV. Empinando, o lado abre junto com o olhar pra baixo
+  (COTOVELO_OLHA x car.luvas_olha; lado fixo maior e realimentação não
+  serviram; teste_luvas_empina com as 22).
 
 Pistas (main.PISTAS; F4 no treino livre ou PISTA=cl01)
 - Stream com N tiles de 128 m: Z0 = N x 128 (RX01 1024, CL01 1536). Nada de
@@ -541,7 +543,10 @@ Frota
   a mão só 25° (presa nela o pulso descia 7 cm), só o indicador na manete
   (com o anelar a mão abria), manete vem PRO PILOTO, pelos BOTÕES
   (car.freio_mao e car.emb_in: o freio do jogo parado e a embreagem
-  automática deixavam elas puxadas), tudo em mola crítica, pedal
+  automática deixavam elas puxadas) e a embreagem também na troca de
+  marcha (shift_to != gear + EMB_TROCA), o dedo medido pela PELE
+  encostando na manete (a ponta no alvo não garante), tudo em mola
+  crítica, pedal
   do freio no eixo da pedaleira e câmbio no motor, o pé rolando na
   pedaleira com a perna por IK (piloto.girar_pe). Desenhados na pele da
   bota com o piloto pilotando: prender o estado 7 com car.piloto_moto_fixo

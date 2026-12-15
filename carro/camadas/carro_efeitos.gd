@@ -504,7 +504,7 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 				manobra_anim.pose() if manobra_anim else [])
 			if luvas_olho != null:
 				var sk_car: Transform3D = global_transform.affine_inverse() * piloto.skel.global_transform
-				piloto.antebraco_fixo(sk_car.affine_inverse() * (luvas_olho as Transform3D), COTOVELO_LADO, COTOVELO_CIMA)
+				piloto.antebraco_fixo(sk_car.affine_inverse() * (luvas_olho as Transform3D), COTOVELO_LADO + COTOVELO_OLHA * maxf(luvas_olha, 0.0), COTOVELO_CIMA)
 			piloto.rabo_passo(dt, linear_velocity.length())
 	elif piloto and piloto.moto:
 		_estado_piloto_moto(dt)
@@ -519,13 +519,14 @@ func _update_visuals(dt: float, _v_f: float) -> void:
 				comandos_moto.passo(dt, throttle, freio_mao, emb_in,
 					0.0 if fora else (float(mb[7]) if mb.size() >= 9 else 1.0),
 					0.0 if fora else (float(mb[8]) if mb.size() >= 9 else 1.0),
-					gear, 0.0 if fora or mb.size() >= 9 else 1.0 - piloto_moto[7])
+					gear, 0.0 if fora or mb.size() >= 9 else 1.0 - piloto_moto[7],
+					shift_to != gear and shift_to >= 1 and gear >= 1)
 			piloto.pose_moto(piloto_moto, _alvos_maos_atv(), mb)
 			if comandos_moto:
 				_comandos_piloto_moto(a_jogo)
 			if luvas_olho != null:
 				var sk_car: Transform3D = global_transform.affine_inverse() * piloto.skel.global_transform
-				piloto.antebraco_fixo(sk_car.affine_inverse() * (luvas_olho as Transform3D), COTOVELO_LADO, COTOVELO_CIMA)
+				piloto.antebraco_fixo(sk_car.affine_inverse() * (luvas_olho as Transform3D), COTOVELO_LADO + COTOVELO_OLHA * maxf(luvas_olha, 0.0), COTOVELO_CIMA)
 			piloto.rabo_passo(dt, linear_velocity.length())
 	elif piloto and not longe_vis:
 		piloto.pose(rider_s, treme if VOLANTE_GIRA else 0.0)
