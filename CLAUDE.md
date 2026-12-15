@@ -557,7 +557,11 @@ Frota
   painel.gd colado nos triângulos da Fairing que cobrem os 2 relógios
   pintados (painel dobrado; o UV se repete atrás e no topo: vale o mais pra
   frente), vel na esquerda, 1.0x; defletor_transparente = a bolha (texel
-  (126, 202) com y >= 1.14) num nó filho em alfa 0.5, a borda clara fica.
+  (126, 202) com y >= 1.14) num nó filho em alfa 0.5, a borda clara fica;
+  fundo_painel = as faces do painel atrás dela viradas pra frente em
+  plástico escuro (de fora ele sumia). Capa do guidão (Handlebar/Fairing)
+  com as 2 faces (capa_guidao_2_faces: na câmera do guidão ela é vista por
+  trás e saía em pedaços).
   Lanterna (NOSSO, teste_moto_luzes): nas 8 com a lente na ponta do
   paralama (o Matheus; a Phoenix só pintada ele não quis, a Avenger não
   tem). Ponto nosso (LUZES_NOSSAS) na lente, que é da Fairing: o luzes.gd

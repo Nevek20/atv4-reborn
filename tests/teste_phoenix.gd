@@ -93,6 +93,21 @@ func _ligadas() -> void:
 			_falha("bolha com %d faces (esperado 60..110: as 2 faces da bolha)" % nd)
 		if m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA or absf(m.albedo_color.a - Defletor.ALFA) > 1e-4:
 			_falha("material da bolha não é o transparente")
+		# fundo do painel (NOSSO, fundo_painel): as faces do painel atrás da
+		# bolha viradas pra frente (de fora ele sumia), plástico escuro
+		var fp: MeshInstance3D = fa.get_node_or_null("FundoPainel")
+		if fp == null:
+			_falha("sem o fundo do painel atrás da bolha")
+		else:
+			var nf: int = fp.get_meta("faces")
+			var ns: PackedVector3Array = fp.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]
+			var pra_frente := 0
+			for nn in ns:
+				if nn.z > 0.2:
+					pra_frente += 1
+			print("fundo do painel: %d faces, %d de %d normais pra frente" % [nf, pra_frente, ns.size()])
+			if nf < 40 or nf > 150 or pra_frente != ns.size():
+				_falha("fundo do painel com %d faces (esperado 40..150, todas pra frente)" % nf)
 		# nenhuma face da bolha ficou na Fairing
 		var regra: Array = car.DEFLETORES["BIKE_08"]
 		var sobrou := 0

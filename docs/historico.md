@@ -4354,6 +4354,22 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - teste_phoenix: 84 faces, alfa 0.5, nenhuma face da bolha ficou opaca na
     Fairing, repintando (car.pintar) a bolha pega a textura nova; com as 2
     melhorias desligadas a Fairing fica inteira (973 faces) e sem nó nosso.
+  - Fundo do painel (NOSSO, "fundo_painel", dez/2026; o Matheus: "com o
+    para-brisa transparente o painel fica invisível olhando de fora pra
+    dentro"): as faces do painel só têm o lado virado pro piloto; com a
+    bolha opaca ninguém via por trás, transparente dava pra ver através
+    dele. defletor._fundo_painel: as faces da Fairing atrás da bolha (no x
+    dela, do y dela - 20 cm pra cima, do z dela - 30 cm até a frente) com a
+    normal pra trás (z < -0.2) ganham uma cópia virada pra frente em
+    plástico escuro (0.05): 91 faces. Da câmera do guidão ela fica de
+    costas (descartada) e os relógios aparecem como antes.
+- Capa do guidão das motos com as 2 faces (NOSSO, "capa_guidao_2_faces",
+  dez/2026; o Matheus: "a placa do painel do Guv'nor buga na primeira
+  pessoa, fica invisível por dentro"): a capa (Handlebar/Fairing, a máscara
+  do farol onde o painel_moto senta) só tem o lado de fora e a câmera do
+  guidão vê ela por trás: saía em pedaços (PICK no print: 19111_bloco).
+  suspension_visual: os materiais das capas com CULL_DISABLED (o Godot vira
+  a normal da face de trás). As 8 com capa (a Phoenix e as antigas não têm).
 - Lanterna de freio das motos (NOSSO, "luzes", dez/2026). O Matheus:
   "todas as motos tem uma luz de freio, mas apenas as motos Vandal, Raider,
   e a Guv'nor" e, quando eu disse que o jogo não marca ponto de luz nas

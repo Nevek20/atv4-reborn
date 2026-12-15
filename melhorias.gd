@@ -26,6 +26,8 @@ const LISTA := {
 	"chassi_escolha": "ATV: escolher o chassi na oficina (Upgrade, linha Chassi): os 8 do catálogo, os 03 a 08 o jogo não usa; rodas e física de fábrica (carro_dados._aplicar_chassi)",
 	"suspensao_moto": "moto: garfo correndo no eixo de direção com a roda da frente junto (o jogo sobe ele reto e o tubo de baixo saía de lado do de cima) e o amortecedor de trás preso na balança, esticando (no jogo é parte da carroceria, parado) (suspensao_moto.gd)",
 	"defletor_transparente": "moto: bolha da carenagem um pouco transparente (Phoenix; no jogo é opaca, cor chapada escura) (defletor.gd)",
+	"fundo_painel": "moto com a bolha transparente (Phoenix): fundo de plástico escuro atrás do painel (o modelo só tem as faces viradas pro piloto e de fora ele sumia) (defletor.gd)",
+	"capa_guidao_2_faces": "moto: capa do guidão (máscara do farol, Handlebar/Fairing) com as 2 faces (o modelo só tem o lado de fora e na câmera do guidão ela saía em pedaços)",
 	"comandos_moto": "moto: manopla do acelerador girando com a mão junto, manetes de freio e embreagem com os dedos, pedal do freio e câmbio com o pé rolando na pedaleira (comandos_moto.gd); no jogo o guidão é uma malha só, parada, e não tem pedal",
 	"acelerador_polegar": "ATV: alavanca de polegar no acelerador (o guidão do jogo só tem a caixa) e o polegar direito empurrando conforme acelera (acelerador.gd)",
 	"motor_treme": "motor e escape tremendo (motor_treme.gd)",

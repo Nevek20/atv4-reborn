@@ -88,7 +88,70 @@ static func separar(car, regra: Array) -> MeshInstance3D:
 	d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	d.set_meta("faces", faces)
 	mi.add_child(d)
+	if car._tem("fundo_painel"):
+		_fundo_painel(mi, bolha)
 	return d
+
+
+## Fundo do painel (melhoria nossa, "fundo_painel"; o Matheus dez/2026: "com
+## o para-brisa transparente o painel fica invisível olhando de fora pra
+## dentro"): as faces do painel olham pro piloto e só têm esse lado; com a
+## bolha opaca ninguém via por trás. Aqui as faces da peça atrás da bolha
+## (no x dela, do y dela menos FUNDO_ABAIXO pra cima, do z dela menos
+## FUNDO_ATRAS até a frente) viradas pra trás ganham uma cópia virada pra
+## frente, plástico escuro: de fora se vê o fundo do painel, como numa de
+## verdade
+const FUNDO_ABAIXO := 0.2         # m
+const FUNDO_ATRAS := 0.3          # m
+const FUNDO_COR := Color(0.05, 0.05, 0.055)
+
+
+static func _fundo_painel(mi: MeshInstance3D, bolha: ArrayMesh) -> void:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for s in bolha.get_surface_count():
+		var ar := bolha.surface_get_arrays(s)
+		var vv: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+		for i: int in (ar[Mesh.ARRAY_INDEX] as PackedInt32Array):
+			lo = lo.min(vv[i])
+			hi = hi.max(vv[i])
+	var mesh: ArrayMesh = mi.mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n_faces := 0
+	for s in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var ii: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		if ns.is_empty() or ii.is_empty():
+			continue
+		for t in range(0, ii.size(), 3):
+			var a := vs[ii[t]]
+			var b := vs[ii[t + 1]]
+			var c := vs[ii[t + 2]]
+			var ce := (a + b + c) / 3.0
+			var nn := (ns[ii[t]] + ns[ii[t + 1]] + ns[ii[t + 2]]).normalized()
+			if nn.z >= -0.2 or ce.x < lo.x or ce.x > hi.x or ce.y < lo.y - FUNDO_ABAIXO \
+					or ce.z < lo.z - FUNDO_ATRAS or ce.z > hi.z:
+				continue
+			# a mesma face com a ordem trocada e a normal pra frente
+			for p in [a, c, b]:
+				st.set_normal(-nn)
+				st.add_vertex(p)
+			n_faces += 1
+	if n_faces == 0:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = FUNDO_COR
+	mat.roughness = 0.7
+	var f := MeshInstance3D.new()
+	f.name = "FundoPainel"
+	f.mesh = st.commit()
+	f.material_override = mat
+	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.set_meta("faces", n_faces)
+	mi.add_child(f)
 
 
 static func _material(m: StandardMaterial3D) -> StandardMaterial3D:

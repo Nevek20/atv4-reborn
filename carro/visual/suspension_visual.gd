@@ -451,8 +451,19 @@ func _build_truck(pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictiona
 	var gd := _part(dir, pecas.get("Handlebar", ""))
 	if gd and pts.has("HANDLEBAR") and rot.has("HANDLEBAR"):
 		var eixo := (rot["HANDLEBAR"] as Basis).y.normalized()
-		truck.Handlebar = {"mi": gd, "mis": [gd] + _parts_com(dir, pecas, "Handlebar/"),
+		var capas := _parts_com(dir, pecas, "Handlebar/")
+		truck.Handlebar = {"mi": gd, "mis": [gd] + capas,
 			"pivot": pts["HANDLEBAR"], "eixo": eixo}
+		# capa do guidão da moto com as 2 faces (melhoria nossa, o Matheus dez/
+		# 2026: "a placa do painel do Guv'nor buga na primeira pessoa"): o
+		# modelo só tem o lado de fora e a câmera do guidão vê ela por trás
+		# (saía em pedaços)
+		if String(car.vehicle_id).begins_with("BIKE") and car._tem("capa_guidao_2_faces"):
+			for c in capas:
+				for i in (c as MeshInstance3D).get_surface_override_material_count():
+					var m := (c as MeshInstance3D).get_surface_override_material(i) as BaseMaterial3D
+					if m:
+						m.cull_mode = BaseMaterial3D.CULL_DISABLED
 		# moto: garfo (Front_Shocks_Pistons) e a capa dele (ForkCover) =
 		# cCompPlace_FrontShock (0x21f488): o giro do guidão em volta do
 		# HANDLEBAR e desce o curso visual da roda 0 no eixo da suspensão

@@ -85,6 +85,13 @@ func _pecas() -> void:
 	if tr.Handlebar.mis.size() != 1 + capa or tr.FrontShock.mis.size() != 1 + int(pc.has("FrontShock/Fairing")):
 		_falha("guidão %d malhas, garfo %d (pecas.json: capas %s)" % [tr.Handlebar.mis.size(),
 			tr.FrontShock.mis.size(), str(pc.keys())])
+	# capa do guidão com as 2 faces (NOSSO, capa_guidao_2_faces: vista por
+	# trás na câmera do guidão)
+	for mi in (tr.Handlebar.mis as Array).slice(1):
+		for i in (mi as MeshInstance3D).get_surface_override_material_count():
+			var cm := (mi as MeshInstance3D).get_surface_override_material(i) as BaseMaterial3D
+			if cm and cm.cull_mode != BaseMaterial3D.CULL_DISABLED:
+				_falha("capa do guidão %s com uma face só" % mi.name)
 	# garfo = giro do guidão + desce o curso da roda da frente em y
 	var x := {"FL": 0.06, "RL": -0.02, "RR": -0.02}
 	var p: Dictionary = sv.pose_truck(x, 0.3)
