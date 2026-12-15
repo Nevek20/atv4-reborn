@@ -1088,6 +1088,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   _camada.obj" no log): a lataria dele fica limpa, é do dado.
   Nos save states da derrapagem (RX01, uns 20 s de corrida) o alfa da lama
   estava entre 0.3 e 0.5: suja pouco mesmo no começo da corrida.
+  O Matheus viu a lama fiel (discreta no RX01) e quis igual ao jogo: nada
+  de melhoria pra deixar mais forte.
 
 - Poeira e pedrinhas dos rivais bugando (nov/2026, o Matheus: "a fumaça
   que tem as pedrinhas fica às vezes estática no mapa, e as poeiras às vezes
