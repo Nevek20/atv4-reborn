@@ -128,6 +128,8 @@ func build(c, pts: Dictionary, rot: Dictionary, dir: String, pecas: Dictionary,
 			corners.append(k)
 	if not rally and car._tem("barras_presas"):
 		_barras()
+	if not rally and car._tem("camara_encolhe"):
+		_camaras()
 	_build_truck(pts, rot, dir, pecas)
 	# estepe (BuggyCompMap_A1/B1/C1: RearWheel em SpareWheel01)
 	for s in spare:
@@ -925,6 +927,102 @@ static func haste_estica(k: Dictionary, hs: Transform3D) -> Transform3D:
 	return hs * Transform3D(e, bot - e * bot)
 
 
+## Câmara do amortecedor de trás encolhendo (melhoria nossa, dez/2026, print
+## do Matheus no Phantom: "a suspensão traseira atravessa a bandeja"): no
+## jogo (0x21fb68) a câmara tem o comprimento fixo, presa no SHOCK_CHAMBER, e
+## a balança sobe em volta da ponta de baixo dela. No Phantom a câmara vai até
+## 0.717 m no eixo e a chapa da balança fica em 0.679 parado e em 0.528
+## comprimindo: a ponta fina saía 14 cm por baixo da chapa. Aqui ela encolhe
+## no eixo (a partir do topo, a mola junto) só o que precisa pra não entrar
+## na balança mais do que entra parada. Atrás a pose só depende do curso:
+## a escala sai de uma tabela por curso (CAMARA_PASSOS, de min - 5 cm a max +
+## 5 cm), com o raio do eixo da câmara contra a malha da balança na pose de
+## cada curso (1ª face de cima pra baixo), só descendo com o curso.
+## k.camara = {x0, dx, s}.
+const CAMARA_PASSOS := 41
+const CAMARA_MIN := 0.2          # menor escala (a câmara nunca some)
+
+
+func _camaras() -> void:
+	for k in corners:
+		if k.front or not k.has("top") or k.get("chamber") == null or k.frame == null:
+			continue
+		var top: Vector3 = k.top
+		var d0: Vector3 = ((k.bottom as Vector3) - top).normalized()
+		var fim := 0.0
+		var cm: Mesh = k.chamber.mesh
+		for s in cm.get_surface_count():
+			for v: Vector3 in cm.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				fim = maxf(fim, (v - top).dot(d0))
+		if fim <= 0.0:
+			continue
+		var tris := PackedVector3Array()
+		var fm: Mesh = k.frame.mesh
+		for s in fm.get_surface_count():
+			var a := fm.surface_get_arrays(s)
+			var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var ix := PackedInt32Array(range(vs.size()))
+			if a[Mesh.ARRAY_INDEX] != null:
+				ix = a[Mesh.ARRAY_INDEX]
+			for t in ix:
+				tris.append(vs[t])
+		var w: Dictionary = k.wheel
+		var x0: float = w.min - 0.05
+		var dx: float = (w.max - w.min + 0.1) / (CAMARA_PASSOS - 1)
+		# chapa no eixo da câmara em cada curso (INF = o eixo não pega a balança)
+		var chapa := PackedFloat64Array()
+		for i in CAMARA_PASSOS:
+			var p := pose(k, x0 + dx * i, 0.0)
+			var dc: Vector3 = (p.chamber as Transform3D).basis * d0
+			var inv: Transform3D = (p.frame as Transform3D).affine_inverse()
+			chapa.append(_raio_malha(inv * top, inv.basis * dc, tris))
+		var parado := _raio_malha(top, (pose(k, 0.0, 0.0).chamber as Transform3D).basis * d0,
+			tris)
+		var entra := maxf(0.0, fim - parado) if parado < INF else 0.0
+		# só desce com o curso: uma face fina que pega o eixo num trecho curto
+		# (Viper) fazia a câmara encolher e voltar no meio do curso
+		var escala := PackedFloat64Array()
+		var muda := false
+		var e := 1.0
+		for t in chapa:
+			if t < INF:
+				e = minf(e, clampf((t + entra) / fim, CAMARA_MIN, 1.0))
+			muda = muda or e < 1.0
+			escala.append(e)
+		if muda:
+			k.camara = {"x0": x0, "dx": dx, "s": escala}
+
+
+## distância da 1ª face da malha (tris, 3 vértices por face, no frame da
+## balança) no raio o + d t, t > 0; INF sem face
+static func _raio_malha(o: Vector3, d: Vector3, tris: PackedVector3Array) -> float:
+	var melhor := INF
+	for t in range(0, tris.size(), 3):
+		var hit = Geometry3D.ray_intersects_triangle(o, d, tris[t], tris[t + 1], tris[t + 2])
+		if hit != null:
+			var dist: float = ((hit as Vector3) - o).dot(d)
+			if dist > 0.0 and dist < melhor:
+				melhor = dist
+	return melhor
+
+
+## a câmara (ch, girada em volta do topo) encolhida no eixo pela tabela do
+## curso x (_camaras)
+static func camara_encolhe(k: Dictionary, x: float, ch: Transform3D) -> Transform3D:
+	var c: Dictionary = k.camara
+	var tab: PackedFloat64Array = c.s
+	var f := clampf((x - (c.x0 as float)) / (c.dx as float), 0.0, tab.size() - 1.0)
+	var i := mini(int(f), tab.size() - 2)
+	var s := lerpf(tab[i], tab[i + 1], f - i)
+	if s >= 1.0:
+		return ch
+	var top: Vector3 = k.top
+	var d0: Vector3 = ((k.bottom as Vector3) - top).normalized()
+	var e := Basis(Vector3(1, 0, 0) + d0 * d0.x * (s - 1.0), Vector3(0, 1, 0) + d0 * d0.y * (s - 1.0),
+		Vector3(0, 0, 1) + d0 * d0.z * (s - 1.0))
+	return ch * Transform3D(e, top - e * top)
+
+
 ## steer_angle: ângulo das rodas no frame do jogo (car.gd a_jogo)
 func update(steer_angle: float) -> void:
 	_corrente_passo()
@@ -943,7 +1041,10 @@ func update(steer_angle: float) -> void:
 		if p.has("shock"):
 			_place(k.shock, p.shock)
 		if p.has("chamber"):
-			_place(k.get("chamber"), p.chamber)
+			var ch: Transform3D = p.chamber
+			if k.has("camara"):
+				ch = camara_encolhe(k, x, ch)
+			_place(k.get("chamber"), ch)
 			var hs: Transform3D = p.piston
 			if car._tem("haste_estica"):
 				hs = haste_estica(k, hs)

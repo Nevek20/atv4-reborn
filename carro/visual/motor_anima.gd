@@ -48,6 +48,7 @@ const PAR_MAX := 0.6              # m: polias mais longe que isso não levam cor
 const DEGRAU_MAX := 0.15          # m: diferença de plano máxima entre as polias
 const NERVURA := 0.012            # m: comprimento de uma nervura da correia
 const RASTRO := 6                 # amostras do borrão
+const ANEL := 0.95                # fração do raio do desenho que a lateral da polia pega (a borda clara)
 
 const SHADER_ROTOR := """
 shader_type spatial;
@@ -342,13 +343,16 @@ func _polias(mi: MeshInstance3D) -> void:
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var cores := PackedColorArray()
+		if arr[Mesh.ARRAY_COLOR] != null:
+			cores = arr[Mesh.ARRAY_COLOR]
 		var ix := PackedInt32Array(range(vs.size()))
 		if arr[Mesh.ARRAY_INDEX] != null:
 			ix = arr[Mesh.ARRAY_INDEX]
 		var tam := tex.get_size()
 		for t in range(0, ix.size(), 3):
 			for pd in POLIAS:
-				var a := _no_triangulo(vs, uvs, ns, [ix[t], ix[t + 1], ix[t + 2]], tam, pd[0], pd[1])
+				var a := _no_triangulo(vs, uvs, ns, cores, [ix[t], ix[t + 1], ix[t + 2]], tam, pd[0], pd[1])
 				if a.is_empty():
 					continue
 				a.tex = tex
@@ -385,10 +389,11 @@ func _polias(mi: MeshInstance3D) -> void:
 
 
 ## polia desenhada neste triângulo: o centro do círculo (com a textura
-## repetindo) dentro do UV dele. Devolve centro, normal, raio e o mapa
-## pixel -> 3D do triângulo
+## repetindo) dentro do UV dele. Devolve centro, normal, raio, o mapa
+## pixel -> 3D do triângulo e a cor do vértice do jogo no centro (a sombra
+## assada da face: sem ela a polia saía ~5x mais clara que o motor)
 static func _no_triangulo(vs: PackedVector3Array, uvs: PackedVector2Array, ns: PackedVector3Array,
-		tri: Array, tam: Vector2, centro: Vector2, raio: float) -> Dictionary:
+		cores: PackedColorArray, tri: Array, tam: Vector2, centro: Vector2, raio: float) -> Dictionary:
 	var p := [uvs[tri[0]] * tam, uvs[tri[1]] * tam, uvs[tri[2]] * tam]
 	var e1: Vector2 = p[1] - p[0]
 	var e2: Vector2 = p[2] - p[0]
@@ -413,8 +418,11 @@ static func _no_triangulo(vs: PackedVector3Array, uvs: PackedVector2Array, ns: P
 			var jv := (a2 * e1.x - a1 * e2.x) / det
 			var n: Vector3 = (ns[tri[0]] + ns[tri[1]] + ns[tri[2]]).normalized() if ns.size() > 0 \
 				else a1.cross(a2).normalized()
+			var cor := Color(1, 1, 1)
+			if cores.size() > 0:
+				cor = cores[tri[0]] * (1.0 - l1 - l2) + cores[tri[1]] * l1 + cores[tri[2]] * l2
 			return {"c": x0 + a1 * l1 + a2 * l2, "n": n, "r": (ju.length() + jv.length()) * 0.5 * raio,
-				"ju": ju, "jv": jv, "px": cp, "raio_px": raio}
+				"ju": ju, "jv": jv, "px": cp, "raio_px": raio, "cor": cor}
 	return {}
 
 
@@ -436,12 +444,23 @@ func _montar_par(mi: MeshInstance3D, a: Dictionary, b: Dictionary) -> void:
 
 
 ## polia: cilindro do raio desenhado, da face até a frente comum + largura,
-## com a tampa mostrando o desenho do jogo (o mesmo mapa do triângulo)
+## com a tampa mostrando o desenho do jogo (o mesmo mapa do triângulo) e o
+## aro com o anel de fora do desenho; os 2 com a cor do vértice da face, no
+## shader que gira (mesmo tom do motor em volta)
 func _polia(no: Node3D, p: Dictionary, n: Vector3, e1: Vector3, e2: Vector3, frente: float) -> void:
 	var r: float = p.r
 	var c0: Vector3 = p.c                                  # na face
 	var c1: Vector3 = p.c + n * (frente - n.dot(p.c) + POLIA_LARG)   # tampa
 	var lados := 32
+	var mat := _rotor(p.tex, p.px, p.raio_px + 0.5)
+	# UV pelo mapa inverso do triângulo (pixel = J⁺ · 3D)
+	var jtj := Basis(Vector3(p.ju.dot(p.ju), p.ju.dot(p.jv), 0), Vector3(p.ju.dot(p.jv), p.jv.dot(p.jv), 0), Vector3(0, 0, 1))
+	var inv := jtj.inverse()
+	var tam: Vector2 = p.tex.get_size()
+	var uv_de := func(off: Vector3) -> Vector2:
+		var b := Vector3(p.ju.dot(off), p.jv.dot(off), 0)
+		var px: Vector3 = inv * b
+		return (p.px + Vector2(px.x, px.y)) / tam
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for k in lados:
@@ -449,22 +468,19 @@ func _polia(no: Node3D, p: Dictionary, n: Vector3, e1: Vector3, e2: Vector3, fre
 		var a1 := TAU * (k + 1) / lados
 		var d0 := e1 * cos(a0) + e2 * sin(a0)
 		var d1 := e1 * cos(a1) + e2 * sin(a1)
-		_quad(st, c0 + d0 * r, c0 + d1 * r, c1 + d1 * r, c1 + d0 * r, d0, d1, 0.0, 1.0)
+		# a lateral pega o anel claro da borda do desenho (ANEL do raio)
+		var uv0: Vector2 = uv_de.call(d0 * r * ANEL)
+		var uv1: Vector2 = uv_de.call(d1 * r * ANEL)
+		_quad_cor(st, [c0 + d0 * r, c0 + d1 * r, c1 + d1 * r, c1 + d0 * r], [d0, d1, d1, d0],
+			[uv0, uv1, uv1, uv0], p.cor)
 	var aro := MeshInstance3D.new()
 	aro.name = "Aro"
 	aro.mesh = st.commit()
-	aro.material_override = _aco()
+	aro.material_override = mat
 	no.add_child(aro, true)
-	# tampa: leque com UV pelo mapa inverso do triângulo (pixel = J⁺ · 3D)
-	var jtj := Basis(Vector3(p.ju.dot(p.ju), p.ju.dot(p.jv), 0), Vector3(p.ju.dot(p.jv), p.jv.dot(p.jv), 0), Vector3(0, 0, 1))
-	var inv := jtj.inverse()
-	var tam: Vector2 = p.tex.get_size()
+	# tampa: leque
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var uv_de := func(off: Vector3) -> Vector2:
-		var b := Vector3(p.ju.dot(off), p.jv.dot(off), 0)
-		var px: Vector3 = inv * b
-		return (p.px + Vector2(px.x, px.y)) / tam
 	for k in lados:
 		var a0 := TAU * k / lados
 		var a1 := TAU * (k + 1) / lados
@@ -474,13 +490,13 @@ func _polia(no: Node3D, p: Dictionary, n: Vector3, e1: Vector3, e2: Vector3, fre
 		if d0.cross(d1).dot(n) > 0.0:       # frente = sentido horário visto de fora
 			ofs = [Vector3.ZERO, d1, d0]
 		for off in ofs:
+			st2.set_color(p.cor)
 			st2.set_normal(n)
 			st2.set_uv(uv_de.call(off))
 			st2.add_vertex(c1 + off)
 	var tampa := MeshInstance3D.new()
 	tampa.name = "Tampa"
 	tampa.mesh = st2.commit()
-	var mat := _rotor(p.tex, p.px, p.raio_px + 0.5)
 	tampa.material_override = mat
 	no.add_child(tampa, true)
 	# sentido: girar a amostra +a gira o desenho -a no pixel; no 3D depende de
@@ -556,6 +572,19 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 		st.add_vertex(q[0])
 
 
+## quadrilátero com UV e cor por canto (a frente é o lado da normal do 1º)
+static func _quad_cor(st: SurfaceTool, ps: Array, ns: Array, uvs: Array, cor: Color) -> void:
+	var ordem := [0, 1, 2, 0, 2, 3]
+	var fn: Vector3 = (ps[1] - ps[0]).cross(ps[2] - ps[0])
+	if fn.dot(ns[0]) > 0.0:
+		ordem = [0, 2, 1, 0, 3, 2]
+	for k in ordem:
+		st.set_color(cor)
+		st.set_normal(ns[k])
+		st.set_uv(uvs[k])
+		st.add_vertex(ps[k])
+
+
 static var _tex_correia: Texture2D = null
 
 
@@ -569,15 +598,3 @@ static func _textura_correia() -> Texture2D:
 				img.set_pixel(x, y, Color(c, c, c * 1.05))
 		_tex_correia = ImageTexture.create_from_image(img)
 	return _tex_correia
-
-
-static var _mat_aco: StandardMaterial3D = null
-
-
-static func _aco() -> StandardMaterial3D:
-	if _mat_aco == null:
-		_mat_aco = StandardMaterial3D.new()
-		_mat_aco.albedo_color = Color(0.62, 0.63, 0.66)
-		_mat_aco.metallic = 0.6
-		_mat_aco.roughness = 0.35
-	return _mat_aco

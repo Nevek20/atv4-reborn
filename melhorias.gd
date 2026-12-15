@@ -46,6 +46,7 @@ const LISTA := {
 	"telescopio": "amortecedor da frente telescópico (Hammerhead)",
 	"balanca_desloca": "balança da frente deslocada só no desenho (Fireball)",
 	"haste_estica": "haste do amortecedor de trás sempre dentro da câmara",
+	"camara_encolhe": "câmara do amortecedor de trás encolhe pra não passar da bandeja comprimindo (Phantom; no jogo ela tem o comprimento fixo e sai por baixo)",
 	"barras_presas": "barras da suspensão de trás presas no chassi",
 	"eixo_segue_roda": "ATV: eixo de trás na altura dos cubos, rodas presas nele",
 	"disco_gira": "ATV: disco de freio de trás girando com a roda",

@@ -1233,6 +1233,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   nenhuma: as barras deles nascem no eixo). FECHADO pelo Matheus (nov/2026,
   "tá perfeito tudo agora"), junto com a haste esticando, o telescópico do
   Hammerhead e a balança do Fireball.
+  Câmara do amortecedor de trás (melhoria nossa, dez/2026, lista do
+  Matheus: "a suspensão traseira do Phantom atravessa a bandeja"): no
+  0x21fb68 a câmara tem comprimento fixo, presa em cima, e a balança sobe em
+  volta da ponta de baixo. Phantom: a câmara vai até 0.717 m no eixo, a
+  chapa da balança fica em 0.679 parada e 0.528 no curso máximo (0.4): a
+  ponta fina saía 14 cm por baixo da chapa (a haste esticando termina
+  dentro da chapa em todo curso). suspension_visual _camaras / camara_encolhe
+  (DESLIGAR=camara_encolhe, C++ igual): a câmara encolhe no eixo a partir do
+  topo (a mola junto) só o que precisa pra não entrar na balança mais do que
+  entra parada (3.8 cm no Phantom). A pose de trás só depende do curso: a
+  escala sai de uma tabela de 41 cursos (min - 5 cm a max + 5 cm) feita no
+  build com o raio do eixo da câmara contra a malha da balança. A chapa como
+  plano infinito errava quando o eixo pega a chapa de raspão (o Viper
+  encolhia 10 cm a mais); a tabela só desce com o curso (no Viper uma face
+  fina pegava o eixo num trecho curto e a câmara encolhia e voltava).
+  Encolhem no curso máximo: Phantom 0.77, Kraken 0.79, Renegade 0.86,
+  Viper 0.90, Sphinx 0.90, McKenzies e Trident pouco; Mosquito, Hurricane,
+  Inferno e Bulldog não mudam. teste_cpp com o Phantom.
+- Polias do motor claras demais (dez/2026, lista do Matheus: "as peças
+  móveis do motor do Phantom, McKenzies e Viper muito claras"): a tampa da
+  polia 3D (motor_anima.gd, melhoria nossa) não tinha a cor do vértice do
+  jogo e o shader multiplicava pelo cor_k (~4.9 linear): saía quase branca;
+  o aro era um aço cinza claro nosso. Agora a tampa e o aro levam a cor do
+  vértice do triângulo onde a polia está desenhada (a sombra assada da face,
+  interpolada no centro) e o aro pega o anel de fora do desenho (0.95 do
+  raio) no mesmo shader que gira. teste_motor_anima confere (sem sombra = 0).
 
 - Farol (melhoria nossa, car.gd FAROL, farol.gd; H no jogo liga e desliga,
   vale pra todos): mesma cara da lanterna de freio (lente acesa nos pixels

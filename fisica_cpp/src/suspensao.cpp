@@ -1,12 +1,13 @@
 // Suspensão visual em C++ (porta do carro/visual/suspension_visual.gd: update, pose,
-// pose_truck, _inclinacao, pose_telescopio, pose_barra, haste_estica, _about,
-// _place). Só o desenho; as contas na mesma ordem do GDScript.
+// pose_truck, _inclinacao, pose_telescopio, pose_barra, haste_estica,
+// camara_encolhe, _about, _place). Só o desenho; as contas na mesma ordem do GDScript.
 #include "suspensao.h"
 
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/quaternion.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -122,6 +123,15 @@ bool SuspensaoCpp::configurar(Object *susp) {
 		if (c.tem_top) {
 			c.top = k["top"];
 			c.bottom = k["bottom"];
+		}
+		c.tem_camara = k.has("camara");
+		if (c.tem_camara) {
+			Dictionary cm = k["camara"];
+			c.cam_x0 = cm["x0"];
+			c.cam_dx = cm["dx"];
+			PackedFloat64Array tab = cm["s"];
+			c.cam_s.assign(tab.ptr(), tab.ptr() + tab.size());
+			c.tem_camara = c.cam_s.size() >= 2;
 		}
 		c.wheel = k["wheel"];
 		cantos.push_back(c);
@@ -295,7 +305,20 @@ bool SuspensaoCpp::update(double steer) {
 			double a = std::atan(((double)top.y - (double)bot.y) / ((double)top.z - (double)bot.z)) -
 					std::atan(((double)top.y - (double)p2.y) / ((double)top.z - (double)p2.z));
 			Basis r(RIGHT_, (real_t)a);
-			place(k.chamber, about(top, r));
+			Transform3D ch = about(top, r);
+			if (k.tem_camara) {
+				// camara_encolhe
+				const int n = (int)k.cam_s.size();
+				double f = clampd((x - k.cam_x0) / k.cam_dx, 0.0, (double)(n - 1));
+				int i = std::min((int)f, n - 2);
+				double sc = k.cam_s[i] + (k.cam_s[i + 1] - k.cam_s[i]) * (f - (double)i);
+				if (sc < 1.0) {
+					Vector3 d0 = (bot - top).normalized();
+					Basis e = escala_eixo(d0, sc, 1.0);
+					ch = ch * Transform3D(e, top - e.xform(top));
+				}
+			}
+			place(k.chamber, ch);
 			Transform3D hs(r, p2 - r.xform(bot));
 			if (haste < 0) {
 				haste = (bool)car->call("_tem", "haste_estica") ? 1 : 0;

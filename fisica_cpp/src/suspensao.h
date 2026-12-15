@@ -23,6 +23,11 @@ class SuspensaoCpp : public RefCounted {
 		Vector3 pivot, w0, u, top, bottom;
 		double r = 0.0;
 		ObjectID frame, brake, shock, chamber, piston;
+		// câmara encolhendo (NOSSO, k.camara do _camaras): escala por curso,
+		// do curso cam_x0 em passos de cam_dx
+		bool tem_camara = false;
+		double cam_x0 = 0.0, cam_dx = 1.0;
+		std::vector<double> cam_s;
 		Dictionary wheel;                // roda da física (x, jit, pivot)
 		double wmin = 0.0, wmax = 0.0;
 		// última pose (pras barras)

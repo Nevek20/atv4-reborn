@@ -483,6 +483,9 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
 - Mola visual integrada em passos pequenos (dava NaN abaixo de ~37 FPS).
 - Peça que gira rápido longe da origem do nó (coroa, disco) vai num nó com
   a origem no pivô (a interpolação cortava o arco).
+- Peça nossa no modelo (polia, ventoinha): com a cor do vértice da face do
+  jogo (sem ela o cor_k deixa ~5x mais clara). Câmara do amortecedor de
+  trás encolhe pela tabela por curso (camara_encolhe; plano infinito errava).
 - car.gd em camadas por herança (carro/camadas/, ordem no cabeçalho do
   car.gd): função nova vai na camada do assunto; a de baixo não chama a de
   cima. Script novo do carro vai na subpasta do assunto (dados, fisica,

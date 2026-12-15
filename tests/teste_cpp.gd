@@ -35,8 +35,9 @@ var q := 0
 var falhas := 0
 var contas := 0
 # + um ATV e uma moto (guidão, garfo e braço de trás com 1 roda: suspension_visual)
+# Phantom: câmara do amortecedor de trás encolhendo (camara_encolhe)
 var carros := ["Renegade", "Jericho", "Lazarus", "Mosquito", "Storm", "Hammerhead", "Fireball",
-	"Nomad 250", "Guv'nor 650"]
+	"Nomad 250", "Guv'nor 650", "Phantom"]
 var k := 0
 var espera := 0
 const TOL_POSE := 1e-5

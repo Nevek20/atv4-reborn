@@ -3,7 +3,9 @@ extends SceneTree
 ## placas de ventoinha que giram, as polias e correias 3D, confere que nenhuma
 ## face sumiu (carroceria + motor + escape + ventoinhas = modelo) e que a
 ## correia encosta nas polias (cada ponto dela fica a meia espessura da borda
-## de uma polia ou no trecho reto entre as duas).
+## de uma polia ou no trecho reto entre as duas). Tampa e aro da polia com a
+## cor do vértice da face do jogo (a sombra assada; sem ela a polia saía ~5x
+## mais clara que o motor, print do Matheus dez/2026).
 ## Uso: godot --headless --path . -s res://tests/teste_motor_anima.gd
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
@@ -74,6 +76,7 @@ func _conferir() -> void:
 	var vent_faces := 0
 	var pares := 0
 	var pior := 0.0
+	var sem_sombra := 0
 	for m in malhas:
 		if m == null:
 			continue
@@ -84,14 +87,16 @@ func _conferir() -> void:
 			elif "Polias" in str(f.name):
 				pares += 1
 				pior = maxf(pior, _encosta(f))
+				sem_sombra += _sem_sombra(f)
 	depois += vent_faces
 	var placas: int = ma.n_ventoinhas if ma else 0
 	var esp: Array = ESPERADO.get(car.chave(), [0, 0])
-	var ok: bool = antes == depois and placas == esp[0] and pares == esp[1] and pior < 0.001
+	var ok: bool = antes == depois and placas == esp[0] and pares == esp[1] and pior < 0.001 \
+		and sem_sombra == 0
 	if not ok:
 		falhas += 1
-	print("%-12s ventoinhas %d (%3d faces)  polias %d pares  correia fora da polia %.1f mm  faces %d -> %d  %s" % [
-		v.name, placas, vent_faces, pares, pior * 1000.0, antes, depois,
+	print("%-12s ventoinhas %d (%3d faces)  polias %d pares  correia fora da polia %.1f mm  sem sombra %d  faces %d -> %d  %s" % [
+		v.name, placas, vent_faces, pares, pior * 1000.0, sem_sombra, antes, depois,
 		"ok" if ok else "FALHA (esperado %d ventoinhas, %d pares)" % esp])
 	if ma:
 		ma.atualizar(0.1, 3000.0)       # roda uma vez (shader e parâmetros)
@@ -125,3 +130,15 @@ static func _encosta(no: Node) -> float:
 			d -= q[1] * q[1].dot(d)
 			pior = maxf(pior, q[2] - 0.0005 - d.length())
 	return pior
+
+
+## peças da polia (tampa e aro) sem a cor do vértice do jogo: sem o array de
+## cor ou branca (1.0 = 2x no jogo; a face do motor fica perto de 0.5)
+static func _sem_sombra(no: Node) -> int:
+	var n := 0
+	for c in no.get_children():
+		if "Tampa" in str(c.name) or "Aro" in str(c.name):
+			var cores = (c as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			if cores == null or (cores as PackedColorArray).is_empty() or (cores as PackedColorArray)[0].r > 0.99:
+				n += 1
+	return n
