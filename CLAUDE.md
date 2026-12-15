@@ -127,7 +127,7 @@ python re/exe_util.py SCES_546.88 str NOME | jal 0xEND | words 0xEND 32   :: ca�
 ```
 Gerar assets (fora do git; detalhes em docs/comandos.md): tudo de uma vez com
 `python tools/montar_assets.py [<dados>]` (na nuvem é o primeiro passo), ou um por um:
-`tools/gerar_buggies.py` (carros, `--classe truck`), `tools/gerar_pintura.py`,
+`tools/gerar_buggies.py` (carros, `--classe truck`), `tools/gerar_lod.py` (2K/1K/500 dos rivais, depois dele), `tools/gerar_pintura.py`,
 `tools/fx_jogo.py` (texturas de efeito), `tools/sfx_jogo.py` (sons),
 `tools/rx01_objetos.py` (pista), `tools/extrair_material.py` (terreno da
 CL01), `tools/piloto.py`, `tools/hud_jogo.py` (HUD), `tools/fex_jogo.py` (telas do menu).
@@ -400,6 +400,12 @@ Pistas (main.catalogo(); F4 no treino livre ou PISTA=cl01)
   next_pass aditivo só na pintura, Phong + Fresnel por vértice do
   Specular do environment.xml, força Max x (1 - sujeira), some de 20 a 30
   m da câmera. Fresnel linear e sombra 0 são NOSSOS (VU não lido).
+- LOD dos rivais (carro/visual/lod.gd = 0x49f4b0, teste_lod; modelos do
+  tools/gerar_lod.py, pecas.json "lods"): fração = 1.4 / (dist x tan),
+  faixas do VehicleLOD.xml, t > 0.75 4K / 0.5 2K / 0.25 1K / 500, máximo 2
+  por nível (o jogador conta no 4K), atrás da câmera = 500. Jogador sempre
+  4K. lod_suave (NOSSO): x1.5 mais longe, sem limite, fora da tela pela
+  distância, fade 0.4 s na tela. Rodas e sombra ficam as do 4K (NOSSO).
 - Tamanho de caixa do XML (checkpoint, holeshot) JÁ É a meia medida: não
   dividir por 2.
 
@@ -694,13 +700,13 @@ Lista completa no fim do docs/historico.md. Os principais:
   P2P por último (carregamento por partes).
 - Fase dos menus: HUD separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes
-  disso entram as faltas FIÉIS: marcas de pneu e brilho da lataria
-  (feitos) e LOD. Material/luz novo
+  disso entram as faltas FIÉIS: marcas de pneu, brilho da lataria e
+  LOD dos veículos (feitos; falta o LOD do piloto e das árvores). Material/luz novo
   num lugar só, pra chave "fiel x melhorado" entrar fácil depois.
 - Fury (modo história): quando o modo história existir, vira bônus
   liberado ao terminar ele (o Matheus pediu); até lá fica livre na oficina.
 - Pausa: Game options (vai ter vídeo, áudio e controle: só quando essas
   configurações existirem), Photographer; Records e Race Finished.
-- IA: LOD com os modelos 2K/1K/500 do jogo. Manobra do rival: conferir
+- IA: manobra do rival: conferir
   na 1ª pista com pulo grande (medir_ia_manobra).
 - Piloto: LOD, nome no menu.

@@ -1996,6 +1996,33 @@ vazios). Tudo vem do evento:
   e VehicleSpecular (MultipassFadeStart/End 20/30 m da câmera, FresnelMin
   0.25, FresnelMax 1, Power 9, Max 0.9 no RX01).
 
+## LOD dos veículos (dez/2026, carro/visual/lod.gd, tools/gerar_lod.py)
+- Setup/VehicleLOD.xml: LOD_Setup por classe (ATV_Generic, Bike_Generic,
+  Buggy_Generic, Truck_Generic) com Vehicle, Rider, Vehicle_AI e Rider_AI.
+  Leitor 0x4a1f38: mStrategyType Fixed (0, mFixedLOD), ScreenFill (1,
+  mScreenFillHigh/Mid/Low) ou CameraDist (2, mCameraDistHigh/Mid/Low,
+  padrão 200). Fábrica 0x4a2130: Fixed 0x49f3e8 (t = 1 - lod x 0.25),
+  ScreenFill 0x49f480, CameraDist 0x49f7d0. O jogador usa Vehicle (Fixed 0
+  em todas), o rival o Vehicle_AI (0x4a23a8: corredor +0x3c == 0 e +0x28 !=
+  2). Buggy e truck: Rider Fixed 2 (o piloto no LOD 2 até no jogador).
+- ScreenFill (0x49f4b0): veículo atrás da câmera (dot com a frente < 0) =
+  fração 0; senão fração = 1.4 / (max(dist, 1) x min(câmera +0, +4)) (os
+  2 tan dos meios FOV). t = 0.25 x (fill / Low | 1 + (fill - Low) / (Mid -
+  Low) | 2 + (fill - Mid) / (High - Mid) | 3 + (fill - High) / (1 - High)),
+  preso em 0..1.
+- Nível (0x49f6f0): t > 0.75 = 0 (4K), > 0.5 = 1 (2K), > 0.25 = 2 (1K),
+  senão 3 (500). 0x49f758 desce um nível (põe t no limite de baixo).
+- Gerente (0x49fe28, por tela x veículo, na ordem da lista): tarefas
+  0x4a13f8 (veículo) e 0x4a13b0 (piloto) com nível 0/1/2 e máximo 2; o
+  0x4a1200 conta quem está no nível e desce quem passa do máximo (o Fixed
+  não desce, mas conta: o jogador ocupa um no 4K).
+- Modelos: /Vehicles/<classe>/Models_<lod>/<sub>/<modelo>/<peça>.pingu
+  (0x1f6ea0). Renegade: 4K = corpo + braços, freios, amortecedores (15); 2K
+  = corpo + 4 braços (o resto é .pingu vazio de 208 bytes); 1K = corpo (com
+  os braços da frente) + 2 braços de trás; 500 = só o corpo, SEM roda
+  (Models_500 não tem Wheel). Driver.pingu vazio em todos (o piloto é
+  sempre o modelo separado). Models_3K/5K: menus; Models_Shadow: sombra.
+
 ## Catálogo das pistas (dez/2026, tools/pistas_jogo.py)
 - Nível x tipo de evento: xml 14875 (Tracks: <NÍVEL><TIPO Weather Surface
   Surface2 TireBehavior/>); campeonatos: xml 14840 (Championships: Event,

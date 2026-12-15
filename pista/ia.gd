@@ -54,6 +54,8 @@ const Reposicao := preload("res://pista/reposicao.gd")
 const ReporCarro := preload("res://pista/repor_carro.gd")
 const SomJogo := preload("res://som/som_jogo.gd")
 const VehicleData := preload("res://carro/dados/vehicle_data.gd")
+const Lod := preload("res://carro/visual/lod.gd")
+const Melhorias := preload("res://melhorias.gd")
 const Ultrapassar := preload("res://pista/ia_ultrapassar.gd")
 const IaManobra := preload("res://pista/ia_manobra.gd")
 const IaPreload := preload("res://pista/ia_preload.gd")
@@ -108,8 +110,9 @@ const VIS_PERTO := 50.0
 const RASTREIO := 60.0           # m: o rastreio procura só nessa janela (não pula de trecho)
 # VehicleLOD.xml (Buggy_Generic/Truck_Generic, Vehicle_AI): o jogo troca o
 # modelo dos rivais pela fração da tela (High 0.24, Mid 0.055, Low 0.0175).
-# Os modelos 2K/1K/500 ainda não são gerados: NOSSO, o carro inteiro some
-# quando cai abaixo do Low (pelo tamanho da carroceria; todas as peças juntas). Sombra: uma cópia da carroceria (body_mi) juntada numa
+# A troca dos modelos 2K/1K/500 é o carro/visual/lod.gd (_montar_lod); as
+# outras peças (rodas, piloto, luzes) somem abaixo do Low (NOSSO, pelo
+# tamanho da carroceria; o 500 do jogo não tem roda). Sombra: uma cópia da carroceria (body_mi) juntada numa
 # superfície só, só sombra (1 desenho em vez de 55); o jogo faz a sombra com
 # um modelo próprio, Models_Shadow/Shadow_Buggy_NN (não portado)
 const LOD_LOW := 0.0175
@@ -605,6 +608,32 @@ func _embaralhar(a: Array) -> void:
 		a[j] = t
 
 
+## modelos 2K/1K/500 do rival (carro/visual/lod.gd): as peças trocadas não
+## somem pelo tamanho (o 500 fica até longe, como no jogo)
+func _montar_lod(x: Dictionary) -> void:
+	var l = Lod.montar(x.car)
+	if l == null:
+		return
+	for a in l.alvos:
+		a.mi.visibility_range_end = 0.0
+	var leve: bool = x.car.pasta_carro().get_file().begins_with("atv_") or x.car.pasta_carro().get_file().begins_with("bike_")
+	x.lod_obj = l
+	x.lod_faixa = [0.24, 0.055, 0.02 if leve else 0.0175]   # VehicleLOD.xml Vehicle_AI
+
+
+## nível de cada rival por quadro (0x49fe28), na ordem da lista
+func _process(dt: float) -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return
+	var lista := []
+	for x in rivais:
+		if x.get("lod_obj") and is_instance_valid(x.car):
+			lista.append({"lod": x.lod_obj, "pos": x.car.model_root.global_position, "faixa": x.lod_faixa})
+	if not lista.is_empty():
+		Lod.escolher(lista, cam, Melhorias.ligada("lod_suave"), dt)
+
+
 ## LOD e sombra dos rivais (ver LOD_LOW)
 func _lod(c: Node) -> void:
 	# o carro inteiro some junto, pelo tamanho do maior pedaço (a carroceria):
@@ -774,6 +803,7 @@ func _physics_process(dt: float) -> void:
 			x.lod += 1
 			if x.lod == 5:
 				_lod(car)
+				_montar_lod(x)
 		if est == corrida.INTRO or est == corrida.CONTANDO:
 			# largada parada (relógio 0x17b118 no estado 6, corredor no estado 1):
 			# o "esperar" (0x364b08 / 0x3649d0: alvo 0, pedais 0) segura o rival

@@ -4971,6 +4971,35 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - teste_brilho: os valores do environment.xml, a força com sujeira e
   distância, a passada em todos os materiais da pintura.
 
+## LOD dos veículos (dez/2026)
+
+- Terceira falta fiel (marcas, brilho, LOD). O Matheus: "acho que dá pra
+  fazer o LOD quando o carro não estiver na tela e deixar um pouco mais
+  longe, mas com uma transição suave". Mapa no engenharia_reversa ("LOD
+  dos veículos").
+- Antes era NOSSO: o carro inteiro do rival sumia abaixo do Low (ia.gd
+  _lod, visibility_range_end). Agora as peças do rival trocam de malha
+  (corpo e peças do Chassis) pelos modelos do jogo; o 500 fica até longe
+  como no jogo (as outras peças, rodas e piloto inclusive, continuam sumindo
+  pelo tamanho, e o 500 do jogo não tem roda).
+- tools/gerar_lod.py (no montar_assets depois do gerar_buggies): lod_2K,
+  lod_1K, lod_500 na pasta do carro e "lods" no pecas.json. Sem cair no
+  Models_5K (o 4K cai). Guv'nor não tem 500: fica no 1K.
+- Fiel: fração da tela, faixas, nível, limite de 2 por nível com o jogador
+  no 4K (7 rivais grudados: 1 no 4K, 2 no 2K, 2 no 1K, 2 no 500), troca
+  seca, atrás da câmera = 500.
+- NOSSO (lod_suave, ligada): distâncias x 1.5, sem o limite de 2 por nível,
+  fora da tela vale a distância (volta pra tela no modelo certo; o jogo
+  troca pro 500 e volta na frente de você) e, trocando na tela, fade de 0.4
+  s (o velho num fantasma filho da peça, transparency 0 -> 1, o novo 1 -> 0).
+- NOSSO: as rodas ficam as de sempre (o pneu e o aro vêm da oficina) e a
+  sombra do rival é a cópia do 4K. A camada de sujeira e a face de dentro
+  (filhos do 4K) somem nos outros níveis. LOD do piloto (Rider_AI do ATV e
+  da moto) ainda não.
+- teste_lod: faixas e níveis do jogo, o limite de 2, atrás da câmera, os 7
+  rivais do RX01 com os 4 níveis (500 com ~1/4 dos vértices do 4K) e a volta
+  pro 4K com a malha e os materiais de antes depois do fade.
+
 ## Pendente / ideias
 
 - Ordem do projeto (o Matheus, nov/2026): fechar o RX01 (carro piscando

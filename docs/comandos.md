@@ -206,6 +206,7 @@ python tools/montar_assets.py --guardar-editados   :: o contrário: assets/carro
 python tools/gerar_buggies.py <unpacked> [<texturas>]   :: sem a pasta: "texturas" do lado da unpacked; para se não achar .png
 python tools/gerar_buggies.py <unpacked> [<texturas>] --classe truck   :: os 12 trucks -> assets/carros/truck_NN, data/vehicles/truck_NN*
 python tools/gerar_buggies.py <unpacked> [<texturas>] --classe atv   :: os 10 ATVs -> assets/carros/atv_NN, data/vehicles/atv_NN*, atv_base.xml
+python tools/gerar_lod.py <unpacked> [<texturas>] [--classe truck|atv|bike]   :: modelos 2K/1K/500 (LOD dos rivais) -> assets/carros/<carro>/lod_*, "lods" no pecas.json (depois do gerar_buggies)
 :: só o alfa das texturas com furo (redes das janelas, treliça do Trident); o gerar_buggies já chama
 python tools/alfa_texturas.py <unpacked>
 :: só a pintura (cores, logos e número "00"; --numero 27, --sem-decalques); depois reimportar no Godot
@@ -250,6 +251,7 @@ IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://te
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_marcas.gd   :: marcas de pneu (0x224c38): fita a cada 0.5 m, 8 pontos, anel de 128, tipos Medium/Heavy, o Renegade derrapando marca e parado não
 %GODOT% --path . --fixed-fps 50 -s res://tests/print/print_marcas.gd -- saida.png   :: print das marcas (derrapa MARCAS_T s; MARCAS_CAM=x,y,z a câmera em volta delas)
 %GODOT% --headless --path . -s res://tests/teste_brilho.gd   :: brilho da lataria (0x22ace8): valores do environment.xml, força x sujeira x distância, passada na pintura; BRILHO=0 desliga (print de comparação)
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_lod.gd   :: LOD dos rivais (0x49f4b0): faixas do ScreenFill, nível, limite de 2 por nível, os 4 modelos dos 7 rivais e a volta pro 4K
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ia_preload.gd   :: rival pedindo o PreLoad (0x350460): máquina de 5 estados, cargas do AIT (6 cristas na CL01, 0 no RX01) e 45 s de corrida na CL01 pedindo e soltando só nas cristas
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir/medir_ia_manobra.gd -- 120  :: medição: pulos dos rivais na CL01, tempo previsto x voado, manobras e quedas
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_levantar.gd  :: levantar (Post_Crash) antes dos 2 s da reposição: 48 tombos no RX01, melhoria ragdoll_protege x o jogo; o pedido da reposição (jogo aos 2 s, levantar_espera depois do clipe acabar)
