@@ -27,7 +27,6 @@ var b          # com o tapa no fim da rampa
 var lip_z := 0.0
 var t := 0.0
 var seq := -1
-var ok_b := 0
 var solta_b := 0.0
 var v_solta := 0.0
 var y_max := [-INF, -INF]

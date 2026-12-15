@@ -23,7 +23,7 @@ Uso (na pasta do projeto):
         [--png previa.png]                 mapa em cinza (valor = material)
         [--ram [nome=]arquivo.ram ...]     confere com a RAM de save states
                                            parados (tools/ler_savestate.py --dump)
-        [--ref tests/ref_ram_chao.json]    grava o contato e o material das
+        [--ref tests/ref/ref_ram_chao.json]    grava o contato e o material das
                                            rodas dessas RAMs (mundo do jogo)
 
 Sai na pasta (<nome> = rx01, cl01...; TAM = N x 128 + 1):

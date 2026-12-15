@@ -69,22 +69,12 @@ func gear_label() -> String:
 
 
 
-func _engine_torque(r: float, thr: float) -> float:
-	return thr * VehicleData.sample(drive_curve, r) * P.drive_scale - VehicleData.sample(fric_curve, r) * P.fric_scale
-
-
-
 func _ratio(g: int) -> float:
 	if g == -1:
 		return P.gear_r * P.final
 	if g <= 0:
 		return 0.0
 	return gears[g] * P.final
-
-
-
-func _speed_at(g: int, r: float) -> float:
-	return r * RPM2RAD / absf(_ratio(g)) * P.wheel_r
 
 
 

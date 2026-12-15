@@ -129,7 +129,7 @@ const AVANCO_VOLANTE := {}
 # teto 62 cm acima da cabeça (trucks 33 a 56). Banco +21 cm: aro a 35 cm, teto a 47, braço 89%
 # sem AVANCO_VOLANTE (o volante fica no lugar do modelo) e o olho da câmera do
 # piloto volta pra dentro da cabeça (19 cm acima do osso; antes 39).
-# tests/medir_cabine.gd. Depois (Matheus: "Goliath, Chimera e TT baixinhos"):
+# tests/medir/medir_cabine.gd. Depois (Matheus: "Goliath, Chimera e TT baixinhos"):
 # TT +10 cm (teto 56 -> 46 cm, braço 95%), Goliath +8 (aro 46 cm acima do
 # banco, teto 45 -> 37, braço 73%), Chimera +15 e 20 pra frente sem o
 # AVANCO_VOLANTE (aro 50 -> 35, teto 43 -> 32, braço 107 -> 92%); o olho da
@@ -216,7 +216,7 @@ var piloto_sexo := "m"            # modelo carregado agora (piloto.json ou pilot
 # duas ponteiras cromadas (peças de 46 faces na traseira, embaixo), viradas
 # 27° pra fora. Só a fumaça e o escape tremendo usam (frame do jogo: [ponto, direção])
 # (nov/2026, Matheus: "a do Renegade ta meio torta e a do Chimera pros lados")
-# medidos no modelo com o tests/medir_escapes.gd (a peça do cano ligada ao
+# medidos no modelo com o tests/medir/medir_escapes.gd (a peça do cano ligada ao
 # ponto, centro do anel da ponta e eixo entre os anéis): Renegade, o ponto do
 # jogo fica 33 cm à frente e 11 cm acima da boca, o cano sobe 4.3°; Chimera,
 # o cano é reto pra trás (a matriz do jogo apontava pro lado, pela curva que
@@ -635,7 +635,7 @@ var grounded := 0
 # cada roda (W+0x140, terrain.gd): 0.3 na terra/cascalho do RX_01, 0 no asfalto.
 # No ar a roda fica com o último material (o jogo não mexe no W+0x140).
 const JIT_K := 0.06392613     # 2.2374146 / 35: amplitude cheia a 35 mph com WheelJitter 1
-# medidor de CPU por parte do passo (PERF_CARRO=1; tests/medir_cpu.gd imprime)
+# medidor de CPU por parte do passo (PERF_CARRO=1; tests/medir/medir_cpu.gd imprime)
 static var perf_on: bool = OS.has_environment("PERF_CARRO")
 static var perf := {}
 

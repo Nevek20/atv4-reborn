@@ -720,12 +720,6 @@ def dois_tempos_2(prim):
                      4: cil(0, 3, 0, prim)}, ordem=[1, 3, 4, 2])
 
 
-def v2_90(prim):
-    """V2 a 90° de moente comum: ignição 270/450."""
-    return dict(tdc=45, bancadas=[(-45, False), (45, True)], pinos=[0],
-                cil={1: cil(0, 0, 0, prim), 2: cil(1, 0, 0, prim)}, ordem=[1, 2])
-
-
 def mono_atv(**k):
     """o que muda pouco entre os monocilíndricos de ATV"""
     base = dict(alt_comp=1.0, atrito_vira=1.5, lift_scale=1.0, raio_base=0.5,

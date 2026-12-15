@@ -1,7 +1,7 @@
 extends SceneTree
 ## HUD do jogo (menu/hud_jogo.gd) contra a RAM dos save states do Matheus:
 ## 1) layout: a 640x480 (o PAL 4:3 dos save states) cada quadro tem que cair
-##    na matriz da RAM (tests/ref_hud_4x3.json, re/hud_ref.py, 52 quadros),
+##    na matriz da RAM (tests/ref/ref_hud_4x3.json, re/hud_ref.py, 52 quadros),
 ##    tolerância 0.5 px
 ## 2) tela larga (1916x741, a do Matheus): sprite em pixel continua quadrado
 ##    e do tamanho px x altura / 480 (antes escalava pela largura e o
@@ -13,7 +13,7 @@ extends SceneTree
 ## 5) lista de pilotos (caixas e textos de 8 linhas) e ponto do minimapa nas
 ##    posições da RAM (save states andando_em_linha_reta e idle_antes_do_Go)
 ## 6) fonte carregada e cada letra dos textos (rótulos, números, tempos,
-##    nomes) nos vértices da RAM (tests/ref_hud_textos.json, re/hud_textos.py),
+##    nomes) nos vértices da RAM (tests/ref/ref_hud_textos.json, re/hud_textos.py),
 ##    0.75 px; células do tempo ("--:--:--", sinal só negativo) e a troca da
 ##    lista (0x48af80: 1 s freando, quem desce some no meio)
 ## 7) mensagens e bandeiras (0x48a160, 0x4796c0, 0x47bb58, 0x47e560) com uma
@@ -40,7 +40,7 @@ func _initialize() -> void:
 	h.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	h.em_corrida = true
 	# 1) layout x RAM
-	var ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_hud_4x3.json"))
+	var ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_hud_4x3.json"))
 	h.size = Vector2(640, 480)
 	var r: Dictionary = h.retangulos()
 	var pior := 0.0
@@ -94,10 +94,10 @@ func _initialize() -> void:
 	if not (is_equal_approx(esc_ponto[0], 1.0) and is_equal_approx(esc_ponto[1], 1.5)
 			and is_equal_approx(esc_ponto[2], 2.0) and is_equal_approx(esc_ponto[3], 1.0)):
 		_falha("tamanho do ponto do minimapa no ar: %s" % [esc_ponto])
-	# 1c) fonte carregada e cada letra x RAM (tests/ref_hud_textos.json,
+	# 1c) fonte carregada e cada letra x RAM (tests/ref/ref_hud_textos.json,
 	# re/hud_textos.py): largura e caixa de cada caractere; os quadradinhos
 	# das letras de cada texto (rótulos, números, tempos, nomes da lista)
-	var rt = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_hud_textos.json"))
+	var rt = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_hud_textos.json"))
 	var pior_f := 0.0
 	var nf := 0
 	for fonte in rt.fontes:

@@ -479,7 +479,7 @@ func _process(delta: float) -> void:
 	var r_a := 0.0
 	# grava direto no buffer (escala nas 3 diagonais, posição, cor, célula):
 	# até nov/2026 montava 3 arrays por nuvem por quadro e a poeira dos 8
-	# carros custava ~3.9 ms por quadro (tests/medir_cpu.gd)
+	# carros custava ~3.9 ms por quadro (tests/medir/medir_cpu.gd)
 	for k in n:
 		var tg := clampf(n_idade[k] / n_max[k], 0.0, 1.0)
 		var u := 1.0 - tg

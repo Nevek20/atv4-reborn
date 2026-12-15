@@ -50,7 +50,7 @@ const LAMPADAS_ATV := {
 # trucks sem textura de farol (NOSSO, o Matheus pediu dez/2026): a lente num
 # pedaço de atlas (chave -> material, pelo nome do lote, do material ou da
 # textura -> retângulo(s) da lente na UV, v de cima pra baixo; achados com o
-# tests/mapa_lente.gd FRENTE=1 TEX=1). O Herbst TT tem os faróis desenhados
+# tests/medir/mapa_lente.gd FRENTE=1 TEX=1). O Herbst TT tem os faróis desenhados
 # na pintura em triângulos grandes (nenhuma face cabe na lente): vai pelo
 # luzes.gd, tipo "farol", com os pontos HEAD_LIGHT nossos
 const LAMPADAS_CARRO := {

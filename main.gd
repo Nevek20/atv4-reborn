@@ -193,7 +193,7 @@ const MOTOS := [
 ]
 var veh_idx := 0
 # largada do RX_01: centro das 4 rodas e direção do carro nos 6 save states
-# parados na largada (tests/ref_ram_chao.json), passados pro remake por
+# parados na largada (tests/ref/ref_ram_chao.json), passados pro remake por
 # Terrain.do_jogo (jogo (580.8, z 1564.3), frente a -115.1° no jogo).
 # É asfalto (COMMON_3 TARMAC), então ali a roda não treme.
 const SPAWN_XZ := Vector2(540.3, 580.8)

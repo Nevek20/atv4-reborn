@@ -2,7 +2,7 @@ extends SceneTree
 ## Piloto do ATV x RAM do jogo (dez/2026): os 6 save states do Matheus no
 ## atv4-dados (atv_parado_vira, atv_empinando, atv_2rodas, atv_ar_puxando,
 ## atv_mortal, atv_cl01_largada), lidos pelo re/atv_piloto_ram.py em
-## tests/ref_ram_atv.json. Confere, de igual pra igual:
+## tests/ref/ref_ram_atv.json. Confere, de igual pra igual:
 ##  - pose do grafo 0x18d5d0 no estado da RAM (d, r, i, ar, vel = 0, 1, 2,
 ##    3, 6 do rider+0x2d8; sem o IK) = a pose que o jogo montou (nó 15 no
 ##    corpo, matrizes locais nos dedos e panos), no GDScript E no C++: só
@@ -20,7 +20,7 @@ extends SceneTree
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 const Terrain := preload("res://pista/terrain.gd")
-const REF := "res://tests/ref_ram_atv.json"
+const REF := "res://tests/ref/ref_ram_atv.json"
 const TOL_T := 1e-4             # m
 const TOL_Q := 1e-4
 

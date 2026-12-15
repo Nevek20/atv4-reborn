@@ -100,7 +100,7 @@ const PRESO_T := 3.0
 const PRESO_R2 := 4.0            # m², 2 m
 const DEG_10 := 0.17453295        # 0x359730: modo 1 mistura a lateral acima de 10° (0x3e32b8c4)
 const COS_10 := 0.98480775
-# CPU (nov/2026, tests/medir_cpu.gd): rival além disso da câmera não mexe
+# CPU (nov/2026, tests/medir/medir_cpu.gd): rival além disso da câmera não mexe
 # braços do piloto nem suspensão visual; além do alcance do som 3D
 # (SomJogo.MAX_3D) não calcula som de pneu. NOSSO, a física não muda
 const VIS_PERTO := 50.0
@@ -401,7 +401,7 @@ func rastrear(r: Dictionary, p: Vector3) -> void:
 		return
 	# procura perto do s atual (±60 m), sem pular de trecho: projeta nos
 	# trechos da linha que caem na janela (até nov/2026 testava 121 pontos de
-	# 1 em 1 m: 2.4 ms por passo com 8 carros, tests/medir_cpu.gd)
+	# 1 em 1 m: 2.4 ms por passo com 8 carros, tests/medir/medir_cpu.gd)
 	var s0: float = r.prog + s_linha
 	var lo := s0 - RASTREIO
 	var hi := s0 + RASTREIO

@@ -20,7 +20,9 @@ na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
   1. o que mudou (curto),
   2. o **commit como comando de cmd do Windows** pronto pra colar
      (`chcp 65001 >nul` + `git add ...` + `git commit -m "..." -m "..."`),
-     **sem linha de co-autoria do Claude**,
+     **sem linha de co-autoria do Claude**. Na nuvem (Claude Code web) o
+     commit e o push já saem daqui pro branch da sessão: a entrega diz "já
+     está no branch" e traz o `chcp 65001 >nul` + `git pull origin <branch>`,
   3. como rodar (abrir no Godot e F5, ou o comando).
 - Antes de entregar: `python tests/rodar_tudo.py` (todos os testes sem tela,
   ok / FALHA / SEM ASSETS; já inclui largada, Buccaneer e speedrun com
@@ -100,7 +102,9 @@ fisica_cpp/          física do carro em C++ (GDExtension; godot-cpp 4.5 é subm
                      pneus.cpp, rodas.cpp, curvas.cpp, efeitos.cpp; visual e som: piloto.cpp,
                      suspensao.cpp, som.cpp, som_jogo.cpp; linha_ia.cpp, nuvens.cpp), SConstruct
 bin/                 as bibliotecas compiladas (.dll Windows, .so Linux) + atv4_fisica.gdextension (vão no git)
-tests/               testes sem tela (rodar_tudo.py roda todos), prints e gravações
+tests/               testes sem tela (teste_*.gd; rodar_tudo.py roda todos, rodar_testes.py a física x jogo);
+                     ref/ (o que veio do jogo de verdade: RAM, vídeos), print/ (prints, print_tela),
+                     medir/ (diagnóstico e medidas), gravar/ (vídeo, som e o kit do Blender)
 tools/               scripts Python de extração (pingu2obj, pintura, savestate, efeitos, sons)
 re/                  engenharia reversa: scripts do Ghidra, exe_util, dumps
 docs/                historico.md, engenharia_reversa.md, comandos.md, derrapagem.md, assets.md, som_motor.md
@@ -115,7 +119,7 @@ python tests/rodar_tudo.py --relatorios       :: + relatórios (capota, largada.
 python tests/rodar_tudo.py volante pedras     :: só esses
 python tests/rodar_testes.py                  :: física: aceleração dos 3 carros x referências
 %GODOT% --headless --path . --check-only --script res://carro/car.gd   :: checar um script
-%GODOT% --path . -s res://tests/print_tela.gd -- print.png lado  :: print do carro (variáveis: docs/comandos.md)
+%GODOT% --path . -s res://tests/print/print_tela.gd -- print.png lado  :: print do carro (variáveis: docs/comandos.md)
 python tools/ler_savestate.py arquivo.p2s     :: save state do PCSX2 -> valores reais do jogo
 python re/exe_util.py SCES_546.88 str NOME | jal 0xEND | words 0xEND 32   :: caçar no exe
 ```
@@ -201,7 +205,7 @@ Arquivos, modelos e pintura
 - Blocos: nunca pela posição no unpacked; data/arquivos.tsv dá caminho ->
   bloco. Corrida usa Models_4K. Pasta do carro = assets/carros/<id do jogo>
   (buggy_10 = Renegade), número do bloco no nome do arquivo, pecas.json é o
-  índice (pastas antigas: tools/migrar_assets.py).
+  índice.
 - .obj só reimporta quando ELE muda (o .mtl não conta). Pintura nova =
   reimportar (`--headless --import`). Sem pintura.png o carro fica branco.
 - Triângulo com giro trocado no modelo do jogo: _acertar_giro conserta ao
@@ -472,7 +476,7 @@ Carro por dentro (melhorias nossas, cada uma aprovada com print)
 - Lanterna pintada na pintura: a máscara sai da pintura de FÁBRICA
   (luzes._pintura_fabrica), nunca da da oficina (o Chimera vermelho acendia
   a lataria). Lente cinza colada em pintura da mesma cor: quem separa é o
-  raio (MASCARA_CARRO, pela chave()); o lugar sai do tests/mapa_lente.gd.
+  raio (MASCARA_CARRO, pela chave()); o lugar sai do tests/medir/mapa_lente.gd.
 - Lanterna e farol: o nosso, não o halo do jogo. Lente apagada escondida
   (a névoa somava em material aditivo). Farol sem textura própria: pedaço do
   atlas (farol.gd LAMPADAS_CARRO: Buccaneer, Hammerhead); desenhado em

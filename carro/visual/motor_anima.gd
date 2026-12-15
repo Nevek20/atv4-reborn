@@ -203,7 +203,7 @@ func _ventoinhas(mi: MeshInstance3D) -> void:
 			if _na_ventoinha(vs, uvs, [ix[t], ix[t + 1], ix[t + 2]], tam, def[1], def[2],
 					RAIO_MAX_TRUCK if car.vehicle_id.begins_with("TRUCK") else RAIO_MAX):
 				cand[t] = true
-		var placa := _placas_ventoinha(vs, uvs, ix, cand, tam, def[1], def[2])
+		var placa := _placas_ventoinha(vs, uvs, ix, cand, tam, def[1])
 		for t in range(0, ix.size(), 3):
 			if placa.has(t):
 				gira.append_array([ix[t], ix[t + 1], ix[t + 2]])
@@ -266,7 +266,7 @@ static func _na_ventoinha(vs: PackedVector3Array, uvs: PackedVector2Array, tri: 
 ## Bulldog). Um pedaço que só usa uma parte do desenho (no Renegade, uma
 ## peça da frente do cockpit) fica parado
 static func _placas_ventoinha(vs: PackedVector3Array, uvs: PackedVector2Array, ix: PackedInt32Array,
-		cand: Dictionary, tam: Vector2, centro: Vector2, raio: float) -> Dictionary:
+		cand: Dictionary, tam: Vector2, centro: Vector2) -> Dictionary:
 	var pai := {}
 	for t in cand:
 		var a := Vector3i((vs[ix[t]] * 1000.0).round())

@@ -23,7 +23,7 @@ Saves do Matheus (atv4-dados/savestates): moto_parado, moto_andando,
 moto_virando (esquerda), moto_empinando, moto_voando.
 
 Uso: python re/moto_ram.py arquivo.p2s [...]            (mostra)
-     python re/moto_ram.py --json tests/ref_ram_moto.json arquivo.p2s [...]
+     python re/moto_ram.py --json tests/ref/ref_ram_moto.json arquivo.p2s [...]
 """
 import sys, os, struct, json, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))

@@ -180,14 +180,19 @@ em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
   11500, como a Honda). b12 = a KX250F com 12.5:1, outro escape
   (real_engine_0) e alvo 43 hp.
 
-## Gravação (Matheus)
+## Gravação (tools/gravar_loops.py)
 
-- Uma pasta por carro, `som/buggy_NN/`, com `on_<rpm>.ogg` (acelerando,
-  com carga) e `off_<rpm>.ogg` (soltando), rpm REAL no nome.
-- A cada 500 rpm da marcha lenta ao limitador, loops de 1-2 s cortados no
-  zero da onda (sem estalo na volta). O dinamômetro do engine-sim segura o
-  rpm.
-- `som/buggy_NN/motor.json` com a faixa real: `{"lenta": 900, "limitador": 5500}`.
+- Uma pasta por motor, `som/loops/<id>_<carro>_<motor>/` (ex.:
+  `01_mosquito_vw_tipo4_2000`, `t05_punisher_ford_351w`, `b11_stinger_cr125r_2t`),
+  gravada no engine-sim sem tela (tools/engine_sim_dyno): `lenta.wav` e, a
+  cada 500 rpm de 1000 até o limitador, `on_<rpm>.wav` (acelerando, com
+  carga) e `off_<rpm>.wav` (soltando), rpm REAL no nome.
+- Loops de ~2 s cortados no zero da onda (sem estalo na volta). O
+  dinamômetro do engine-sim segura o rpm.
+- `info.csv` por motor: rpm medido, duração, ciclos, ganho, nível cru em dB
+  e a qualidade da emenda e do ruído de cada loop (o tocador usa).
+- A 1ª ideia (gravar à mão no app, `som/buggy_NN/*.ogg` + `motor.json`) foi
+  trocada por essa gravação automática.
 
 ## Fontes
 
@@ -254,5 +259,5 @@ em dúvida ele trocou só a 01 (YZ125 no lugar da CR125R).
 - Volume: nível cru (info.csv) comprimido, K_RPM = 0.5 entre giros e
   K_OFF = 0.5 entre soltando e acelerando, piso de -12 dB.
 - Conferência: tests/teste_som.gd (pesos, tom, lenta). Prévia com áudio:
-  tests/gravar_som.gd no Movie Maker do Godot.
+  tests/gravar/gravar_som.gd no Movie Maker do Godot.
 

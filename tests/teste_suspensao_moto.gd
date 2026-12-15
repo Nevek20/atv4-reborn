@@ -13,7 +13,6 @@ extends SceneTree
 ## Uso: godot --headless --path . -s res://tests/teste_suspensao_moto.gd
 
 const Main := preload("res://main.gd")
-const SM := preload("res://carro/visual/suspensao_moto.gd")
 const Melhorias := preload("res://melhorias.gd")
 
 var main

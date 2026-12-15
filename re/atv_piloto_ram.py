@@ -27,7 +27,7 @@ Saves do Matheus (atv4-dados/savestates): atv_parado_vira, atv_empinando,
 atv_2rodas, atv_ar_puxando, atv_mortal, atv_cl01_largada.
 
 Uso: python re/atv_piloto_ram.py arquivo.p2s [...]            (mostra)
-     python re/atv_piloto_ram.py --json tests/ref_ram_atv.json arquivo.p2s [...]
+     python re/atv_piloto_ram.py --json tests/ref/ref_ram_atv.json arquivo.p2s [...]
 """
 import sys, os, struct, json, math
 import numpy as np

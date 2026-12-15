@@ -28,8 +28,8 @@ Dentro de cada carro os arquivos guardam o número do bloco do archive
 (`20800_bloco.obj`, `15199_white.png`): dá pra voltar no `data/arquivos.tsv`
 e no unpacked. Quem diz o que é cada um é o `pecas.json` da pasta (Body,
 FrontLeftFrame..., rodas, volante). Até nov/2026 era tudo solto em assets/
-(renegade, sphinx, buggy_NN, fx, sfx, rx01, terrain): `tools/migrar_assets.py`
-move pro lugar novo sem gerar nada.
+(renegade, sphinx, buggy_NN, fx, sfx, rx01, terrain); quem ainda tiver essas
+pastas pode apagar e rodar o montar_assets de novo.
 
 ## Índice do archive: caminho -> bloco (data/arquivos.tsv)
 

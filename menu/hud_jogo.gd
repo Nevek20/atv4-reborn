@@ -3,7 +3,7 @@ extends Control
 ## pelo layout do próprio jogo (data/hud_circuit.xml) com as texturas, caixas
 ## .bed e fontes do archive (tools/hud_jogo.py -> assets/hud). Conferido com a
 ## RAM dos save states do Matheus (re/hud_ram.py, re/hud_ref.py,
-## tests/ref_hud_4x3.json: 52 quadros a 640x480).
+## tests/ref/ref_hud_4x3.json: 52 quadros a 640x480).
 ##
 ## Quadro (exe 0x46f7c0, enums da RAM em 0x83d1c0..0x83d1e0): X LEFT/RIGHT/
 ## CENTRE, Y BOTTOM/TOP/CENTRE (y pra cima), offset e escala. Modos:
@@ -204,7 +204,7 @@ func montar() -> bool:
 
 
 ## a fonte como o jogo deixa na RAM depois de carregar (FONT_SMALL e
-## FONT_MEDIUM conferidas, tests/ref_hud_textos.json): largura = a da caixa
+## FONT_MEDIUM conferidas, tests/ref/ref_hud_textos.json): largura = a da caixa
 ## do .bed arredondada pro pixel (6.82 -> 7, 29.66 -> 30; a textura estica);
 ## dígitos com a largura do maior e a caixa aberta em volta do meio
 func _preparar_fontes() -> void:

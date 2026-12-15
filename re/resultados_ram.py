@@ -13,10 +13,10 @@ x da tela = (X/16 - 1792) x 1.25, y = (Y/16 - 1792) x 480 / 512.
 O nome do perfil do jogador fica de fora: os nomes que não são de pilotos
 do AIPlayers.xml (data/ia.json) não vão pro arquivo.
 
-Grava tests/ref_resultados.json. Uso:
+Grava tests/ref/ref_resultados.json. Uso:
     python re/resultados_ram.py placar_final.p2s
-    python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json
-    python re/resultados_ram.py finish_2.p2s --saida tests/ref_de_novo.json --so "Race again,Restart,Exit,Continue"
+    python re/resultados_ram.py pause.p2s --saida tests/ref/ref_pausa.json
+    python re/resultados_ram.py finish_2.p2s --saida tests/ref/ref_de_novo.json --so "Race again,Restart,Exit,Continue"
 (--so: só esses textos; na tela seguinte a tabela velha continua na RAM).
 O título girado (FE_FontLarge) leva os 4 cantos da 1ª letra.
 """
@@ -38,7 +38,7 @@ TITULOS = ("Race Results", "PAUSE MENU", "Race again")     # FE_FontLarge girado
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("p2s")
-    ap.add_argument("--saida", default=os.path.join(PROJ, "tests", "ref_resultados.json"))
+    ap.add_argument("--saida", default=os.path.join(PROJ, "tests", "ref", "ref_resultados.json"))
     ap.add_argument("--so", default="")
     arg = ap.parse_args()
     so = set(x for x in arg.so.split(",") if x)

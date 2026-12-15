@@ -3,7 +3,7 @@ extends Node3D
 ## STREAMT/CL/CL01.001...) por tools/extrair_material.py. Grade de SIZE x SIZE
 ## pontos, 1 m entre eles. Uma pista por vez: Terrain.pista ("rx01", "cl01")
 ## e Terrain.Z0 (= N x 128, N tiles por lado: 8 no RX01, 12 na CL01) valem
-## pro jogo todo (do_jogo / pro_jogo); main.gd acerta antes de criar o nó.
+## pro jogo todo (do_jogo); main.gd acerta antes de criar o nó.
 ## Bate com a RAM dos save states da largada: altura do contato das rodas a
 ## 0.1 mm e material igual (tests/teste_chao.gd).
 ##   rx01_height.bin   float32, altura do jogo (FUN_00299a60)
@@ -57,11 +57,6 @@ static func do_jogo(p: Vector3) -> Vector3:
 ## direção do mundo do jogo -> remake
 static func dir_do_jogo(d: Vector3) -> Vector3:
 	return Vector3(d.z, d.y, d.x)
-
-
-## ponto do remake -> mundo do jogo
-static func pro_jogo(p: Vector3) -> Vector3:
-	return Vector3(p.z, p.y, p.x + Z0)
 
 
 func _ready() -> void:

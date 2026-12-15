@@ -9,7 +9,7 @@ truques dele, +0x1b8 maior multiplicador, +0x1c0 combo mais longo em s),
 último banco (+0x28c, relógio da corrida), parado (+8) e o catchup do corpo
 (veículo+0x9d4: +0x720 potência, +0x724 subesterço).
 
-Serve pra comparar com tests/medir_truques_ia.gd (o nosso).
+Serve pra comparar com tests/medir/medir_truques_ia.gd (o nosso).
 Uso:
     python re/truques_ram.py save1.p2s [save2.p2s ...]
 """

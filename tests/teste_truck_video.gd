@@ -1,6 +1,7 @@
 extends SceneTree
-## Truck na largada do RX01 contra os vídeos do Matheus (tests/ref_buccaneer_
-## video.json: Buccaneer de fábrica, HUD lido em todos os quadros). Acelerador
+## Truck na largada do RX01 contra os vídeos do Matheus
+## (tests/ref/ref_buccaneer_video.json: Buccaneer de fábrica, HUD lido em todos
+## os quadros). Acelerador
 ## no fundo e volante reto; com VIRA=-1 (esquerda) ou 1, vira tudo no tempo
 ## "vira_em" do vídeo da curva e compara a queda de velocidade. Imprime km/h
 ## do jogo x remake (HUD do jogo = 1.06 x a velocidade pra frente; entre
@@ -22,7 +23,7 @@ var yaw0 := 0.0
 
 
 func _initialize() -> void:
-	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_buccaneer_video.json"))
+	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_buccaneer_video.json"))
 	vira = float(OS.get_environment("VIRA")) if OS.has_environment("VIRA") else 0.0
 	terrain = Terrain.new()
 	root.add_child(terrain)

@@ -184,7 +184,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   124 x 120°, derrapagem −68 x −60°, giro 178 x 179°/s. No jogo o carro
   também roda segurando o volante todo.
 - **Segurando o R1** (botão da embreagem, 5 save states fm_* em
-  tests/ref_derrapagem.json, 30 a 148 km/h virando e acelerando): botão
+  tests/ref/ref_derrapagem.json, 30 a 148 km/h virando e acelerando): botão
   0x384/0x388 = 1, embreagem 0x2ec = 0 (aberta pelo 0x20c558), motor no
   limitador (8000 a 8100 rpm, 0x2c4 batendo 0.3/0.6), Clutch Turn 0x74c = 0.
   O remake dá a mesma força por roda (0.13 kN no pior dos 11 estados) e o
@@ -931,7 +931,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   curva). Parado (largada) o ponto e o chão coincidem.
 - Conferido: contato das rodas (W+0x130) e material (W+0x140) dos 6 save
   states da largada: altura a 0,1 mm, material 2 (COMMON_3 TARMAC) igual.
-  tests/teste_chao.gd + tests/ref_ram_chao.json.
+  tests/teste_chao.gd + tests/ref/ref_ram_chao.json.
 - Largada: centro das rodas no jogo (580.8, z 1564.3), frente a −115,1°;
   no remake (540.3, 580.8) e −154,9° (main.gd SPAWN_XZ/SPAWN_YAW).
 - Atrito por material (0x20d568): cada roda no chão copia 3 campos do
@@ -940,7 +940,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   material −1 dá (1, 0, 0) e não soma. Médias 0x780/0x784/0x788 = soma das
   rodas com material / rodas no chão (0x3c8); no ar, 0. Tabela do carro =
   24 registros (o loader 0x3a9608 aloca 0x900), igual nos 6 save states
-  (tests/ref_ram_chao.json "tabela").
+  (tests/ref/ref_ram_chao.json "tabela").
   Registro (conferido na RAM, 13 materiais): +0x00 atrito = override
   "FRICTION TYRE <classe> <valor>" do Materials.xml (DIRT_BUDGET: 0.80
   terra, 0.69 fora da pista, 1.10 asfalto), +0x04 Hardness, +0x08 Damping,
@@ -987,7 +987,7 @@ fora do git); parâmetros em data/sound_database.xml (Audio/SoundDatabase.xml).
   ~0.48 s, release linear 0.17 s; loop do cascalho (GRAVELEMENT2): ataque
   na hora, release 0.17 s. No cascalho escuro do RX01 (GRAVEL/ROCK em
   células de 2 m misturadas com terra) a troca Gravel <-> Dirt acontece ~2
-  vezes por segundo derrapando (tests/gravar_cascalho.gd). Patch com Volume
+  vezes por segundo derrapando (tests/gravar/gravar_cascalho.gd). Patch com Volume
   0 para.
   No ar o volume vai a 0 (tom fica). susp = clamp((W+0xe8 + SuspensionOffset)
   ·SuspensionScale, 0, 1). Volume e tom: fórmulas no cabeçalho do
@@ -2040,7 +2040,7 @@ de profundidade), sem luz e sem névoa. Não portado: SunHalo, rotationSpeed
   remake, então no jogo ângulo + = direita, como o STEER_LEFT espelhado com
   s > 0 do piloto). Volante: -rider_s.
 - Mundo: W = transposição, remake (X, Y, Z) = (z − 1024, y, x) do jogo
-  (Terrain.do_jogo / dir_do_jogo / pro_jogo). Inverter só o x também
+  (Terrain.do_jogo / dir_do_jogo; a volta é (z, y, x + 1024)). Inverter só o x também
   resolveria a mão, mas trocaria a diagonal das células do terreno.
   Pose de um carro do jogo no remake: W·T_jogo·T(−model_offset)·S, yaw do
   remake = 90° − yaw do jogo.

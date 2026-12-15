@@ -4,7 +4,7 @@ hud_textos.py
 Referência dos TEXTOS do HUD tirada da RAM de um save state (PAL): a
 posição de cada letra que o jogo montou (vértices do GS de cada objeto de
 texto) e a tabela da fonte já carregada (largura e caixa de cada caractere).
-Grava tests/ref_hud_textos.json pro tests/teste_hud.gd.
+Grava tests/ref/ref_hud_textos.json pro tests/teste_hud.gd.
 
 Conta do GS (PAL, framebuffer 512 x 512 mostrado em 640 x 480): vértice em
 1/16 de pixel, centro em 2048 -> x da tela 640 = (X/16 - 1792) x 1.25,
@@ -86,11 +86,11 @@ def main():
                 e["classe"] = "tempo"
                 e["valor"] = None if u(o + 0x90) else round(f(o + 0x80), 4)
             out["textos"].append(e)
-    # nomes do layout pelos quadros da RAM (tests/ref_hud_4x3.json): o texto
+    # nomes do layout pelos quadros da RAM (tests/ref/ref_hud_4x3.json): o texto
     # fica no canto (esquerda, topo) do quadro, escala = altura / linha da
     # fonte (o número centrado anda pra esquerda: casa pelo topo e escala)
     import re
-    quadros = json.load(open(os.path.join(PROJ, "tests", "ref_hud_4x3.json")))
+    quadros = json.load(open(os.path.join(PROJ, "tests", "ref", "ref_hud_4x3.json")))
     xml = open(os.path.join(PROJ, "data", "hud_circuit.xml"), encoding="latin-1").read()
     fonte_de = dict(re.findall(r'<(\w+) mObjectType="OBJECT_(?:TEXT|TIMER|INTEGER)"[^>]*mFont="(\w+)"', xml))
     centro = set(re.findall(r'<(\w+) mObjectType="OBJECT_INTEGER"[^>]*mAlignCentre="1"', xml))
@@ -118,8 +118,8 @@ def main():
             e.get("nome") == "PLAYERLIST_TEXT" and e["coluna"] == 1 and e["linha"] == pos_jogador - 1)]
     out["textos"] = [e for e in out["textos"] if "nome" in e]
     out["textos"].sort(key=lambda e: (e["nome"], e.get("linha", 0), e.get("coluna", 0)))
-    json.dump(out, open(os.path.join(PROJ, "tests", "ref_hud_textos.json"), "w", encoding="utf-8"), indent=1)
-    print("[+] %d textos, fontes %s em tests/ref_hud_textos.json" % (len(out["textos"]), list(out["fontes"])))
+    json.dump(out, open(os.path.join(PROJ, "tests", "ref", "ref_hud_textos.json"), "w", encoding="utf-8"), indent=1)
+    print("[+] %d textos, fontes %s em tests/ref/ref_hud_textos.json" % (len(out["textos"]), list(out["fontes"])))
     for e in out["textos"]:
         print("   %-26s %-10s %s %s" % (e["nome"] + ("[%d.%d]" % (e["linha"], e["coluna"]) if "linha" in e else ""),
                                      e.get("classe", "texto"), e["txt"] if e["nome"] != "PLAYERLIST_TEXT" or e["coluna"] == 0 else e["txt"],

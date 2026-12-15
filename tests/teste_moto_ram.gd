@@ -2,7 +2,7 @@ extends SceneTree
 ## Piloto da moto x RAM do jogo (dez/2026): os 5 save states do Matheus com a
 ## Guv'nor 650 (BIKE_10) no atv4-dados (moto_parado, moto_andando,
 ## moto_virando, moto_empinando, moto_voando), lidos pelo re/moto_ram.py em
-## tests/ref_ram_moto.json. Confere, de igual pra igual:
+## tests/ref/ref_ram_moto.json. Confere, de igual pra igual:
 ##  - pose do grafo 0x18f1f8 no estado s da RAM (sem o IK) = a pose que o
 ##    jogo montou (nó 18 no corpo + Mask_Base nos dedos e panos), no
 ##    GDScript E no C++: só bate com a mistura em linha reta sem normalizar
@@ -18,7 +18,7 @@ const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
 const Terrain := preload("res://pista/terrain.gd")
 const Piloto := preload("res://carro/piloto/piloto.gd")
-const REF := "res://tests/ref_ram_moto.json"
+const REF := "res://tests/ref/ref_ram_moto.json"
 const TOL_T := 1e-4             # m
 const TOL_Q := 1e-4
 

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Tela de resultados (menu/resultados.gd) contra a RAM do save state
-## placar_final.p2s do Matheus (tests/ref_resultados.json, re/resultados_ram.py):
+## placar_final.p2s do Matheus (tests/ref/ref_resultados.json, re/resultados_ram.py):
 ##  1. cada texto (cabeçalho, 8 linhas, Continue): canto esquerdo da 1ª letra,
 ##     direito da última, topo e base, na tela 640 x 480 (< 0.5 px);
 ##  2. título "Race Results" girado (0.05 rad em volta do canto de cima à
@@ -9,8 +9,8 @@ extends SceneTree
 ##  3. tempo "mm:ss.cc";
 ##  4. quando aparece (pista/corrida.gd, estado 0x4c18e0): na sua chegada, com
 ##     todos (NOSSO: quem não chegou com o tempo em traços);
-##  5. a pausa (pause.p2s, tests/ref_pausa.json) e a Race again (finish_2.p2s,
-##     tests/ref_de_novo.json): título, opção atual, as outras, a barra; e o
+##  5. a pausa (pause.p2s, tests/ref/ref_pausa.json) e a Race again (finish_2.p2s,
+##     tests/ref/ref_de_novo.json): título, opção atual, as outras, a barra; e o
 ##     seletor dando a volta.
 ## Uso: godot --headless --path . -s res://tests/teste_resultados.gd
 
@@ -48,14 +48,14 @@ func _initialize() -> void:
 		return
 	r.mostrar(CL)
 	print("  resultados (placar_final.p2s):")
-	_layout(r, "res://tests/ref_resultados.json", "Race Results")
+	_layout(r, "res://tests/ref/ref_resultados.json", "Race Results")
 	# pausa (pause.p2s: a 106 km/h, sem o Respot) e Race again (finish_2.p2s)
 	r.abrir_menu("pausa", ["Resume", "RESTART", "QUIT", "Game_options", "Photographer"])
 	print("  pausa (pause.p2s):")
-	_layout(r, "res://tests/ref_pausa.json", "PAUSE MENU")
+	_layout(r, "res://tests/ref/ref_pausa.json", "PAUSE MENU")
 	r.abrir_menu("de_novo", ["RESTART", "EXIT"])
 	print("  race again (finish_2.p2s):")
-	_layout(r, "res://tests/ref_de_novo.json", "Race again")
+	_layout(r, "res://tests/ref/ref_de_novo.json", "Race again")
 	_seletor(r)
 	_fundo(r)
 	r.mostrar(CL)

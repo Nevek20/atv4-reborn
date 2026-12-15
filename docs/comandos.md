@@ -3,6 +3,13 @@
 O CLAUDE.md tem só os do dia a dia. Aqui estão todos, com as variáveis de
 diagnóstico de cada teste e ferramenta.
 
+Onde fica cada script de tests/: os testes (`teste_*.gd`) e os 2 que rodam
+eles (`rodar_tudo.py`, `rodar_testes.py` com o `flattest`) na raiz;
+`tests/ref/` as referências do jogo de verdade (RAM dos save states, vídeos;
+os testes comparam com elas), `tests/print/` os prints, `tests/medir/` as
+medidas e diagnósticos e `tests/gravar/` o que grava vídeo, som ou arquivo
+(o kit do Blender).
+
 ```
 :: testes de física (precisa do Godot de console)
 set GODOT=C:\caminho\Godot_v4.x-stable_win64_console.exe
@@ -19,16 +26,16 @@ python tests/rodar_testes.py --conferir       :: só o speedrun do Sphinx com ok
 python tools/ler_savestate.py arquivo.p2s
 python re/atv_ram.py arquivo.p2s           :: ATV do jogador: comandos, Flip, giro, escalas do empinar, Bicycling, curso, piloto
 python re/moto_ram.py arquivo.p2s          :: piloto da moto: estado, mola, ARSE, origem, máscaras e os 21 nós do grafo (A, B, peso)
-python re/moto_ram.py --json tests/ref_ram_moto.json <dados>/savestates/moto_*.p2s   :: refaz a referência do teste_moto_ram
+python re/moto_ram.py --json tests/ref/ref_ram_moto.json <dados>/savestates/moto_*.p2s   :: refaz a referência do teste_moto_ram
 python re/atv_piloto_ram.py arquivo.p2s    :: piloto do ATV: estado, ARSE, origem, LOD e os 15 nós do grafo (A, B, peso; confere peso = estado x LOD)
-python re/atv_piloto_ram.py --json tests/ref_ram_atv.json <dados>/savestates/atv_{parado_vira,empinando,2rodas,ar_puxando,mortal,cl01_largada}.p2s   :: refaz a referência do teste_atv_ram
+python re/atv_piloto_ram.py --json tests/ref/ref_ram_atv.json <dados>/savestates/atv_{parado_vira,empinando,2rodas,ar_puxando,mortal,cl01_largada}.p2s   :: refaz a referência do teste_atv_ram
 python tools/ler_savestate.py arquivo.p2s --json estado.json   :: estado do carro pro remake
 python re/ia_alvo_ram.py arquivo.p2s     :: save com rivais: velocidade-alvo e pedais do jogo x a nossa conta (coluna exe = arco 2 do 0x35a150)
 python re/truques_ram.py a.p2s b.p2s     :: Score de cada corredor na RAM: pontos por minuto, maior combo, combo mais longo, catchup do corpo
 python re/ia_vizinhos_ram.py arquivo.p2s :: save com rivais: a percepção de cada um (vizinhos, setor, distâncias, tempo até bater)
 
 :: print do carro parado (na nuvem: xvfb-run -a ... --rendering-driver opengl3)
-%GODOT% --path . -s res://tests/print_tela.gd -- print.png lado
+%GODOT% --path . -s res://tests/print/print_tela.gd -- print.png lado
 :: + CAM_OFF=0.3,0.9,-4 CAM_ALVO=0,0.85,-2.6 câmera livre (frame do jogo); PICK=x,y;x,y diz
 ::   a malha, textura, UV e ponto do jogo embaixo de cada pixel do print; CULL=0 carroceria com as 2 faces
 ::   CAM_MODELO=1 põe CAM_OFF/CAM_ALVO no frame do modelo (os pontos do jogo e do PICK), CAM_FOV=40
@@ -56,22 +63,22 @@ set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_batida.gd   :: Sto
 %GODOT% --headless --path . -s res://tests/teste_camera_ram.gd    :: câmera parada x RAM de 6 save states (4 buggies, 2 trucks)
 %GODOT% --headless --path . -s res://tests/teste_camera_piloto.gd :: câmera do piloto: freada, curva, FOV, borrão, mouse (números de projeto)
 %GODOT% --headless --path . -s res://tests/teste_camera_orbita.gd  :: órbita: solto = câmera do jogo, lados, 3 voltas, volta curta, chão, mouse
-%GODOT% --path . --write-movie camera.avi --fixed-fps 60 -s res://tests/gravar_camera.gd -- 0   :: prévia: acelera, freia, curva e olha pro lado (EFEITOS=0 sem efeitos)
+%GODOT% --path . --write-movie camera.avi --fixed-fps 60 -s res://tests/gravar/gravar_camera.gd -- 0   :: prévia: acelera, freia, curva e olha pro lado (EFEITOS=0 sem efeitos)
 %GODOT% --headless --path . -s res://tests/teste_largada.gd       :: largada do Renegade no RX01 x vídeo PAL e save states
 %GODOT% --headless --path . -s res://tests/teste_pedais.gd        :: freio parado, ré pelo freio, corte no ar (0x202df0)
 %GODOT% --headless --path . -s res://tests/teste_derrapagem.gd    :: remake no estado da RAM: força por roda, 1.16 s de derrapagem, sujeira e lama das rodas
 %GODOT% --headless --path . -s res://tests/teste_volante.gd       :: punhos do piloto no aro nos 25 carros (0 cm), giro do volante, braço (cotovelo, pulso, torção) e pulo por passo (VEHS=25, BANCO=x,y,z, AVANCO=m, PERFIL=1)
-%GODOT% --headless --path . -s res://tests/medir_cabine.gd        :: folga da cabeça até o teto, olho da câmera do piloto x cabeça e cotovelo x porta, por carro
-%GODOT% --path . -s res://tests/print_piloto.gd -- /tmp/pil          :: prints do piloto sem carroceria (VEHS=0,25 VISTAS=lado,frente,cima,maos,maos_cima,maos_lado; CORPO=1)
+%GODOT% --headless --path . -s res://tests/medir/medir_cabine.gd        :: folga da cabeça até o teto, olho da câmera do piloto x cabeça e cotovelo x porta, por carro
+%GODOT% --path . -s res://tests/print/print_piloto.gd -- /tmp/pil          :: prints do piloto sem carroceria (VEHS=0,25 VISTAS=lado,frente,cima,maos,maos_cima,maos_lado; CORPO=1)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_treme.gd -- 0   :: volante tremendo: parado, reto, derrapando, solto
 %GODOT% --headless --path . -s res://tests/teste_som.gd           :: som do motor: loops, tom e crossfade nos buggies, trucks, ATVs e motos (+ o bônus)
 %GODOT% --headless --path . -s res://tests/teste_sfx.gd           :: tom do pneu x pitch das vozes do SPU em 7 save states; material da FL x RAM
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ladeira.gd -- 0   :: pneu parado em barranco: som não pode piscar
-%GODOT% --path . --write-movie cascalho.avi --fixed-fps 60 -s res://tests/gravar_cascalho.gd -- 0  :: derrapando no cascalho escuro: trocas Gravel/Dirt e áudio do pneu
+%GODOT% --path . --write-movie cascalho.avi --fixed-fps 60 -s res://tests/gravar/gravar_cascalho.gd -- 0  :: derrapando no cascalho escuro: trocas Gravel/Dirt e áudio do pneu
 %GODOT% --headless --path . -s res://tests/teste_motor_treme.gd   :: peças e faces do motor que treme nos 25 carros (VEHS=13,14 só esses)
 %GODOT% --headless --path . -s res://tests/teste_motor_anima.gd   :: ventoinhas, polias e correia nos 25 (nada some, correia encosta)
 %GODOT% --headless --path . -s res://tests/teste_luzes.gd         :: cor do vértice nos materiais e lanterna de freio e ré nos 25 (acende e apaga)
-CAM_MODO=3 %GODOT% --path . -s res://tests/print_tela.gd -- p.png jogo 23   :: print com a câmera do main (2 capô / guidão no ATV, 3 para-choque)
+CAM_MODO=3 %GODOT% --path . -s res://tests/print/print_tela.gd -- p.png jogo 23   :: print com a câmera do main (2 capô / guidão no ATV, 3 para-choque)
 ::   HUD=0 sem o texto de ajuda e o FPS; ARFAR=30 carro congelado com o bico 30° pra cima (- = endo)
 ::   PRELOAD=1,0.6 barra do PreLoad do HUD forçada no ATV (azul 0..1, pico vermelho 0..1; sem HUD=0)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_preload.gd   :: PreLoad do ATV: máquina de estados do 0x213438, XML, barra do HUD e rampa de 12° com e sem o tapa
@@ -98,28 +105,28 @@ set GIRO_DEBUG=1 & %GODOT% --headless --path . -s res://tests/teste_luzes.gd   :
 :: + print_tela com FAROL=1/0 força o farol aceso/apagado
 :: + print_tela com FREIO=1/0 e RE=1/0 forçam lanterna e ré acesas/apagadas, COR_VERTICE=0 tira a cor do vértice
 :: + print_tela com PECAS=Bumper:BUMPER_04_HEAVYCLASS_LARGE,Alloy:WHEEL_05 monta com peças da oficina só no print, RESGATADA=SandStorm pinta com a resgatada, CORES=base:71,primary:20 pinta com as cores da oficina (índice da paleta)
-%GODOT% --path . --write-movie motor.avi --fixed-fps 60 -s res://tests/gravar_motor.gd -- 7   :: prévia: lenta, 7000 e volta (CAM_OFF/CAM_ALVO)
-%GODOT% --path . --write-movie fumaca.avi --fixed-fps 60 -s res://tests/gravar_fumaca.gd -- 0  :: câmera presa no cano acelerando (FUMACA_COR=1 vermelha)
+%GODOT% --path . --write-movie motor.avi --fixed-fps 60 -s res://tests/gravar/gravar_motor.gd -- 7   :: prévia: lenta, 7000 e volta (CAM_OFF/CAM_ALVO)
+%GODOT% --path . --write-movie fumaca.avi --fixed-fps 60 -s res://tests/gravar/gravar_fumaca.gd -- 0  :: câmera presa no cano acelerando (FUMACA_COR=1 vermelha)
 %GODOT% --headless --path . -s res://tests/teste_poeira.gd        :: poeira dos pneus na largada do RX01: parado não, asfalto não, terra sim, rastro no pulo
-%GODOT% --path . -s res://tests/print_largada.gd -- largada.png   :: largada do RX01 na câmera de corrida sem HUD (comparar cor com print do jogo; QUADRO=n)
+%GODOT% --path . -s res://tests/print/print_largada.gd -- largada.png   :: largada do RX01 na câmera de corrida sem HUD (comparar cor com print do jogo; QUADRO=n)
 %GODOT% --headless --path . -s res://tests/teste_objetos.gd       :: objetos do RX01: 707 instâncias, no chão, céu, largada livre, guard-rail segura o carro
 %GODOT% --headless --path . -s res://tests/teste_agua.gd          :: poça do RX01 x 2 save states: caixa, profundidade por roda, lama, arrasto, espirro e som
 %GODOT% --headless --path . -s res://tests/teste_quebra.gd        :: cercas que quebram (60 km/h passa, 4 km/h segura) e fardo que sai empurrado e volta
-set VEL=30 & %GODOT% --headless --path . -s res://tests/medir_perda.gd   :: quanto o carro perde na cerca e no fardo (0/30/60°), com x sem o objeto
-%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_cerca_batida.gd   :: batidas nas cercas (ângulo, ponta, emenda, 40/70 km/h) x o mesmo caminho sem a cerca; VELS ANGS DESL GUINADA THR N_CERCAS TUDO=1
+set VEL=30 & %GODOT% --headless --path . -s res://tests/medir/medir_perda.gd   :: quanto o carro perde na cerca e no fardo (0/30/60°), com x sem o objeto
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir/medir_cerca_batida.gd   :: batidas nas cercas (ângulo, ponta, emenda, 40/70 km/h) x o mesmo caminho sem a cerca; VELS ANGS DESL GUINADA THR N_CERCAS TUDO=1
 :: SEM_PREVISAO=1 desliga a previsão da quebra das cercas (sobra só a rede dos contatos)
-%GODOT% --path . --write-movie poeira.avi --fixed-fps 30 -s res://tests/gravar_poeira.gd -- 0  :: sai pra terra na câmera de corrida (SEM_POEIRA=1, POEIRA_COR=1)
+%GODOT% --path . --write-movie poeira.avi --fixed-fps 30 -s res://tests/gravar/gravar_poeira.gd -- 0  :: sai pra terra na câmera de corrida (SEM_POEIRA=1, POEIRA_COR=1)
 %GODOT% --headless --path . -s res://tests/teste_pedras.gd        :: pedrinhas: larga na terra, vira (VIRA=7): parado não, ~80 vivas, pro lado derrapando
-%GODOT% --path . --fixed-fps 60 -s res://tests/gravar_pedras.gd -- 0 pedras   :: prints da largada na terra (QUANDO=0.6,1.0,1.4; SEM_PEDRAS=1, PEDRAS_COR=1, VIRA=1)
+%GODOT% --path . --fixed-fps 60 -s res://tests/gravar/gravar_pedras.gd -- 0 pedras   :: prints da largada na terra (QUANDO=0.6,1.0,1.4; SEM_PEDRAS=1, PEDRAS_COR=1, VIRA=1)
 set VEL=20 & %GODOT% --headless --path . -s res://tests/teste_lascas.gd   :: lasquinhas e som da batida: Storm numa parede (20 m/s = 3 lascas + BigImpact, 10 m/s = 0 + SmallImpact, até 8 vivas, 4 s)
-%GODOT% --path . --fixed-fps 60 -s res://tests/gravar_lascas.gd -- 0 lascas    :: prints depois da batida (QUANDO=0.1,0.3,1.0; VEL=25, LASCAS_COR=1)
+%GODOT% --path . --fixed-fps 60 -s res://tests/gravar/gravar_lascas.gd -- 0 lascas    :: prints depois da batida (QUANDO=0.1,0.3,1.0; VEL=25, LASCAS_COR=1)
 :: + print_tela com MOTOR_COR=1 pinta de vermelho as peças que tremem, VENTOINHA_COR=1 as ventoinhas que giram, ACEL=1 acelera com o carro congelado (alavanca e polegar do ATV), ACEL_COR=1 pinta a alavanca de vermelho
-%GODOT% --path . --write-movie previa.avi --fixed-fps 60 -s res://tests/gravar_som.gd -- 8   :: prévia com áudio (acelera e solta; VIRA=5 derrapa, SEM_MOTOR=1, SOM_PASTA=<pasta dos loops> troca o motor pra comparar variantes)
+%GODOT% --path . --write-movie previa.avi --fixed-fps 60 -s res://tests/gravar/gravar_som.gd -- 8   :: prévia com áudio (acelera e solta; VIRA=5 derrapa, SEM_MOTOR=1, SOM_PASTA=<pasta dos loops> troca o motor pra comparar variantes)
 set VEL=110 & %GODOT% --headless --path . res://tests/teste_entrada.tscn   :: reto até VEL e vira tudo: quando passa de 20° (jogo: 110 não derrapa)
 :: + SOLTA=1.3 solta o volante (DEPOIS=-1 contra-esterça, ACEL=0 solta o acelerador), DUR=8 segundos depois de virar
-%GODOT% --headless --path . -s res://tests/medir_tremor.gd -- 60 tremor.csv  :: distância câmera-carro por quadro
+%GODOT% --headless --path . -s res://tests/medir/medir_tremor.gd -- 60 tremor.csv  :: distância câmera-carro por quadro
 
-set TEMPO_CARGA=1& %GODOT% --headless --path . -s res://tests/tempo_carga.gd   :: ms de cada etapa da carga (VEH=n, índice da frota)
+set TEMPO_CARGA=1& %GODOT% --headless --path . -s res://tests/medir/tempo_carga.gd   :: ms de cada etapa da carga (VEH=n, índice da frota)
 
 :: casco de colisão de cada carro (esferas do VehicleWorld.hsc pelo id) -> data/vehicles/<id>_casco.json
 python tools/casco.py <unpacked>          :: --tabela mostra a caixa de todos os cascos do archive
@@ -137,21 +144,21 @@ set PISTA=cl01& %GODOT% --path .
 :: modelos, texturas e cúpulas do céu -> assets/pista/rx01)
 python tools/rx01_objetos.py <unpacked>          :: --so-json só o JSON; depois abrir o editor (importa os .obj)
 python tools/rx01_objetos.py <unpacked> --pista cl01   :: objetos e céu da CL01 (data/cl01_objetos.json, assets/pista/cl01)
-%GODOT% --path . --write-movie corrida.avi --fixed-fps 30 -s res://tests/gravar_corrida.gd  :: vídeo da largada: intro, acelerando preso, VAI (DEPOIS=6 s, PULAR=1 pula a intro, CHECA_NAN=1 acha nó com NaN)
+%GODOT% --path . --write-movie corrida.avi --fixed-fps 30 -s res://tests/gravar/gravar_corrida.gd  :: vídeo da largada: intro, acelerando preso, VAI (DEPOIS=6 s, PULAR=1 pula a intro, CHECA_NAN=1 acha nó com NaN)
 %GODOT% --headless --path . -s res://tests/teste_corrida.gd   :: modo corrida: introdução, espera acelerando sem andar, VAI pra frente, 5 voltas pelo traçado, atalho pela linha não conta
 %GODOT% --headless --path . -s res://tests/teste_batida_carros.gd   :: rival a VEL km/h (50) na traseira do jogador: cascos do VehicleVehicle, empurrão, lasquinhas, som Vehicle
-%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_truques_ia.gd   :: Score dos rivais em 2 voltas: slides, AirTime (onde), bancos, catchup médio; CU=s fixa o catchup, SEMENTE, VOLTAS; RIVAL_CARRO=nome põe os 7 rivais nesse carro (vale na corrida normal também); SEMENTE_IA=n fixa o sorteio da IA (pilotos, carros do grid, desvio da Skill, relógio do #5; vale na corrida normal: a mesma corrida em qualquer FPS)
-%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_cpu.gd   :: CPU da corrida com 8 carros: física e process por parte (IA, batida, visual, script do carro), quadro real e cada nó
-%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_ordem_fx.gd   :: efeitos transparentes que se cruzam na tela trocando de ordem (pisca): trocas por par, PASSOS=n
-godot --path . --resolution 480x270 --rendering-method forward_plus --rendering-driver vulkan --fixed-fps 50 -s res://tests/medir_pisca_fx.gd   :: pixels piscando na imagem (sobe e desce num quadro); ORDEM_FX=0 sem a ordem pelo carro, SAIDA=pasta grava os PNG, INICIO/QUADROS/LIMIAR
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir/medir_truques_ia.gd   :: Score dos rivais em 2 voltas: slides, AirTime (onde), bancos, catchup médio; CU=s fixa o catchup, SEMENTE, VOLTAS; RIVAL_CARRO=nome põe os 7 rivais nesse carro (vale na corrida normal também); SEMENTE_IA=n fixa o sorteio da IA (pilotos, carros do grid, desvio da Skill, relógio do #5; vale na corrida normal: a mesma corrida em qualquer FPS)
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir/medir_cpu.gd   :: CPU da corrida com 8 carros: física e process por parte (IA, batida, visual, script do carro), quadro real e cada nó
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir/medir_ordem_fx.gd   :: efeitos transparentes que se cruzam na tela trocando de ordem (pisca): trocas por par, PASSOS=n
+godot --path . --resolution 480x270 --rendering-method forward_plus --rendering-driver vulkan --fixed-fps 50 -s res://tests/medir/medir_pisca_fx.gd   :: pixels piscando na imagem (sobe e desce num quadro); ORDEM_FX=0 sem a ordem pelo carro, SAIDA=pasta grava os PNG, INICIO/QUADROS/LIMIAR
   (PERF_CARRO=1 antes: também o car.gd por parte do passo: rodas, pneus, efeitos, piloto, suspensão...)
-bash: TIMEFORMAT=%U; time $GODOT --headless --path . --fixed-fps 50 -s res://tests/bench_corrida.gd   :: CPU de uma corrida fixa de 15 s (comparar versões; PASSOS=1 = só o carregamento)
+bash: TIMEFORMAT=%U; time $GODOT --headless --path . --fixed-fps 50 -s res://tests/medir/bench_corrida.gd   :: CPU de uma corrida fixa de 15 s (comparar versões; PASSOS=1 = só o carregamento)
 %GODOT% --headless --path . -s res://tests/teste_reposicao_auto.gd   :: reposição automática do jogo: corredor do AIT, fora da pista 3.2 s, contramão 5.2 s, botão (40 mph), checkpoint perdido 4.2 s (tipo 3), fantasma depois de repor, rival espera 0.3 s, capotado repõe (0.69 + 0.3 s)
 %GODOT% --headless --path . -s res://tests/teste_reposicao.gd   :: as 14 caixas de reposição do RX01: cada uma pede (0.3 s + tela preta) e repõe na linha, chão plano, longe dos rivais
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ia.gd   :: rivais da IA: 1 volta (VOLTAS=n, SEMENTE=n, DBG=1 quem fica lento, IA_LOG=1 reposições e ré, IA_TRACE=<nome> a cada 5 passos com o comportamento e a fase do ultrapassar, IA_TRACE_TUDO=1 todo passo); no fim, por rival, quantas vezes o ultrapassar (#5) entrou e os segundos em cada fase
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_corrida_cl01.gd   :: corrida na CL01 (ATV_10 pela IA + 7 rivais de ATV): reta da largada, checkpoints do portão e da volta, todos fecham a 1ª volta; IA_LOG=1 mostra o tipo de cada reposição (1 contramão, 2 fora, 3 checkpoint)
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_portao.gd   :: portão da largada da CL01: de pé e deitado x RAM, espera [0, 2), trava 0x205230 depois de 1 s (o ATV bate e volta, não vira, o piloto inclina), soltura na queda (16 passos), demora dos rivais, batente
-%GODOT% --path . --fixed-fps 50 -s res://tests/print_ia.gd -- ia   :: prints da corrida com rivais (QUANDO=-1,2,25: -1 = no grid)
+%GODOT% --path . --fixed-fps 50 -s res://tests/print/print_ia.gd -- ia   :: prints da corrida com rivais (QUANDO=-1,2,25: -1 = no grid)
 python tools/ia_dados.py <unpacked>             :: pilotos (AIPlayers) e catchup -> data/ia.json
 python tools/rx01_corrida.py <unpacked>          :: traçado da IA, checkpoint e voltas do RX01 -> data/rx01_corrida.json
 python tools/rx01_corrida.py <unpacked> --pista cl01   :: o mesmo da CL01 (evento Supercross) -> data/cl01_corrida.json: 2 checkpoints, rota em grafo (anel + reta da largada), holeshot
@@ -182,9 +189,6 @@ python tools/montar_assets.py [<dados>]  :: padrão ../atv4-dados; --so carros p
 python tools/montar_assets.py --so editados   :: só as carrocerias editadas: <dados>/modelos_editados/<pasta>/*_editado.obj/.mtl -> assets/carros/<pasta>, .blend -> kit_blender/ (não sobrescreve a editada aqui e ainda não guardada; avisa)
 python tools/montar_assets.py --guardar-editados   :: o contrário: assets/carros/*/*_editado.* e kit_blender/*.blend pro <dados>/modelos_editados (depois é o commit no atv4-dados)
 
-:: assets/ das pastas antigas (renegade, sphinx, fx, sfx, rx01, terrain...) pras novas (carros/, pista/, efeitos/, sons/)
-python tools/migrar_assets.py            :: --ver só mostra; depois %GODOT% --headless --path . --import
-
 :: assets dos 12 buggies (modelo, peças, freios, rodas, pintura; + <modelo>_camada.obj com o 2º UV) -> assets/carros/buggy_NN
 python tools/gerar_buggies.py <unpacked> [<texturas>]   :: sem a pasta: "texturas" do lado da unpacked; para se não achar .png
 python tools/gerar_buggies.py <unpacked> [<texturas>] --classe truck   :: os 12 trucks -> assets/carros/truck_NN, data/vehicles/truck_NN*
@@ -208,16 +212,16 @@ python tools/piloto_pintura.py <unpacked>   :: textura do piloto montada como o 
 %GODOT% --headless --path . -s res://tests/teste_ajuste.gd           :: Tune & Setup: marchas/final custom, Level0 ignora a final, amortecedor, o que cada câmbio libera, Renegade curto x longo
 python tools/hud_jogo.py <unpacked>       :: HUD do jogo -> assets/hud (texturas, caixas, fontes, kerning, textos das mensagens, seta.obj) e data/hud_circuit.xml
 python tools/fex_jogo.py <unpacked>       :: telas do menu (.fex) -> data/fex_resultados.json (tela de resultados) e assets/ui (texturas, fonte grande, textos)
-python re/resultados_ram.py placar_final.p2s  :: referência da tela de resultados na RAM -> tests/ref_resultados.json
-python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json   :: a da pausa (--so "a,b": só esses textos; finish_2.p2s -> tests/ref_de_novo.json)
+python re/resultados_ram.py placar_final.p2s  :: referência da tela de resultados na RAM -> tests/ref/ref_resultados.json
+python re/resultados_ram.py pause.p2s --saida tests/ref/ref_pausa.json   :: a da pausa (--so "a,b": só esses textos; finish_2.p2s -> tests/ref/ref_de_novo.json)
 %GODOT% --headless --path . -s res://tests/teste_parachoque.gd       :: para-choque: 8 do catálogo + Nenhum, no ponto BUMPER da frota toda, Storm/Chimera sem, não mexe na física, lâmpadas no farol; barra de luz do teto do tamanho do carro
 %GODOT% --headless --path . -s res://tests/teste_hud.gd             :: HUD do jogo x RAM: 50 quadros a 640x480, conta-giros em tela larga, ponteiro/barras/velocidade dos save states, kerning
 %GODOT% --headless --path . -s res://tests/teste_resultados.gd      :: resultados, pausa e Race again x RAM (placar_final, pause, finish_2), seletor, formato do tempo, quando aparece
-IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://tests/mapa_lente.gd   :: mapa da cor da lente (R freio, W ré, w claro na sombra) numa caixa do frame do jogo; STATS=x0,x1,y0,y1 dá brilho/saturação/z (pra LUZES_NOSSAS e MASCARA_CARRO); FRENTE=1 olha de frente (farol), TEX=1 uma letra por textura com o retângulo de UV (farol.gd LAMPADAS_CARRO)
+IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://tests/medir/mapa_lente.gd   :: mapa da cor da lente (R freio, W ré, w claro na sombra) numa caixa do frame do jogo; STATS=x0,x1,y0,y1 dá brilho/saturação/z (pra LUZES_NOSSAS e MASCARA_CARRO); FRENTE=1 olha de frente (farol), TEX=1 uma letra por textura com o retângulo de UV (farol.gd LAMPADAS_CARRO)
 %GODOT% --headless --path . -s res://tests/teste_pecas_carregam.gd   :: toda peça do pecas.json dos 48 veículos carrega como malha (o .obj existe, importou e não está vazio); sem isso o carro monta sem a peça (o HUD mostra FALTANDO)
 %GODOT% --headless --path . -s res://tests/teste_menu_veiculos.gd   :: menu de veículos do Tab (menu/selecao.gd): 4 abas por classe, cada veículo numa só, até 13 por aba, cabe em 720 px, abre no de agora, setas trocam a aba, escolher monta e fecha
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_pausa.gd   :: pausa na corrida (congela, HUD some, Respot só parado, Esc volta, Quit com ARE YOU SURE?, sons) e Race again (Restart / Exit)
-%GODOT% --path . --resolution 640x480 -s res://tests/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
+%GODOT% --path . --resolution 640x480 -s res://tests/print/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
 %GODOT% --headless --path . -s res://tests/teste_truques.gd         :: Score: estados, 1º quadro da RAM, fórmulas do exe, combo x multiplicador, HUD e o carro pulando/derrapando
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd  :: manobras do ATV: tabela, desgaste, leitor de botões, controlador, pontos, giro, chão, queda e o ATV_10 caindo de 12 m
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda.gd  :: queda do piloto do ATV (0x201f30): a conta da força, de lado, capotado, pouso de bico, parede, piloto jogado (a reserva sem ragdoll), reposição 2 s depois (QUEDA_LOG=<cena> imprime o passo a passo). QUEDA_LOG=1 em qualquer teste ou no jogo imprime cada queda (quem, motivo, regra, quadro, o que bateu)
@@ -230,28 +234,28 @@ IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://te
 %GODOT% --headless --path . -s res://tests/teste_paralama.gd   :: para-lama aberto (NOSSO): nenhum pneu parado dentro da lataria nos 36 carros, abre só os 5 que encostam no jogo, roda aberta com a folga do corte (Hurricane 7 cm), sem a melhoria o Hurricane volta pro jogo
 %GODOT% --headless --path . -s res://tests/teste_modelo_editado.gd   :: carroceria editada (NOSSO, modelo_editado): lido x importado igual (3 carros), camada de sujeira refeita = a do jogo, editada sem pneu dentro, origem igual, desligada = o jogo; com Blender (BLENDER= ou no PATH) a ida e volta pelo kit e o corte automático só nas rodas que ainda encostam
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_ia_manobra.gd  :: rival de ATV fazendo manobra (0x350858): tabela, previsão do tempo no ar, trava de 2 m, sorteio, solta e um ATV de verdade
-%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir_ia_manobra.gd -- 120  :: medição: pulos dos rivais na CL01, tempo previsto x voado, manobras e quedas
+%GODOT% --headless --path . --fixed-fps 50 -s res://tests/medir/medir_ia_manobra.gd -- 120  :: medição: pulos dos rivais na CL01, tempo previsto x voado, manobras e quedas
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_levantar.gd  :: levantar (Post_Crash) antes dos 2 s da reposição: 48 tombos no RX01, melhoria ragdoll_protege x o jogo; o pedido da reposição (jogo aos 2 s, levantar_espera depois do clipe acabar)
-%GODOT% --path . --fixed-fps 50 -s res://tests/print_levantar.gd -- saida   :: prints da queda no jogo de verdade (câmera da queda e tela preta): <saida>_<t>.png; FOTOS=1.6,2.4 (s depois da queda), LINK=5 VEL=5 LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo), VEICULO=BIKE_10 (a moto)
+%GODOT% --path . --fixed-fps 50 -s res://tests/print/print_levantar.gd -- saida   :: prints da queda no jogo de verdade (câmera da queda e tela preta): <saida>_<t>.png; FOTOS=1.6,2.4 (s depois da queda), LINK=5 VEL=5 LADO=1 GIRO=30 (o caso), DESLIGAR=levantar_espera (o jogo), VEICULO=BIKE_10 (a moto)
 %GODOT% --headless --path . -s res://tests/teste_moto.gd       :: moto (2 rodas, equilíbrio 0x2138e8) na reta do RX01: parada, reta e curva pros 2 lados x o alvo do jogo; guidão + garfo; piloto (pé no chão parado, direção, mãos no guidão, C++ = GDScript); MOTO=BIKE_05 troca (padrão BIKE_10)
 %GODOT% --headless --path . -s res://tests/teste_moto_ram.gd   :: piloto da moto x os 5 saves (ref_ram_moto.json): pose do grafo = a do jogo em 1e-6 (GDScript e C++), máscara dos dedos e panos, ARSE, origem, saída da mola
 %GODOT% --headless --path . -s res://tests/teste_atv_ram.gd    :: piloto do ATV x os 6 saves (ref_ram_atv.json): pose do grafo = a do jogo em 1e-6 (GDScript e C++, dedos e panos fixos, LOD), ARSE, origem
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_moto_queda.gd   :: queda do piloto da moto (a do ATV): parada/reta/curva não cai, deitada e na parede cai, ragdoll / nó do crash, reposição 2 s, de volta no banco; MOTO=BIKE_05 troca
-%GODOT% --path . --fixed-fps 50 -s res://tests/print_moto.gd -- saida   :: prints da moto no jogo (câmera do jogo): <saida>_<t>.png; MOTO=BIKE_10 FOTOS=1.2,3.0 ACEL=0.6 VIRA=0.5 VIRA_T=1.6 CAM_MODO=0
+%GODOT% --path . --fixed-fps 50 -s res://tests/print/print_moto.gd -- saida   :: prints da moto no jogo (câmera do jogo): <saida>_<t>.png; MOTO=BIKE_10 FOTOS=1.2,3.0 ACEL=0.6 VIRA=0.5 VIRA_T=1.6 CAM_MODO=0
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda_livre.gd  :: queda no treino livre: pedido aos 2 s com a tela preta, reposto 0.3 s depois no mesmo lugar, a tela volta
-%GODOT% --headless --path . -s res://tests/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)
-%GODOT% --headless --path . -s res://tests/medir_fp_atv.gd -- ATV_10  :: primeira pessoa do ATV: olho x antebraços virando e inclinando
+%GODOT% --headless --path . -s res://tests/medir/medir_cam_guidao.gd  :: câmera do guidão do ATV x mãos do piloto (ângulo até a borda da tela)
+%GODOT% --headless --path . -s res://tests/medir/medir_fp_atv.gd -- ATV_10  :: primeira pessoa do ATV: olho x antebraços virando e inclinando
 %GODOT% --headless --path . -s res://tests/teste_braco_guidao.gd -- [ATV_10] [aspecto]  :: câmera do guidão: corte das luvas e plano de perto fatiando (pose, manobras, mapa do olhar livre com o limite); PARTE=antebraço, LIMITE=0 (mapa cru), COTOVELO=55,60, MANOBRAS=0 ou todas (as 24; a suíte usa todas no ATV_10 e na BIKE_05, teste_braco_guidao@moto)
 print_tela "jogo" com CAM_MODO=4 ou 2 (guidão do ATV): LIVRE=lado,cima (graus, olhar livre; -60 = pra baixo; no guidão passa pelo limite), FP_OSSOS=osso,-osso (ossos_fp), FP_FADE=some,aparece (m)
 %GODOT% --headless --path . -s res://tests/teste_manobra_anima.gd  :: animação da manobra: fases e tempos, máscara do IK pelos eventos, mãos fora do guidão no No Hander, C++ = GDScript, soltar segurando em qualquer quadro volta misturando
 %GODOT% --headless --path . -s res://tests/teste_moto_manobras.gd  :: manobras da moto: tabela do Bike, estados 0x524748, gerente, No Hander, C++ = GDScript, queda segurando
-set MANOBRA=No_Hander & %GODOT% --path . --fixed-fps 50 -s res://tests/print_tela.gd -- p.png lado ATV_10   :: print do piloto segurando a manobra (ATV ou moto: BIKE_10)
+set MANOBRA=No_Hander & %GODOT% --path . --fixed-fps 50 -s res://tests/print/print_tela.gd -- p.png lado ATV_10   :: print do piloto segurando a manobra (ATV ou moto: BIKE_10)
 python re/hud_ram.py arquivo.p2s           :: HUD na RAM do save state: matrizes, ponteiro, números, barras x rpm/marcha/velocidade do carro
-python re/hud_ref.py arquivo.p2s           :: refaz tests/ref_hud_4x3.json (matriz de cada quadro do HUD_CIRCUIT na RAM)
-python re/hud_textos.py arquivo.p2s        :: refaz tests/ref_hud_textos.json (cada letra dos textos do HUD na RAM + a fonte carregada; sem o nome do perfil)
+python re/hud_ref.py arquivo.p2s           :: refaz tests/ref/ref_hud_4x3.json (matriz de cada quadro do HUD_CIRCUIT na RAM)
+python re/hud_textos.py arquivo.p2s        :: refaz tests/ref/ref_hud_textos.json (cada letra dos textos do HUD na RAM + a fonte carregada; sem o nome do perfil)
 %GODOT% --headless --path . -s res://tests/teste_rabo.gd             :: rabo de cavalo: comprimentos, raiz no pino, parado x correndo, balanço virando
 %GODOT% --headless --path . -s res://tests/teste_numero.gd           :: número do perfil (oficina): carro e piloto repintam e salva; rivais com o do AIPlayers
-%GODOT% --headless --path . -s res://tests/medir_escapes.gd -- BUGGY_10 TRUCK_12   :: direção do cano no modelo x ponto EXHAUST (RAIO=0.5, VERTICES=1)
+%GODOT% --headless --path . -s res://tests/medir/medir_escapes.gd -- BUGGY_10 TRUCK_12   :: direção do cano no modelo x ponto EXHAUST (RAIO=0.5, VERTICES=1)
 
 :: motores do Engine Simulator (NN buggy, tNN truck, aNN ATV, bNN moto) e dinamômetro sem tela (Linux)
 python tools/gerar_motores.py
@@ -331,7 +335,7 @@ F2 no mesmo lugar). NÃO CARREGOU: veja o Output do Godot (erro do
 GDExtension) e reabra o editor depois do pull (ele registra o
 bin/atv4_fisica.gdextension na .godot/extension_list.cfg).
 Paridade do que já foi portado (motor, câmbio, pneus, rodas e molas): `set ATV4_CPP=0` volta pro
-GDScript; o tests/bench_corrida.gd imprime posição, rpm e marcha dos 8 carros
+GDScript; o tests/medir/bench_corrida.gd imprime posição, rpm e marcha dos 8 carros
 no fim (e a soma do som), e com 0 e 1 tem que sair igual (e o rodar_testes
 idêntico). Visual, tremida, som do piloto/suspensão e vozes do som do jogo:
 tests/teste_cpp.gd.

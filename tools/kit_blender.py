@@ -156,7 +156,7 @@ def main():
         sys.exit("falta o GODOT (set GODOT=...)")
     tmp = tempfile.mkdtemp(prefix="kit_blender_")
     try:
-        subprocess.run([godot, "--headless", "--path", RAIZ, "-s", "res://tests/kit_blender.gd",
+        subprocess.run([godot, "--headless", "--path", RAIZ, "-s", "res://tests/gravar/kit_blender.gd",
                         "--", a.carro, tmp], check=True)
         info = json.load(open(os.path.join(tmp, "info.json"), encoding="utf-8"))
         os.makedirs(a.saida, exist_ok=True)

@@ -209,42 +209,6 @@ def ler_bac(d):
     return {"dur": dur, "tempos": tempos, "quadros": quadros}
 
 
-def rabo_de_cavalo(ler):
-    """malha do rabo de cavalo na PONY_TAIL_POSE (vértices e normais no espaço
-    do corpo, já dobrado), pra ir inteira no osso "head" do corpo. NOSSO: o
-    rabo não balança (no jogo ele tem os 7 ossos dele; a pose é parada)"""
-    import numpy as np
-    nomes, pais, _esp = ler_skl(ler(SKL_RABO))
-    m = ler_srd(ler(SRD_RABO))
-    arq, ini, tam = BAC_RABO
-    pose = ler_bac(ler(arq)[ini:ini + tam])["quadros"][0]
-
-    def qmat(x, y, z, w):
-        return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-    g = [None] * len(nomes)
-    for b in range(len(nomes)):
-        lm = np.eye(4)
-        lm[:3, :3] = qmat(*pose[b][3:])
-        lm[:3, 3] = pose[b][:3]
-        g[b] = lm if pais[b] < 0 else g[pais[b]] @ lm
-    # pele: pose global x inversa de repouso (a do .srd é em linhas: transpõe)
-    pele = [g[b] @ np.array(m["inv"][b], dtype=float).reshape(4, 4).T for b in range(len(nomes))]
-    pos, nrm = [], []
-    for v, n, ob, pw in zip(m["pos"], m["normal"], m["ossos"], m["pesos"]):
-        acc = np.zeros(3)
-        accn = np.zeros(3)
-        for b, w in zip(ob, pw):
-            if w > 0 and b < len(pele):
-                acc += w * (pele[b] @ np.append(v, 1.0))[:3]
-                accn += w * (pele[b][:3, :3] @ np.array(n))
-        pos.append(acc.tolist())
-        ln = np.linalg.norm(accn)
-        nrm.append((accn / ln if ln > 0 else accn).tolist())
-    return {"pos": pos, "normal": nrm, "uv": m["uv"], "tris": m["tris"]}
-
-
 def rabo_modelo(ler):
     """rabo de cavalo como modelo próprio, como no jogo (FUN_001a9588): os 7
     ossos do PonyTail.skl (PONY_A..PONY_END) com a inversa de repouso do
@@ -296,18 +260,10 @@ def rabo_modelo(ler):
     }
 
 
-def modelo_json(nomes, pais, espelho, m, anim, fonte, rabo=None, osso_cabeca=-1):
+def modelo_json(nomes, pais, espelho, m, anim, fonte):
     r = lambda v: [round(x, 6) for x in v]
     pos, normal, uv = list(m["pos"]), list(m["normal"]), list(m["uv"])
     ossos_v, pesos, tris = list(m["ossos"]), list(m["pesos"]), list(m["tris"])
-    if rabo:
-        base = len(pos)
-        pos += rabo["pos"]
-        normal += rabo["normal"]
-        uv += rabo["uv"]
-        ossos_v += [[osso_cabeca, 0, 0, 0]] * len(rabo["pos"])
-        pesos += [[1.0, 0.0, 0.0, 0.0]] * len(rabo["pos"])
-        tris += [[a + base, b + base, c + base] for a, b, c in rabo["tris"]]
     return {
         "fonte": fonte,
         "ossos": [{"nome": nomes[b], "pai": pais[b], "espelho": espelho[b], "inv": r(m["inv"][b])}
@@ -490,8 +446,7 @@ def main():
     out = modelo_json(nomes, pais, espelho, m, anim,
                       "tools/piloto.py: %s, %s, %s; textura %s" % (SKL, SRD, BAC, TEXTURA))
     # piloto feminino: corpo + rabo de cavalo, que é um modelo à parte com os
-    # ossos dele (balança: carro/piloto/rabo.gd). O rabo_de_cavalo() (preso inteiro
-    # na cabeça) ficou de reserva pra quem não tiver o rabo.gd
+    # ossos dele (balança: carro/piloto/rabo.gd)
     try:
         mf = ler_srd(ler(SRD_F))
         out_f = modelo_json(nomes, pais, espelho, mf, anim,

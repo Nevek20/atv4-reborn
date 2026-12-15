@@ -111,8 +111,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Renegade (o modelo 21711 de antes do Models_4K): os 4 que o Renegade novo
   ainda usa foram junto pra carros/buggy_10, o resto e os .import saíram. Os
   .import não vão mais pro git (cada máquina gera o seu). PC com as pastas
-  antigas: tools/migrar_assets.py move sem gerar nada e apaga os .import
-  velhos (o Godot reimporta).
+  antigas: tools/migrar_assets.py movia sem gerar nada e apagava os .import
+  velhos (saiu na faxina de dez/2026, depois de todo mundo migrar).
 
 ## Física do carro
 
@@ -202,7 +202,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   n vai entender"). tools/kit_blender.py monta o kit de um carro (fora do
   git, kit_blender/ com .gdignore): .blend com a carroceria do jogo pra
   editar, pneus parados (w.xp, o mesmo do corte) e no topo do curso, o
-  corte automático escondido, tudo no frame do .obj (tests/kit_blender.gd
+  corte automático escondido, tudo no frame do .obj (tests/gravar/kit_blender.gd
   exporta as referências), e o texto EXPORTAR.py que grava o
   <modelo>_editado.obj do lado do modelo do jogo (acha o projeto subindo
   as pastas até o project.godot). O jogo lê esse arquivo na hora
@@ -435,7 +435,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - Do jeito que está (Orientation positiva = olha pra cima, o mesmo sinal
     do capô dos buggies, -2 = olha pra baixo, que é o que chega mais perto
     da print do jogo), as mãos ficam 2.7° abaixo da borda da tela
-    (tests/medir_cam_guidao.gd). Falta: o MaxSteerAngle 0.05 (+0x28 da
+    (tests/medir/medir_cam_guidao.gd). Falta: o MaxSteerAngle 0.05 (+0x28 da
     câmera presa; o uso no exe não foi achado) e conferir com o jogo se o
     guidão aparece embaixo.
   - O Matheus (dez/2026): no jogo o guidão também quase não aparecia (fica
@@ -473,7 +473,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
       pintura e a sujeira do piloto vão nele também): com uma face o
       antebraço ficava invisível por dentro;
     - com as medidas novas o olho fica a 0.49 m ou mais do eixo do
-      antebraço virando e inclinando todo (tests/medir_fp_atv.gd; o mais
+      antebraço virando e inclinando todo (tests/medir/medir_fp_atv.gd; o mais
       perto é inclinado pra trás); com o Ctrl o olho vai pra frente com a
       cabeça e as luvas crescem nos cantos da tela, sem entrar na câmera;
     - empinou, a câmera olha mais pra baixo; bico pra baixo, mais pra cima:
@@ -708,7 +708,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   load() devolve a mesma malha a cada cerca e o _materiais dobrava a cor de
   novo (x4, x8); material nosso agora tem meta "rx01" e não é refeito.
   DEBUG_CERCA=1 imprime o impulso de cada contato.
-  tests/medir_perda.gd (mesmo caminho com e sem o objeto): cerca 0.1 a 0.8
+  tests/medir/medir_perda.gd (mesmo caminho com e sem o objeto): cerca 0.1 a 0.8
   km/h a 30 e 60 km/h em 0/30/60°, fardo 1.5 km/h a 20 e ~5 a 55 (física de
   100 kg contra 1.2 t).
   Aproximações NOSSAS (marcadas no código): a quebra é decidida ANTES do
@@ -752,7 +752,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     velocidade de antes do passo) > ShatterImpulse quebra e o carro volta pra
     velocidade de antes + o empurrão de 0.25 t·m/s. Conferido só com a rede
     (SEM_PREVISAO=1): a 60 km/h quebra e o carro segue a 62. Varredura
-    tests/medir_cerca_batida.gd (ângulos 0..60°, pontas, emenda de 2 cercas,
+    tests/medir/medir_cerca_batida.gd (ângulos 0..60°, pontas, emenda de 2 cercas,
     40 e 70 km/h, cada batida contra o mesmo caminho sem a cerca): o caso que
     segurava e jogava o carro (60°, 40 km/h, ponta) sumiu; as 2 marcas que
     sobram param igual sem a cerca (outro objeto no caminho).
@@ -845,7 +845,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - Luz e névoa (PORTA, nov/2026, "a cor tá muito clara", prints do Matheus na
   largada; docs Luz e névoa; main.gd ler_ambiente/_make_environment): o
   leitor do Environment.xml é o 0x1c15d8. Medido no mesmo enquadramento
-  (tests/print_largada.gd, Forward+): o remake estava 30-50% mais claro. (1)
+  (tests/print/print_largada.gd, Forward+): o remake estava 30-50% mais claro. (1)
   O chão tem a LUZ ASSADA na textura (sombra do arco, arquibancadas, morros):
   o jogo desenha a cor dela (chão 78, 72, 66 no print x textura 85, 75, 65).
   terrain.gd: sem luz nem ambiente do Godot, só a sombra dinâmica do carro
@@ -994,7 +994,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Cada emissor é top_level, segue o carro desenhado e a malha tremendo da
   boca (motor_treme.bocas: Renegade no "escape"; Inferno, Trident, Phantom,
   Kraken, McKenzies, Viper, Hurricane e Storm no "motor"; Sphinx, Mosquito e
-  Bulldog a boca não treme). tests/gravar_fumaca.gd (só no Forward+: no
+  Bulldog a boca não treme). tests/gravar/gravar_fumaca.gd (só no Forward+: no
   Compatibility do xvfb as partículas não aparecem).
   Gás com física (nov/2026, pedido do Matheus: "leve força inicial de
   expulsão... o vento relativo deve influenciar... a transição deve ser
@@ -1044,7 +1044,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   fumaça (sem carro), antes x agora, parado e a 72 km/h.
   APROVADO e FECHADO pelo Matheus (nov/2026): "agora sim ficou perfeito".
   Direção dos canos (mesmo pedido: "a do Renegade ta meio torta e a do
-  Chimera pros lados"): tests/medir_escapes.gd acha a peça do cano ligada ao
+  Chimera pros lados"): tests/medir/medir_escapes.gd acha a peça do cano ligada ao
   ponto e mede os anéis. Renegade: o EXHAUST do jogo fica 33 cm à frente e 11
   cm acima da boca (a fumaça nascia fora do cano), o cano sobe 4.3°; Chimera:
   cano reto pra trás (a matriz do jogo apontava pro lado, pela curva do
@@ -1318,7 +1318,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   para-choque à parte).
   Buccaneer, Herbst TT e Hammerhead (dez/2026, lista do Matheus: "não foi
   posto a luz do farol"): nenhum tem textura de farol, a lente é um pedaço
-  de atlas ou é desenhada. Achados com o tests/mapa_lente.gd FRENTE=1 TEX=1
+  de atlas ou é desenhada. Achados com o tests/medir/mapa_lente.gd FRENTE=1 TEX=1
   (o mais da frente, uma letra por textura com o retângulo de UV).
   farol.gd LAMPADAS_CARRO (pela car.chave(), só na carroceria): Buccaneer =
   o farol quadrado cromado do willys_jeep_style_details01 (u 0.54-1.0, v
@@ -1332,7 +1332,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   pintura (_white) usa a pintura de fábrica no farol também (a do Wildcat).
   teste_farol: 9 com lâmpada + o TT desenhado.
   Lanternas, 3ª rodada (dez/2026, prints e lista do Matheus). Ferramenta:
-  tests/mapa_lente.gd (mapa ASCII da cor da lente por célula, com
+  tests/medir/mapa_lente.gd (mapa ASCII da cor da lente por célula, com
   brilho/saturação/z de cada classe num retângulo).
   - Chimera "muito forte, saindo da lanterna": o dele estava pintado de
     vermelho na oficina. A lanterna é desenhada na pintura e a máscara saía
@@ -1486,7 +1486,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   passar por "pra cima", e suavizada), interpolada no jogo: pulo de 0.4 a
   2.6 cm e 1.3 a 3.4° por passo (antes 0.4 a 1.3 cm). Carga: ~50 ms.
   teste_volante imprime cotovelo, pulso, torção e pra onde o cotovelo
-  aponta, e o pulo (PERFIL=1 passo a passo); tests/print_piloto.gd tira
+  aponta, e o pulo (PERFIL=1 passo a passo); tests/print/print_piloto.gd tira
   prints do piloto sem a carroceria (vistas lado, frente, cima, maos;
   janela com CORPO=1).
   Porta e tela (nov/2026, "braço do Fireball varando a tela e a porta"): o
@@ -1514,7 +1514,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   27 a 39) e o teto 62 cm acima da cabeça (trucks 33 a 56); com o banco
   +21 cm (e 9 pra frente) fica 35 / 47, braço 89% SEM o AVANCO_VOLANTE e o
   olho da câmera do piloto volta pra 19 cm acima do osso da cabeça (antes
-  39; os outros 15 a 30). tests/medir_cabine.gd (teto, olho x cabeça).
+  39; os outros 15 a 30). tests/medir/medir_cabine.gd (teto, olho x cabeça).
   Depois TT, Goliath e Chimera ("baixinhos", mesmo critério): TT +10 cm
   (teto 56 -> 46), Goliath +8 (aro 46 cm acima do banco; teto 45 -> 37),
   Chimera +15 e 20 pra frente sem o AVANCO_VOLANTE (aro 50 -> 35, teto 43 ->
@@ -1891,7 +1891,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   janelas SAI da malha (CarroGlb._vidro_janela; os carros do jogo não têm
   vidro), farol e lanterna ficam. MATERIAL_GLB=1 no print_tela mostra o
   material e o vidro como vieram do modelo.
-  Carga (TEMPO_CARGA=1, tests/tempo_carga.gd): o motor_treme levava 3.3 s
+  Carga (TEMPO_CARGA=1, tests/medir/tempo_carga.gd): o motor_treme levava 3.3 s
   nos 200 mil triângulos (busca de peças em tudo + uma passada por
   superfície com PackedInt32Array copiado a cada append). Agora o extra só
   busca a 1 m da boca do escape e a repartição é uma passada só: 0.5 s; a
@@ -1921,7 +1921,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (teste_largada imprime remake x jogo). No vídeo, as barrinhas do lado do
   conta-giros são acelerador (verde) e freio (vermelho).
 - **Derrapagem** (4 save states do Matheus a ~120 km/h na terra, volante
-  todo e acelerador; tests/ref_derrapagem.json): forças por roda e 1.16 s
+  todo e acelerador; tests/ref/ref_derrapagem.json): forças por roda e 1.16 s
   de derrapagem batem (tests/teste_derrapagem.gd: 0.13 kN por roda, 0.4 m no fim).
   Mais 5 segurando o R1 do controle (= botão da embreagem, "freio de mão"),
   virando e acelerando: embreagem aberta (0x2ec = 0), motor batendo no
@@ -1937,7 +1937,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   122 km/h na câmera perto; bate com a câmera portada.
 - **Buccaneer de fábrica na largada do RX01** (2 vídeos PAL do Matheus,
   nov/2026; HUD lido em TODOS os quadros por um leitor de dígitos:
-  tests/ref_buccaneer_video.json, tests/teste_truck_video.gd). Reto: 1ª e 2ª
+  tests/ref/ref_buccaneer_video.json, tests/teste_truck_video.gd). Reto: 1ª e 2ª
   batem quase número por número (5..103 km/h a 1-2 km/h; limitador da 1ª 68,
   da 2ª 103; 2ª aos 3.4 s, 3ª aos 6.2-6.4 s): motor, câmbio, embreagem e
   tração dos trucks conferidos. Na 3ª o jogo sai da pista e sobe um morro
@@ -2098,7 +2098,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     com acelerador e freio no fundo, rpm >= 3000, sai pra frente no VAI
     (47.6 km/h em 2 s).
 - Erro antigo "Condition !v.is_finite()" (instance_set_transform) RESOLVIDO
-  na gravação da largada (tests/gravar_corrida.gd, CHECA_NAN=1 acha o nó):
+  na gravação da largada (tests/gravar/gravar_corrida.gd, CHECA_NAN=1 acha o nó):
   era o MotorTreme/Motor. A mola do coxim (7 Hz, motor_treme.gd) era
   integrada com o passo do quadro inteiro e explode abaixo de ~37 FPS
   (com tela lenta, xvfb ou gravando a 30). Agora em passos de 1/120 s.
@@ -2385,7 +2385,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   na arquibancada volta pra onde saiu da pista) e cair de 1 m. Os rivais
   usam a mesma função nas reposições deles (capotado, longe, travado).
 - CPU da corrida (nov/2026, "240 caindo pra 90 FPS", F2 do Matheus: física
-  11 ms por passo, desenho 1 ms CPU / 0.6 ms GPU; tests/medir_cpu.gd): é
+  11 ms por passo, desenho 1 ms CPU / 0.6 ms GPU; tests/medir/medir_cpu.gd): é
   CPU numa thread só (GPU 8%, CPU 12-15% no total), o passo de 50 Hz cai em
   1 de cada ~5 quadros a 240 FPS. Por passo na nuvem (~13 ms): car.gd 0.55
   ms por carro (som de pneu 0.08, braços do piloto 0.07, raios das rodas
@@ -2403,7 +2403,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   quadro com 8 carros (3 arrays por nuvem por quadro e 10 resize por nuvem
   que morria): agora grava direto no buffer e compacta numa passada, ~1.4
   ms. O resto do _process por quadro: car.gd 0.8, som_jogo 0.6, main 0.4.
-  3ª rodada (F2: 141 FPS, física 6.5 ms por passo; tests/bench_corrida.gd =
+  3ª rodada (F2: 141 FPS, física 6.5 ms por passo; tests/medir/bench_corrida.gd =
   tempo de CPU do processo numa corrida fixa de 15 s, ruído ~5%, bem menor
   que o do relógio na nuvem): 14.0 -> 13.0 s (3.1 s são o carregamento, a
   corrida caiu ~10%). Esfera das rodas só mexe na forma quando muda; HUD de
@@ -2492,7 +2492,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Print do Matheus no PC (59 FPS, física 11.7 ms por passo, pior que os 6.5
   de antes) sem dar pra saber se o C++ tinha carregado: o F2 agora mostra
   o estado e o F3 liga/desliga na hora (carro.liga_cpp em cada carro).
-- Otimização geral (nov/2026, "hiper focado em otimizar", tests/medir_cpu.gd
+- Otimização geral (nov/2026, "hiper focado em otimizar", tests/medir/medir_cpu.gd
   com 8 carros, nuvem): física 9.9 -> ~6.4 ms por passo e quadro real 8.1
   -> ~6.0 ms; corrida fixa do bench_corrida 11.6-12.2 s de CPU sem C++ e
   8.7-9.4 com (os dois com ~3.1 s de carregamento). Tudo conferido: corrida
@@ -2612,7 +2612,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   pela distância da câmera ao centro da caixa; a caixa da poeira é a do
   rastro todo e o centro pula quando nuvem nasce ou morre, então 2 efeitos
   que se cruzam na tela trocavam de ordem (o de cima virava o de baixo).
-  tests/medir_ordem_fx.gd conta essas trocas: 368 em 80 s (50 FPS), 569 em
+  tests/medir/medir_ordem_fx.gd conta essas trocas: 368 em 80 s (50 FPS), 569 em
   40 s (240 FPS). Correção (efeitos/ordem_fx.gd, NOSSO): todos os efeitos de
   um carro ordenam pela distância do carro desenhado + desempate por tipo
   (sorting_offset compensa o centro da caixa), todo quadro e depois de todo
@@ -2623,7 +2623,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   com tolerância de 1 mm (613 trocas). As poças já desenhavam antes (render
   priority -1). Não deu pra ver na nuvem: no OpenGL a poeira não desenha e o
   Forward+ no lavapipe passou a cair (segfault do Godot com o xvfb);
-  tests/medir_pisca_fx.gd conta pixels piscando na imagem, pra quando
+  tests/medir/medir_pisca_fx.gd conta pixels piscando na imagem, pra quando
   rodar. Custo: 0.07 ms por quadro (nuvem).
 - Poeira e água AINDA piscando depois da ordem (print do Matheus, nov/2026;
   o F4 de diagnóstico, sem o apagamento no chão ou sem MSAA, não mudou
@@ -2999,7 +2999,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     na RAM): a conta do exe deixa o eixo uns 5 cm atrás do cubo parado e
     mais acelerando (a traseira afunda). É o jogo, não mexi.
   - Conferido com a RAM (re/pecas_da_ram.py com as classes do ATV,
-    "samurai" no tests/ref_ram_pecas.json): balanças, amortecedores, eixo,
+    "samurai" no tests/ref/ref_ram_pecas.json): balanças, amortecedores, eixo,
     coroa, guidão e as 4 rodas do Samurai parado batem a 0.1 mm
     (teste_pecas, 141 matrizes). O eixo do jogo fica mesmo 5.3 cm atrás e
     2 cm abaixo do cubo da roda parado. A coroa gira em volta do AXLE_ANCHOR
@@ -3220,7 +3220,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     as manobras de segurar (720 casos): 0 cortados (antes 588).
   - Fica pra queda do piloto: as esferas do piloto andando com a manobra
     (0x205070) e o FallOffAngle (0x201f30; o ATV não tem).
-  - Prints: tests/print_tela.gd com MANOBRA=No_Hander (só a animação).
+  - Prints: tests/print/print_tela.gd com MANOBRA=No_Hander (só a animação).
   - O Matheus testou no jogo (dez/2026): manobras, animações, mãos saindo
     do guidão e o aviso do Holeshot "deu tudo certinho". FECHADO.
   - Teclas (o Matheus, dez/2026): no jogo ele não usava o Quadrado (as
@@ -3762,7 +3762,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   espera o clipe acabar (piloto.post_falta, até LEVANTAR_MAX 2 s a mais);
   só o jogador (o rival segue o jogo, a corrida não muda) e quem não
   levantou continua nos 2 s. Com ela 36 de 48 inteiros (todos os que
-  começam antes dos 2 s). tests/print_levantar.gd: a mesma queda no
+  começam antes dos 2 s). tests/print/print_levantar.gd: a mesma queda no
   main.tscn, jogo x melhoria (o jogo escurece aos 2.2 s com ele de joelhos;
   a melhoria pede aos 2.62 s, com o clipe no fim).
 - PreLoad e a barra dele no HUD (dez/2026). O Matheus: "os atvs e motos tem
@@ -3809,7 +3809,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
     relevo e objetos; as rampas das pistas são relevo).
   - Achado: o get_gravity() do Godot já vem com o gravity_scale (12.74 =
     9.8 x 1.3 no ATV caindo). A previsão usa ele direto.
-  - Medido (tests/medir_ia_manobra.gd, CL01 120 s): 49 pulos passaram da
+  - Medido (tests/medir/medir_ia_manobra.gd, CL01 120 s): 49 pulos passaram da
     trava, previsão 0.40 s em 34, -0.05 em 14, 0.85 em 1; precisa de
     0.916. Voo mais longo 1.82 s. Ou seja: pela regra do jogo o rival não
     faz manobra na CL01 nem no RX01 (pulos de 0.5 a 0.9 s). Vai aparecer
@@ -3924,7 +3924,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   moto_empinando, moto_voando, Guv'nor 650, no atv4-dados/savestates).
   - re/moto_ram.py lê o estado (rider+0x2d8), a mola, ARSE, origem, as
     máscaras e o grafo inteiro (os 21 nós com A, B e peso de cada mistura)
-    -> tests/ref_ram_moto.json (9 dígitos: o s0 de 4.8e-7 do empinando
+    -> tests/ref/ref_ram_moto.json (9 dígitos: o s0 de 4.8e-7 do empinando
     ESPELHA o grafo; com 6 casas virava 0 e o ROOT errava 1 mm).
   - Sinais, estado, mola (saída 0x1a8a98), ARSE e origem já batiam. Os
     pesos e tempos de TODOS os nós do jogo = as nossas contas (lr, fb, pe,
@@ -3953,7 +3953,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - Piloto do ATV x RAM (dez/2026, o Matheus pediu depois da moto, com os 6
   saves de ATV que já estavam no atv4-dados: atv_parado_vira,
   atv_empinando, atv_2rodas, atv_ar_puxando, atv_mortal,
-  atv_cl01_largada). re/atv_piloto_ram.py -> tests/ref_ram_atv.json.
+  atv_cl01_largada). re/atv_piloto_ram.py -> tests/ref/ref_ram_atv.json.
   - Caminho na RAM: rider+0x36c -> +0xc = objeto dos nós do ATV (vtable
     0x56a018, irmã da 0x569fc8 da moto), +0x7c o grafo, nós 1..15 da
     tabela 0x54d460, saída = nó 15. Os nós usam a máscara do corpo
@@ -4825,7 +4825,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - Manobra da IA (pista/ia_manobra.gd): conferir quando tiver uma pista com
   pulo grande (voo de uns 2 s pra cima). No RX01 e na CL01 a conta do jogo
   nunca deixa (o Matheus, dez/2026: fila de espera, sem regra NOSSA pra
-  forçar). Rodar o tests/medir_ia_manobra.gd na pista nova.
+  forçar). Rodar o tests/medir/medir_ia_manobra.gd na pista nova.
 - Carreira: peça Protótipo NÃO se compra. No jogo vem dos desafios de
   patrocinador, que também liberam roupas e grana extra pra quem vence em
   1º (o Matheus, dez/2026). Hoje a oficina vende tudo (provisório até ter
@@ -5026,7 +5026,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   números, molduras e números ancorados em referências diferentes fora do
   4:3, cores das barras chutadas (estavam no XML).
 - Refeito com a RAM dos save states dele (re/hud_ram.py lê o HUD;
-  re/hud_ref.py tira a matriz de 52 quadros pra tests/ref_hud_4x3.json; o
+  re/hud_ref.py tira a matriz de 52 quadros pra tests/ref/ref_hud_4x3.json; o
   teste_hud confere 50 a < 0.5 px a 640x480):
   - Quadro (exe 0x46f7c0; enums da RAM 0x83d1c0..0x83d1e0): X LEFT 0,
     RIGHT 1, CENTRE 2; Y BOTTOM 0, TOP 1, CENTRE 2 (y pra cima); escala
@@ -5114,7 +5114,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   LEAD vazando à direita da caixa, TIME torto, números e nomes da lista
   tortos, faltando a animação da lista. Tudo lido no exe e na RAM
   (re/hud_textos.py tira a posição de CADA letra dos vértices do GS:
-  tests/ref_hud_textos.json, 132 letras em 34 textos + a tabela das 2
+  tests/ref/ref_hud_textos.json, 132 letras em 34 textos + a tabela das 2
   fontes; teste_hud confere tudo < 0.5 px):
   - GS do PAL: framebuffer 512 x 512 mostrado em 640 x 480 (x = (X/16 -
     1792) x 1.25). Achar isso custou: com 640 de largura as letras pareciam
@@ -5285,7 +5285,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   Results" na FE_FontLarge, girado, com o fundo LAYER_PAUSE_BACKGROUND:
   degradê e quadriculados andando) + LAYER_IG_BUTTON_BAR (START Continue).
 - Conta (menu/resultados.gd), conferida com a RAM (re/resultados_ram.py ->
-  tests/ref_resultados.json; teste_resultados: 45 textos, pior 0.47 px;
+  tests/ref/ref_resultados.json; teste_resultados: 45 textos, pior 0.47 px;
   título girado 0.09 px): rect (X, Y, W, H) em NDC y pra cima, o filho no
   NDC do pai; texto com altura linha (30 / 35 px) x mScale, larguras e
   kerning do HUD, mJustify 17 = centrado nos dois eixos, mFlags 16 =
@@ -5340,7 +5340,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   2 voltas com combos pequenos (melhor combo 289..1466); o nosso teste_ia
   deu 580..2430 em 1 volta. A IA daqui derrapa/pula menos: ver.
 - Investigado (nov/2026, re/truques_ram.py nos 4 saves de corrida x
-  tests/medir_truques_ia.gd):
+  tests/medir/medir_truques_ia.gd):
   - Com você no meio do bolo o jogo dá 1300..2100 pontos por minuto pros
     rivais (andando_em_linha_reta aos 108 s; tentando_ultrapassar e
     tentando_passar_2: 360..2100); o nosso, nas mesmas condições (o jogador
@@ -5432,7 +5432,7 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   mJustify 0x10 é centrar na ALTURA e 0x01 na largura (só tinha 17 antes,
   os dois juntos); o seletor põe as outras opções numa linha só, 16 px
   depois da atual, com 3 espaços. Conferido com a RAM dos 2 saves
-  (re/resultados_ram.py --saida, tests/ref_pausa.json e ref_de_novo.json;
+  (re/resultados_ram.py --saida, tests/ref/ref_pausa.json e ref_de_novo.json;
   teste_resultados): pior 0.16 px na pausa, 0.21 na Race again, título
   girado 0.07..0.09 px. O fim da linha longa ("Restart   Quit   Game
   options   Photographer") escorrega 1.1 px (a RAM anda 0.9975 do nosso

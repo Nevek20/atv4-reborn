@@ -102,13 +102,13 @@ func _physics_process(dt: float) -> void:
 			var d := pos[i].distance_to(pos[j])
 			if d > PERTO or d > env[i] + env[j] + 0.01:
 				continue            # longe: nenhuma esfera de um toca a do outro
-			if _par(lista[i], lista[j], dt):
+			if _par(lista[i], lista[j]):
 				pos[i] = lista[i].global_position
 				pos[j] = lista[j].global_position
 
 
 ## true = mexeu na posição dos dois (separou)
-func _par(a: RigidBody3D, b: RigidBody3D, dt: float) -> bool:
+func _par(a: RigidBody3D, b: RigidBody3D) -> bool:
 	if a.global_position.distance_to(b.global_position) > PERTO:
 		return false
 	var xa := a.global_transform

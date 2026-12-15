@@ -1,6 +1,6 @@
 extends SceneTree
 ## Confere as peças da suspensão contra o jogo: matrizes das peças tiradas da
-## RAM dos save states (tests/ref_ram_pecas.json: linhas do jogo, 4ª linha =
+## RAM dos save states (tests/ref/ref_ram_pecas.json: linhas do jogo, 4ª linha =
 ## translação, frame do modelo), com o mesmo curso de cada roda. Carros: os
 ## que têm save state (Renegade, Sphinx, Inferno, Bulldog, Phantom, Storm e
 ## o truck Goliath: frames, freios e eixo rígido, suspension_visual.pose_truck;
@@ -21,7 +21,7 @@ var frames := 0
 
 
 func _initialize() -> void:
-	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_pecas.json"))
+	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_pecas.json"))
 	for nome in ref:
 		var v: Dictionary = Main.frota_jogo()[int(ref[nome].veh)]
 		var c = Car.new()

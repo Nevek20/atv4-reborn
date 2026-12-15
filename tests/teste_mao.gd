@@ -2,7 +2,7 @@ extends SceneTree
 ## Confere a mão (espelho): o jogo é mão esquerda, o Godot mão direita, e o
 ## car.gd põe tudo do jogo embaixo do nó espelho. Pega lado trocado e
 ## conversão esquecida ou feita duas vezes. Nos 6 carros da RAM
-## (tests/ref_ram_pecas.json):
+## (tests/ref/ref_ram_pecas.json):
 ##  A. carroceria, volante e olho do piloto: ponto do modelo do jogo no
 ##     visual = car.corpo() da física; volante na esquerda do jogo (+X)
 ##  B. balança, freio e amortecedores: nó na tela = espelho * pose()
@@ -29,8 +29,8 @@ var ref_chao: Dictionary
 
 
 func _initialize() -> void:
-	ref_pecas = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_pecas.json"))
-	ref_chao = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_chao.json"))
+	ref_pecas = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_pecas.json"))
+	ref_chao = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_chao.json"))
 	for nome in ref_pecas:
 		# trucks (índice depois dos buggies em Main.frota()) não têm balança:
 		# as peças deles o teste_pecas confere
