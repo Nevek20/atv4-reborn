@@ -213,6 +213,10 @@ Arquivos, modelos e pintura
   carregar. Cor do vértice do .pingu (0x80 = 1.0, até 2.0) multiplica a
   textura. Alfa recortado em ALFA_CORTE 0.1 (0.5 "corroía" o ATV). Textura
   .gob com mipmap: nível 0 no 0x15c.
+- Malha refeita no Godot (aro_redondo, acertar_giro) perde o resource_path:
+  gravar o meta malha_path, senão a sujeira não acha o _camada.obj (o pneu
+  ficou sem lama; teste_lama_rodas). Cor que vem de byte do jogo (paleta,
+  cor·128) é sRGB como o png: srgb_to_linear antes do shader.
 - Oficina: paleta = as 128 cores do jogo (Palette.bog, 16 x 8). A pintura
   montada (pintura.gd, C++ compor_pintura) = a pintura.png
   (teste_pintura_jogo): mudou o gerar_pintura.juntar, muda nos dois. Logos e

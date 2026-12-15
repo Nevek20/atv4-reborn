@@ -1070,6 +1070,24 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   sem o fx_jogo novo não há lama_pneu.png e o pneu não suja (o HUD avisa).
   No RX01 (taxa 0.2) a lama do pneu cresce devagar e quase só patinando
   (x10) e some no asfalto (alfa 0); na lama do Hinter Valley a taxa é 3.0.
+  Pneu que não sujava (dez/2026, o Matheus: "parece q os pneus n estão
+  sujando MT"). Dois erros:
+  - Regressão do aro_redondo (NOSSO): a roda vira uma malha nova sem
+    resource_path e o sujeira.montar acha a roda pelo caminho (pra pôr o
+    <roda>_camada.obj). Buggy, truck e ATV ficaram SEM lama nenhuma; só a
+    moto (sem aro redondo) sujava. Conserto: o _make_wheel_mesh grava o
+    meta malha_path. teste_lama_rodas confere as rodas dos 48 com a lama.
+  - Cor 2x clara: a paleta do 0x224148 vira cor·128 num byte de 0 a 255
+    (DustColour 0.6 -> 77 = 0.30 na tela), sRGB como o png das texturas.
+    Ia cru pro shader (linear) e saía ~0.58 na tela. Agora
+    Sujeira.cor_lama converte (srgb_to_linear): a lama do RX01 escurece a
+    banda num marrom (como o jogo), não clareia.
+  Pneus da loja sem _camada.obj: só os 20 do DIRT_PROTOTYPE (o lote do
+  modelo do jogo não tem a 2ª textura): esse pneu não suja nem no jogo.
+  Lazarus: a carroceria cortada também não tem a "dirt" (aviso "sem
+  _camada.obj" no log): a lataria dele fica limpa, é do dado.
+  Nos save states da derrapagem (RX01, uns 20 s de corrida) o alfa da lama
+  estava entre 0.3 e 0.5: suja pouco mesmo no começo da corrida.
 
 - Poeira e pedrinhas dos rivais bugando (nov/2026, o Matheus: "a fumaça
   que tem as pedrinhas fica às vezes estática no mapa, e as poeiras às vezes

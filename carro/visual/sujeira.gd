@@ -139,13 +139,21 @@ func montar(car) -> bool:
 	return camadas > 0 or piloto != null
 
 
+## cor da lama no shader: a paleta do jogo vira cor·128 (0x224148) num byte de
+## 0 a 255 como os das texturas (0.6 -> 77 = 0.30 na tela), e o alfa é o da
+## lama (x o alfa da entrada, no shader). O byte é sRGB como o png das
+## texturas (source_color): cru no shader o 0.30 virava linear e a lama saía
+## ~2x mais clara que no jogo (dez/2026)
+static func cor_lama(cor_roda: Color) -> Color:
+	return Color(cor_roda.r * 128.0 / 255.0, cor_roda.g * 128.0 / 255.0,
+		cor_roda.b * 128.0 / 255.0, cor_roda.a).srgb_to_linear()
+
+
 ## nível do carro 0..1 e cor da lama das rodas. O jogo grava o alfa do
 ## vértice como byte (int)(nível·128): muda em degraus.
 func atualizar(nivel: float, cor_roda: Color) -> void:
 	if lama:
-		# paleta: cor·128 (o png das texturas vai de 0 a 255) e alfa x alfa da entrada
-		lama.set_shader_parameter("cor", Color(cor_roda.r * 128.0 / 255.0,
-			cor_roda.g * 128.0 / 255.0, cor_roda.b * 128.0 / 255.0, cor_roda.a))
+		lama.set_shader_parameter("cor", cor_lama(cor_roda))
 	var b := int(nivel * 128.0)
 	if b == byte:
 		return

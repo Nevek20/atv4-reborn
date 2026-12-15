@@ -27,6 +27,10 @@ func _make_wheel_mesh(w: Dictionary) -> void:
 			mesh = _aro_redondo(mesh)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
+		# o arquivo da roda: com o aro redondo a malha é nova e sem caminho, e
+		# a sujeira acha a camada de lama da banda (<roda>_camada.obj) por ele.
+		# Sem isso só a moto (sem aro redondo) sujava o pneu (o Matheus, dez/2026)
+		mi.set_meta("malha_path", path)
 		# aro (oficina, Upgrade): a textura do material ALLOY vira a IG_ do aro
 		# (IG_WHEEL_HEAVYCLASS_0N, IG_WHEEL_Douglas_Alloy_0N...). Sem compra, o
 		# da DefaultConfig: no ATV a ALLOY do modelo (5 furos) nem carrega, o
