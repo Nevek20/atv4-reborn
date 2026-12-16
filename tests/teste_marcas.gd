@@ -6,7 +6,9 @@ extends SceneTree
 ##  - tipos: Medium marca só derrapando (|v| 10..20 mph, derrapagem 0.2..0.5),
 ##    Heavy marca andando reto; freio cru a mais de 5 mph marca;
 ##  - Renegade no RX01: reto e devagar não marca; acelerando com o volante no
-##    batente (derrapa) marca; parado depois, nada novo.
+##    batente (derrapa) marca; parado depois, nada novo;
+##  - desenho do jogo: a textura é a GEN_SkidMarks (cinza 127, alfa até 0.70;
+##    a da pista o 0x3ad048 ignora) e o blend é de subtração (ALPHA 0x42).
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_marcas.gd
 
 const Marcas := preload("res://pista/marcas.gd")
@@ -26,6 +28,32 @@ func _initialize() -> void:
 	_unidade()
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
+
+
+## textura e blend do jogo (0x3ad048 / 0x3ad730)
+func _desenho() -> void:
+	var mat: ShaderMaterial = main.marcas.material_override
+	if not mat.shader.code.contains("blend_sub"):
+		_falha("o blend tem que ser de subtração (ALPHA 0x42 = Cd - Cs x As)")
+	var img := Image.load_from_file(ProjectSettings.globalize_path(Marcas.TEXTURA))
+	var soma := Color(0, 0, 0, 0)
+	var amax := 0.0
+	var n := 0
+	for y in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				soma += Color(c.r, c.g, c.b, 0) * c.a
+				n += 1
+				amax = maxf(amax, c.a)
+	var a_tot := 0.0
+	for y in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			a_tot += img.get_pixel(x, y).a
+	var cinza := soma.r / maxf(a_tot, 1e-6)
+	print("  textura: cinza %.3f (127/255 = 0.498), alfa máximo %.2f" % [cinza, amax])
+	if absf(cinza - 127.0 / 255.0) > 0.01 or absf(amax - 178.0 / 255.0) > 0.01:
+		_falha("a textura não é a GEN_SkidMarks do jogo")
 
 
 func _unidade() -> void:
@@ -86,8 +114,9 @@ func _physics_process(_dt: float) -> bool:
 			if q < 20:
 				return false
 			if main.marcas == null:
-				print("teste_marcas: ok (sem assets/pista/rx01/marcas.png: rode tools/rx01_objetos.py; só a unidade)")
+				print("teste_marcas: ok (sem assets/efeitos/marcas_pneu.png: rode tools/fx_jogo.py; só a unidade)")
 				return true
+			_desenho()
 			fase = 1
 			q = 0
 		1:

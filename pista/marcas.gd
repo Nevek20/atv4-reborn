@@ -1,9 +1,18 @@
 extends MeshInstance3D
 ## Marcas de pneu no chão (dez/2026; porta do jogo, mapa no
 ## engenharia_reversa, "Marcas de pneu"). Um gerente pra todos os carros
-## (0x3aa270: 128 fitas de até 8 pontos, 0x3ad1a8), textura da pista
-## (Levels/<pista>/Env/Skidmarks.bog -> assets/pista/<pista>/marcas.png,
-## tools/rx01_objetos.py) em 4 colunas (0x3ad048: U de k/4 a (k+1)/4).
+## (0x3aa270: 128 fitas de até 8 pontos, 0x3ad1a8), textura
+## Sprites/GEN_SkidMarks.bog (-> assets/efeitos/marcas_pneu.png, tools/fx_jogo.py)
+## em 4 colunas (0x3ad048: U de k/4 a (k+1)/4). O 0x3aa270 monta o caminho
+## "Levels/%s/Env/skidmarks" e o 0x3ad048 IGNORA (o a1 é sobrescrito pelo
+## "/Sprites/GEN_SkidMarks"; na RAM o sprite aponta pra GEN e a da pista nem
+## carrega). Até dez/2026 usamos a da pista: marrom por cima, quase sumia.
+## Blend (estado 0x80042 do 0x3ad730 -> 0x658b40): ALPHA 0x42 = Cd - Cs x As,
+## SUBTRAÇÃO, com textura e fog; a GEN é cinza (127) com alfa até 0.70: a
+## marca escurece o chão (Godot: blend_sub). Filtro linear sem mipmap (TEX1
+## 0x260, MXL 0), U preso (CLAMP 1) e V repete. O PS2 subtrai na tela (gama)
+## e o Forward+ em linear: perto (asfalto 0.40 com alfa 0.35: 0.23 no jogo,
+## 0.27 aqui; terra 0.35: 0.18 x 0.17).
 ##
 ## Por roda e por passo (0x224a28 -> 0x224c38):
 ##  - carro desenhado e a menos de 64 m da câmera (dist² 4096), roda fora da
@@ -23,7 +32,7 @@ extends MeshInstance3D
 ## distância andada (a textura repete a cada metro). As fitas não somem com o
 ## tempo: a 129ª recicla a mais velha.
 ## Desenho (0x3ac760): 2 vértices por ponto, ± largura/2 pro lado, branco com
-## o alfa da força x o alfa da textura.
+## o alfa da força x o alfa da textura, subtraído do chão.
 ##
 ## NOSSO (o jogo faz diferente ou não foi visto): a fita é puxada 15 cm pra
 ## câmera no shader (a malha visual do chão é de 2 em 2 m e escondia a fita); a roda "no chão" é o raio da
@@ -31,6 +40,7 @@ extends MeshInstance3D
 ## 0.06); a reposição (car.n_reset) termina as fitas do carro; o freio marca
 ## em todo carro (o jogo liga pelo corredor+0x9d0..+0x2c, não lido).
 
+const TEXTURA := "res://assets/efeitos/marcas_pneu.png"   # Sprites/GEN_SkidMarks (tools/fx_jogo.py)
 const FITAS := 128                  # 0x3aa270
 const PONTOS := 8
 const COLUNAS := 4                  # 0x3ad048
@@ -58,18 +68,18 @@ var main
 ## pista de agora (Terrain.pista): textura das marcas e os materiais
 func montar(m, terrain) -> bool:
 	main = m
-	var tex_arq := "res://assets/pista/%s/marcas.png" % terrain.pista
+	var tex_arq := TEXTURA
 	if not FileAccess.file_exists(tex_arq):
 		return false
 	var img := Image.load_from_file(ProjectSettings.globalize_path(tex_arq))
 	if img == null:
 		return false
-	img.generate_mipmaps()
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabled, skip_vertex_transform;
-uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+render_mode blend_sub, depth_draw_never, cull_disabled, unshaded, shadows_disabled, skip_vertex_transform;
+// o jogo: ALPHA 0x42 = Cd - Cs x As (subtração), linear sem mipmap
+uniform sampler2D tex : source_color, filter_linear, repeat_enable;
 uniform float puxa = 0.15;
 void vertex() {
 	// NOSSO: a malha visual do chão tem um ponto a cada 2 m (a física, 1 m):

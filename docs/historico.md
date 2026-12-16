@@ -4955,6 +4955,20 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - teste_marcas: a fita (0.5 m, 8 pontos, emenda, coluna trocada), o anel de
   128, as rampas dos tipos e o Renegade no RX01 (reto devagar 0 pontos,
   derrapando 516, parado nada novo). Print: tests/print/print_marcas.gd.
+- Revisão (o Matheus, dez/2026: "estão muito finas e não muda quando troca de
+  terreno"). Largura conferida na RAM (W+0x34 = Width do XML, 0.21 / 0.36) e
+  a coluna troca certo (asfalto coluna 3, terra 0): o erro era o DESENHO.
+  1) Textura errada: o 0x3ad048 ignora o "Levels/%s/Env/skidmarks" que
+  recebe e cria o sprite "/Sprites/GEN_SkidMarks" (assembly + RAM: só a GEN
+  carregada). Eu tinha usado a da pista (marrom, feita pra mistura normal).
+  2) Blend errado: o estado 0x80042 (0x3ad730 -> 0x658b40) é ALPHA 0x42 =
+  Cd - Cs x As, subtração. A GEN é cinza 127 com alfa até 0.70: a marca
+  ESCURECE o chão. Com a marrom em mistura normal ela quase sumia na terra
+  (marrom em cima de marrom) e no asfalto. Agora blend_sub com a GEN
+  (assets/efeitos/marcas_pneu.png pelo tools/fx_jogo.py) e filtro linear sem
+  mipmap (TEX1 do sprite). A textura da pista saiu do rx01_objetos.
+- O mapa do estado do GS (0x658b40) ficou no engenharia_reversa: serve pros
+  outros efeitos (poeira, halos) quando precisar conferir o blend.
 
 ## Brilho da lataria (dez/2026)
 

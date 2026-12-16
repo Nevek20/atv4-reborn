@@ -1957,9 +1957,22 @@ vazios). Tudo vem do evento:
 
 ## Marcas de pneu (dez/2026, pista/marcas.gd)
 - Gerente único (0x3aa270, criado no carregamento da pista): 128 fitas de
-  até 8 pontos (0x3ad1a8 / 0x3abf20; fita 0xa0, ponto 0x60), textura
-  "Levels/%s/Env/skidmarks" (Skidmarks.bog, 128 x 128) em 4 colunas: U de
-  k/4 a (k+1)/4 (0x3ad048 -> tabela DAT_00551d88 pelo 0x3ac008).
+  até 8 pontos (0x3ad1a8 / 0x3abf20; fita 0xa0, ponto 0x60) em 4 colunas: U
+  de k/4 a (k+1)/4 (0x3ad048(gerente, caminho, 4) -> tabela DAT_00551d88
+  pelo 0x3ad188 / 0x3ac008; +8 = u0, +0xc = u1).
+- Textura = Sprites/GEN_SkidMarks.bog (128 x 128, 4 bits, 16 cores todas
+  cinza 127, alfa cru até 89 = 0.70). O 0x3aa270 formata
+  "Levels/%s/Env/skidmarks" e passa pro 0x3ad048, que NÃO usa: o a1 é
+  sobrescrito pelo "/Sprites/GEN_SkidMarks" (0x5b89d0) antes do 0x6501c0
+  (assembly). RAM (phantom.p2s): gerente 0xe6c290, +0x14 = sprite 0x115ece0
+  -> textura com o nome GEN_SkidMarks; "skidmarks" da pista não está
+  carregada. As Levels/*/Env/Skidmarks.bog (marrons, 70 das 73 iguais) não
+  são usadas. Sprite +0x30 = TEX1 0x260 (linear, sem mipmap), +0x38 = CLAMP
+  1 (0x65cd68(obj, 1, 0): U preso, V repete).
+- Blend: o desenho das fitas (0x3ad730, chama o 0x3aced8 de cada uma) põe o
+  estado 0x80042 pelo 0x658b40 -> ALPHA 0x42 = (0 - Cs) x As + Cd, ou seja
+  Cd - Cs x As (SUBTRAÇÃO), ABE ligado, com textura, Gouraud e fog; ZBUF com
+  ZMSK (não grava profundidade). A marca escurece o chão.
 - Por veículo e passo: 0x224a28 (efeitos, depois da sujeira): +8 = min(|0x6c0|
   (derrapagem), 1), depois 0x224c38. Termina tudo com o veículo sem desenho
   (0xae0 = 0) ou a câmera a mais de 64 m (0xb0c > 4096). Por roda: na água
@@ -1983,7 +1996,20 @@ vazios). Tudo vem do evento:
   normal x direção, v = v anterior + trecho). Fita nova (0x3ad3f8): a
   próxima do anel, a de menor série. 0x3ace78 termina (+0x30 = 0).
 - Desenho (0x3ac760): 2 vértices por ponto (± largura/2 x lado), UV (coluna,
-  v), cor (1, 1, 1, força). Sem sumir com o tempo.
+  v), cor (1, 1, 1, força). Sem sumir com o tempo. Largura = W+0x34 = Width
+  do XML (RAM: 0.21 na frente e 0.36 atrás nos buggies).
+
+## Estado de desenho do GS (0x658b40, dez/2026)
+- Uma palavra de 64 bits por estado (o atual em estado+0x148, contexto
+  +0x8 + ctx x 0x20); só o que mudou vai pro GS:
+  - bits 0-7 = ALPHA (A, B, C, D), bits 8-15 = FIX;
+  - bits 16-21 = PRIM: IIP, TME e FGE INVERTIDOS (0 = ligado), ABE, AA1, FST;
+  - bit 24 = registrador +8 do contexto, bit 0;
+  - bits 25-40 = TEST (ATE, ATST, AREF, AFAIL, DATE, DATM); bits 41-42 =
+    ZTST (0x40000000000 NEVER, 0x60000000000 ALWAYS, 0 GEQUAL, 0x200.. GREATER);
+  - bit 60 = contexto, bit 61 = +0x48 (invertido), bit 62 = +0x50.
+- ALPHA: A, B, D = 0 Cs, 1 Cd, 2 zero; C = 0 As, 1 Ad, 2 FIX; resultado =
+  (A - B) x C / 128 + D. 0x44 = mistura normal, 0x48 = soma, 0x42 = subtração.
 
 ## Brilho da lataria (dez/2026, carro/visual/brilho.gd)
 - 0x22ace8 (desenho da carroceria) faz uma passada a mais só nos lotes

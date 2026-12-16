@@ -187,7 +187,7 @@ set OFICINA_ARQ=C:/caminho/outra.json& %GODOT% --path .   :: outro arquivo no lu
 
 :: sons de pneu, suspensão, pouso, menu e o Gate do portão da CL01 -> assets/sons (wav + sons.json com o ADSR de cada tom)
 python tools/sfx_jogo.py <unpacked>
-:: textura da fumaça (Sprites/Particles, caixa Dust0), da palha (Snow0), da sujeira (GEN_DIRT_DIRT), da lama do pneu (UNI_TyreOverlay) e da poeira (WorldFXdust) -> assets/efeitos
+:: textura da fumaça (Sprites/Particles, caixa Dust0), da palha (Snow0), da sujeira (GEN_DIRT_DIRT), da lama do pneu (UNI_TyreOverlay), da poeira (WorldFXdust) e das marcas de pneu (Sprites/GEN_SkidMarks -> marcas_pneu.png) -> assets/efeitos
 python tools/fx_jogo.py <unpacked>
 :: + print_tela com SUJEIRA=0.8 força o nível da sujeira, PAINEL=6900,137 fixa rpm e km/h no painel,
 ::   SEM_PAINEL=1 esconde o nosso (pra ver o que sobrou do modelo)
