@@ -4987,6 +4987,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   linear eram 0.049 / 0.185 / 0.317 / 5%). No asfalto do print dele a trilha
   tem as 4 listras da coluna 3 e escurece ~0.05 (a conta com força cheia dá
   ~0.09: ali ele estava com a força perto da metade).
+- APROVADO pelo Matheus (dez/2026: "ficou bom agora, igual ao jogo"). FECHADO:
+  só reabrir com prova nova (print ou save do jogo).
 - Medida que enganou: a derrapada de teste do print_marcas cruza asfalto e
   terra (a coluna troca no meio); pra medir a fita use uma fita só
   (tests/print/print_marcas.gd MARCAS_CHAO=terra ou uma montada à mão) e a

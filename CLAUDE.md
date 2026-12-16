@@ -394,7 +394,7 @@ Pistas (main.catalogo(); F4 no treino livre ou PISTA=cl01)
 - Cor de luz da instância JÁ tem a luz do Environment: não multiplicar de
   novo (interativos também). Cúpula com Fog="1" sai na cor da névoa;
   textura dela repete na horizontal e fica PRESA na vertical.
-- Marcas de pneu (pista/marcas.gd = 0x224c38, teste_marcas): 128 fitas de 8
+- Marcas de pneu (FECHADO, aprovado com prints do jogo; pista/marcas.gd = 0x224c38, teste_marcas): 128 fitas de 8
   pontos pra todos, textura Sprites/GEN_SkidMarks (a da pista o 0x3ad048
   ignora) em 4 colunas (SkidmarkIndex), blend de SUBTRAÇÃO (ALPHA 0x42: a
   marca escurece o chão) feita em GAMA no shader (lê a tela; o blend_sub do
