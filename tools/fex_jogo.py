@@ -110,7 +110,12 @@ FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER
              "START_GAME", "CORNERING", "POWER_UNITS", "WEIGHT_UNITS", "Tire_Rating", "Surface", "SURFACE_DIRT",
              "SURFACE_GRASS", "SURFACE_ICE", "SURFACE_MUD", "SURFACE_SAND", "SURFACE_SNOW", "SURFACE_TARMAC",
              "SURFACE_WOOD", "Dirt_Budget", "Dirt_Premium", "Mud_Budget", "Mud_Premium", "Sand_Budget",
-             "Sand_Premium", "Snow_Budget", "Snow_Premium", "General_Purpose_Budget", "General_Purpose_Premium"]
+             "Sand_Premium", "Snow_Budget", "Snow_Premium", "General_Purpose_Budget", "General_Purpose_Premium",
+             # Single Events (save states do Matheus): tipos de evento, modo, quadro da pista
+             "RACE", "SUPERCROSS", "RALLYCROSS", "NATIONAL", "FREESTYLE", "CIRCUIT", "P2P", "SPONSOR", "HEAD2HEAD",
+             "HILLCLIMB", "TREASURE", "SCOREHEADER_LAPS", "Best_Stunt_Score", "Weather", "Track_Surface",
+             "WEATHER_SNOWING", "WEATHER_SUN", "WEATHER_OVERCAST", "WEATHER_CLOUDY", "WEATHER_STORMY",
+             "WEATHER_INDOORS", "WEATHER_SUNSET", "WEATHER_SUNRISE", "WEATHER_NIGHT", "WEATHER_RAIN"]
 
 
 def textos_pistas():

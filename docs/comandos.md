@@ -238,6 +238,8 @@ IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://te
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_pausa.gd   :: pausa na corrida (congela, HUD some, Respot só parado, Esc volta, Quit com ARE YOU SURE?, sons) e Race again (Restart / Exit)
 %GODOT% --path . --resolution 640x480 -s res://tests/print/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
 %GODOT% --path . --resolution 960x540 -s res://tests/print/print_frontend.gd -- saida.png [ações] [t]   :: print do front-end; ações = ok,voltar,esq,dir,cima,baixo a partir do Press Start ("ok,ok,ok" = Single Events)
+python re/resultados_ram.py <save>.p2s --saida tests/ref/ref_menu_<nome>.json   :: textos de uma tela de menu na RAM (posição de cada um) pro teste_frontend_ram
+LINGUA=pt                                  :: menus e telas em português (o padrão é inglês)
 %GODOT% --headless --path . -s res://tests/teste_truques.gd         :: Score: estados, 1º quadro da RAM, fórmulas do exe, combo x multiplicador, HUD e o carro pulando/derrapando
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd  :: manobras do ATV: tabela, desgaste, leitor de botões, controlador, pontos, giro, chão, queda e o ATV_10 caindo de 12 m
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda.gd  :: queda do piloto do ATV (0x201f30): a conta da força, de lado, capotado, pouso de bico, parede, piloto jogado (a reserva sem ragdoll), reposição 2 s depois (QUEDA_LOG=<cena> imprime o passo a passo). QUEDA_LOG=1 em qualquer teste ou no jogo imprime cada queda (quem, motivo, regra, quadro, o que bateu)

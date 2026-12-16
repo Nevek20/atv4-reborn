@@ -5711,6 +5711,43 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
 - teste_frontend confere as linhas, a troca de pneu, a ficha do Sphinx
   speedrun e o TireSurfaceWeather.
 
+### Menu pelos save states do Matheus (dez/2026)
+
+- O Matheus mandou 11 save states do menu (atv4-dados/savestates/menu,
+  PAL em português): Press Start, Main (Single e Garage), Single Player
+  (Single Events e Training), Single Events (cada linha escolhida, outra
+  pista, Rallycross). O X na Single Events vai direto pra pré-corrida (ele
+  conferiu em todas as linhas).
+- Mudou pelo que eles mostram:
+  - Single Player na ordem da tela: SINGLE EVENTS, STORY, CLASSIC,
+    TRAINING, RECORDS (o RINGS_OF_FIRE_EDITOR da tabela não aparece).
+  - Single Events = os tipos de evento na fileira (SUPERCROSS, RALLYCROSS,
+    NACIONAL, FREESTYLE, CIRCUITO, P2P, PATROCÍNIO... só os que têm pista
+    aberta) e as linhas MODO DE CORRIDA / SELECCIONAR PISTA / TIPO DE
+    VEÍCULO / VOLTAS (3 de começo); cima na 1ª linha sobe pra fileira. O
+    quadro da direita é a LAYER_SINGLE_EVENTS (melhor volta, acrobacia,
+    clima, piso). NAT_01 leve e pesado viram uma pista só (a classe escolhe
+    a entrada do catálogo).
+  - Dica por página (no Training continua a do Single Player). Barra de
+    botões em todas: Main só o X Selec., as outras X e Triângulo.
+- Medido na RAM (re/resultados_ram.py, tests/ref/ref_menu_*.json,
+  teste_frontend_ram: 95 textos, pior 1.02 px):
+  - histórico: os títulos de antes numa string só com 2 espaços depois de
+    cada um, escala 0.5; o título começa depois do ÚLTIMO deles contado da
+    esquerda do ID_HISTORY (os mais velhos saem pela esquerda); a linha toda
+    gira 0.05 em volta da esquerda (sobe tan(0.05) x dx); 2.5 px acima do
+    centro do rect. A regra de antes (título na direita, por baixo) era do
+    vídeo do Classic, que mostra os 3 de antes inteiros: fica a da RAM.
+  - linhas: nome e valor em 0.75, o valor (" X ", com espaços) 16 px depois
+    do nome; a escolhida em 0.9 depois da seta (12.7 px).
+  - botões: texto em 0.8 acabando em 0.4845 / 0.8694 (alinhados pela
+    direita), topo em -0.7033; a dica 4.9 px abaixo do rect.
+  - texto com mJustify 0x02 encosta na direita (o "Tempo Melhor Volta").
+- Diferenças que ficam: o fundo (no jogo é uma cena 3D com veículos e a
+  pista), os recordes do perfil, a borda preta do screenshot do PCSX2 (a
+  imagem do save state não é a tela inteira: comparar pela RAM).
+- LINGUA=pt mostra os textos em português (o jogo do Matheus).
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

@@ -148,6 +148,8 @@ func montar() -> bool:
 		elif FileAccess.file_exists(p):
 			tex[k] = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(p)))
 	_preparar_fontes()
+	if OS.has_environment("LINGUA"):
+		lingua = OS.get_environment("LINGUA")       # en / pt (o jogo do Matheus é em português)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
@@ -576,7 +578,7 @@ func _sprite(no: Dictionary, r: Rect2, a: float) -> void:
 	var larga := float(no.rect[2]) >= 1.99 if no.has("rect") else false
 	var p := _px(r, larga)
 	if _medindo != null:
-		sprites_medidos.append([String(no.get("BoxName", "")), p])
+		sprites_medidos.append([str(no.get("BoxName", "")), p])
 		return
 	var cs := []
 	for k in ["mColourTL", "mColourTR", "mColourBR", "mColourBL"]:
@@ -705,6 +707,8 @@ func texto(s: String, fonte: String, r: Rect2, esc: float, just: int, c1: Color,
 		topo.y = r.get_center().y + h_ndc * 0.5
 	if just & 1:
 		topo.x = r.get_center().x - w_ndc * 0.5
+	elif just & 2:
+		topo.x = r.end.x - w_ndc                    # 0x02 encosta na direita (front-end: "Tempo Melhor Volta")
 	_letras(gl[0], fonte, topo, c1, c2, rot, s)
 	return topo
 
@@ -720,7 +724,7 @@ func _letras(ls: Array, fonte: String, topo: Vector2, c1: Color, c2: Color, rot 
 		for l in ls:
 			var q: Rect2 = l[0]
 			rs.append(Rect2(o.x + q.position.x * kx, o.y, q.size.x * kx, q.size.y * ky))
-		_medindo.append({"txt": s, "letras": rs, "rot": rot})
+		_medindo.append({"txt": s, "letras": rs, "rot": rot, "o": o})
 		return
 	var tx: Texture2D = tex.get(fonte)
 	if tx == null:

@@ -2,9 +2,10 @@ extends SceneTree
 ## Front-end (menu/frontend.gd + main.gd do_menu). Confere:
 ##  1. Press Start -> Main com os itens na ordem do exe (0x551ea0); item que
 ##     ainda não funciona toca o Back e fica; Back volta;
-##  2. Single Player (0x551ee0) abre no SINGLE_EVENTS; a Single Events lista
-##     as pistas do catálogo com terreno (pistas()), a classe pelos veiculos
-##     da pista e as voltas; cima / baixo trocam a escolha;
+##  2. Single Player na ordem da tela (save states); Single Events com os
+##     tipos de evento na fileira (SUPERCROSS antes do RALLYCROSS), as
+##     linhas MODO / PISTA / VEÍCULO / VOLTAS (3 de começo), cima na 1ª linha
+##     sobe pra fileira;
 ##  3. pré-corrida (o vídeo do speedrun): linhas VEHICLE e TIRES pelos lados,
 ##     ficha do Sphinx speedrun (2204 lbs, ~270 hp), TireSurfaceWeather (RX01
 ##     DIRT + TARMAC, DIRT_PREMIUM nota 10); START_RACE abre
@@ -24,7 +25,7 @@ var falhas := 0
 
 
 func _initialize() -> void:
-	FE.escolha = {"pista": "", "classe": "", "voltas": 0, "veh": {}}
+	FE.escolha = {"evento": "", "pista": "", "classe": "", "voltas": 0, "veh": {}}
 	FE.pagina_volta = ""
 	Main.do_menu = {}
 	change_scene_to_file("res://menu/frontend.tscn")
@@ -96,34 +97,39 @@ func _process(_dt: float) -> bool:
 			_ac(f, "ok")
 			if f.pagina != "single" or f.escolhida() != "SINGLE_EVENTS":
 				_falha("Single Player: %s %s" % [f.pagina, f.escolhida()])
-			if f.opcoes != ["STORY_MODE", "RINGS_OF_FIRE_EDITOR", "CLASSIC_MODE", "SINGLE_EVENTS", "TRAINING", "RECORDS"]:
+			if f.opcoes != ["SINGLE_EVENTS", "STORY_MODE", "CLASSIC_MODE", "TRAINING", "RECORDS"]:
 				_falha("itens da Single Player: %s" % [f.opcoes])
 			_ac(f, "ok")
-			if f.pagina != "eventos" or f.escolhida() != "TRACK_SELECT":
-				_falha("Single Events: %s %s" % [f.pagina, f.escolhida()])
-			# pista: vai pra rx01
-			var l: Array = f.lista()
-			var ps: Array = FE.pistas()
-			if l[0].size() != ps.size():
-				_falha("lista de pistas %d x %d" % [l[0].size(), ps.size()])
-			for i in ps.size():
-				_ac(f, "cima")
-			for i in ps.find("rx01"):
-				_ac(f, "baixo")
-			if FE.escolha.pista != "rx01":
-				_falha("escolha da pista: %s" % FE.escolha.pista)
-			_ac(f, "dir")
-			l = f.lista()
-			print("classes da rx01: ", l[0])
+			# Single Events (save states 06 a 10b): os tipos de evento na
+			# fileira, as linhas MODO / PISTA / VEÍCULO / VOLTAS com o foco
+			print("eventos: %s, escolha %s" % [f.opcoes, FE.escolha])
+			if f.pagina != "eventos" or not f.foco_linhas or f.opcoes != FE.eventos():
+				_falha("Single Events: %s %s foco %s" % [f.pagina, f.opcoes, f.foco_linhas])
+			if not ("SUPERCROSS" in f.opcoes and "RALLYCROSS" in f.opcoes) \
+					or f.opcoes.find("SUPERCROSS") > f.opcoes.find("RALLYCROSS"):
+				_falha("ordem dos eventos (SUPERCROSS antes do RALLYCROSS): %s" % [f.opcoes])
+			# sobe pra fileira e vai pro RALLYCROSS: a pista vira a rx01
+			_ac(f, "cima")
+			if f.foco_linhas:
+				_falha("cima na 1ª linha não subiu pra fileira")
+			while f.escolhida() != "RALLYCROSS" and f.opcao < f.opcoes.size() - 1:
+				_ac(f, "dir")
+			if FE.escolha.evento != "RALLYCROSS" or FE.escolha.pista != "rx01" or FE.escolha.classe != "Buggy":
+				_falha("RALLYCROSS: %s" % FE.escolha)
 			if FE.classes_da("rx01") != ["Buggy", "Truck"]:
 				_falha("classes da rx01: %s" % [FE.classes_da("rx01")])
-			_ac(f, "baixo")
+			# desce pras linhas: VEÍCULO -> Truck, VOLTAS 3 -> 2
+			for i in 3:
+				_ac(f, "baixo")
+			if f.linha_sel != 2:
+				_falha("linha do TIPO DE VEÍCULO: %d" % f.linha_sel)
+			_ac(f, "dir")
 			if FE.escolha.classe != "Truck":
 				_falha("classe: %s" % FE.escolha.classe)
-			_ac(f, "dir")
-			for i in 9:
-				_ac(f, "cima")
 			_ac(f, "baixo")
+			if int(FE.escolha.voltas) != 3:
+				_falha("voltas de começo (3, save states): %s" % FE.escolha.voltas)
+			_ac(f, "esq")
 			if int(FE.escolha.voltas) != 2:
 				_falha("voltas: %s" % FE.escolha.voltas)
 			_ac(f, "ok")
@@ -207,9 +213,10 @@ func _process(_dt: float) -> bool:
 				_ac(f, "voltar")
 			if f.pagina != "single":
 				_falha("Back x3 da pré-corrida: %s" % f.pagina)
-			_ac(f, "dir")
+			for i in 3:
+				_ac(f, "dir")
 			if f.escolhida() != "TRAINING":
-				_falha("depois do SINGLE_EVENTS: %s" % f.escolhida())
+				_falha("3 depois do SINGLE_EVENTS: %s" % f.escolhida())
 			_ac(f, "ok")
 			if f.lancado != "treino" or bool(Main.do_menu.get("corrida", true)):
 				_falha("Training: %s %s" % [f.lancado, Main.do_menu])

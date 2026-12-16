@@ -512,9 +512,12 @@ Front-end (menu/frontend.gd, teste_frontend)
   voltam pro front-end. Pré-corrida = o vídeo do speedrun (0:00): linhas
   VEHICLE / TIRES, ficha 0x1f5e90, superfícies e estrelas do
   data/tire_surface_weather.xml, pneu 3D sem o aro, barra Start Game /
-  Select / Back (Start no teclado = Espaço). O histórico na linha do título
-  vale pra todas; a lista das outras páginas e a dica são NOSSAS até o save
-  state do menu.
+  Select / Back (Start no teclado = Espaço). Single Events e histórico pela
+  RAM dos save states do Matheus (teste_frontend_ram < 1.2 px; refs
+  tests/ref/ref_menu_*.json): tipos de evento na fileira, linhas com o valor
+  16 px depois do nome, título depois do ÚLTIMO título de antes, botões
+  alinhados pela direita. Comparar pela RAM, não pelo Screenshot.png do
+  .p2s (tem borda preta). LINGUA=pt = português.
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),

@@ -2839,6 +2839,13 @@ JSON "interativos"). tests/teste_quebra.gd.
   (MAIN_MENU, SINGLE_PLAYER...), dicas TIPS_<página> (TIPS_MAIN_MENU
   "Welcome to ATV Offroad Fury 4"), nome da pista pelo nível (RX_01 =
   Ironstone National Park), classes Buggy / Truck / ATV / Bike.
+- Single Events (save states do Matheus): fileira = tipos de evento
+  (SUPERCROSS, RALLYCROSS, NATIONAL, FREESTYLE, CIRCUIT, P2P, SPONSOR...;
+  strings no exe em 0x55b388); as 4 linhas são ID_SETTING_0..3 com o nome
+  em 0.75 e o valor (" X ") 16 px depois; a escolhida 0.9 depois da seta.
+  Histórico: ID_OLD_TITLES_TEXT = "TÍTULO  " de cada um juntos; o título
+  em x = esquerda + largura do último + "  ". Botões: texto alinhado pela
+  direita (0.4845 / 0.8694), topo -0.7033.
 - Classes do front-end (registradas no 0x2e45e0): cDOBargraph, cDOHistory,
   cDOMenuSelector, cDOTips, cDOSelectorButton, cDOSelectorSetting,
   cDOMovingSprite, cDORaceProgress, cDONetStatusSprite, cDOTransitionFrame,
