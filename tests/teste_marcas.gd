@@ -7,6 +7,7 @@ extends SceneTree
 ##    Heavy marca andando reto; freio cru a mais de 5 mph marca;
 ##  - Renegade no RX01: reto e devagar não marca; acelerando com o volante no
 ##    batente (derrapa) marca; parado depois, nada novo;
+##  - só as rodas de trás marcam (0x1f1ef0 pula as rodas 0 e 2, as da frente);
 ##  - desenho do jogo: a textura é a GEN_SkidMarks (cinza 127, alfa até 0.70;
 ##    a da pista o 0x3ad048 ignora) e o blend é de subtração (ALPHA 0x42).
 ## Uso: godot --headless --path . --fixed-fps 50 -s res://tests/teste_marcas.gd
@@ -17,6 +18,7 @@ var main
 var q := 0
 var fase := 0
 var p0 := 0
+var tras_marcou := false
 
 
 func _falha(m: String) -> void:
@@ -33,8 +35,8 @@ func _initialize() -> void:
 ## textura e blend do jogo (0x3ad048 / 0x3ad730)
 func _desenho() -> void:
 	var mat: ShaderMaterial = main.marcas.material_override
-	if not mat.shader.code.contains("blend_sub"):
-		_falha("o blend tem que ser de subtração (ALPHA 0x42 = Cd - Cs x As)")
+	if not (mat.shader.code.contains("fundo - t.rgb * a") and mat.shader.code.contains("hint_screen_texture")):
+		_falha("o blend tem que ser a subtração do jogo em gama (ALPHA 0x42 = Cd - Cs x As na cor da tela)")
 	var img := Image.load_from_file(ProjectSettings.globalize_path(Marcas.TEXTURA))
 	var soma := Color(0, 0, 0, 0)
 	var amax := 0.0
@@ -131,7 +133,16 @@ func _physics_process(_dt: float) -> bool:
 				q = 0
 		2:
 			car.test_input = {"thr": 1.0, "brk": 0.0, "steer": 1.0}
+			# 0x1f1ef0: só as rodas de trás marcam (a 0 e a 2 do jogo são puladas)
+			var hs: Array = main.marcas._por_carro.get(car.get_instance_id(), [])
+			for i in hs.size():
+				if bool(car.wheels[i].get("front", false)) and int(hs[i]) >= 0:
+					_falha("roda da frente %d abriu fita" % i)
+				elif not bool(car.wheels[i].get("front", false)) and int(hs[i]) >= 0:
+					tras_marcou = true
 			if q == 250:
+				if not tras_marcou:
+					_falha("as rodas de trás não marcaram")
 				var n: int = main.marcas.pontos()
 				print("  acelerando com o volante no batente 5 s: %d pontos (derrapagem %.2f rad)" % [n, car.sideslip])
 				if n <= p0:

@@ -9,12 +9,15 @@ extends MeshInstance3D
 ## carrega). Até dez/2026 usamos a da pista: marrom por cima, quase sumia.
 ## Blend (estado 0x80042 do 0x3ad730 -> 0x658b40): ALPHA 0x42 = Cd - Cs x As,
 ## SUBTRAÇÃO, com textura e fog; a GEN é cinza (127) com alfa até 0.70: a
-## marca escurece o chão (Godot: blend_sub). Filtro linear sem mipmap (TEX1
-## 0x260, MXL 0), U preso (CLAMP 1) e V repete. O PS2 subtrai na tela (gama)
-## e o Forward+ em linear: perto (asfalto 0.40 com alfa 0.35: 0.23 no jogo,
-## 0.27 aqui; terra 0.35: 0.18 x 0.17).
+## marca escurece o chão. Filtro linear sem mipmap (TEX1 0x260, MXL 0), U
+## preso (CLAMP 1) e V repete. O PS2 subtrai na cor da tela (gama): o shader
+## lê a tela (hint_screen_texture), subtrai em gama e devolve em linear; com
+## o blend_sub do Godot (linear) os texels de alfa médio iam a preto no chão
+## escuro (medido x os prints do jogo do Matheus, dez/2026).
 ##
-## Por roda e por passo (0x224a28 -> 0x224c38):
+## Por roda e por passo (0x224a28 -> 0x224c38), SÓ AS DE TRÁS (0x1f1ef0 pula
+## as rodas 0 e 2, as da frente; até dez/2026 marcávamos as 4 e a da frente e
+## a de trás do mesmo lado escureciam o rastro 2 vezes):
 ##  - carro desenhado e a menos de 64 m da câmera (dist² 4096), roda fora da
 ##    água, material com SkidmarkType (None = -1, Medium = 0, Heavy = 1);
 ##    senão a fita da roda termina;
@@ -77,10 +80,20 @@ func montar(m, terrain) -> bool:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode blend_sub, depth_draw_never, cull_disabled, unshaded, shadows_disabled, skip_vertex_transform;
-// o jogo: ALPHA 0x42 = Cd - Cs x As (subtração), linear sem mipmap
-uniform sampler2D tex : source_color, filter_linear, repeat_enable;
+render_mode blend_mix, depth_draw_never, cull_disabled, unshaded, shadows_disabled, skip_vertex_transform, fog_disabled;
+// o jogo: ALPHA 0x42 = Cd - Cs x As (subtração) feita na cor da TELA, em gama.
+// O Forward+ mistura em linear e aí o texel de alfa médio ia a preto no chão
+// escuro (alfa 0.375 em 0.30: 0.11 no jogo, 0 em linear). Aqui lê a tela, subtrai
+// em gama e devolve em linear (as fitas quase não se cruzam: 1.5% do rastro)
+uniform sampler2D tex : filter_linear, repeat_enable;     // em gama, filtrada como no PS2
+uniform sampler2D tela : hint_screen_texture, filter_nearest;
 uniform float puxa = 0.15;
+vec3 para_gama(vec3 c) {
+	return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+}
+vec3 para_linear(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
 void vertex() {
 	// NOSSO: a malha visual do chão tem um ponto a cada 2 m (a física, 1 m):
 	// puxa a fita pra câmera pra não sumir embaixo dela
@@ -90,8 +103,13 @@ void vertex() {
 }
 void fragment() {
 	vec4 t = texture(tex, UV);
-	ALBEDO = t.rgb;
-	ALPHA = t.a * COLOR.a;
+	float a = t.a * COLOR.a;
+	if (a <= 0.0) {
+		discard;
+	}
+	vec3 fundo = para_gama(texelFetch(tela, ivec2(FRAGCOORD.xy), 0).rgb);
+	ALBEDO = para_linear(max(fundo - t.rgb * a, vec3(0.0)));
+	ALPHA = 1.0;
 }
 """
 	var mat := ShaderMaterial.new()
@@ -162,6 +180,11 @@ func passo(car, olho: Vector3) -> void:
 	var up: Vector3 = car.global_transform.basis.y
 	for i in car.wheels.size():
 		var w: Dictionary = car.wheels[i]
+		# 0x1f1ef0: as rodas 0 e 2 do jogo (FL e FR; na moto a 0 é a da frente)
+		# são puladas: só as de trás marcam
+		if bool(w.get("front", false)):
+			hs[i] = -1
+			continue
 		var f := 0.0
 		var col := 0
 		# na água (veículo+0xae8 e a profundidade da roda +0xaec > 0) não marca

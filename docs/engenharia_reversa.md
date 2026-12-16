@@ -1972,7 +1972,12 @@ vazios). Tudo vem do evento:
 - Blend: o desenho das fitas (0x3ad730, chama o 0x3aced8 de cada uma) põe o
   estado 0x80042 pelo 0x658b40 -> ALPHA 0x42 = (0 - Cs) x As + Cd, ou seja
   Cd - Cs x As (SUBTRAÇÃO), ABE ligado, com textura, Gouraud e fog; ZBUF com
-  ZMSK (não grava profundidade). A marca escurece o chão.
+  ZMSK (não grava profundidade). A marca escurece o chão. A conta do GS é
+  na cor da tela (gama, 8 bits), não em linear.
+- Só as rodas de TRÁS: o laço do 0x224c38 pula a roda i quando 0x1f1ef0(i)
+  dá 1, e ele dá 1 pra i = 0 ou 2 (FL e FR na ordem do jogo FL, RL, FR, RR;
+  na moto a 0 é a da frente). O 0x1f1ef0 também é usado no 0x2253f0 e no
+  0x3bb8e8.
 - Por veículo e passo: 0x224a28 (efeitos, depois da sujeira): +8 = min(|0x6c0|
   (derrapagem), 1), depois 0x224c38. Termina tudo com o veículo sem desenho
   (0xae0 = 0) ou a câmera a mais de 64 m (0xb0c > 4096). Por roda: na água

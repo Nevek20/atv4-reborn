@@ -397,8 +397,10 @@ Pistas (main.catalogo(); F4 no treino livre ou PISTA=cl01)
 - Marcas de pneu (pista/marcas.gd = 0x224c38, teste_marcas): 128 fitas de 8
   pontos pra todos, textura Sprites/GEN_SkidMarks (a da pista o 0x3ad048
   ignora) em 4 colunas (SkidmarkIndex), blend de SUBTRAÇÃO (ALPHA 0x42: a
-  marca escurece o chão), largura = Width da roda (RAM); Medium só
-  derrapando, Heavy sempre; não somem com o tempo. Puxadas 15 cm pra câmera
+  marca escurece o chão) feita em GAMA no shader (lê a tela; o blend_sub do
+  Godot é linear e fazia pontos pretos), largura = Width da roda (RAM), SÓ AS RODAS DE
+  TRÁS (0x1f1ef0 pula a 0 e a 2); Medium só derrapando, Heavy sempre; não
+  somem com o tempo. Puxadas 15 cm pra câmera
   no shader (NOSSO: a malha visual do chão é de 2 em 2 m). Refaz só a fita
   que mudou (as 128 juntas eram 3.4 ms por quadro).
 - Brilho da lataria (carro/visual/brilho.gd = 0x22ace8, teste_brilho):

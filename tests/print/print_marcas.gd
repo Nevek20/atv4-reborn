@@ -2,7 +2,8 @@ extends SceneTree
 ## Print das marcas de pneu: o carro (MARCAS_CARRO=id, padrão o Renegade)
 ## acelera com o volante no batente MARCAS_T s (4) no RX01 (PISTA= troca) e a
 ## câmera olha de cima e de lado. MARCAS_CHAO=terra começa no trecho de terra
-## (SkidmarkIndex 1) mais perto da largada. Uso:
+## (SkidmarkIndex 1) mais perto da largada; SEM_POEIRA=1 esconde a poeira no print.
+## Uso:
 ##   godot --path . -s res://tests/print/print_marcas.gd -- saida.png
 var main
 var q := 0
@@ -51,6 +52,8 @@ func _physics_process(_dt: float) -> bool:
 		cam.look_at(p, Vector3.UP)
 		cam.make_current()
 		main.hud.visible = false if main.get("hud") else false
+	if q == 20 + int(t_derrapa * 50.0) + 29 and OS.get_environment("SEM_POEIRA") == "1" and car.get("poeira"):
+		car.poeira.visible = false          # medir a marca sem a nuvem em cima do rastro
 	if q == 20 + int(t_derrapa * 50.0) + 30:
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(saida)

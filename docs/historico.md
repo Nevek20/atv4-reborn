@@ -4969,6 +4969,28 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   mipmap (TEX1 do sprite). A textura da pista saiu do rx01_objetos.
 - O mapa do estado do GS (0x658b40) ficou no engenharia_reversa: serve pros
   outros efeitos (poeira, halos) quando precisar conferir o blend.
+- 2ª revisão (o Matheus com prints do jogo no asfalto e na terra: "tá melhor
+  que antes, mas tá MUITO forte"). Medido no print dele (terra, faixa da
+  esquerda): escurece em média 0.056 e os pontinhos até ~0.2. Uma fita
+  nossa sozinha dá o mesmo (0.049 na média): a conta e a textura batem. O
+  que dobrava era o número de fitas: o 0x224c38 pula as rodas 0 e 2 (as da
+  frente, 0x1f1ef0) e nós marcávamos as 4; a da frente e a de trás do mesmo
+  lado passam quase no mesmo rastro e escureciam 2 vezes (e saíam 4
+  trilhas, o jogo tem 2). Agora só as de trás (teste_marcas confere; a
+  derrapada do teste caiu de 516 pra 302 pontos).
+  E a subtração: o PS2 subtrai na cor da TELA (gama, 8 bits) e o blend_sub
+  do Godot subtrai em linear; no chão escuro (0.30) o texel de alfa médio
+  (0.375) ia a 0 em linear e fica em 0.11 no jogo: saíam pontos pretos que o
+  jogo não tem. Agora o shader lê a tela (hint_screen_texture), subtrai em
+  gama e devolve em linear. Fita na terra x o print dele: escurece média
+  0.052 x 0.056, p90 0.158 x 0.144, p98 0.236 x 0.212, > 0.25: 2% x 1% (em
+  linear eram 0.049 / 0.185 / 0.317 / 5%). No asfalto do print dele a trilha
+  tem as 4 listras da coluna 3 e escurece ~0.05 (a conta com força cheia dá
+  ~0.09: ali ele estava com a força perto da metade).
+- Medida que enganou: a derrapada de teste do print_marcas cruza asfalto e
+  terra (a coluna troca no meio); pra medir a fita use uma fita só
+  (tests/print/print_marcas.gd MARCAS_CHAO=terra ou uma montada à mão) e a
+  janela dentro da fita.
 
 ## Brilho da lataria (dez/2026)
 
