@@ -529,10 +529,11 @@ func criar() -> void:
 	# SEMENTE_IA=n fixa (diagnóstico); senão um número do global na largada
 	semente = int(OS.get_environment("SEMENTE_IA")) if OS.has_environment("SEMENTE_IA") else randi()
 	rng.seed = semente
-	# rivais da classe do jogador (AIPlayers.xml classes): buggy, truck ou ATV
+	# rivais da classe do jogador (AIPlayers.xml classes): buggy, truck, ATV ou moto
 	var vid: String = main.car.vehicle_id
-	var classe := "Truck" if vid.begins_with("TRUCK") else ("ATV" if vid.begins_with("ATV") else "Buggy")
-	var frota: Array = ({"Truck": main.TRUCKS, "ATV": main.ATVS}.get(classe, main.VEHICLES) as Array).filter(
+	var classe := "Truck" if vid.begins_with("TRUCK") else ("ATV" if vid.begins_with("ATV") else \
+		("Bike" if vid.begins_with("BIKE") else "Buggy"))
+	var frota: Array = ({"Truck": main.TRUCKS, "ATV": main.ATVS, "Bike": main.MOTOS}.get(classe, main.VEHICLES) as Array).filter(
 		func(v): return v.id != main.car.vehicle_id and not v.get("so_jogador", false))
 	var pilotos: Array = dados.pilotos.filter(
 		func(p): return p.rivalry == "POTENTIAL" and classe in p.classes)

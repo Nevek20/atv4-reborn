@@ -87,7 +87,9 @@ carro/               o carro
          roda_borrao.gd   borrão de movimento nas rodas (melhoria nossa)
 camera/              game_camera.gd (câmera de corrida do exe), camera_jitter.gd (tremida),
                      camera_piloto.gd, camera_orbita.gd e guidao_livre.gd (melhorias nossas)
-menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até ter a Garagem; a tela é nossa),
+menu/                frontend.gd + frontend.tscn (os menus do jogo, cena principal: Press Start -> Main -> Single
+                     Player -> Single Events -> pré-corrida; main.gd do_menu),
+                     oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até ter a Garagem; a tela é nossa),
                      selecao.gd (menu de veículos do Tab: uma aba por classe, setas e Enter; NOSSO),
                      hud_jogo.gd (o HUD do jogo pelo HUD_CIRCUIT.xml), hud_basico.gd (NOSSO, só sem assets/hud),
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
@@ -499,13 +501,25 @@ HUD (menu/hud_jogo.gd)
 - Score (pista/truques.gd): buggy/truck só Slide e AirTime. Troca direta de
   truque não zera os pontos: o jogo é assim. FECHADO.
 
+Front-end (menu/frontend.gd, teste_frontend)
+- Cena principal = menu/frontend.tscn; o main.tscn direto (F5 na cena,
+  testes) é o treino livre de sempre. Camadas do Frontend.fpj
+  (data/fex_frontend.json pelo fex_jogo.py) no desenhista do resultados.gd;
+  itens e ordem = tabelas do exe (Main 0x551ea0, Single 0x551ee0,
+  SingleEvents 0x551f20, PreRace 0x551f60); pistas = catálogo com corrida
+  e terreno (pistas()), classes pelo "veiculos" da pista. A escolha vai
+  pelo Main.do_menu + Main.pista_atual; Exit, Quit e o Esc do treino
+  voltam pro front-end. A lista de baixo, o histórico e a dica são NOSSOS
+  até o save state do menu.
+
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),
   conferidos com a RAM (teste_resultados < 0.5 px; teste_pausa o fluxo e os
   sons). NOSSO (o Matheus quis): os 8 já na entrada com "--:--.--", score
-  dos rivais contando até a chegada deles, Exit = treino livre.
+  dos rivais contando até a chegada deles; Exit / Quit = o front-end (sem
+  ele, o main.tscn direto: treino livre).
 - Pausa: get_tree().paused + PROCESS_MODE_ALWAYS. Fora da corrida o Esc
-  fecha o jogo.
+  volta pro front-end (sem ele, fecha o jogo).
 - Ícones da barra (botoes.gd, NOSSO): pelo último aparelho; Xbox e PC
   montados com os selos e a fonte do jogo. Voltar no controle = B (e Y).
   print_resultados com BOTOES=ps/xbox/pc.
@@ -705,7 +719,10 @@ Lista completa no fim do docs/historico.md. Os principais:
   poeira e atrito pela pista). Falta o STREAMT da ISO no atv4-dados (o
   Matheus manda) e abrir grupo a grupo: CL_02..04 -> RX -> SX -> CIR -> NAT;
   P2P por último (carregamento por partes).
-- Fase dos menus: HUD separado dos menus (menu/hud_*.gd numa pasta hud/).
+- Fase dos menus: front-end jogável feito (dez/2026). Falta: save states
+  do menu pra conferir (o Matheus manda), Garage, Options, Classic e Story,
+  modelo 3D no ID_NEW_PINGURENDERER, banco de som do front-end, HUD
+  separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes
   disso entram as faltas FIÉIS: marcas de pneu, brilho da lataria e
   LOD dos veículos (feitos; falta o LOD do piloto e das árvores). Material/luz novo

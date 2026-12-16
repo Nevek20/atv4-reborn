@@ -97,6 +97,8 @@ const TEXTOS_EN := {"PAUSE_MENU": "PAUSE MENU", "Resume": "Resume", "Respot": "R
 	"EXIT": "Exit", "SELECT": "Select", "BACK": "Back", "CONTINUE": "Continue", "RACE_RESULTS": "Race Results",
 	"YES": "Yes", "NO": "No"}
 
+var arq := ARQ                    # o front-end (menu/frontend.gd) usa o fex_frontend.json
+var quadro_seletor := "ID_LAYER_FRAME"   # o do LAYER_SELECTOR (front-end: ID_TRANSITION_FRAME)
 var lay := {}
 var info := {}                    # ui.json: texturas, caixas, textos
 var tex := {}                     # nome -> Texture2D
@@ -124,9 +126,9 @@ var sprites_medidos: Array = []   # medir(): [caixa, Rect2 em px] dos sprites de
 
 
 func montar() -> bool:
-	if not FileAccess.file_exists(ARQ) or not FileAccess.file_exists(UI + "ui.json"):
+	if not FileAccess.file_exists(arq) or not FileAccess.file_exists(UI + "ui.json"):
 		return false
-	lay = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
+	lay = JSON.parse_string(FileAccess.get_file_as_string(arq))
 	info = JSON.parse_string(FileAccess.get_file_as_string(UI + "ui.json"))
 	var hud: Dictionary = {}
 	if FileAccess.file_exists(HUD + "hud.json"):
@@ -384,7 +386,7 @@ static func filho(pai: Rect2, r: Array) -> Rect2:
 
 ## prof = profundidade (0 = a camada da página)
 func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
-	var nome := String(no.get("nome", ""))
+	var nome := str(no.get("nome", ""))
 	var vis := int(no.get("mVisible", 1)) == 1
 	if nome.ends_with("_Highlight"):
 		vis = _linha(nome) != null and _linha(nome).jogador      # a linha do jogador
@@ -453,7 +455,7 @@ static func _no(pai: Dictionary, nome: String) -> Dictionary:
 
 ## LAYER_SELECTOR: a faixa (ID_SELECTOR_SPRITE), a opção atual e as outras
 func _seletor(r: Rect2, a: float) -> void:
-	var lf := _no(lay.camadas.get("LAYER_SELECTOR", {}), "ID_LAYER_FRAME")
+	var lf := _no(lay.camadas.get("LAYER_SELECTOR", {}), quadro_seletor)
 	var sel := _no(lf, "ID_SELECTOR")
 	if sel.is_empty():
 		return
@@ -610,7 +612,7 @@ func _movel(no: Dictionary, r: Rect2) -> Rect2:
 
 # ------------------------------------------------------------------ textos
 func _texto_no(no: Dictionary, r: Rect2, a: float) -> void:
-	var nome := String(no.get("nome", ""))
+	var nome := str(no.get("nome", ""))
 	var s := str(no.get("mpStringName", ""))
 	if int(no.get("mStringNameInTable", 0)) == 1:
 		s = _txt(s)

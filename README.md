@@ -94,7 +94,10 @@ the remake with those references.
    engine sounds are recordings of ours (`<folder>/loops`); without them
    the vehicles run silent, and `tools/gravar_loops.py` records them with
    Engine Simulator.
-3. Open `project.godot` in Godot and press **F5**. **Enter** starts a race.
+3. Open `project.godot` in Godot and press **F5**: the game's menus open
+   (Single Player > Single Events picks track, class and laps; Training is
+   free ride). Opening `main.tscn` directly (F6) goes straight to free ride,
+   where **Enter** starts a race.
 
 Without the extracted assets the vehicle shows up as a box and a basic HUD
 is used.

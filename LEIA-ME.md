@@ -93,8 +93,10 @@ que comparam o remake com essas referências.
    no `docs/comandos.md` e as pastas no `docs/assets.md`. O som dos motores
    são gravações nossas (`<pasta>/loops`); sem elas os veículos andam mudos,
    e o `tools/gravar_loops.py` grava no Engine Simulator.
-3. Abra o `project.godot` no Godot e aperte **F5**. **Enter** começa uma
-   corrida.
+3. Abra o `project.godot` no Godot e aperte **F5**: abrem os menus do jogo
+   (Single Player > Single Events escolhe pista, classe e voltas; Training é
+   o treino livre). O `main.tscn` direto (F6) vai pro treino livre, onde o
+   **Enter** começa uma corrida.
 
 Sem os assets extraídos o veículo aparece como uma caixa e o HUD é um básico.
 

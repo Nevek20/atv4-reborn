@@ -2798,6 +2798,51 @@ JSON "interativos"). tests/teste_quebra.gd.
   na tabela 0x553070 (id, "Player_%d_Position" / Name / Total_Time /
   Best_Lap / Stunt_Score / Best_Combo...).
 
+## Front-end (dez/2026; menu/frontend.gd)
+
+- Frontend.fpj: blocos 16589 Common, 16590 Garage, 16591 Main
+  (LAYER_MAIN_MENU, LAYER_PRESS_START, LAYER_START_PROFILE), 16592 MsgBox,
+  16593 Memcard, 16594 NetLogin, 16595 Online, 16596 Options, 16597 Single
+  (LAYER_SINGLE_PLAYER, SINGLE_EVENTS, PRE_RACE, CLASSIC_MODE, RECORDS...),
+  16598 SplitScr. Fontes: Font0 FE_FontSmall, 1 FE_FontMedium, 2
+  FE_FontLarge, 3 HUD_Numbers, 4 HUD_Digital.
+- Common LAYER_FIXED = a moldura de toda página: REF_LAYER_BACKGROUND
+  (BG_TEMP2 + as malhas big_mesh andando), MOVING_SPRITE_BGROUND,
+  ID_NEW_PINGURENDERER (área do modelo 3D), REF_LAYER_HISTORY (título
+  ID_TITLE_TEXT, os de antes ID_OLD_TITLES_TEXT, fonte 2),
+  ID_PER_SCREEN_CONTENT (a camada da página), REF_LAYER_SELECTOR
+  (ID_TRANSITION_FRAME -> ID_SELECTOR [-0.909, 0.521, 0.75, 0.125]: faixa,
+  ID_CURRENT_OPT_TEXT / ID_NEXT_OPT_TEXT como a pausa, linhas
+  ID_SETTING_0..15 com VALUE_TEXT e fundo new_selector), INFO_BOX, TIPS
+  (ID_TIPS_TEXT correndo), BUTTON_DPAD, NET_ICON, MOVING_SPRITE_FGROUND,
+  engrenagens do Loading.
+- LAYER_MAIN_MENU e LAYER_SINGLE_PLAYER são quase vazias: o código monta
+  os itens. Classe da Main: ctor 0x3ceb48 ("Frontend\Main.fex",
+  "LAYER_MAIN_MENU"; vtables 0x5be960 / 0x5be980; monta 0x3cefd8; escolhe
+  0x3cedd0). Single: ctor 0x3cf220 ("Frontend\Single.fex").
+- Tabelas de itens (id, ponteiro do texto), na ordem da tela:
+  - Main 0x551ea0: SINGLE_PLAYER(0), MULTIPLAYER(1), GARAGE(2),
+    TRACK_EDITOR(4), OPTIONS(3). Estados: 0 cSinglePlayerState (ou
+    cSingleEventsState com o +0x8c do perfil), 1 cMultiPlayerState, 2
+    cGarageMainState, 3 cOptionsState, 4 cTrackEditorState.
+  - Single 0x551ee0: STORY_MODE(1), RINGS_OF_FIRE_EDITOR(4),
+    CLASSIC_MODE(2), SINGLE_EVENTS(0), TRAINING(3), RECORDS(5).
+  - SingleEvents 0x551f20: RACE_MODE, TRACK_SELECT, VEHICLE_TYPE, LAPS,
+    TIME, DIRECTION.
+  - PreRace 0x551f60: RACE_OPTIONS, GARAGE, STAGE_MAP, START_RACE; as
+    opções da corrida: VEHICLE, TIRES, AI_TYPE, AI_DIFFICULTY.
+  - ClassicMode: CLASS, VEHICLE_TYPE, AI_DIFFICULTY, TRACK_SELECT. Mapas
+    da história: AUSTRALIA, AFRICA, ASIA, EUROPE, SAM. Garagem: árvores de
+    0x5520d0 a 0x5523d8 (VEHICLE / RIDER, CHANGE_VEHICLE, UPGRADE,
+    TUNE_AND_SETUP, PAINT_SHOP, LOGOS, GENDER / HAIR...).
+- Textos (15205_en / 15212_pt): títulos e itens pela própria chave
+  (MAIN_MENU, SINGLE_PLAYER...), dicas TIPS_<página> (TIPS_MAIN_MENU
+  "Welcome to ATV Offroad Fury 4"), nome da pista pelo nível (RX_01 =
+  Ironstone National Park), classes Buggy / Truck / ATV / Bike.
+- Falta (save state do menu): posição do histórico, o que a lista de
+  baixo mostra em cada item, a piscada do Press START, a velocidade da
+  dica e o banco de som do front-end.
+
 ## Moto (dez/2026, levantamento)
 
 - Física = o MESMO código do buggy e do ATV. Setup/VehicleParams/Bike/

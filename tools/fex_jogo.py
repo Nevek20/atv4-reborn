@@ -20,8 +20,17 @@ Blocos (nov/2026, conferidos com a RAM do placar_final.p2s):
   PostRace.fex = other/16698, Common.fex = other/16690 (os nomes do
   archive são hash), NewPause.fex = other/16696.
 
+Front-end (dez/2026; mapa no engenharia_reversa, "Front-end"): Frontend.fpj
+  lista Single, Common, Main, NetLogin, Memcard, Online, Garage, SplitScr e
+  Options .fex; no archive: Common = other/16589, Garage 16590, Main 16591,
+  MsgBox 16592, NetLogin 16594, Online 16595, Options 16596, Single 16597,
+  SplitScr 16598. LAYER_FIXED do Common é a moldura de toda tela (fundo,
+  título, seletor, caixa de info, dicas, barra); a camada de cada tela entra
+  no ID_PER_SCREEN_CONTENT.
+
 Saída:
     data/fex_resultados.json   camadas (árvore: quadros, sprites, textos)
+    data/fex_frontend.json     camadas do front-end (Common, Main, Single)
     assets/ui/<textura>.png + assets/ui/ui.json (caixas .bed, fonte grande,
     textos da tabela do jogo em en e pt)
 
@@ -70,6 +79,35 @@ TEXTURAS = {
                                "UI_PS2/FrontEnd/Textures/fex_new/new_buttons_4bit_en_GB.bed"),
     "FONT_LARGE": ("Fonts/FE_FontLarge.bog", "Fonts/FE_FontLarge.bed"),
 }
+DOCS_FE = {"Common": "other/16589_bloco.bin", "Main": "other/16591_bloco.bin",
+           "Single": "other/16597_bloco.bin", "Options": "other/16596_bloco.bin"}
+CAMADAS_FE = [("Common", n) for n in ("LAYER_FIXED", "LAYER_BACKGROUND", "LAYER_MOVING_SPRITE_BGROUND",
+                                      "LAYER_MOVING_SPRITE_FGROUND", "LAYER_HISTORY", "LAYER_SELECTOR",
+                                      "LAYER_INFO_BOX", "LAYER_TIPS", "LAYER_BUTTON_DPAD", "LAYER_NET_ICON")] + \
+    [("Main", "LAYER_PRESS_START"), ("Main", "LAYER_MAIN_MENU"), ("Single", "LAYER_SINGLE_PLAYER"),
+     ("Single", "LAYER_SINGLE_EVENTS"), ("Single", "LAYER_PRE_RACE"), ("Options", "LAYER_OPTIONS")]
+# nomes dos ID_/LAYER_/REF_ que o .fex só traz em hash (do exe)
+FE_TEXTURAS = {
+    "BG_TEMP2": ("UI_PS2/FrontEnd/Textures/fex_new/BG_TEMP2.bog", None),
+    "atv4_SplashScr": ("UI_PS2/FrontEnd/Textures/fex_new/atv4_SplashScr.bog", None),
+    "new_selector": ("UI_PS2/FrontEnd/Textures/fex_new/new_selector.bog", None),
+}
+# textos do front-end: itens dos menus (tabelas do exe 0x551ea0...), títulos e dicas
+FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER", "MULTIPLAYER", "GARAGE",
+             "TRACK_EDITOR", "OPTIONS", "STORY_MODE", "RINGS_OF_FIRE_EDITOR", "CLASSIC_MODE", "SINGLE_EVENTS",
+             "TRAINING", "RECORDS", "TIPS_SINGLE_PLAYER", "TIPS_TRAINING", "TIPS_RECORDS", "TIPS_MULTIPLAYER",
+             "TIPS_EDITIORS", "RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS", "TIME", "DIRECTION",
+             "RACE_OPTIONS", "STAGE_MAP", "START_RACE", "VEHICLE", "TIRES", "AI_TYPE", "AI_DIFFICULTY",
+             "GARAGE_DESC", "Weather", "Track_Surface", "Track_Name", "SELECT", "BACK", "Loading", "PRE_RACE",
+             "Buggy", "Truck", "ATV", "Bike"]
+
+
+def textos_pistas():
+    """nome de cada pista pelo nível (RX_01 = Ironstone National Park), do catálogo"""
+    arq = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "pistas", "catalogo.json")
+    if not os.path.exists(arq):
+        return set()
+    return {v["nivel"] for v in json.load(open(arq, encoding="utf-8"))["pistas"].values() if v.get("nivel")}
 CHAVES_TEXTO = ["RACE_RESULTS", "POSITION", "NAME", "TOTAL_TIME", "BEST_LAP", "STUNT_SCORE", "CONTINUE",
                 # pausa (0x462190) e Race again (0x4cd270); barra (0x457b00: SELECT e BACK)
                 "PAUSE_MENU", "Resume", "Respot", "RESTART", "QUIT", "Game_options", "Photographer",
@@ -214,11 +252,22 @@ def main():
         print("[+] %s/%s" % (doc, nome))
     json.dump(lay, open(os.path.join(PROJ, "data", "fex_resultados.json"), "w", encoding="utf-8"), indent=1)
     print("[+] data/fex_resultados.json")
+    fe = {"fonte": "UI_PS2/FrontEnd (tools/fex_jogo.py)", "fontes": ["FONT_SMALL", "FONT_MEDIUM", "FONT_LARGE"],
+          "camadas": {}}
+    raizes_fe = {k: ler_fex(open(os.path.join(unpacked, v), "rb").read()) for k, v in DOCS_FE.items()}
+    for doc, nome in CAMADAS_FE:
+        c = camada(raizes_fe[doc], nome)
+        if c is None:
+            print("[!] sem %s em %s" % (nome, doc))
+            continue
+        fe["camadas"][nome] = c
+    json.dump(fe, open(os.path.join(PROJ, "data", "fex_frontend.json"), "w", encoding="utf-8"), indent=1)
+    print("[+] data/fex_frontend.json (%d camadas)" % len(fe["camadas"]))
     out_dir = os.path.join(PROJ, "assets", "ui")
     os.makedirs(out_dir, exist_ok=True)
     info = {"texturas": {}}
     tmp = os.path.join(out_dir, "_tmp.gob")
-    for nome, (bog, bed) in TEXTURAS.items():
+    for nome, (bog, bed) in list(TEXTURAS.items()) + list(FE_TEXTURAS.items()):
         g = hud_jogo.ler(unpacked, arqs, bog)
         if g is None:
             print("[!] sem %s" % bog)
@@ -230,7 +279,7 @@ def main():
             continue
         im = im.convert("RGBA")
         im.save(os.path.join(out_dir, nome + ".png"))
-        b = hud_jogo.ler(unpacked, arqs, bed)
+        b = hud_jogo.ler(unpacked, arqs, bed) if bed else None
         info["texturas"][nome] = {"png": nome + ".png", "w": im.width, "h": im.height,
                                   "caixas": hud_jogo.ler_bed(b) if b else {}}
         if nome.startswith("FONT_"):
@@ -240,12 +289,13 @@ def main():
         print("[+] %s %dx%d, %d caixas" % (nome, im.width, im.height, len(info["texturas"][nome]["caixas"])))
     os.remove(tmp)
     info["textos"] = {}
+    fe = set(FE_TEXTOS) | textos_pistas()
     for lingua, arq in (("en", "15205_en.txt"), ("pt", "15212_pt.txt")):
         t = {}
         for ln in open(os.path.join(unpacked, "text", arq), "rb").read().split(b"\n"):
             k, _, v = ln.rstrip(b"\r").partition(b"\t")
             k = k.decode("latin-1")
-            if k in CHAVES_TEXTO and k not in t:
+            if (k in CHAVES_TEXTO or k in fe) and k not in t:
                 t[k] = v.decode("latin-1")
         info["textos"][lingua] = t
     json.dump(info, open(os.path.join(out_dir, "ui.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)

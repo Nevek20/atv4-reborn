@@ -226,7 +226,7 @@ python tools/piloto_pintura.py <unpacked>   :: textura do piloto montada como o 
 %GODOT% --headless --path . -s res://tests/teste_borrao_rodas.gd     :: borrão das rodas: shader nas 4, 8 cópias por roda (escondidas parado, visíveis rápido, sem lama), BORRAO_RODAS=0 desliga
 %GODOT% --headless --path . -s res://tests/teste_ajuste.gd           :: Tune & Setup: marchas/final custom, Level0 ignora a final, amortecedor, o que cada câmbio libera, Renegade curto x longo
 python tools/hud_jogo.py <unpacked>       :: HUD do jogo -> assets/hud (texturas, caixas, fontes, kerning, textos das mensagens, seta.obj) e data/hud_circuit.xml
-python tools/fex_jogo.py <unpacked>       :: telas do menu (.fex) -> data/fex_resultados.json (tela de resultados) e assets/ui (texturas, fonte grande, textos)
+python tools/fex_jogo.py <unpacked>       :: telas do menu (.fex) -> data/fex_resultados.json (resultados, pausa), data/fex_frontend.json (front-end) e assets/ui (texturas, fonte grande, textos)
 python re/resultados_ram.py placar_final.p2s  :: referência da tela de resultados na RAM -> tests/ref/ref_resultados.json
 python re/resultados_ram.py pause.p2s --saida tests/ref/ref_pausa.json   :: a da pausa (--so "a,b": só esses textos; finish_2.p2s -> tests/ref/ref_de_novo.json)
 %GODOT% --headless --path . -s res://tests/teste_parachoque.gd       :: para-choque: 8 do catálogo + Nenhum, no ponto BUMPER da frota toda, Storm/Chimera sem, não mexe na física, lâmpadas no farol; barra de luz do teto do tamanho do carro
@@ -237,6 +237,7 @@ IDX=24 CAIXA=0.4,0.9,1.25,1.65,-2.3,-1.9 %GODOT% --headless --path . -s res://te
 %GODOT% --headless --path . -s res://tests/teste_menu_veiculos.gd   :: menu de veículos do Tab (menu/selecao.gd): 4 abas por classe, cada veículo numa só, até 13 por aba, cabe em 720 px, abre no de agora, setas trocam a aba, escolher monta e fecha
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_pausa.gd   :: pausa na corrida (congela, HUD some, Respot só parado, Esc volta, Quit com ARE YOU SURE?, sons) e Race again (Restart / Exit)
 %GODOT% --path . --resolution 640x480 -s res://tests/print/print_resultados.gd -- saida.png [t] [pausa|de_novo|confirma]   :: print da tela de resultados (ou da pausa / Race again / confirma); BOTOES=ps/xbox/pc escolhe os ícones
+%GODOT% --path . --resolution 960x540 -s res://tests/print/print_frontend.gd -- saida.png [ações] [t]   :: print do front-end; ações = ok,voltar,esq,dir,cima,baixo a partir do Press Start ("ok,ok,ok" = Single Events)
 %GODOT% --headless --path . -s res://tests/teste_truques.gd         :: Score: estados, 1º quadro da RAM, fórmulas do exe, combo x multiplicador, HUD e o carro pulando/derrapando
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_manobras.gd  :: manobras do ATV: tabela, desgaste, leitor de botões, controlador, pontos, giro, chão, queda e o ATV_10 caindo de 12 m
 %GODOT% --headless --path . --fixed-fps 50 -s res://tests/teste_queda.gd  :: queda do piloto do ATV (0x201f30): a conta da força, de lado, capotado, pouso de bico, parede, piloto jogado (a reserva sem ragdoll), reposição 2 s depois (QUEDA_LOG=<cena> imprime o passo a passo). QUEDA_LOG=1 em qualquer teste ou no jogo imprime cada queda (quem, motivo, regra, quadro, o que bateu)

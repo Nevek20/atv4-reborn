@@ -1,0 +1,210 @@
+extends SceneTree
+## Front-end (menu/frontend.gd + main.gd do_menu). Confere:
+##  1. Press Start -> Main com os itens na ordem do exe (0x551ea0); item que
+##     ainda não funciona toca o Back e fica; Back volta;
+##  2. Single Player (0x551ee0) abre no SINGLE_EVENTS; a Single Events lista
+##     as pistas do catálogo com terreno (pistas()), a classe pelos veiculos
+##     da pista e as voltas; cima / baixo trocam a escolha;
+##  3. pré-corrida: RACE_OPTIONS escolhe o veículo da classe; START_RACE abre
+##     o main.tscn com a pista, o veículo (índice da frota_jogo) e as voltas,
+##     e a corrida começa sozinha;
+##  4. Exit da Race again volta pro front-end na pré-corrida, com a escolha;
+##  5. Training abre o treino livre e o Esc volta pro front-end.
+## Uso: godot --headless --path . -s res://tests/teste_frontend.gd
+
+const Main := preload("res://main.gd")
+const FE := preload("res://menu/frontend.gd")
+
+var fase := 0
+var q := 0
+var espera := 0
+var falhas := 0
+
+
+func _initialize() -> void:
+	FE.escolha = {"pista": "", "classe": "", "voltas": 0, "veh": {}}
+	FE.pagina_volta = ""
+	Main.do_menu = {}
+	change_scene_to_file("res://menu/frontend.tscn")
+
+
+func _falha(m: String) -> void:
+	falhas += 1
+	print("FALHA: ", m)
+
+
+func _tecla(k: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = k
+	ev.keycode = k
+	ev.pressed = true
+	root.push_input(ev)
+	var solta := ev.duplicate()
+	solta.pressed = false
+	root.push_input(solta)
+
+
+## uma ação no front-end sem esperar a animação do seletor
+func _ac(f, a: String) -> void:
+	f.anim = -1.0
+	f.acao(a)
+	f.anim = -1.0
+
+
+func _fim() -> bool:
+	print("teste_frontend: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
+	quit()
+	return true
+
+
+func _process(_dt: float) -> bool:
+	q += 1
+	if q > 6000:
+		_falha("estourou na fase %d" % fase)
+		return _fim()
+	var cena := current_scene
+	match fase:
+		0:
+			if cena == null or not cena.has_method("acao"):
+				return false
+			var f = cena
+			if f.lay.is_empty():
+				_falha("sem data/fex_frontend.json ou assets/ui: rode tools/fex_jogo.py")
+				return _fim()
+			if f.pagina != "start":
+				_falha("não abriu no Press Start (%s)" % f.pagina)
+			var ps: Array = FE.pistas()
+			print("pistas com terreno: ", ps)
+			if not "rx01" in ps:
+				_falha("rx01 fora da lista de pistas")
+			_tecla(KEY_ENTER)
+			fase = 1
+		1:
+			var f = cena
+			if f.pagina != "main" or f.opcoes != ["SINGLE_PLAYER", "MULTIPLAYER", "GARAGE", "TRACK_EDITOR", "OPTIONS"]:
+				_falha("Main: %s %s" % [f.pagina, f.opcoes])
+			_ac(f, "dir")
+			_ac(f, "ok")
+			if f.pagina != "main" or f.ultimo_som != f.SOM_PONTA:
+				_falha("MULTIPLAYER (não portado) saiu da Main ou não tocou o Back (%s)" % f.ultimo_som)
+			_ac(f, "voltar")
+			if f.pagina != "start":
+				_falha("Back na Main não voltou pro Press Start")
+			_ac(f, "ok")
+			_ac(f, "ok")
+			if f.pagina != "single" or f.escolhida() != "SINGLE_EVENTS":
+				_falha("Single Player: %s %s" % [f.pagina, f.escolhida()])
+			if f.opcoes != ["STORY_MODE", "RINGS_OF_FIRE_EDITOR", "CLASSIC_MODE", "SINGLE_EVENTS", "TRAINING", "RECORDS"]:
+				_falha("itens da Single Player: %s" % [f.opcoes])
+			_ac(f, "ok")
+			if f.pagina != "eventos" or f.escolhida() != "TRACK_SELECT":
+				_falha("Single Events: %s %s" % [f.pagina, f.escolhida()])
+			# pista: vai pra rx01
+			var l: Array = f.lista()
+			var ps: Array = FE.pistas()
+			if l[0].size() != ps.size():
+				_falha("lista de pistas %d x %d" % [l[0].size(), ps.size()])
+			for i in ps.size():
+				_ac(f, "cima")
+			for i in ps.find("rx01"):
+				_ac(f, "baixo")
+			if FE.escolha.pista != "rx01":
+				_falha("escolha da pista: %s" % FE.escolha.pista)
+			_ac(f, "dir")
+			l = f.lista()
+			print("classes da rx01: ", l[0])
+			if FE.classes_da("rx01") != ["Buggy", "Truck"]:
+				_falha("classes da rx01: %s" % [FE.classes_da("rx01")])
+			_ac(f, "baixo")
+			if FE.escolha.classe != "Truck":
+				_falha("classe: %s" % FE.escolha.classe)
+			_ac(f, "dir")
+			for i in 9:
+				_ac(f, "cima")
+			_ac(f, "baixo")
+			if int(FE.escolha.voltas) != 2:
+				_falha("voltas: %s" % FE.escolha.voltas)
+			_ac(f, "ok")
+			if f.pagina != "pre" or f.escolhida() != "RACE_OPTIONS":
+				_falha("pré-corrida: %s %s" % [f.pagina, f.escolhida()])
+			if f.titulos != ["MAIN_MENU", "SINGLE_PLAYER", "SINGLE_EVENTS"]:
+				_falha("histórico: %s" % [f.titulos])
+			l = f.lista()
+			if l[0].size() != Main.TRUCKS.size():
+				_falha("veículos da classe Truck: %d x %d" % [l[0].size(), Main.TRUCKS.size()])
+			_ac(f, "baixo")
+			for i in 3:
+				_ac(f, "dir")
+			if f.escolhida() != "START_RACE":
+				_falha("não chegou no START_RACE (%s)" % f.escolhida())
+			_ac(f, "ok")
+			var esp := FE.indice_jogo("Truck", 1)
+			if f.lancado != "corrida" or int(Main.do_menu.get("veh", -1)) != esp or Main.pista_atual != "rx01":
+				_falha("START_RACE: %s %s %s" % [f.lancado, Main.do_menu, Main.pista_atual])
+			if Main.frota_jogo()[esp].id != Main.TRUCKS[1].id:
+				_falha("índice da frota_jogo: %s x %s" % [Main.frota_jogo()[esp].id, Main.TRUCKS[1].id])
+			fase = 2
+		2:
+			# a cena do jogo, com a corrida começando sozinha
+			if cena == null or not ("corrida" in cena) or cena.car == null or cena.corrida == null:
+				return false
+			var m = cena
+			espera += 1
+			if espera < 5:
+				return false
+			print("corrida: %s, estado %d, voltas %d, pista %s" % [m.car.vehicle_id, m.corrida.estado, m.corrida.voltas, Main.pista()])
+			if m.car.vehicle_id != Main.TRUCKS[1].id:
+				_falha("veículo na corrida: %s" % m.car.vehicle_id)
+			if not (m.corrida.estado in [m.corrida.INTRO, m.corrida.CONTANDO]):
+				_falha("a corrida não começou sozinha (estado %d)" % m.corrida.estado)
+			if m.corrida.voltas != 2:
+				_falha("voltas da corrida: %d" % m.corrida.voltas)
+			m.resultados.abrir_menu("de_novo", ["RESTART", "EXIT"])
+			m.menu_acao("de_novo", "ok", "EXIT")
+			espera = 0
+			fase = 3
+		3:
+			if cena == null or not cena.has_method("acao"):
+				return false
+			var f = cena
+			espera += 1
+			if espera < 3:
+				return false
+			print("voltou: página %s, escolha %s" % [f.pagina, FE.escolha])
+			if f.pagina != "pre" or FE.escolha.classe != "Truck" or int(FE.escolha.voltas) != 2:
+				_falha("Exit não voltou pra pré-corrida com a escolha")
+			if not Main.do_menu.is_empty():
+				_falha("do_menu ficou: %s" % Main.do_menu)
+			# Training: treino livre
+			_ac(f, "voltar")
+			_ac(f, "voltar")
+			if f.pagina != "single":
+				_falha("Back x2 da pré-corrida: %s" % f.pagina)
+			_ac(f, "dir")
+			if f.escolhida() != "TRAINING":
+				_falha("depois do SINGLE_EVENTS: %s" % f.escolhida())
+			_ac(f, "ok")
+			if f.lancado != "treino" or bool(Main.do_menu.get("corrida", true)):
+				_falha("Training: %s %s" % [f.lancado, Main.do_menu])
+			espera = 0
+			fase = 4
+		4:
+			if cena == null or not ("corrida" in cena) or cena.car == null:
+				return false
+			var m = cena
+			espera += 1
+			if espera < 5:
+				return false
+			if m.corrida and m.corrida.estado != m.corrida.LIVRE:
+				_falha("Training começou a corrida (estado %d)" % m.corrida.estado)
+			_tecla(KEY_ESCAPE)
+			espera = 0
+			fase = 5
+		5:
+			if cena == null or not cena.has_method("acao"):
+				return false
+			print("Esc no treino: voltou pro front-end (%s)" % cena.pagina)
+			if cena.pagina != "single":
+				_falha("Esc do treino voltou pra %s" % cena.pagina)
+			return _fim()
+	return false

@@ -212,6 +212,11 @@ const PISTAS := {
 }
 static var pista_atual := ""
 static var _catalogo := {}
+# o front-end (menu/frontend.gd) manda a escolha antes de abrir esta cena:
+# {"veh": índice da frota_jogo(), "corrida": true começa a corrida, "voltas"}.
+# Vazio (F5 no main.tscn, testes) = o treino livre de sempre
+static var do_menu := {}
+const FRONTEND := "res://menu/frontend.tscn"
 
 
 ## o catálogo das pistas do jogo: chave -> nível, nome, tipo, evento, env...
@@ -331,7 +336,7 @@ func _ready() -> void:
 		ceu.queue_free()
 		ceu = null
 
-	spawn_vehicle(0, spawn_point(), deg_to_rad(spawn_yaw()))
+	spawn_vehicle(clampi(int(do_menu.get("veh", 0)), 0, frota_jogo().size() - 1), spawn_point(), deg_to_rad(spawn_yaw()))
 	# corrida em toda pista com data/pistas/<pista>/corrida.json (corrida.montar)
 	corrida = preload("res://pista/corrida.gd").new()
 	corrida.name = "Corrida"
@@ -339,6 +344,8 @@ func _ready() -> void:
 	if not corrida.montar(self):
 		corrida.queue_free()
 		corrida = null
+	elif int(do_menu.get("voltas", 0)) > 0:
+		corrida.voltas = int(do_menu.voltas)        # Laps da Single Events
 
 	cam = Camera3D.new()
 	cam.far = 4000.0
@@ -404,6 +411,20 @@ func _ready() -> void:
 	cam_piloto.name = "CameraPiloto"
 	add_child(cam_piloto)
 	cam_piloto.car = car
+	if corrida and bool(do_menu.get("corrida", false)):
+		corrida.comecar.call_deferred()            # START RACE do front-end: com a introdução
+	do_menu.erase("corrida")                       # o F4 recarrega a cena: sem largar de novo
+
+
+## veio do front-end: Exit / Quit e o Esc do treino voltam pra ele (no jogo,
+## os menus); sem ele (F5 no main.tscn) fica o treino livre / fecha
+func voltar_menu() -> bool:
+	if do_menu.is_empty() or not is_inside_tree():
+		return false
+	get_tree().paused = false
+	do_menu = {}
+	get_tree().change_scene_to_file.call_deferred(FRONTEND)
+	return true
 
 
 ## buggies + trucks (menu, V, print_tela); os testes dos buggies usam só VEHICLES
@@ -677,8 +698,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					car.painel.mover({KEY_9: Vector2(0, -0.01), KEY_0: Vector2(0, 0.01),
 						KEY_MINUS: Vector2(-0.01, 0), KEY_EQUAL: Vector2(0.01, 0)}[event.physical_keycode])
 			KEY_ESCAPE:
-				if not abrir_pausa():
-					get_tree().quit()       # fora da corrida o Esc fecha o jogo
+				if not abrir_pausa() and not voltar_menu():
+					get_tree().quit()       # fora da corrida o Esc fecha o jogo (vindo do menu, volta pra ele)
 	# controle: Select troca a câmera (o A é a embreagem, car.gd, e pula a introdução)
 	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
 		_troca_camera()
@@ -919,6 +940,8 @@ func _troca_pista() -> void:
 		if tem_terreno(n):
 			if n != pista():
 				pista_atual = n
+				if not do_menu.is_empty():
+					do_menu.veh = veh_idx          # o carro de agora (o Tab pode ter trocado)
 				get_tree().reload_current_scene()
 			return
 
@@ -1284,13 +1307,13 @@ func menu_acao(pagina: String, acao: String, op: String) -> void:
 			fechar_pausa()
 			if op == "RESTART":
 				corrida.comecar()          # NOSSO: recomeça com a introdução (Enter pula)
-			else:
-				corrida.parar()            # NOSSO: Quit volta pro treino livre (no jogo, pros menus)
+			elif not voltar_menu():
+				corrida.parar()            # Quit: os menus; sem o front-end, o treino livre (NOSSO)
 		else:
 			resultados.voltar_pausa()      # NO, ou Back
 	elif pagina == "de_novo" and acao == "ok":
 		resultados.esconder()
 		if op == "RESTART":
 			corrida.comecar()
-		else:
-			corrida.parar()                # Exit (NOSSO: treino livre)
+		elif not voltar_menu():
+			corrida.parar()                # Exit: os menus; sem o front-end, o treino livre (NOSSO)

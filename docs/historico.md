@@ -5632,6 +5632,44 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   podia sair 2 vezes, um com peças no máximo). main.gd "so_jogador": true,
   ia.criar filtra; teste_ia confere.
 
+## Front-end: os menus do jogo (dez/2026)
+
+- O Matheus: "quero montar um menu funcional já, pra deixar preparado pras
+  pistas nossas". Escolheu: pistas = as do jogo que formos abrindo (o
+  catálogo com terreno gerado), fluxo jogável primeiro, save states do
+  menu depois.
+- tools/fex_jogo.py agora exporta também as camadas do front-end
+  (data/fex_frontend.json, 16 camadas dos blocos Common, Main, Single e
+  Options), as texturas BG_TEMP2, atv4_SplashScr e new_selector e os
+  textos (itens, títulos, dicas, nomes das pistas pelo nível, classes).
+- menu/frontend.gd (cena menu/frontend.tscn, agora a principal do
+  projeto): o mesmo desenhista da pausa e dos resultados
+  (menu/resultados.gd; arq e quadro_seletor viraram variáveis). Fluxo:
+  Press Start -> Main (5 itens do 0x551ea0) -> Single Player (6 do
+  0x551ee0, abre no SINGLE_EVENTS) -> Single Events (TRACK_SELECT,
+  VEHICLE_TYPE, LAPS) -> pré-corrida (RACE_OPTIONS = o veículo da classe,
+  START_RACE). Training = o treino livre. Setas pros lados = os itens,
+  cima / baixo = a lista do item (ID_SETTING_n), Enter / X ok, Esc / B
+  volta.
+- main.gd do_menu: o front-end passa {veh, corrida, voltas} e a pista
+  (pista_atual); a corrida começa sozinha com a introdução, as voltas do
+  LAPS entram no corrida.voltas. Exit da Race again, Quit da pausa e o
+  Esc do treino voltam pro front-end (na página de onde saiu, com a
+  escolha). Abrindo o main.tscn direto (F5 na cena, testes) fica tudo
+  como antes.
+- NOSSO até os save states do menu: a lista de baixo com as escolhas do
+  item, os títulos de antes em cima do título, a dica por item, a
+  piscada (1 s) e a velocidade da dica, o nome da pista só sem a lista
+  aberta, o logo do Press Start em 4:3 (esticado entortava), sons do
+  Menu_IG (o banco do front-end não foi extraído). Single Events sem
+  RACE_MODE, TIME e DIRECTION. Itens não portados tocam o Back.
+- Junto: a IA não conhecia a classe Bike (moto corria contra buggies).
+  ia.gd criar() agora pega os rivais das MOTOS e os pilotos da classe Bike
+  do AIPlayers.xml.
+- teste_frontend: o fluxo todo (Press Start até a corrida do Truck 2 com 2
+  voltas, o Exit voltando pra pré-corrida e o Training com o Esc).
+  Print: tests/print/print_frontend.gd.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma
