@@ -5,7 +5,9 @@ extends SceneTree
 ##  2. Single Player (0x551ee0) abre no SINGLE_EVENTS; a Single Events lista
 ##     as pistas do catálogo com terreno (pistas()), a classe pelos veiculos
 ##     da pista e as voltas; cima / baixo trocam a escolha;
-##  3. pré-corrida: RACE_OPTIONS escolhe o veículo da classe; START_RACE abre
+##  3. pré-corrida (o vídeo do speedrun): linhas VEHICLE e TIRES pelos lados,
+##     ficha do Sphinx speedrun (2204 lbs, ~270 hp), TireSurfaceWeather (RX01
+##     DIRT + TARMAC, DIRT_PREMIUM nota 10); START_RACE abre
 ##     o main.tscn com a pista, o veículo (índice da frota_jogo) e as voltas,
 ##     e a corrida começa sozinha;
 ##  4. Exit da Race again volta pro front-end na pré-corrida, com a escolha;
@@ -129,11 +131,36 @@ func _process(_dt: float) -> bool:
 				_falha("pré-corrida: %s %s" % [f.pagina, f.escolhida()])
 			if f.titulos != ["MAIN_MENU", "SINGLE_PLAYER", "SINGLE_EVENTS"]:
 				_falha("histórico: %s" % [f.titulos])
-			l = f.lista()
-			if l[0].size() != Main.TRUCKS.size():
-				_falha("veículos da classe Truck: %d x %d" % [l[0].size(), Main.TRUCKS.size()])
+			# pré-corrida do vídeo: o foco nas linhas VEHICLE / TIRES, sem o
+			# STAGE_MAP (circuito), a opção atual apagada
+			if f.opcoes != ["RACE_OPTIONS", "GARAGE", "START_RACE"] or not f.foco_linhas or not f.opcao_apagada:
+				_falha("pré-corrida: itens %s, foco %s" % [f.opcoes, f.foco_linhas])
+			_ac(f, "dir")                         # VEHICLE: o 2º truck
+			if int(FE.escolha.veh.get("Truck", -1)) != 1:
+				_falha("VEHICLE pelos lados: %s" % FE.escolha.veh)
+			# TIRES: troca e volta (salva na oficina do teste, OFICINA_ARQ)
 			_ac(f, "baixo")
-			for i in 3:
+			var p0: String = f.pneus()[1]
+			_ac(f, "dir")
+			var p1: String = f.pneus()[1]
+			_ac(f, "esq")
+			print("pneus: %s -> %s -> %s (%d no catálogo)" % [p0, p1, f.pneus()[1], f.pneus()[0].size()])
+			if p1 == p0 or f.pneus()[1] != p0:
+				_falha("TIRES pelos lados: %s %s %s" % [p0, p1, f.pneus()[1]])
+			# ficha (0x1f5e90) e o TireSurfaceWeather: o Sphinx do speedrun no vídeo
+			var fi := FE.ficha(Main.VEHICLES[2], "Buggy")
+			print("ficha do Sphinx speedrun: %s hp, %d lbs, curva %s" % [FE.um_decimal(fi.hp), int(fi.lbs), FE.um_decimal(fi.curva)])
+			if int(fi.lbs) != 2204 or absf(fi.hp - 270.0) > 0.11 or absf(fi.b_lbs - 1.0 / 2.4) > 1e-3:
+				_falha("ficha: %s" % fi)
+			var inf := FE.info_pista("rx01")
+			print("rx01: %s, DIRT_PREMIUM nota %d; cl01: %s" % [inf, FE.nota_pneu("rx01", "DIRT_PREMIUM"), FE.info_pista("cl01")])
+			if inf.get("Surface") != "DIRT" or inf.get("Surface2") != "TARMAC" or FE.nota_pneu("rx01", "DIRT_PREMIUM") != 10 \
+					or FE.nota_pneu("rx01", "DIRT_BUDGET") != 8 or FE.info_pista("cl01").get("Surface") != "DIRT":
+				_falha("TireSurfaceWeather")
+			_ac(f, "ok")                          # sai das linhas
+			if f.foco_linhas or f.opcao_apagada:
+				_falha("X nas linhas não voltou pra fileira")
+			for i in 2:
 				_ac(f, "dir")
 			if f.escolhida() != "START_RACE":
 				_falha("não chegou no START_RACE (%s)" % f.escolhida())
@@ -175,11 +202,11 @@ func _process(_dt: float) -> bool:
 				_falha("Exit não voltou pra pré-corrida com a escolha")
 			if not Main.do_menu.is_empty():
 				_falha("do_menu ficou: %s" % Main.do_menu)
-			# Training: treino livre
-			_ac(f, "voltar")
-			_ac(f, "voltar")
+			# Training: treino livre (Back: sai das linhas, da pré-corrida e da Single Events)
+			for i in 3:
+				_ac(f, "voltar")
 			if f.pagina != "single":
-				_falha("Back x2 da pré-corrida: %s" % f.pagina)
+				_falha("Back x3 da pré-corrida: %s" % f.pagina)
 			_ac(f, "dir")
 			if f.escolhida() != "TRAINING":
 				_falha("depois do SINGLE_EVENTS: %s" % f.escolhida())

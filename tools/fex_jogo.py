@@ -31,6 +31,7 @@ Front-end (dez/2026; mapa no engenharia_reversa, "Front-end"): Frontend.fpj
 Saída:
     data/fex_resultados.json   camadas (árvore: quadros, sprites, textos)
     data/fex_frontend.json     camadas do front-end (Common, Main, Single)
+    data/tire_surface_weather.xml  superfícies, tempo e nota dos pneus por pista (pré-corrida)
     assets/ui/<textura>.png + assets/ui/ui.json (caixas .bed, fonte grande,
     textos da tabela do jogo em en e pt)
 
@@ -91,7 +92,12 @@ FE_TEXTURAS = {
     "BG_TEMP2": ("UI_PS2/FrontEnd/Textures/fex_new/BG_TEMP2.bog", None),
     "atv4_SplashScr": ("UI_PS2/FrontEnd/Textures/fex_new/atv4_SplashScr.bog", None),
     "new_selector": ("UI_PS2/FrontEnd/Textures/fex_new/new_selector.bog", None),
+    "tire_icons": ("UI_PS2/FrontEnd/Textures/fex_new/tire_icons.bog", "UI_PS2/FrontEnd/Textures/fex_new/tire_icons.bed"),
+    "weather_tyre": ("UI_PS2/FrontEnd/Textures/fex_new/weather_tyre.bog",
+                     "UI_PS2/FrontEnd/Textures/fex_new/weather_tyre.bed"),
 }
+# superfície, tempo e nota dos pneus por pista (cDOTrackInfo / cDOTireBehaviour): vai pro data/
+TIRE_SURFACE_WEATHER = "Setup/TireSurfaceWeather.xml"
 # textos do front-end: itens dos menus (tabelas do exe 0x551ea0...), títulos e dicas
 FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER", "MULTIPLAYER", "GARAGE",
              "TRACK_EDITOR", "OPTIONS", "STORY_MODE", "RINGS_OF_FIRE_EDITOR", "CLASSIC_MODE", "SINGLE_EVENTS",
@@ -99,7 +105,12 @@ FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER
              "TIPS_EDITIORS", "RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS", "TIME", "DIRECTION",
              "RACE_OPTIONS", "STAGE_MAP", "START_RACE", "VEHICLE", "TIRES", "AI_TYPE", "AI_DIFFICULTY",
              "GARAGE_DESC", "Weather", "Track_Surface", "Track_Name", "SELECT", "BACK", "Loading", "PRE_RACE",
-             "Buggy", "Truck", "ATV", "Bike"]
+             "Buggy", "Truck", "ATV", "Bike",
+             # pré-corrida (o vídeo do speedrun): ficha, superfícies e pneus
+             "START_GAME", "CORNERING", "POWER_UNITS", "WEIGHT_UNITS", "Tire_Rating", "Surface", "SURFACE_DIRT",
+             "SURFACE_GRASS", "SURFACE_ICE", "SURFACE_MUD", "SURFACE_SAND", "SURFACE_SNOW", "SURFACE_TARMAC",
+             "SURFACE_WOOD", "Dirt_Budget", "Dirt_Premium", "Mud_Budget", "Mud_Premium", "Sand_Budget",
+             "Sand_Premium", "Snow_Budget", "Snow_Premium", "General_Purpose_Budget", "General_Purpose_Premium"]
 
 
 def textos_pistas():
@@ -263,6 +274,10 @@ def main():
         fe["camadas"][nome] = c
     json.dump(fe, open(os.path.join(PROJ, "data", "fex_frontend.json"), "w", encoding="utf-8"), indent=1)
     print("[+] data/fex_frontend.json (%d camadas)" % len(fe["camadas"]))
+    tsw = hud_jogo.ler(unpacked, arqs, TIRE_SURFACE_WEATHER)
+    if tsw:
+        open(os.path.join(PROJ, "data", "tire_surface_weather.xml"), "wb").write(tsw)
+        print("[+] data/tire_surface_weather.xml")
     out_dir = os.path.join(PROJ, "assets", "ui")
     os.makedirs(out_dir, exist_ok=True)
     info = {"texturas": {}}

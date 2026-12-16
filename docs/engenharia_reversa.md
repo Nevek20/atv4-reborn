@@ -2839,9 +2839,30 @@ JSON "interativos"). tests/teste_quebra.gd.
   (MAIN_MENU, SINGLE_PLAYER...), dicas TIPS_<página> (TIPS_MAIN_MENU
   "Welcome to ATV Offroad Fury 4"), nome da pista pelo nível (RX_01 =
   Ironstone National Park), classes Buggy / Truck / ATV / Bike.
-- Falta (save state do menu): posição do histórico, o que a lista de
-  baixo mostra em cada item, a piscada do Press START, a velocidade da
-  dica e o banco de som do front-end.
+- Classes do front-end (registradas no 0x2e45e0): cDOBargraph, cDOHistory,
+  cDOMenuSelector, cDOTips, cDOSelectorButton, cDOSelectorSetting,
+  cDOMovingSprite, cDORaceProgress, cDONetStatusSprite, cDOTransitionFrame,
+  cDOVanillaInfoBox, cDOController, cDOTrackInfo, cDOPinguRenderer,
+  cDORaceSummary, cDOLeagueTable, cDOFEXColourPicker, cDOTrackSelect,
+  cDOTabulatedText, cDOThumbnailViewer, cDOTrophy, cDOWeatherAndSurface,
+  cDOFEXTransitionSprite, cDOTireBehaviour, cDOLoadingCogs.
+- Ficha na pré-corrida: 0x3d3c78 / 0x3e27f0 / 0x3e0cc8 (e 0x445168 na
+  garagem) pegam a ficha do veículo (0x1f6288: tabela +8, 0x28 por
+  veículo), passam no 0x1f5e90 e escrevem ID_POWER_BARGRAPH (+0x10 "%5.1f",
+  fração +0x1c), ID_WEIGHT_BARGRAPH (+8 x 1000 "%4d", fração +0x20) e
+  ID_CORNERING_BARGRAPH (+0x18 "%4.1f", fração +0x24); a fração vai no
+  bargraph +0x140.
+- Setup/TireSurfaceWeather.xml (bloco 14875): Weather e Surface (mBedBox
+  no atlas weather_tyre, texto mDescription), TireTypes, TireBehaviour
+  (comportamento da pista -> nota 1..10 de cada pneu), TireRatings,
+  Tracks (<nível><EVENTO TireBehavior Surface Surface2 Weather>),
+  DefaultTrackInfo, TireInfo. Estrelas = nota / 2 (tire_icons star_on,
+  half_star_on, star_off).
+- Pela pré-corrida do vídeo do speedrun: o histórico fica na linha do
+  título (os de antes à esquerda, o título na direita do ID_HISTORY,
+  alinhados por baixo) e a lista do RACE OPTIONS são linhas nome + valor.
+  Falta (save state do menu): o resto das páginas, a piscada do Press
+  START, a velocidade da dica e o banco de som do front-end.
 
 ## Moto (dez/2026, levantamento)
 

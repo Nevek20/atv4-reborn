@@ -5670,6 +5670,47 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   voltas, o Exit voltando pra pré-corrida e o Training com o Esc).
   Print: tests/print/print_frontend.gd.
 
+### Pré-corrida pelo vídeo do speedrun (dez/2026)
+
+- O Matheus perguntou se não tinha mandado prints do menu: não, mas o
+  vídeo do speedrun (atv4-dados/videos, parte 00_00, 0:00) abre na
+  pré-corrida do Classic (Sphinx, Hinter Valley). O Matheus: "pode refazer
+  a pré-corrida pelo vídeo".
+- O que mudou pelo vídeo: histórico na linha do título (os de antes à
+  esquerda separados por 2 espaços, "pre race" acabando na direita do
+  ID_HISTORY, os dois alinhados por baixo); RACE OPTIONS com linhas
+  VEHICLE e TIRES (nome + valor, fundo new_selector, a escolhida vermelha
+  na cor da opção atual, maior, com as setas; a opção atual da fileira
+  fica cinza com o foco nas linhas); o quadro da LAYER_PRE_RACE (nome da
+  pista, SURFACE com os ícones weather_tyre, TYRE RATING em estrelas,
+  POWER HP / WEIGHT LBS / CORNERING com barra laranja); o pneu em 3D no
+  ID_NEW_PINGURENDERER sem o aro (o vídeo mostra a roda oca); a faixa de
+  baixo com START Start Game / X Select / Triângulo Back. Sem STAGE MAP
+  fora do P2P.
+- Números do jogo: ficha = 0x1f5e90 (já mapeada na engenharia_reversa:
+  Drive_torque x 250 ou 264, massa x 2204.6, curva pelo Understeer nas
+  faixas da classe do 0x847cd0); superfícies e estrelas do
+  Setup/TireSurfaceWeather.xml (data/tire_surface_weather.xml pelo
+  fex_jogo.py): Tracks <nível>/<evento> dá Surface, Surface2,
+  TireBehavior e Weather; TireBehaviour[comportamento][pneu] = nota 1..10
+  (estrelas = nota / 2, meia estrela na ímpar). Hinter Valley + DIRT
+  PREMIUM = 10 = 5 estrelas (bate com o vídeo); RX01 = DIRT + TARMAC.
+- Conferido com o vídeo: 2204 lbs (massa 1.0 t) e a barra de peso 0.42.
+  Diferenças conhecidas: o nosso Sphinx speedrun mostra 270.0 hp (o vídeo
+  269.9: no jogo a soma das peças em float dá 269.99997 e o texto corta)
+  e curva 6.4 (o vídeo 10.0: o carro do vídeo tem a direção toda
+  preparada, Understeer 16; o "tune" do speedrun não tem o understeer).
+- NOSSO até o save state: o fundo (no jogo é a própria pista em 3D atrás
+  do menu; aqui o BG_TEMP2), a página abre com o foco nas linhas (como o
+  vídeo), o ângulo e o tamanho do pneu, o pneu também com a linha VEHICLE
+  escolhida (no jogo talvez mostre o veículo), Start Game no teclado =
+  Espaço (o Enter é o Select; menu/botoes.gd start_fe), estrela acesa em
+  branco (o .fex traz 0.59 e o vídeo mostra branca). Trocar o pneu salva
+  na oficina (como a aba Upgrade); o Sphinx speedrun fica travado no
+  DIRT_PREMIUM da referência.
+- teste_frontend confere as linhas, a troca de pneu, a ficha do Sphinx
+  speedrun e o TireSurfaceWeather.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

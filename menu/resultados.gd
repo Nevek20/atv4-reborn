@@ -98,6 +98,8 @@ const TEXTOS_EN := {"PAUSE_MENU": "PAUSE MENU", "Resume": "Resume", "Respot": "R
 	"YES": "Yes", "NO": "No"}
 
 var arq := ARQ                    # o front-end (menu/frontend.gd) usa o fex_frontend.json
+var escondidos: Array = ESCONDIDOS   # o front-end mostra o ID_NEW_TIREBEHAVIOUR e o WEATHERANDSURFACE
+var opcao_apagada := false        # front-end: a opção atual na cor de passagem (o foco está na lista de baixo)
 var quadro_seletor := "ID_LAYER_FRAME"   # o do LAYER_SELECTOR (front-end: ID_TRANSITION_FRAME)
 var lay := {}
 var info := {}                    # ui.json: texturas, caixas, textos
@@ -396,7 +398,7 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 		vis = true
 	elif nome.begins_with("ID_PLAYER_"):
 		vis = int(nome.trim_prefix("ID_PLAYER_")) <= linhas.size()
-	elif nome in ESCONDIDOS:
+	elif nome in escondidos:
 		vis = false
 	elif prof == 1 and pagina == "confirma" and nome in ["REF_LAYER_PAUSE_BACKGROUND", "REF_LAYER_FAKE_HISTORY"]:
 		# a LAYER_CONFIRM traz os 2 visíveis E o ID_FAKE_HISTORY_FRAME: só
@@ -475,6 +477,8 @@ func _seletor(r: Rect2, a: float) -> void:
 	# cores: de descanso (mColour, vermelho) e de passagem (mEndColour, a das próximas)
 	var c_resto := [_cor(cur, "mColour1", a), _cor(cur, "mColour2", a)]
 	var c_passa := [_cor(cur, "mEndColour1", a), _cor(cur, "mEndColour2", a)]
+	if opcao_apagada:
+		c_resto = c_passa
 	var c_prox := [_cor(prox, "mColour1", a), _cor(prox, "mColour2", a)]
 	var rc := filho(rs, cur.rect)
 	var x0 := rc.position.x                             # canto esquerdo do seletor (NDC)

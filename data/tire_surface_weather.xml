@@ -1,0 +1,331 @@
+<Root FileVersion="1.0">
+   <Weather>
+      <SNOW mBedBox="SNOWING" mDescription="WEATHER_SNOWING"/>
+      <SUNNY mBedBox="SUNNY" mDescription="WEATHER_SUN"/>
+      <PART_SUNNY mBedBox="PART_SUNNY" mDescription="WEATHER_OVERCAST"/>
+      <CLOUDY mBedBox="CLOUDY" mDescription="WEATHER_CLOUDY"/>
+      <STORM mBedBox="STORMY" mDescription="WEATHER_STORMY"/>
+      <INDOOR mBedBox="INDOORS" mDescription="WEATHER_INDOORS"/>
+      <SUNSET mBedBox="SUNSET" mDescription="WEATHER_SUNSET"/>
+      <SUNRISE mBedBox="SUNSET" mDescription="WEATHER_SUNRISE"/>
+      <NIGHT_CLEAR mBedBox="NIGHT" mDescription="WEATHER_NIGHT"/>
+      <NIGHT_CLOUDY mBedBox="NIGHT_CLOUDY" mDescription="WEATHER_NIGHT"/>
+      <RAIN mBedBox="STORMY" mDescription="WEATHER_RAIN"/>
+   </Weather>
+   <Surface>
+      <SNOWTARMAC mBedBox="SNOW" mDescription="SURFACE_SNOW"/>
+      <ICE mBedBox="ICE" mDescription="SURFACE_ICE"/>
+      <DIRT mBedBox="DIRT" mDescription="SURFACE_DIRT"/>
+      <SAND mBedBox="SAND" mDescription="SURFACE_SAND"/>
+      <MUD mBedBox="MUD" mDescription="SURFACE_MUD"/>
+      <GRASS mBedBox="GRASS" mDescription="SURFACE_GRASS"/>
+      <WOOD mBedBox="WOOD" mDescription="SURFACE_WOOD"/>
+      <TARMAC mBedBox="TARMAC" mDescription="SURFACE_TARMAC"/>
+      <GENERALPURPOSE mBedBox="TrackSurface_Icon_GeneralPurpose" mDescription="General Purpose"/>
+   </Surface>
+   <TireTypes>
+      <!--If you edit this list of tire types in any way make sure you also increment the version number in ProfileVersion.xml.-->
+      <DIRT_BUDGET/>
+      <DIRT_PREMIUM/>
+      <DIRT_PROTOTYPE/>
+      <MUD_BUDGET/>
+      <MUD_PREMIUM/>
+      <SAND_BUDGET/>
+      <SAND_PREMIUM/>
+      <SNOW_BUDGET/>
+      <SNOW_PREMIUM/>
+      <GENERAL_PURPOSE_BUDGET/>
+      <GENERAL_PURPOSE_PREMIUM/>
+   </TireTypes>
+   <TireBehaviour>
+      <SNOW1 DIRT_BUDGET="2" DIRT_PREMIUM="4" DIRT_PROTOTYPE="5" MUD_BUDGET="2" MUD_PREMIUM="4" SAND_BUDGET="2" SAND_PREMIUM="4" SNOW_BUDGET="8" SNOW_PREMIUM="10" GENERAL_PURPOSE_BUDGET="3" GENERAL_PURPOSE_PREMIUM="5"/>
+      <DIRT DIRT_BUDGET="8" DIRT_PREMIUM="10" DIRT_PROTOTYPE="10" MUD_BUDGET="5" MUD_PREMIUM="7" SAND_BUDGET="5" SAND_PREMIUM="7" SNOW_BUDGET="4" SNOW_PREMIUM="6" GENERAL_PURPOSE_BUDGET="6" GENERAL_PURPOSE_PREMIUM="8"/>
+      <SAND DIRT_BUDGET="4" DIRT_PREMIUM="6" DIRT_PROTOTYPE="7" MUD_BUDGET="4" MUD_PREMIUM="6" SAND_BUDGET="8" SAND_PREMIUM="10" SNOW_BUDGET="3" SNOW_PREMIUM="5" GENERAL_PURPOSE_BUDGET="5" GENERAL_PURPOSE_PREMIUM="7"/>
+      <MUD DIRT_BUDGET="5" DIRT_PREMIUM="7" DIRT_PROTOTYPE="8" MUD_BUDGET="8" MUD_PREMIUM="10" SAND_BUDGET="5" SAND_PREMIUM="7" SNOW_BUDGET="4" SNOW_PREMIUM="6" GENERAL_PURPOSE_BUDGET="6" GENERAL_PURPOSE_PREMIUM="8"/>
+      <HOCKEY DIRT_BUDGET="2" DIRT_PREMIUM="2" DIRT_PROTOTYPE="2" MUD_BUDGET="2" MUD_PREMIUM="2" SAND_BUDGET="2" SAND_PREMIUM="2" SNOW_BUDGET="2" SNOW_PREMIUM="2" GENERAL_PURPOSE_BUDGET="2" GENERAL_PURPOSE_PREMIUM="2"/>
+      <SNOWMUD DIRT_BUDGET="2" DIRT_PREMIUM="4" DIRT_PROTOTYPE="6" MUD_BUDGET="4" MUD_PREMIUM="6" SAND_BUDGET="2" SAND_PREMIUM="4" SNOW_BUDGET="8" SNOW_PREMIUM="10" GENERAL_PURPOSE_BUDGET="4" GENERAL_PURPOSE_PREMIUM="6"/>
+      <SNOWDIRT DIRT_BUDGET="8" DIRT_PREMIUM="10" DIRT_PROTOTYPE="10" MUD_BUDGET="5" MUD_PREMIUM="7" SAND_BUDGET="5" SAND_PREMIUM="7" SNOW_BUDGET="6" SNOW_PREMIUM="8" GENERAL_PURPOSE_BUDGET="6" GENERAL_PURPOSE_PREMIUM="8"/>
+   </TireBehaviour>
+   <TireRatings RATING01="Bad" RATING02="Bad" RATING03="Poor" RATING04="Poor" RATING05="OK" RATING06="OK" RATING07="Good" RATING08="Very Good" RATING09="Great" RATING10="Perfect"/>
+   <Tracks>
+      <P2P_AUS_01>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Weather="SUNNY"/>
+      </P2P_AUS_01>
+      <P2P_AUS_02>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Weather="SUNSET"/>
+      </P2P_AUS_02>
+      <P2P_AUS_03>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Surface2="MUD" Weather="NIGHT_CLEAR"/>
+      </P2P_AUS_03>
+      <P2P_ASA_01>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Weather="PART_SUNNY" Surface2="MUD"/>
+      </P2P_ASA_01>
+      <P2P_ASA_02>
+         <P2P TireBehavior="MUD" Surface="MUD" Weather="SUNNY" Surface2="DIRT"/>
+      </P2P_ASA_02>
+      <P2P_ASA_03>
+         <P2P TireBehavior="MUD" Surface="MUD" Weather="SUNSET" Surface2="DIRT"/>
+      </P2P_ASA_03>
+      <P2P_AFR_01>
+         <P2P TireBehavior="SAND" Surface="SAND" Surface2="DIRT" Weather="SUNNY"/>
+      </P2P_AFR_01>
+      <P2P_AFR_02>
+         <P2P TireBehavior="SAND" Surface="SAND" Surface2="TARMAC" Weather="SUNNY"/>
+      </P2P_AFR_02>
+      <P2P_AFR_03>
+         <P2P TireBehavior="SAND" Surface="SAND" Surface2="DIRT" Weather="PART_SUNNY"/>
+      </P2P_AFR_03>
+      <P2P_EUR_01>
+         <P2P TireBehavior="MUD" Surface="MUD" Weather="CLOUDY"/>
+      </P2P_EUR_01>
+      <P2P_EUR_02>
+         <P2P TireBehavior="SNOW1" Surface="SNOWTARMAC" Surface2="MUD" Weather="SUNNY"/>
+      </P2P_EUR_02>
+      <P2P_EUR_03>
+         <P2P TireBehavior="SNOW1" Surface="SNOWTARMAC" Surface2="MUD" Weather="PART_SUNNY"/>
+      </P2P_EUR_03>
+      <P2P_SAM_01>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Weather="CLOUDY" Surface2="MUD"/>
+      </P2P_SAM_01>
+      <P2P_SAM_02>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Weather="SUNNY" Surface2="SAND"/>
+      </P2P_SAM_02>
+      <P2P_SAM_03>
+         <P2P TireBehavior="DIRT" Surface="DIRT" Weather="SUNSET" Surface2="MUD"/>
+      </P2P_SAM_03>
+      <CIR_01>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Surface2="MUD" Weather="SUNNY"/>
+      </CIR_01>
+      <CIR_02>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Weather="NIGHT_CLOUDY"/>
+      </CIR_02>
+      <CIR_03>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Weather="INDOOR"/>
+      </CIR_03>
+      <CIR_04>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Weather="PART_SUNNY"/>
+      </CIR_04>
+      <CIR_05>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Weather="PART_SUNNY"/>
+      </CIR_05>
+      <CIR_06>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Weather="SUNNY"/>
+      </CIR_06>
+      <CIR_07>
+         <CIRCUIT TireBehavior="SAND" Surface="SAND" Weather="SUNNY"/>
+      </CIR_07>
+      <CIR_08>
+         <CIRCUIT TireBehavior="DIRT" Surface="DIRT" Weather="SUNNY"/>
+      </CIR_08>
+      <CIR_09>
+         <CIRCUIT TireBehavior="SNOW1" Surface="SNOWTARMAC" Surface2="MUD" Weather="CLOUDY"/>
+      </CIR_09>
+      <CL_01>
+         <SUPERCROSS Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT"/>
+         <SPONSOR_LIGHT Weather="CLOUDY" Surface="DIRT" TireBehavior="DIRT"/>
+      </CL_01>
+      <CL_02>
+         <SUPERCROSS Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT" Surface2="MUD"/>
+         <SPONSOR_LIGHT Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT" Surface2="GRASS"/>
+      </CL_02>
+      <CL_03>
+         <SUPERCROSS Weather="SUNNY" Surface="SAND" TireBehavior="SAND"/>
+         <SPONSOR_HEAVY Weather="SUNNY" Surface="SAND" TireBehavior="SAND"/>
+      </CL_03>
+      <CL_04>
+         <SUPERCROSS Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <SPONSOR_HEAVY Weather="STORM" Surface="DIRT" TireBehavior="DIRT"/>
+      </CL_04>
+      <HC_01>
+         <HILLCLIMB_HEAVY_UP Weather="SNOW" Surface2="SNOWTARMAC" TireBehavior="SNOWDIRT" Surface="DIRT"/>
+         <HILLCLIMB_HEAVY_DOWN Weather="SNOW" Surface="DIRT" TireBehavior="SNOWDIRT" Surface2="SNOWTARMAC"/>
+         <HILLCLIMB_LIGHT_UP Weather="SNOW" Surface="DIRT" TireBehavior="SNOWDIRT" Surface2="SNOWTARMAC"/>
+         <HILLCLIMB_LIGHT_DOWN Weather="SNOW" Surface2="SNOWTARMAC" TireBehavior="SNOWDIRT" Surface="DIRT"/>
+      </HC_01>
+      <HC_02>
+         <HILLCLIMB_HEAVY_UP Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <HILLCLIMB_HEAVY_DOWN Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <HILLCLIMB_LIGHT_UP Weather="PART_SUNNY" Surface="DIRT" Surface2="GRASS" TireBehavior="DIRT"/>
+         <HILLCLIMB_LIGHT_DOWN Weather="PART_SUNNY" Surface="DIRT" Surface2="GRASS" TireBehavior="DIRT"/>
+      </HC_02>
+      <FS_01>
+         <FREESTYLE TireBehavior="DIRT" Weather="INDOOR" Surface="DIRT"/>
+      </FS_01>
+      <FS_02>
+         <FREESTYLE TireBehavior="DIRT" Weather="SUNNY" Surface="DIRT" Surface2="GRASS"/>
+         <TREASURE TireBehavior="DIRT" Weather="SUNNY" Surface="DIRT" Surface2="GRASS"/>
+      </FS_02>
+      <FS_03>
+         <FREESTYLE TireBehavior="DIRT" Weather="PART_SUNNY" Surface="DIRT" Surface2="GRASS"/>
+         <TREASURE Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT" Surface2="GRASS"/>
+      </FS_03>
+      <FS_04>
+         <FREESTYLE TireBehavior="DIRT" Weather="PART_SUNNY" Surface="DIRT" Surface2="MUD"/>
+         <TREASURE TireBehavior="DIRT" Weather="PART_SUNNY" Surface="DIRT" Surface2="MUD"/>
+      </FS_04>
+      <FS_05>
+         <FREESTYLE TireBehavior="DIRT" Weather="SUNNY" Surface2="GRASS" Surface="DIRT"/>
+         <TREASURE Weather="SUNNY" Surface2="GRASS" TireBehavior="DIRT" Surface="DIRT"/>
+      </FS_05>
+      <FS_06>
+         <FREESTYLE TireBehavior="DIRT" Weather="INDOOR" Surface="DIRT"/>
+         <TREASURE Weather="INDOOR" Surface="DIRT" TireBehavior="DIRT"/>
+      </FS_06>
+      <FS_07>
+         <FREESTYLE TireBehavior="SAND" Weather="SUNNY" Surface="SAND"/>
+         <TREASURE Weather="SUNNY" Surface="SAND" TireBehavior="SAND"/>
+      </FS_07>
+      <FS_08>
+         <FREESTYLE TireBehavior="DIRT" Weather="NIGHT_CLEAR" Surface="DIRT"/>
+         <TREASURE Weather="NIGHT_CLEAR" Surface="DIRT" TireBehavior="DIRT"/>
+      </FS_08>
+      <FS_09>
+         <FREESTYLE TireBehavior="DIRT" Weather="PART_SUNNY" Surface="DIRT" Surface2="GRASS"/>
+         <TREASURE Weather="PART_SUNNY" Surface="DIRT" Surface2="GRASS" TireBehavior="DIRT"/>
+      </FS_09>
+      <MIN_BOWLING>
+         <BOWLING Weather="INDOOR" Surface="DIRT" TireBehavior="DIRT"/>
+      </MIN_BOWLING>
+      <H2H_01>
+         <HEAD2HEAD_LIGHT Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <HEAD2HEAD_HEAVY Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+      </H2H_01>
+      <H2H_02>
+         <HEAD2HEAD_LIGHT Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <HEAD2HEAD_HEAVY Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+      </H2H_02>
+      <H2H_03>
+         <HEAD2HEAD_LIGHT Weather="STORM" Surface="SNOWTARMAC" TireBehavior="SNOW1" Surface2="MUD"/>
+         <HEAD2HEAD_HEAVY Weather="STORM" Surface="SNOWTARMAC" TireBehavior="SNOW1" Surface2="MUD"/>
+      </H2H_03>
+      <NAT_01>
+         <NATIONAL_LIGHT Weather="CLOUDY" Surface="DIRT" Surface2="MUD" TireBehavior="DIRT"/>
+         <NATIONAL_HEAVY Weather="CLOUDY" Surface="DIRT" Surface2="MUD" TireBehavior="DIRT"/>
+      </NAT_01>
+      <NAT_02>
+         <NATIONAL_LIGHT Weather="SUNNY" Surface="SAND" Surface2="DIRT" TireBehavior="SAND"/>
+         <NATIONAL_HEAVY Weather="SUNNY" Surface="SAND" Surface2="DIRT" TireBehavior="SAND"/>
+      </NAT_02>
+      <NAT_03>
+         <NATIONAL_LIGHT Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT" Surface2="MUD"/>
+         <NATIONAL_HEAVY Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT" Surface2="MUD"/>
+      </NAT_03>
+      <NAT_04>
+         <NATIONAL_LIGHT Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT"/>
+         <NATIONAL_HEAVY Weather="PART_SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+      </NAT_04>
+      <NAT_05>
+         <NATIONAL_LIGHT Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT"/>
+         <NATIONAL_HEAVY Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+      </NAT_05>
+      <NAT_06>
+         <NATIONAL_LIGHT Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <NATIONAL_HEAVY Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+      </NAT_06>
+      <NAT_07>
+         <NATIONAL_LIGHT Weather="SUNNY" Surface="MUD" Surface2="DIRT" TireBehavior="MUD"/>
+         <NATIONAL_HEAVY Weather="SUNSET" Surface="MUD" Surface2="DIRT" TireBehavior="MUD"/>
+      </NAT_07>
+      <NAT_08>
+         <NATIONAL_LIGHT Weather="SUNNY" Surface="SNOWTARMAC" TireBehavior="SNOW1"/>
+         <NATIONAL_HEAVY Weather="CLOUDY" Surface="SNOWTARMAC" Surface2="ICE" TireBehavior="SNOW1"/>
+      </NAT_08>
+      <NAT_09>
+         <NATIONAL_LIGHT Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"/>
+         <NATIONAL_HEAVY Weather="CLOUDY" Surface="DIRT" TireBehavior="DIRT"/>
+      </NAT_09>
+      <RX_01>
+         <RALLYCROSS TireBehavior="DIRT" Weather="SUNNY" Surface="DIRT" Surface2="TARMAC"/>
+      </RX_01>
+      <RX_02>
+         <RALLYCROSS Weather="STORM" Surface="DIRT" TireBehavior="DIRT" Surface2="TARMAC"/>
+      </RX_02>
+      <RX_03>
+         <RALLYCROSS Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT" Surface2="TARMAC"/>
+      </RX_03>
+      <RX_04>
+         <RALLYCROSS Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT" Surface2="TARMAC"/>
+      </RX_04>
+      <RX_05>
+         <RALLYCROSS Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT" Surface2="TARMAC"/>
+      </RX_05>
+      <RX_06>
+         <RALLYCROSS Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT" Surface2="TARMAC"/>
+      </RX_06>
+      <RX_07>
+         <RALLYCROSS Weather="SUNNY" Surface="DIRT" Surface2="TARMAC" TireBehavior="DIRT"/>
+      </RX_07>
+      <RX_08>
+         <RALLYCROSS TireBehavior="SNOWMUD" Weather="CLOUDY" Surface="SNOWTARMAC" Surface2="MUD"/>
+      </RX_08>
+      <RX_09>
+         <RALLYCROSS TireBehavior="DIRT" Weather="SUNNY" Surface="DIRT" Surface2="TARMAC"/>
+      </RX_09>
+      <SX_01>
+         <SUPERCROSS TireBehavior="DIRT" Weather="SUNRISE" Surface="DIRT"/>
+      </SX_01>
+      <SX_02>
+         <SUPERCROSS Weather="INDOOR" Surface="DIRT" TireBehavior="DIRT"/>
+      </SX_02>
+      <SX_03>
+         <SUPERCROSS Weather="INDOOR" Surface="DIRT" TireBehavior="DIRT"/>
+      </SX_03>
+      <SX_04>
+         <SUPERCROSS Weather="NIGHT_CLOUDY" Surface="DIRT" TireBehavior="DIRT"/>
+      </SX_04>
+      <SX_05>
+         <SUPERCROSS Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT"/>
+      </SX_05>
+      <TC_01>
+         <TC_01 TireBehavior="DIRT" Weather="SUNNY" Surface="DIRT"/>
+      </TC_01>
+      <NAT_TRAINING>
+         <NATIONAL_LIGHT Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT"/>
+         <NATIONAL_HEAVY Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT"/>
+      </NAT_TRAINING>
+      <MIN_01>
+         <SOCCER Weather="INDOOR" Surface="GRASS" TireBehavior="DIRT"/>
+         <BASKETBALL Weather="INDOOR" Surface="WOOD" TireBehavior="DIRT"/>
+         <HOCKEY Weather="INDOOR" Surface="ICE" TireBehavior="HOCKEY"/>
+      </MIN_01>
+      <MIN_02>
+         <SOCCER Weather="INDOOR" Surface="GRASS" TireBehavior="DIRT"/>
+         <BASKETBALL Weather="INDOOR" Surface="WOOD" TireBehavior="DIRT"/>
+         <HOCKEY Weather="INDOOR" Surface="ICE" TireBehavior="HOCKEY"/>
+      </MIN_02>
+      <LSX_01>
+         <SUPERCROSS TireBehavior="DIRT" Weather="NIGHT_CLOUDY" Surface="DIRT"/>
+      </LSX_01>
+      <LSX_02>
+         <SUPERCROSS TireBehavior="DIRT" Weather="SUNSET" Surface="DIRT"/>
+      </LSX_02>
+      <LNA_01>
+         <NATIONAL_LIGHT Weather="SUNSET" Surface="SAND" TireBehavior="SAND"/>
+         <NATIONAL_HEAVY Weather="SUNSET" Surface="SAND" TireBehavior="SAND"/>
+      </LNA_01>
+      <LNA_02>
+         <NATIONAL_LIGHT Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT" Surface2="MUD"/>
+         <NATIONAL_HEAVY Weather="SUNSET" Surface="DIRT" TireBehavior="DIRT" Surface2="MUD"/>
+      </LNA_02>
+      <LFS_01>
+         <FREESTYLE TireBehavior="DIRT" Weather="CLOUDY" Surface="DIRT"/>
+      </LFS_01>
+      <LFS_02>
+         <FREESTYLE TireBehavior="DIRT" Weather="SUNNY" Surface="DIRT"/>
+      </LFS_02>
+   </Tracks>
+   <DefaultTrackInfo Weather="SUNNY" Surface="DIRT" TireBehavior="DIRT"><!--This applies to anything *NOT* put in the above Tracks group--></DefaultTrackInfo>
+   <TireInfo>
+      <DIRT_BUDGET IdealSurface="DIRT" Rating="8"/>
+      <DIRT_PREMIUM IdealSurface="DIRT" Rating="10"/>
+      <DIRT_PROTOTYPE IdealSurface="DIRT" Rating="10"/>
+      <MUD_BUDGET IdealSurface="MUD" Rating="8"/>
+      <MUD_PREMIUM IdealSurface="MUD" Rating="10"/>
+      <SAND_BUDGET IdealSurface="SAND" Rating="8"/>
+      <SAND_PREMIUM IdealSurface="SAND" Rating="10"/>
+      <SNOW_BUDGET IdealSurface="SNOWTARMAC" Rating="8"/>
+      <SNOW_PREMIUM IdealSurface="SNOWTARMAC" Rating="10"/>
+      <GENERAL_PURPOSE_BUDGET IdealSurface="GENERALPURPOSE" Rating="4"/>
+      <GENERAL_PURPOSE_PREMIUM IdealSurface="GENERALPURPOSE" Rating="6"/>
+   </TireInfo>
+</Root>

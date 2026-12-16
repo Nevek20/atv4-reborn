@@ -509,8 +509,12 @@ Front-end (menu/frontend.gd, teste_frontend)
   SingleEvents 0x551f20, PreRace 0x551f60); pistas = catálogo com corrida
   e terreno (pistas()), classes pelo "veiculos" da pista. A escolha vai
   pelo Main.do_menu + Main.pista_atual; Exit, Quit e o Esc do treino
-  voltam pro front-end. A lista de baixo, o histórico e a dica são NOSSOS
-  até o save state do menu.
+  voltam pro front-end. Pré-corrida = o vídeo do speedrun (0:00): linhas
+  VEHICLE / TIRES, ficha 0x1f5e90, superfícies e estrelas do
+  data/tire_surface_weather.xml, pneu 3D sem o aro, barra Start Game /
+  Select / Back (Start no teclado = Espaço). O histórico na linha do título
+  vale pra todas; a lista das outras páginas e a dica são NOSSAS até o save
+  state do menu.
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),
