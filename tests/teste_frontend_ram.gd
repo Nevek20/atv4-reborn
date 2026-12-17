@@ -5,11 +5,14 @@ extends SceneTree
 ## opção atual, linhas e valores da Single Events, quadro da pista, botões,
 ## dica) com o canto de cima à esquerda a menos de 1.2 px (640 x 480).
 ## Ficam de fora: a sombra do título (anda), os recordes do perfil (o nosso
-## ainda não tem), o x da dica (corre), "Setting N" e textos de outras telas
-## que sobraram na RAM.
+## ainda não tem), "Setting N" e textos de outras telas que sobraram na RAM.
+## A dica corre numa linha inclinada: ela é medida parada no x da RAM.
+## Ícones = os do PS2 (Botoes.FIXO "ps"; a tecla larga do teclado empurra
+## os botões de antes pra esquerda).
 ## Uso: godot --headless --path . -s res://tests/teste_frontend_ram.gd
 
 const FE := preload("res://menu/frontend.gd")
+const Botoes := preload("res://menu/botoes.gd")
 const LIMITE := 1.2
 const CASOS := [["02_main_single", ["ok"]], ["04_single_events", ["ok", "ok"]],
 	["06_se_modo", ["ok", "ok", "ok"]], ["07_se_pista", ["ok", "ok", "ok", "baixo"]],
@@ -25,6 +28,7 @@ var falhas := 0
 
 func _initialize() -> void:
 	FE.escolha = {"evento": "SUPERCROSS", "pista": "cl01", "classe": "ATV", "voltas": 3, "veh": {}}
+	Botoes.FIXO = "ps"
 	f = FE.new()
 	root.add_child(f)
 
@@ -50,6 +54,11 @@ func _process(_d: float) -> bool:
 			f.anim = -1.0
 			f.acao(a)
 			f.anim = -1.0
+		# a dica parada no x da RAM (ela anda VEL_DICA por segundo da direita)
+		f.t = 0.0
+		for t in ram.textos:
+			if String(t.txt).strip_edges().to_upper().begins_with("BEM-VINDO"):
+				f.t = (1.0 - float(t.pos[0])) / FE.VEL_DICA
 		var nossos: Array = f.medir()
 		for t in ram.textos:
 			var k := String(t.txt).strip_edges().to_upper()
@@ -69,8 +78,7 @@ func _process(_d: float) -> bool:
 				falhas += 1
 				print("FALHA %s: sem o texto \"%s\"" % [caso[0], k])
 				continue
-			var dx: float = 0.0 if k.begins_with("BEM-VINDO") else melhor.x - rx      # a dica corre
-			var d := maxf(absf(dx), absf(melhor.y - ry))
+			var d := maxf(absf(melhor.x - rx), absf(melhor.y - ry))
 			pior = maxf(pior, d)
 			n += 1
 			if d > LIMITE:

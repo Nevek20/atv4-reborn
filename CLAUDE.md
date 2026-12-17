@@ -515,9 +515,14 @@ Front-end (menu/frontend.gd, teste_frontend)
   Select / Back (Start no teclado = Espaço). Single Events e histórico pela
   RAM dos save states do Matheus (teste_frontend_ram < 1.2 px; refs
   tests/ref/ref_menu_*.json): tipos de evento na fileira, linhas com o valor
-  16 px depois do nome, título depois do ÚLTIMO título de antes, botões
-  alinhados pela direita. Comparar pela RAM, não pelo Screenshot.png do
-  .p2s (tem borda preta). LINGUA=pt = português.
+  16 px depois do nome, título depois do ÚLTIMO título de antes. Botões no
+  ID_FIXED_LAYER_BUTTON_FRAME da direita pra esquerda (ícone = caixa x 0.8)
+  com Xbox / teclado do botoes.gd; dica e histórico em linha girada com o
+  pivô na esquerda do rect. NETWORK OFF (LAYER_NET_ICON) só no multiplayer
+  (PAGINAS_REDE): ela redesenha o histórico e a faixa laranja ia pra cima
+  da fileira. Comparar pela RAM, não pelo Screenshot.png do .p2s (tem
+  borda preta). Padrão = inglês; LINGUA=pt é o pt-PT do jogo (o pt-BR vai
+  ser tradução nossa, não trocar o padrão).
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),

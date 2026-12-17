@@ -355,17 +355,28 @@ func _draw() -> void:
 	var w := size.y * 4.0 / 3.0
 	_a = Rect2((size.x - w) * 0.5, 0.0, w, size.y)
 	_cheia = Rect2(Vector2.ZERO, size)
-	_desenha(lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {}), Rect2(-1, -1, 2, 2))
+	_fundo()
+	_desenha(_raiz(), Rect2(-1, -1, 2, 2))
+
+
+## a camada da página (o front-end troca: menu/frontend.gd)
+func _raiz() -> Dictionary:
+	return lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {})
+
+
+## o que vai embaixo de tudo (aqui nada: o jogo continua aparecendo)
+func _fundo() -> void:
+	pass
 
 
 ## os textos como ficariam numa tela 640 x 480 (testes, contra a RAM):
-## [{txt, letras: [Rect2 sem giro], rot}]
+## [{txt, letras: [Rect2 sem giro], rot, o: canto de cima à esquerda}]
 func medir() -> Array:
 	_medindo = []
 	sprites_medidos = []
 	_a = Rect2(0, 0, 640, 480)
 	_cheia = _a
-	_desenha(lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {}), Rect2(-1, -1, 2, 2))
+	_desenha(_raiz(), Rect2(-1, -1, 2, 2))
 	var m: Array = _medindo
 	_medindo = null
 	return m

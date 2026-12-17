@@ -5741,12 +5741,49 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   - linhas: nome e valor em 0.75, o valor (" X ", com espaços) 16 px depois
     do nome; a escolhida em 0.9 depois da seta (12.7 px).
   - botões: texto em 0.8 acabando em 0.4845 / 0.8694 (alinhados pela
-    direita), topo em -0.7033; a dica 4.9 px abaixo do rect.
+    direita), topo em -0.7033; a dica 4.9 px abaixo do rect (depois: a
+    regra do quadro dos botões e a linha girada da dica, abaixo).
   - texto com mJustify 0x02 encosta na direita (o "Tempo Melhor Volta").
 - Diferenças que ficam: o fundo (no jogo é uma cena 3D com veículos e a
   pista), os recordes do perfil, a borda preta do screenshot do PCSX2 (a
   imagem do save state não é a tela inteira: comparar pela RAM).
 - LINGUA=pt mostra os textos em português (o jogo do Matheus).
+
+### Ajustes do Matheus no menu (dez/2026)
+
+- "O pedaço laranja tá em cima das letras": era a LAYER_NET_ICON (o NETWORK
+  OFF). Ela traz um REF_LAYER_HISTORY 0.129 mais baixo e redesenhava a
+  faixa laranja do histórico (bottom_line) em cima da fileira. O Matheus:
+  NETWORK OFF só na parte do multiplayer. A camada inteira some fora do
+  PAGINAS_REDE (vazio até o multiplayer existir), e com ela a faixa.
+- "Os avisos embaixo estão desalinhados": a dica corre numa linha girada
+  (mRotation -0.035) com o pivô na esquerda do rect do ID_TIPS_TEXT, igual
+  ao histórico. Andando pra direita ela desce tan(0.035) x dx (a faixa
+  branca também é girada, -1.8° e -2°). Antes ela corria reta e só batia
+  com a faixa num ponto. RAM do 02: 1 px abaixo da linha (DICA_DY). O
+  teste agora mede a dica parada no x da RAM (x e y < 1.2 px).
+- Tela larga (NOSSO): a faixa já esticava; a dica agora corre a tela toda
+  (antes aparecia na margem e sumia de repente na volta). Em 4:3 igual ao
+  PS2.
+- Botões: o front-end não tinha o nó Botoes, então ficava sempre o ícone
+  do PS2. Agora tem (Xbox e teclado pelo último aparelho, menu/botoes.gd).
+  A barra foi pro lugar do jogo, o ID_FIXED_LAYER_BUTTON_FRAME
+  (LAYER_BUTTON_DPAD, 0x11aa48), montada da direita pra esquerda: texto
+  acabando na direita do quadro, 7.5 px, ícone (a caixa do atlas x 0.8,
+  a escala do texto), 29.7 px pro botão de antes, tudo centrado na altura
+  do quadro. Antes eram 3 vagas fixas medidas. Bate com a RAM do 02
+  (Selec. sozinho) e do 04 (Selec. + Voltar). A tecla larga do teclado
+  (ESC, ENTER) empurra os botões de antes pra esquerda.
+- Língua: fica o inglês. O português do jogo (LINGUA=pt) é o de Portugal
+  (SELECCIONAR, ECRÃ). O pt-BR vai ser uma tradução nossa depois, por
+  cima; o padrão continua en pra quem pegar o projeto de fora.
+- Revisão do código: a ficha e os pneus guardados por veículo (antes relia
+  os XMLs a cada tecla), o pneu 3D montado fora do _draw (o SubViewport só
+  renderiza na pré-corrida), o histórico refeito pela cadeia do Back ao
+  voltar da corrida (voltando do treino ficava vazio), o nome do pneu sem
+  texto do jogo sai sem "_" (DIRT PROTOTYPE), o quadro da pista só lê o
+  TireSurfaceWeather quando precisa, e o resultados.gd ganhou _raiz() e
+  _fundo() (o front-end não repete mais o _draw e o medir).
 
 ## Menu de veículos do Tab (dez/2026)
 

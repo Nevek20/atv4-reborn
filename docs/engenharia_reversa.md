@@ -2844,8 +2844,24 @@ JSON "interativos"). tests/teste_quebra.gd.
   strings no exe em 0x55b388); as 4 linhas são ID_SETTING_0..3 com o nome
   em 0.75 e o valor (" X ") 16 px depois; a escolhida 0.9 depois da seta.
   Histórico: ID_OLD_TITLES_TEXT = "TÍTULO  " de cada um juntos; o título
-  em x = esquerda + largura do último + "  ". Botões: texto alinhado pela
-  direita (0.4845 / 0.8694), topo -0.7033.
+  em x = esquerda + largura do último + "  ".
+- Barra de botões (0x113180 / 0x136240 montam; ctor 0x11b348, vagas
+  0x11b420, cada botão 0x11aa48, pulso ao apertar 0x11afb0): no
+  ID_FIXED_LAYER_BUTTON_FRAME da LAYER_BUTTON_DPAD (NDC -0.914..0.868,
+  -0.816..-0.691). Cada botão = sprite com rect local (0, -h/2,
+  caixa_w x 2 / quadro_w, caixa_h x 2 / quadro_h) + texto em 0.8. Caixas
+  do atlas na tabela de 0x28 bytes (+0x14 largura, +0x18 altura, NDC;
+  cross 0.1406 x 0.2333 = 45 x 56 px). Medido (RAM do 02 e do 04 +
+  screenshots): da direita pra esquerda, texto acabando na direita do
+  quadro, 7.5 px, ícone = caixa x 0.8, 29.7 px pro botão de antes,
+  centrado na altura do quadro.
+- Dica (ID_TIPS_TEXT, mRotation -0.035): corre numa linha girada com o
+  pivô na esquerda do rect (RAM do 02: em x = 110 px, 4.9 px abaixo do
+  rect = tan(0.035) x dx + 1 px). A faixa branca (selector_line) é girada
+  -1.8° e -2° no centro dela.
+- LAYER_NET_ICON (o NETWORK OFF, cDONetStatusSprite): traz um
+  REF_LAYER_HISTORY com rect y -1.1285 (0.129 mais baixo), que redesenha o
+  histórico com a faixa laranja em cima da fileira do seletor.
 - Classes do front-end (registradas no 0x2e45e0): cDOBargraph, cDOHistory,
   cDOMenuSelector, cDOTips, cDOSelectorButton, cDOSelectorSetting,
   cDOMovingSprite, cDORaceProgress, cDONetStatusSprite, cDOTransitionFrame,
@@ -2865,11 +2881,10 @@ JSON "interativos"). tests/teste_quebra.gd.
   Tracks (<nível><EVENTO TireBehavior Surface Surface2 Weather>),
   DefaultTrackInfo, TireInfo. Estrelas = nota / 2 (tire_icons star_on,
   half_star_on, star_off).
-- Pela pré-corrida do vídeo do speedrun: o histórico fica na linha do
-  título (os de antes à esquerda, o título na direita do ID_HISTORY,
-  alinhados por baixo) e a lista do RACE OPTIONS são linhas nome + valor.
-  Falta (save state do menu): o resto das páginas, a piscada do Press
-  START, a velocidade da dica e o banco de som do front-end.
+- Pela pré-corrida do vídeo do speedrun: a lista do RACE OPTIONS são
+  linhas nome + valor (o histórico do vídeo foi trocado pela regra da RAM,
+  acima). Falta (save state do menu): o resto das páginas, a piscada do
+  Press START, a velocidade da dica e o banco de som do front-end.
 
 ## Moto (dez/2026, levantamento)
 

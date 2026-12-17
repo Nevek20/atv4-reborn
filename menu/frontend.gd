@@ -9,29 +9,29 @@ extends "res://menu/resultados.gd"
 ##   - toda página = LAYER_FIXED (Common.fex): fundo com as malhas andando,
 ##     título no LAYER_HISTORY (ID_TITLE_TEXT, os de antes no
 ##     ID_OLD_TITLES_TEXT), as opções no LAYER_SELECTOR (a atual grande e as
-##     outras na fileira, a mesma conta da pausa), a lista no ID_SETTING_n
-##     (fundo new_selector na escolhida) e a dica correndo no LAYER_TIPS.
+##     outras na fileira, a mesma conta da pausa), as linhas no ID_SETTING_n,
+##     a dica correndo no LAYER_TIPS e os botões no
+##     ID_FIXED_LAYER_BUTTON_FRAME (LAYER_BUTTON_DPAD).
 ##   - itens e ordem = as tabelas do exe: Main 0x551ea0, Single 0x551ee0,
-##     SingleEvents 0x551f20, PreRace 0x551f60. Textos do jogo (en / pt).
-##   - pré-corrida = o vídeo do speedrun (atv4-dados/videos, 0:00): o
-##     histórico na linha do título (os de antes à esquerda, o título
-##     encostado na direita do ID_HISTORY), RACE OPTIONS com as linhas
-##     VEHICLE e TIRES (nome + valor, setas na escolhida), o quadro da pista
-##     (LAYER_PRE_RACE: nome, superfícies e tempo do Setup/
-##     TireSurfaceWeather.xml, estrelas do pneu pelo TireBehaviour), a ficha
-##     do veículo (0x1f5e90: potência, peso, curva e as barras pelas faixas
-##     da classe em 0x847cd0), o pneu em 3D no ID_NEW_PINGURENDERER e a
-##     barra START Start Game / X Select / Triângulo Back.
+##     SingleEvents 0x551f20, PreRace 0x551f60. Textos do jogo (en; LINGUA=pt
+##     mostra o português do jogo, que é o de Portugal).
+##   - pré-corrida = o vídeo do speedrun (atv4-dados/videos, 0:00): RACE
+##     OPTIONS com as linhas VEHICLE e TIRES, o quadro da pista (LAYER_PRE_RACE:
+##     nome, superfícies e tempo do Setup/TireSurfaceWeather.xml, estrelas do
+##     pneu pelo TireBehaviour), a ficha do veículo (0x1f5e90: potência, peso,
+##     curva e as barras pelas faixas da classe em 0x847cd0), o pneu em 3D no
+##     ID_NEW_PINGURENDERER e os botões START / X / Triângulo.
 ## Conferido com a RAM dos save states do menu do Matheus (PAL em português,
 ## atv4-dados/savestates/menu; teste_frontend_ram, < 1.2 px): histórico,
 ## opção atual, linhas da Single Events (tipos de evento na fileira; MODO
 ## DE CORRIDA, SELECCIONAR PISTA, TIPO DE VEÍCULO, VOLTAS com o valor 16 px
-## depois do nome), quadro da pista (melhor volta, acrobacia, clima, piso) e
-## a barra de botões (alinhada pela direita).
+## depois do nome), quadro da pista (melhor volta, acrobacia, clima, piso),
+## a dica e os textos dos botões.
 ## NOSSO: os itens que ainda não existem tocam o Back; o fundo (no jogo é
 ## uma cena 3D); Training = treino livre; recordes em "--:--.--" e 0 (sem
 ## perfil); a velocidade da dica e da piscada; os sons do Menu_IG (o banco do
-## front-end não foi extraído); a Single Events só com o modo CORRIDA.
+## front-end não foi extraído); a Single Events só com o modo CORRIDA; os
+## ícones de Xbox e teclado (menu/botoes.gd) no lugar dos do PS2.
 
 const ARQ_FE := "res://data/fex_frontend.json"
 const CENA_JOGO := "res://main.tscn"
@@ -50,9 +50,14 @@ const PAGINAS := {
 		"itens": ["SINGLE_EVENTS", "STORY_MODE", "CLASSIC_MODE", "TRAINING", "RECORDS"]},
 	# Single Events: na fileira os tipos de evento (eventos()), embaixo as linhas
 	"eventos": {"titulo": "SINGLE_EVENTS", "dica": "TIPS_SINGLE_PLAYER", "volta": "single", "itens": []},
-	"pre": {"titulo": "PRE_RACE", "dica": "TIPS_SINGLE_PLAYER", "volta": "eventos",
-		"itens": ["RACE_OPTIONS", "GARAGE", "STAGE_MAP", "START_RACE"]},    # STAGE_MAP só no P2P (o vídeo, Classic num circuito, não tem)
+	# STAGE_MAP só no P2P (o vídeo, Classic num circuito, não tem); sem dica (vídeo)
+	"pre": {"titulo": "PRE_RACE", "dica": "", "volta": "eventos",
+		"itens": ["RACE_OPTIONS", "GARAGE", "STAGE_MAP", "START_RACE"]},
 }
+## páginas com o NETWORK OFF (LAYER_NET_ICON): só as do multiplayer (o
+## Matheus; ainda não existem). A camada redesenha o histórico 0.129 mais
+## baixo, e a faixa laranja dele ficava em cima da fileira
+const PAGINAS_REDE := []
 # linhas de cada página (nome + valor, setas na escolhida): Single Events =
 # os save states 06 a 10, pré-corrida = o vídeo
 const LINHAS := {"eventos": ["RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS"], "pre": ["VEHICLE", "TIRES"]}
@@ -62,13 +67,21 @@ const ORDEM_EVENTOS := ["SUPERCROSS", "RALLYCROSS", "NATIONAL", "FREESTYLE", "CI
 	"HEAD2HEAD", "HILLCLIMB", "TREASURE"]
 const VOLTAS_PADRAO := 3          # VOLTAS 3 nos save states 06 e 10b
 const HIST_DY := 0.0104           # o histórico 2.5 px acima do centro do rect (RAM dos save states 02 e 04)
-const DICA_DY := -0.0203          # a dica 4.9 px abaixo do rect (RAM do save state 02)
+const DICA_DY := -0.0042          # a dica 1 px abaixo da linha girada (RAM do save state 02)
 const ESC_LINHA := 0.75           # nome e valor das linhas (RAM do 06; o .fex diz 0.69 / 0.7)
 const ESC_LINHA_SEL := 0.9        # o valor da linha escolhida (RAM do 06 e 07)
-# barra de botões por página (o 02 só tem o Selec.; o vídeo da pré-corrida tem o Start)
+# botões (ID_FIXED_LAYER_BUTTON_FRAME, 0x11aa48): da direita pra esquerda, o
+# texto do último acaba na direita do quadro (RAM: "Voltar" e o "Selec."
+# sozinho do 02 até 598 px), centrados na altura dele; cada botão = ícone
+# (a caixa do atlas x 0.8, a escala do texto: medido nos screenshots dos
+# save states e no vídeo), 7.5 px, texto; 29.7 px entre um botão e outro
+# (RAM: o "Selec." do 04 começa em 421.8 px)
 const BARRA_FE := {"main": ["cross_button"], "single": ["cross_button", "triangle_button"],
 	"eventos": ["cross_button", "triangle_button"], "pre": ["start_fe_button", "cross_button", "triangle_button"]}
 const TEXTO_BOTAO := {"start_fe_button": "START_GAME", "cross_button": "SELECT", "triangle_button": "BACK"}
+const ESC_BOTAO := 0.8
+const GAP_ICONE := 7.5            # px (640 x 480) entre o ícone e o texto
+const ESPACO_BOTOES := 29.7       # px entre o texto de um botão e o ícone do seguinte
 ## o que já funciona (o resto toca o Back)
 const ATIVOS := ["SINGLE_PLAYER", "SINGLE_EVENTS", "TRAINING", "RACE_OPTIONS", "START_RACE"]
 const CLASSES := ["Buggy", "Truck", "ATV", "Bike"]
@@ -80,28 +93,22 @@ const FAIXAS := {"ATV": [0.05, 0.25, 0.07, 0.18, 10.0, 23.0], "Bike": [0.05, 0.2
 	"Buggy": [0.0, 3.8, 0.0, 2.4, 16.0, 27.0], "Truck": [0.0, 3.8, 0.0, 2.4, 16.0, 27.0]}
 const HP := {"ATV": 264.0, "Bike": 264.0, "Buggy": 250.0, "Truck": 250.0}
 const COR_BARRA := Color(0.99, 0.54, 0.02)        # o laranja das barras (vídeo)
-# barra de botões: o texto de cada vaga acaba no x da vaga (RAM dos save
-# states 02, 04 e 06: "Selec." até 0.4845, "Voltar" e o "Selec." sozinho do
-# 02 até 0.8694; a 1ª vaga pelo vídeo), o ícone 0.1297 antes do texto
-# (vídeo), y do texto 0.7033 pra baixo (RAM)
-const VAGAS_BARRA := [0.0754, 0.4845, 0.8694]
-const ICONE_ANTES := 0.1297
-const BARRA_TOPO := -0.7033
-const BOTAO_PRE := Vector2(0.104, 0.144)           # ícone (NDC, vídeo sem a borda cortada)
 
 ## a escolha fica entre as idas e voltas da corrida
 static var escolha := {"evento": "", "pista": "", "classe": "", "voltas": 0, "veh": {}}
 static var pagina_volta := ""      # voltando da corrida: a página onde estava
+static var _tsw := {}
 
 var titulos: Array = []           # o histórico (títulos das páginas de antes)
 var lancado := ""                 # testes: "corrida" / "treino" quando sai pra cena do jogo
 var foco_linhas := false          # o foco nas linhas da página (Single Events, pré-corrida)
 var linha_sel := 0
+var _memo := {}                   # pneus, ficha e pecas.json do veículo de agora (_memo_k)
+var _memo_k := ""
 var _vp: SubViewport = null       # o pneu em 3D (ID_NEW_PINGURENDERER)
 var _pneu_mi: MeshInstance3D = null
 var _pneu_de := ""
-static var _tsw := {}
-var _memo := {}                   # pneus, ficha e pecas.json do veículo de agora (limpa a cada ação)
+var _eixos := [0, 0]
 
 
 func _ready() -> void:
@@ -113,18 +120,26 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(CENA_JOGO)
 		return
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_lay_static = lay.camadas
 	visible = true
+	# ícones pelo aparelho usado (PS / Xbox / teclado): o nó acompanha a entrada
+	var bt := Botoes.new()
+	bt.name = "Botoes"
+	add_child(bt)
 	_acertar_escolha()
-	if pagina_volta != "":
-		var p := pagina_volta
-		pagina_volta = ""
-		titulos = ["MAIN_MENU", "SINGLE_PLAYER"] if p in ["eventos", "pre"] else []
-		if p == "pre":
-			titulos.append("SINGLE_EVENTS")
-		ir(p, false)
-	else:
-		ir("start", false)
+	var p := pagina_volta if pagina_volta != "" else "start"
+	pagina_volta = ""
+	titulos = _historico_de(p)
+	ir(p, false)
+
+
+## os títulos das páginas de antes (seguindo o Back até o Press Start)
+static func _historico_de(pag: String) -> Array:
+	var out := []
+	var p: String = PAGINAS.get(pag, {}).get("volta", "start")
+	while PAGINAS.has(p):
+		out.push_front(PAGINAS[p].titulo)
+		p = PAGINAS[p].volta
+	return out
 
 
 # ------------------------------------------------------------------ dados
@@ -146,11 +161,15 @@ static func grupo_de(tipo: String) -> String:
 	return tipo
 
 
+static func _grupo_da(p: String) -> String:
+	return grupo_de(String(Main.catalogo().get(p, {}).get("tipo", "")))
+
+
 ## tipos de evento com pista aberta, na ordem da fileira do jogo
 static func eventos() -> Array:
 	var gs := {}
 	for k in pistas():
-		gs[grupo_de(String(Main.catalogo()[k].get("tipo", "")))] = true
+		gs[_grupo_da(k)] = true
 	var out := ORDEM_EVENTOS.filter(func(g): return gs.has(g))
 	for g in gs:
 		if not g in out:
@@ -163,20 +182,19 @@ static func pistas_do(ev: String) -> Array:
 	var out := []
 	var niveis := {}
 	for k in pistas():
-		var c: Dictionary = Main.catalogo()[k]
-		if grupo_de(String(c.get("tipo", ""))) != ev or niveis.has(c.get("nivel", k)):
+		var nv = Main.catalogo()[k].get("nivel", k)
+		if _grupo_da(k) != ev or niveis.has(nv):
 			continue
-		niveis[c.get("nivel", k)] = true
+		niveis[nv] = true
 		out.append(k)
 	return out
 
 
 ## as entradas do catálogo do mesmo nível e evento (a leve e a pesada)
 static func irmas(p: String) -> Array:
-	var c: Dictionary = Main.catalogo().get(p, {})
-	var g := grupo_de(String(c.get("tipo", "")))
-	return pistas().filter(func(k): return Main.catalogo()[k].get("nivel", k) == c.get("nivel", p) \
-		and grupo_de(String(Main.catalogo()[k].get("tipo", ""))) == g)
+	var nv = Main.catalogo().get(p, {}).get("nivel", p)
+	var g := _grupo_da(p)
+	return pistas().filter(func(k): return Main.catalogo()[k].get("nivel", k) == nv and _grupo_da(k) == g)
 
 
 ## classes do nível no evento (juntando a leve e a pesada)
@@ -204,7 +222,7 @@ static func indice_jogo(classe: String, i: int) -> int:
 ## nome da pista (texto do jogo pelo nível)
 func nome_da(p: String) -> String:
 	var c: Dictionary = Main.catalogo().get(p, {})
-	return _txt(String(c.get("nivel", ""))) if c.get("nivel", "") != "" else String(c.get("nome", p))
+	return _txt(String(c.nivel)) if String(c.get("nivel", "")) != "" else String(c.get("nome", p))
 
 
 ## escolha válida: evento com pista aberta, pista do evento, classe da pista
@@ -213,17 +231,16 @@ func _acertar_escolha() -> void:
 	for k in ["evento", "pista", "classe"]:
 		if not escolha.has(k):
 			escolha[k] = ""
+	if not escolha.has("veh"):
+		escolha["veh"] = {}
 	var evs := eventos()
 	if evs.is_empty():
 		return
 	if not escolha.evento in evs:
-		var c: Dictionary = Main.catalogo().get(escolha.pista, {})
-		var g := grupo_de(String(c.get("tipo", "")))
+		var g := _grupo_da(escolha.pista)
 		escolha.evento = g if g in evs else evs[0]
-	var ps := pistas_do(escolha.evento)
-	var ir_p: Array = irmas(escolha.pista) if escolha.pista in pistas() else []
-	if ir_p.is_empty() or grupo_de(String(Main.catalogo()[escolha.pista].get("tipo", ""))) != escolha.evento:
-		escolha.pista = ps[0]
+	if not escolha.pista in pistas() or _grupo_da(escolha.pista) != escolha.evento:
+		escolha.pista = pistas_do(escolha.evento)[0]
 	var cs := classes_da(escolha.pista)
 	if cs.is_empty():
 		cs = ["Buggy"]
@@ -248,20 +265,20 @@ func ir(pag: String, som := true) -> void:
 	if pag == "eventos":
 		opcoes = eventos()
 		opcao = maxi(opcoes.find(escolha.evento), 0)
-	if pag == "pre" and not String(Main.catalogo().get(escolha.pista, {}).get("tipo", "")).begins_with("P2P"):
+	if pag == "pre" and not _grupo_da(escolha.pista).begins_with("P2P"):
 		opcoes.erase("STAGE_MAP")
 	foco_linhas = LINHAS.has(pag)                # abre com o foco nas linhas (vídeo; save state 06)
 	linha_sel = 0
 	opcao_apagada = foco_linhas
 	anim = -1.0
 	t = 0.0
+	_preparar_pneu()
 	if som:
 		tocar(SOM_ATIVA)
 	queue_redraw()
 
 
 func acao(a: String) -> void:
-	_memo.clear()
 	if a == "start":
 		if pagina == "pre":
 			lancar(true)                          # START: Start Game de qualquer lugar da pré-corrida
@@ -288,14 +305,17 @@ func acao(a: String) -> void:
 				linha_sel = 0
 				tocar(SOM_TROCA)
 		"voltar":
-			var v: String = PAGINAS[pagina].volta
-			if not titulos.is_empty():
-				titulos.pop_back()
-			tocar(SOM_PONTA)
-			ir(v, false)
+			_voltar()
 		"ok":
 			_ok(escolhida())
 	queue_redraw()
+
+
+func _voltar() -> void:
+	if not titulos.is_empty():
+		titulos.pop_back()
+	tocar(SOM_PONTA)
+	ir(PAGINAS[pagina].volta, false)
 
 
 func _ok(item: String) -> void:
@@ -318,8 +338,6 @@ func _ok(item: String) -> void:
 			foco_linhas = true                    # X: entra nas linhas
 			opcao_apagada = true
 			tocar(SOM_ATIVA)
-		_:
-			tocar(SOM_TROCA)
 
 
 ## foco nas linhas: cima / baixo escolhem a linha (cima na 1ª volta pra
@@ -342,10 +360,7 @@ func _acao_linhas(a: String) -> void:
 			linha_sel = n
 			tocar(SOM_TROCA)
 		"esq", "dir":
-			if trocar_valor(ls[linha_sel], -1 if a == "esq" else 1):
-				tocar(SOM_TROCA)
-			else:
-				tocar(SOM_PONTA)
+			tocar(SOM_TROCA if trocar_valor(ls[linha_sel], -1 if a == "esq" else 1) else SOM_PONTA)
 		"ok":
 			if pagina == "eventos":
 				_entrar("pre")
@@ -355,10 +370,7 @@ func _acao_linhas(a: String) -> void:
 			tocar(SOM_ATIVA)
 		"voltar":
 			if pagina == "eventos":
-				if not titulos.is_empty():
-					titulos.pop_back()
-				tocar(SOM_PONTA)
-				ir(PAGINAS[pagina].volta, false)
+				_voltar()
 				return
 			foco_linhas = false
 			opcao_apagada = false
@@ -380,27 +392,38 @@ static func chave_de(v: Dictionary) -> String:
 	return String(v.get("id", ""))
 
 
+## memória do veículo de agora (pneus, ficha, pecas.json): some quando o
+## veículo muda; quem salva peça limpa na mão (trocar_valor)
+func _memo_de(k: String, f: Callable):
+	var kv := "%s:%d" % [escolha.classe, int(escolha.veh.get(escolha.classe, 0))]
+	if kv != _memo_k:
+		_memo.clear()
+		_memo_k = kv
+	if not _memo.has(k):
+		_memo[k] = f.call()
+	return _memo[k]
+
+
 ## pneus da linha TIRES: [lista (catálogo da classe, ordem do jogo), o de agora, travado]
 func pneus() -> Array:
-	if not _memo.has("pneus"):
-		_memo["pneus"] = _pneus()
-	return _memo.pneus
+	return _memo_de("pneus", _pneus)
 
 
 func _pneus() -> Array:
 	var v := veiculo()
 	if v.is_empty():
 		return [[], "", true]
-	var fab := Pecas.fabrica(String(v.id))
-	var atual := String(Pecas.salvas(chave_de(v)).get("Tire", fab.config.get("Tire", "")))
 	if v.get("tune", {}).has("tire"):
 		return [[v.tune.tire], String(v.tune.tire), true]   # o Sphinx speedrun: o pneu é o da referência
+	var fab := Pecas.fabrica(String(v.id))
+	var atual := String(Pecas.salvas(chave_de(v)).get("Tire", fab.config.get("Tire", "")))
 	var lista_p: Array = Pecas.opcoes(String(fab.classe)).slots.get("Tire", [])
 	return [lista_p, atual, lista_p.size() < 2]
 
 
-## lados numa linha: VEHICLE anda na frota da classe, TIRES nos pneus (salva
-## na oficina como a aba Upgrade). Devolve se trocou
+## lados numa linha: TRACK_SELECT anda nas pistas do evento, VEHICLE_TYPE nas
+## classes da pista, LAPS de 1 a 9, VEHICLE na frota da classe, TIRES nos
+## pneus (salva na oficina como a aba Upgrade). Devolve se trocou
 func trocar_valor(linha_k: String, d: int) -> bool:
 	match linha_k:
 		"RACE_MODE":
@@ -409,41 +432,34 @@ func trocar_valor(linha_k: String, d: int) -> bool:
 			var ps := pistas_do(escolha.evento)
 			if ps.size() < 2:
 				return false
-			var i := posmod(maxi(ps.find(_nivel_em(ps)), 0) + d, ps.size())
-			escolha.pista = ps[i]
+			escolha.pista = ps[posmod(maxi(ps.find(_nivel_em(ps)), 0) + d, ps.size())]
 			_acertar_escolha()
-			_memo.clear()
-			return true
 		"VEHICLE_TYPE":
 			var cs := classes_da(escolha.pista)
 			if cs.size() < 2:
 				return false
 			escolha.classe = cs[posmod(maxi(cs.find(escolha.classe), 0) + d, cs.size())]
 			_acertar_escolha()
-			_memo.clear()
-			return true
 		"LAPS":
 			escolha.voltas = posmod(int(escolha.voltas) - 1 + d, VOLTAS_MAX) + 1
-			return true
 		"VEHICLE":
 			var n := frota_da(escolha.classe).size()
 			if n < 2:
 				return false
 			escolha.veh[escolha.classe] = posmod(int(escolha.veh.get(escolha.classe, 0)) + d, n)
-			_memo.clear()
-			return true
 		"TIRES":
 			var p := pneus()
 			if p[2] or p[0].is_empty():
 				return false
-			var i: int = posmod(maxi(p[0].find(p[1]), 0) + d, p[0].size())
 			var v := veiculo()
 			var esc := Pecas.salvas(chave_de(v)).duplicate()
-			esc["Tire"] = p[0][i]
+			esc["Tire"] = p[0][posmod(maxi(p[0].find(p[1]), 0) + d, p[0].size())]
 			Pecas.salvar(chave_de(v), esc)
-			_memo.clear()
-			return true
-	return false
+			_memo.clear()                         # o veículo é o mesmo, a peça mudou
+		_:
+			return false
+	_preparar_pneu()
+	return true
 
 
 ## a pista da lista do evento que é o nível da escolha (a leve ou a pesada)
@@ -468,13 +484,16 @@ func valor(linha_k: String) -> String:
 		"VEHICLE":
 			return String(veiculo().get("name", ""))
 		"TIRES":
-			return _txt(nome_pneu(String(pneus()[1])))
+			# texto do jogo pelo nome (DIRT_PREMIUM -> Dirt_Premium); o
+			# DIRT_PROTOTYPE não tem: sai o nome sem o "_"
+			var k := nome_pneu(String(pneus()[1]))
+			var s := _txt(k)
+			return s if s != k else k.replace("_", " ")
 	return ""
 
 
 static func nome_pneu(k: String) -> String:
-	var t := "_".join(Array(k.to_lower().split("_")).map(func(w): return w.capitalize()))
-	return t
+	return "_".join(Array(k.to_lower().split("_")).map(func(w): return w.capitalize()))
 
 
 ## ficha do veículo como a tela do jogo (0x1f5e90): {hp, lbs, curva, barras}
@@ -502,7 +521,7 @@ static func um_decimal(x: float) -> String:
 
 
 ## Setup/TireSurfaceWeather.xml: {tracks: nível -> {evento -> atributos}, padrao,
-## comportamento: tipo -> {pneu: nota}, superficie: nome -> [caixa, texto]}
+## comportamento: tipo -> {pneu: nota}, superficie / tempo: nome -> [caixa, texto]}
 static func tsw() -> Dictionary:
 	if not _tsw.is_empty() or not FileAccess.file_exists(TSW):
 		return _tsw
@@ -603,10 +622,10 @@ func _unhandled_input(ev: InputEvent) -> void:
 			KEY_SPACE:
 				a = "start"
 			KEY_ESCAPE, KEY_BACKSPACE:
-				a = "voltar"
 				if pagina == "start" and ev.physical_keycode == KEY_ESCAPE:
 					get_tree().quit()
 					return
+				a = "voltar"
 	elif ev is InputEventJoypadButton and ev.pressed:
 		match ev.button_index:
 			JOY_BUTTON_DPAD_LEFT:
@@ -635,30 +654,13 @@ func _unhandled_input(ev: InputEvent) -> void:
 	acao(a)
 
 
-var _eixos := [0, 0]
-
-
 # ------------------------------------------------------------------ desenho
-func _draw() -> void:
-	if lay.is_empty() or size.y <= 0.0:
-		return
-	var w := size.y * 4.0 / 3.0
-	_a = Rect2((size.x - w) * 0.5, 0.0, w, size.y)
-	_cheia = Rect2(Vector2.ZERO, size)
+func _raiz() -> Dictionary:
+	return lay.camadas.get("LAYER_PRESS_START" if pagina == "start" else "LAYER_FIXED", {})
+
+
+func _fundo() -> void:
 	draw_rect(_cheia, Color.BLACK)                  # fora do 4:3
-	_desenha(lay.camadas.get("LAYER_PRESS_START" if pagina == "start" else "LAYER_FIXED", {}), Rect2(-1, -1, 2, 2))
-
-
-## os textos como ficariam na tela 640 x 480 (testes, contra a RAM)
-func medir() -> Array:
-	_medindo = []
-	sprites_medidos = []
-	_a = Rect2(0, 0, 640, 480)
-	_cheia = _a
-	_desenha(lay.camadas.get("LAYER_PRESS_START" if pagina == "start" else "LAYER_FIXED", {}), Rect2(-1, -1, 2, 2))
-	var m: Array = _medindo
-	_medindo = null
-	return m
 
 
 func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
@@ -674,6 +676,9 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 				n[k] = [c0[0], c0[1], c0[2], lerpf(float(c0[3]), float(c1[3]), f)]
 			super._desenha(n, pai, alfa, prof)
 			return
+		"REF_LAYER_NET_ICON":
+			if not pagina in PAGINAS_REDE:
+				return
 		"REF_LAYER_SELECTOR":
 			if not opcoes.is_empty():
 				var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
@@ -688,7 +693,6 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 			super._desenha(n, pai, alfa, prof)
 			return
 		"ID_OLD_TITLES_TEXT", "ID_OLD_TITLES_BG_TEXT":
-			# os de antes na mesma linha, à esquerda do título (vídeo)
 			if titulos.is_empty():
 				return
 			var n := no.duplicate()
@@ -705,10 +709,10 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 				super._desenha(n, pai, alfa, prof)
 				return
 		"ID_TIPS_TEXT":
-			# a dica (por página) embaixo dos botões; na pré-corrida só os botões (vídeo)
-			if pagina != "pre":
-				_dica(no, pai, alfa)
-			_barra_botoes(alfa)
+			_dica(no, pai, alfa)
+			return
+		"ID_FIXED_LAYER_BUTTON_FRAME":
+			_barra_botoes(filho(pai, no.get("rect", [-1, -1, 2, 2])), alfa)
 			return
 		"ID_PER_SCREEN_CONTENT":
 			var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
@@ -724,8 +728,7 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 	super._desenha(no, pai, alfa, prof)
 
 
-## largura de um texto do nó (NDC da tela) e o rect dele (no pai) com o texto
-## acabando na direita do pai, menos "antes"
+## largura de um texto do nó (NDC da tela)
 func _largura_no(no: Dictionary, s: String) -> float:
 	var fonte: String = FONTES[clampi(int(no.get("mFont", 1)), 0, 2)]
 	if int(no.get("mFlags", 0)) & 16:
@@ -733,7 +736,8 @@ func _largura_no(no: Dictionary, s: String) -> float:
 	return _adv(s, fonte, float(no.get("mScale", 1.0)) * float(no.get("mAspect", 1.0))) / 320.0
 
 
-func _rect_em(no: Dictionary, pai: Rect2, x_ndc: float) -> Array:
+## o rect do nó (no pai) com o x em x_ndc
+static func _rect_em(no: Dictionary, pai: Rect2, x_ndc: float) -> Array:
 	var rc: Array = no.get("rect", [-1, -1, 2, 2]).duplicate()
 	rc[0] = (x_ndc - pai.position.x) / pai.size.x * 2.0 - 1.0
 	return rc
@@ -750,9 +754,9 @@ func _hist_texto() -> String:
 
 
 func _hist_x(pai: Rect2) -> Array:
-	var old := _no_irmao({}, pai, "ID_OLD_TITLES_TEXT")
 	if titulos.is_empty():
 		return [pai.position.x, pai.position.x]
+	var old := _no_hist("ID_OLD_TITLES_TEXT")
 	var x_t := pai.position.x + _largura_no(old, _txt(titulos[-1]) + "  ")
 	return [x_t - _largura_no(old, _hist_texto()), x_t]
 
@@ -764,43 +768,43 @@ func _rect_hist(no: Dictionary, pai: Rect2, x_ndc: float) -> Array:
 	return rc
 
 
-static func _no_irmao(no: Dictionary, _pai: Rect2, nome: String) -> Dictionary:
-	return _no(_no(_no(_lay_static.get("LAYER_HISTORY", {}), "ID_TRANSITION_FRAME"), "ID_HISTORY"), nome)
+func _no_hist(nome: String) -> Dictionary:
+	return _no(_no(_no(lay.camadas.get("LAYER_HISTORY", {}), "ID_TRANSITION_FRAME"), "ID_HISTORY"), nome)
 
 
-static var _lay_static := {}
-
-
-## a dica correndo da direita pra esquerda pela faixa de baixo (4:3)
+## a dica da página correndo da direita pra esquerda pela faixa de baixo.
+## Como o histórico, ela anda numa linha girada mRotation em volta da
+## esquerda do rect (RAM do 02: em x = 110 px ela está 4.9 px abaixo do rect);
+## na pré-corrida não tem (vídeo). Em 4:3 entra e sai pelas bordas como no
+## PS2; na tela larga a faixa estica e ela corre a tela toda (NOSSO)
 func _dica(no: Dictionary, pai: Rect2, a: float) -> void:
-	var s := _txt(String(PAGINAS.get(pagina, {}).get("dica", "")))   # por página (save states 04 e 05)
+	var s := _txt(String(PAGINAS.get(pagina, {}).get("dica", "")))
 	if s == "":
 		return
 	var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
 	var fonte: String = FONTES[clampi(int(no.get("mFont", 1)), 0, 2)]
 	var esc := float(no.get("mScale", 0.8))
-	var w := _adv(s, fonte, esc) / 320.0
-	var x := 1.0 - fposmod(t * VEL_DICA, 2.0 + w)
+	var rot := float(no.get("mRotation", 0.0))
+	var borda := maxf(_cheia.end.x - _a.end.x, 0.0) / _a.size.x * 2.0 if _a.size.x > 0.0 else 0.0
+	var x := 1.0 + borda - fposmod(t * VEL_DICA, 2.0 + 2.0 * borda + _adv(s, fonte, esc) / 320.0)
+	var dy := tan(rot) * (x - r.position.x) * 320.0 / 240.0 + DICA_DY
 	var c: Array = no.get("mColour1", [0, 0, 0, 1])
 	var cor := Color(c[0], c[1], c[2], c[3] * a)
-	_recorte = true
-	texto(s, fonte, Rect2(x, r.position.y + DICA_DY, r.size.x, r.size.y), esc, int(no.get("mJustify", 16)), cor, cor,
-		float(no.get("mRotation", 0.0)))
-	_recorte = false
+	texto(s, fonte, Rect2(x, r.position.y + dy, r.size.x, r.size.y), esc, int(no.get("mJustify", 16)), cor, cor, rot)
 
 
-# ------------------------------------------------------------------ pré-corrida
-## linhas do RACE OPTIONS (ID_SETTING_0 e 1): nome + valor (VALUE_TEXT), o
-## fundo new_selector em todas (a de fora mais apagada), a escolhida na cor
-## da opção atual (vermelha) com as setas ID_ARROW_L/R em volta do valor
+## linhas da página (ID_SETTING_n): nome + valor, o fundo new_selector em
+## todas (a de fora mais apagada), a escolhida na cor da opção atual
+## (vermelha) com as setas ID_ARROW_L/R em volta do valor
 func _linhas(r: Rect2, a: float) -> void:
 	var tf := _no(lay.camadas.get("LAYER_SELECTOR", {}), quadro_seletor)
 	var sel := _no(tf, "ID_SELECTOR")
 	var rs := filho(filho(r, tf.get("rect", [-1, -1, 2, 2])), sel.get("rect", [-1, -1, 2, 2]))
 	var cur := _no(sel, "ID_CURRENT_OPT_TEXT")
 	var bg := _no(_no(sel, "ID_SETTING_0"), "ID_BG_SPRITE_0")
-	var seta := _no(sel, "ID_ARROW_L_SPRITE")
-	var w_seta := filho(rs, seta.rect).size.x if not seta.is_empty() else 0.0
+	var seta_e := _no(sel, "ID_ARROW_L_SPRITE")
+	var seta_d := _no(sel, "ID_ARROW_R_SPRITE")
+	var w_seta := filho(rs, seta_e.rect).size.x if not seta_e.is_empty() else 0.0
 	var ls: Array = LINHAS[pagina]
 	for j in ls.size():
 		var no := _no(sel, "ID_SETTING_%d" % j)
@@ -818,16 +822,14 @@ func _linhas(r: Rect2, a: float) -> void:
 		# o valor (" X ", com os espaços) 16 px depois do nome; a escolhida
 		# em 0.9 depois da seta (RAM dos save states 06 e 07)
 		var x := rl.position.x + _adv(s_l, fonte, ESC_LINHA) / 320.0 + GAP_OPCAO / 320.0
-		if esc and not seta.is_empty():
-			_seta(seta, Rect2(x, rl.position.y, w_seta, rl.size.y), a)
+		if esc and not seta_e.is_empty():
+			_seta(seta_e, Rect2(x, rl.position.y, w_seta, rl.size.y), a)
 			x += w_seta
 		var s_v := " " + valor(ls[j]).to_upper() + " "
 		var e_v := ESC_LINHA_SEL if esc else ESC_LINHA
 		texto(s_v, fonte, Rect2(x, rl.position.y, rl.size.x, rl.size.y), e_v, 16, cor, cor)
-		if esc:
-			var sd := _no(sel, "ID_ARROW_R_SPRITE")
-			if not sd.is_empty():
-				_seta(sd, Rect2(x + _adv(s_v, fonte, e_v) / 320.0, rl.position.y, w_seta, rl.size.y), a)
+		if esc and not seta_d.is_empty():
+			_seta(seta_d, Rect2(x + _adv(s_v, fonte, e_v) / 320.0, rl.position.y, w_seta, rl.size.y), a)
 
 
 ## uma seta (4_bit_generics left_arrow / right_arrow) centrada na altura da linha
@@ -838,6 +840,50 @@ func _seta(s: Dictionary, r: Rect2, a: float) -> void:
 	_sprite(n, Rect2(r.position.x, r.get_center().y - h * 0.5, r.size.x, h), a)
 
 
+## a barra de botões da página no ID_FIXED_LAYER_BUTTON_FRAME (0x11aa48):
+## da direita pra esquerda, texto (FONT_MEDIUM 0.8, acabando na direita do
+## quadro), 7.5 px, ícone (a caixa do atlas x 0.8; Xbox e teclado pelo
+## menu/botoes.gd, a tecla larga cresce pra esquerda), 29.7 px pro botão de
+## antes; tudo centrado na altura do quadro
+func _barra_botoes(r: Rect2, a: float) -> void:
+	var bs: Array = BARRA_FE.get(pagina, [])
+	if bs.is_empty():
+		return
+	var tn := "new_buttons_4bit_en_GB"
+	var tx: Texture2D = tex.get(tn)
+	var cx: Dictionary = info.get("texturas", {}).get(tn, {}).get("caixas", {})
+	var ts := tx.get_size() if tx else Vector2(256, 256)
+	var fontes := {"FONT_SMALL": [tex.get("FONT_SMALL"), _fonte.get("FONT_SMALL", {})],
+		"FONT_MEDIUM": [tex.get("FONT_MEDIUM"), _fonte.get("FONT_MEDIUM", {})]}
+	var estilo := Botoes.atual()
+	var h_txt := LINHA.FONT_MEDIUM * ESC_BOTAO / 240.0
+	var y_c := r.get_center().y
+	var x_fim := r.end.x
+	var branco := Color(1, 1, 1, a)
+	for k in range(bs.size() - 1, -1, -1):
+		var caixa: String = bs[k]
+		var s := _txt(String(TEXTO_BOTAO.get(caixa, "")))
+		var x_t := x_fim - _adv(s, "FONT_MEDIUM", ESC_BOTAO) / 320.0
+		texto(s, "FONT_MEDIUM", Rect2(x_t, y_c - h_txt * 0.5, 1.0, h_txt), ESC_BOTAO, 16, branco, branco)
+		# o ícone: a caixa do PS2 (start_fe = o START); o do Xbox / teclado
+		# ocupa a mesma caixa (a tecla larga cresce pra esquerda: k_larg)
+		var b: Array = cx.get("start_button" if caixa == "start_fe_button" else caixa, [0, 0, 0.18, 0.22])
+		var w_i := (float(b[2]) - float(b[0])) * ts.x * ESC_BOTAO / 320.0
+		var h_i := (float(b[3]) - float(b[1])) * ts.y * ESC_BOTAO / 240.0
+		var x_i := x_t - GAP_ICONE / 320.0 - w_i
+		var k_larg := 1.0
+		if estilo != "ps" and tx:
+			var ic: Array = Botoes.icone(estilo, Botoes.ACAO.get(caixa, "ok"), tx, cx, fontes)
+			if not ic.is_empty():
+				k_larg = float(ic[1])
+		var ri := _px(Rect2(x_i, y_c - h_i * 0.5, w_i, h_i))
+		if _medindo == null and not Botoes.desenhar(self, caixa, ri, a, tx, cx, fontes) and tx:
+			draw_texture_rect_region(tx, ri, Rect2(b[0] * ts.x, b[1] * ts.y, (b[2] - b[0]) * ts.x,
+				(b[3] - b[1]) * ts.y), branco)
+		x_fim = x_t - GAP_ICONE / 320.0 - w_i * k_larg - ESPACO_BOTOES / 320.0
+
+
+# ------------------------------------------------------------------ pré-corrida
 ## o quadro da pré-corrida (LAYER_PRE_RACE: o nome da pista, superfícies,
 ## estrelas do pneu e a ficha) e o pneu em 3D
 func _quadro_pre(r: Rect2, a: float) -> void:
@@ -847,32 +893,29 @@ func _quadro_pre(r: Rect2, a: float) -> void:
 		if not f.is_empty():
 			_desenha(f, r, a, 2)
 	var pr := _no(lp, "ID_NEW_PINGURENDERER")
-	if not pr.is_empty():
-		_pneu_3d(_px(filho(r, pr.rect)))
+	if not pr.is_empty() and _medindo == null and _pneu_mi and _pneu_mi.mesh:
+		var rp := _px(filho(r, pr.rect))
+		var lado := minf(rp.size.x, rp.size.y)
+		draw_texture_rect(_vp.get_texture(), Rect2(rp.get_center() - Vector2(lado, lado) * 0.5, Vector2(lado, lado)),
+			false)
 
 
-## nós da LAYER_PRE_RACE preenchidos pelo código (cDOTrackInfo,
-## cDOWeatherAndSurface, cDOTireBehaviour, cDOBargraph). Devolve se desenhou
+## nós da LAYER_PRE_RACE e da LAYER_SINGLE_EVENTS preenchidos pelo código
+## (cDOTrackInfo, cDOWeatherAndSurface, cDOTireBehaviour, cDOBargraph).
+## Devolve se desenhou
 func _pre_no(no: Dictionary, pai: Rect2, a: float, prof: int) -> bool:
 	var nome := str(no.get("nome", ""))
-	var inf := info_pista(escolha.pista)
 	match nome:
 		"ID_WEATHER_SPRITE", "ID_WEATHER_STRING":
 			# Single Events: o clima da pista (Weather do TireSurfaceWeather)
-			var w := String(inf.get("Weather", ""))
-			var wd: Array = tsw().get("tempo", {}).get(w, [])
+			var wd: Array = tsw().get("tempo", {}).get(String(info_pista(escolha.pista).get("Weather", "")), [])
 			if wd.is_empty():
 				return true
 			var n := no.duplicate()
 			if nome.ends_with("SPRITE"):
 				_box(n, "weather_tyre", String(wd[0]))
 			else:
-				n.mpStringName = _txt(String(wd[1]))
-				n.mStringNameInTable = 0
-				for k in ["mFont", "mScale", "mJustify", "mFlags"]:
-					if not n.has(k):
-						n[k] = {"mFont": 1, "mScale": 0.8, "mJustify": 16, "mFlags": 16}[k]
-				n.mColour1 = n.get("mColour1", [1, 1, 1, 1])
+				_texto_de(n, _txt(String(wd[1])), 0.8)
 			super._desenha(n, pai, a, prof)
 			return true
 		"ID_BEST_LAP_TIME", "ID_BEST_STUNT_SCORE":
@@ -885,25 +928,20 @@ func _pre_no(no: Dictionary, pai: Rect2, a: float, prof: int) -> bool:
 			return true                                   # pista aberta: sem o cadeado
 		"ID_TRACK_NAME_STRING":
 			var n := no.duplicate()
-			var c: Dictionary = Main.catalogo().get(escolha.pista, {})
-			n.mpStringName = _txt(String(c.get("nivel", ""))) if c.get("nivel", "") != "" else String(c.get("nome", ""))
+			n.mpStringName = nome_da(escolha.pista)
 			n.mStringNameInTable = 0
 			super._desenha(n, pai, a, prof)
 			return true
 		"ID_SURFACE_A_SPRITE", "ID_SURFACE_B_SPRITE", "ID_SURFACE_A_STRING", "ID_SURFACE_B_STRING":
-			var sup := String(inf.get("Surface" if "_A_" in nome else "Surface2", ""))
+			var sup := String(info_pista(escolha.pista).get("Surface" if "_A_" in nome else "Surface2", ""))
 			var sd: Array = tsw().get("superficie", {}).get(sup, [])
-			if sup == "" or sd.is_empty():
+			if sd.is_empty():
 				return true                                   # sem a 2ª superfície: some
 			var n := no.duplicate()
 			if nome.ends_with("SPRITE"):
 				_box(n, "weather_tyre", String(sd[0]))
 			else:
-				n.mpStringName = _txt(String(sd[1]))
-				n.mStringNameInTable = 0
-				for k in ["mFont", "mScale", "mJustify", "mFlags"]:
-					if not n.has(k):
-						n[k] = {"mFont": 1, "mScale": 0.7, "mJustify": 16, "mFlags": 16}[k]
+				_texto_de(n, _txt(String(sd[1])), 0.7)
 			super._desenha(n, pai, a, prof)
 			return true
 		"ID_TIRESTAR_1", "ID_TIRESTAR_2", "ID_TIRESTAR_3", "ID_TIRESTAR_4", "ID_TIRESTAR_5":
@@ -923,6 +961,15 @@ func _pre_no(no: Dictionary, pai: Rect2, a: float, prof: int) -> bool:
 	return false
 
 
+## texto do código num nó do .fex (os da LAYER_SINGLE_EVENTS vêm sem fonte e escala)
+static func _texto_de(n: Dictionary, s: String, esc: float) -> void:
+	n.mpStringName = s
+	n.mStringNameInTable = 0
+	for k in ["mFont", "mScale", "mJustify", "mFlags"]:
+		if not n.has(k):
+			n[k] = {"mFont": 1, "mScale": esc, "mJustify": 16, "mFlags": 16}[k]
+
+
 ## caixa de um atlas do ui.json no uv do nó (uv = [u0, v baixo, u1, v cima])
 func _box(n: Dictionary, atlas: String, caixa: String) -> void:
 	var b: Array = info.get("texturas", {}).get(atlas, {}).get("caixas", {}).get(caixa, [])
@@ -937,9 +984,7 @@ func _barra_ficha(no: Dictionary, pai: Rect2, a: float, prof: int) -> void:
 	var v := veiculo()
 	if v.is_empty():
 		return
-	if not _memo.has("ficha"):
-		_memo["ficha"] = ficha(v, escolha.classe)
-	var fi: Dictionary = _memo.ficha
+	var fi: Dictionary = _memo_de("ficha", func(): return ficha(v, escolha.classe))
 	var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
 	var tipo := str(no.nome).trim_prefix("ID_").trim_suffix("_BARGRAPH")
 	var fr: float = {"POWER": fi.b_hp, "WEIGHT": fi.b_lbs, "CORNERING": fi.b_curva}[tipo]
@@ -949,69 +994,42 @@ func _barra_ficha(no: Dictionary, pai: Rect2, a: float, prof: int) -> void:
 	if _medindo == null:
 		draw_rect(_px(Rect2(r.position, Vector2(r.size.x * fr, r.size.y))), cor)
 	for f in no.get("filhos", []):
-		var n: Dictionary = f.duplicate()
-		if str(f.get("nome", "")) == "ID_RIGHT_TITLE":
-			n.mpStringName = val
-		elif str(f.get("nome", "")) == "ID_LEFT_TITLE":
+		var nf := str(f.get("nome", ""))
+		if nf == "ID_LEFT_TITLE":
 			continue
+		var n: Dictionary = f.duplicate()
+		if nf == "ID_RIGHT_TITLE":
+			n.mpStringName = val
 		super._desenha(n, r, a, prof + 1)
 
 
-## a barra de botões da página (vídeo e save states): os botões encostados
-## na direita (Main só o X Selec.; Single Player e Single Events X e
-## Triângulo; pré-corrida START, X e Triângulo), nos ícones do aparelho
-## (menu/botoes.gd)
-func _barra_botoes(a: float) -> void:
-	var tn := "new_buttons_4bit_en_GB"
-	var tx: Texture2D = tex.get(tn)
-	var cx: Dictionary = info.texturas.get(tn, {}).get("caixas", {})
-	var bs: Array = BARRA_FE.get(pagina, [])
-	var h_txt := LINHA.FONT_MEDIUM * CONTINUE_ESC / 240.0
-	var y_c := BARRA_TOPO - h_txt * 0.5
-	for k in bs.size():
-		var s_b := _txt(String(TEXTO_BOTAO.get(bs[k], "")))
-		var x_t: float = float(VAGAS_BARRA[VAGAS_BARRA.size() - bs.size() + k]) - _adv(s_b, "FONT_MEDIUM", CONTINUE_ESC) / 320.0
-		var item := [bs[k]]
-		var ri := _px(Rect2(x_t - ICONE_ANTES, y_c - BOTAO_PRE.y * 0.5, BOTAO_PRE.x, BOTAO_PRE.y))
-		if _medindo == null and not Botoes.desenhar(self, item[0], ri, a, tx, cx, {
-				"FONT_SMALL": [tex.get("FONT_SMALL"), _fonte.get("FONT_SMALL", {})],
-				"FONT_MEDIUM": [tex.get("FONT_MEDIUM"), _fonte.get("FONT_MEDIUM", {})]}) and tx:
-			var caixa := "start_button" if item[0] == "start_fe_button" else String(item[0])
-			var b: Array = cx.get(caixa, [0, 0, 1, 1])
-			var ts := tx.get_size()
-			draw_texture_rect_region(tx, ri, Rect2(b[0] * ts.x, b[1] * ts.y, (b[2] - b[0]) * ts.x, (b[3] - b[1]) * ts.y),
-				Color(1, 1, 1, a))
-		texto(s_b, "FONT_MEDIUM", Rect2(x_t, y_c - h_txt * 0.5, 1.0, h_txt), CONTINUE_ESC, 16,
-			Color(1, 1, 1, a), Color(1, 1, 1, a))
-
-
-## o pneu do veículo em 3D (cDOPinguRenderer), parado no ângulo do vídeo
-func _pneu_3d(r: Rect2) -> void:
+## o pneu do veículo em 3D (cDOPinguRenderer), parado no ângulo do vídeo:
+## monta a cena num SubViewport fora do desenho (ir, trocar_valor) e só
+## renderiza na pré-corrida
+func _preparar_pneu() -> void:
+	if _vp:
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if pagina == "pre" else SubViewport.UPDATE_DISABLED
+	if pagina != "pre":
+		return
 	var v := veiculo()
-	if v.is_empty() or _medindo != null:
+	if v.is_empty():
 		return
-	var pj := String(v.dir) + "/pecas.json"
-	if not FileAccess.file_exists(pj):
-		return
-	if not _memo.has("pecas_j"):
-		_memo["pecas_j"] = JSON.parse_string(FileAccess.get_file_as_string(pj))
-	var pecas_j = _memo.pecas_j
-	var pn: String = String(pneus()[1])
-	var rel := String(pecas_j.get("pneus", {}).get(pn, {}).get("RearWheel", "")) if pecas_j is Dictionary else ""
-	if rel == "":
-		return
-	var arq := (String(v.dir) + "/" + rel).simplify_path()
+	var pecas_j = _memo_de("pecas_j", func():
+		var pj := String(v.dir) + "/pecas.json"
+		return JSON.parse_string(FileAccess.get_file_as_string(pj)) if FileAccess.file_exists(pj) else null)
+	var rel := String(pecas_j.get("pneus", {}).get(String(pneus()[1]), {}).get("RearWheel", "")) \
+		if pecas_j is Dictionary else ""
+	var arq := (String(v.dir) + "/" + rel).simplify_path() if rel != "" else ""
 	if _vp == null:
 		_vp = SubViewport.new()
 		_vp.own_world_3d = true
 		_vp.transparent_bg = true
 		_vp.size = Vector2i(320, 320)
-		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		add_child(_vp)
 		var cam := Camera3D.new()
 		cam.fov = 30.0
-		_vp.add_child(cam)
 		cam.position = Vector3(0, 0, 4.0)
+		_vp.add_child(cam)
 		var luz := DirectionalLight3D.new()
 		luz.rotation_degrees = Vector3(-35, 30, 0)
 		_vp.add_child(luz)
@@ -1022,34 +1040,31 @@ func _pneu_3d(r: Rect2) -> void:
 		_vp.add_child(amb)
 		_pneu_mi = MeshInstance3D.new()
 		_vp.add_child(_pneu_mi)
-	if _pneu_de != arq:
-		_pneu_de = arq
-		var m = load(arq) if ResourceLoader.exists(arq) else null
-		_pneu_mi.mesh = m
-		if m:
-			# a roda no ângulo do vídeo: o eixo (a medida mais fina) virado pra
-			# câmera e pra direita (lateral oca à direita, banda à esquerda),
-			# do tamanho do quadro
-			var bb: AABB = m.get_aabb()
-			var ei := 0
-			for k in 3:
-				if bb.size[k] < bb.size[ei]:
-					ei = k
-			var eixo := Vector3.ZERO
-			eixo[ei] = 1.0
-			var alvo := Vector3(0.72, 0.12, 0.68).normalized()
-			var q := Quaternion(eixo, alvo)
-			var k_esc := 2.0 / maxf(maxf(bb.size.x, bb.size.y), bb.size.z)
-			_pneu_mi.basis = Basis(q).scaled(Vector3.ONE * k_esc)
-			_pneu_mi.position = -(_pneu_mi.basis * bb.get_center())
-			# sem o aro (o vídeo mostra a roda oca: o quadro do jogo só tem o pneu)
-			var some := StandardMaterial3D.new()
-			some.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			some.albedo_color = Color(0, 0, 0, 0)
-			for i in m.get_surface_count():
-				var mt = m.surface_get_material(i)
-				var tx = mt.albedo_texture if mt is BaseMaterial3D else null
-				_pneu_mi.set_surface_override_material(i, some if tx and tx.resource_path.get_file().contains("ALLOY") else null)
-	if _pneu_mi.mesh:
-		var lado := minf(r.size.x, r.size.y)
-		draw_texture_rect(_vp.get_texture(), Rect2(r.get_center() - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false)
+		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	if _pneu_de == arq:
+		return
+	_pneu_de = arq
+	var m = load(arq) if arq != "" and ResourceLoader.exists(arq) else null
+	_pneu_mi.mesh = m
+	if m == null:
+		return
+	# a roda no ângulo do vídeo: o eixo (a medida mais fina) virado pra câmera
+	# e pra direita (lateral oca à direita, banda à esquerda), do tamanho do quadro
+	var bb: AABB = m.get_aabb()
+	var ei := 0
+	for k in 3:
+		if bb.size[k] < bb.size[ei]:
+			ei = k
+	var eixo := Vector3.ZERO
+	eixo[ei] = 1.0
+	var q := Quaternion(eixo, Vector3(0.72, 0.12, 0.68).normalized())
+	_pneu_mi.basis = Basis(q).scaled(Vector3.ONE * 2.0 / maxf(maxf(bb.size.x, bb.size.y), bb.size.z))
+	_pneu_mi.position = -(_pneu_mi.basis * bb.get_center())
+	# sem o aro (o vídeo mostra a roda oca: o quadro do jogo só tem o pneu)
+	var some := StandardMaterial3D.new()
+	some.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	some.albedo_color = Color(0, 0, 0, 0)
+	for i in m.get_surface_count():
+		var mt = m.surface_get_material(i)
+		var tx = mt.albedo_texture if mt is BaseMaterial3D else null
+		_pneu_mi.set_surface_override_material(i, some if tx and tx.resource_path.get_file().contains("ALLOY") else null)

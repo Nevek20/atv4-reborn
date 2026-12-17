@@ -4,11 +4,13 @@ extends SceneTree
 ## ações = lista separada por vírgula (ok, voltar, esq, dir, cima, baixo) a
 ## partir do Press Start: "ok" = menu principal, "ok,ok" = Single Player,
 ## "ok,ok,ok" = Single Events, "ok,ok,ok,ok" = pré-corrida. t = segundos de tela.
+## BOTOES=ps / xbox / pc fixa os ícones (sem: pelo aparelho, teclado sem controle).
 var f
 var q := 0
 
 
 func _initialize() -> void:
+	load("res://menu/botoes.gd").FIXO = OS.get_environment("BOTOES")
 	f = load("res://menu/frontend.gd").new()
 	root.add_child(f)
 
