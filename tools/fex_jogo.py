@@ -98,6 +98,16 @@ FE_TEXTURAS = {
 }
 # superfície, tempo e nota dos pneus por pista (cDOTrackInfo / cDOTireBehaviour): vai pro data/
 TIRE_SURFACE_WEATHER = "Setup/TireSurfaceWeather.xml"
+# cenas 3D do menu (pré-corrida, garagem: câmera, luz e onde o render fica;
+# leitor 0x3da080, câmera 0x3dad70) -> data/garage.xml
+GARAGE = "Setup/GARAGE.xml"
+# fotos das pistas (0x2e3d80 monta /UI_PS2/NonFenderTextures/Tracks/<nível>_A e
+# _B): a panorâmica que rola no fundo da Single Events e da pré-corrida
+# (cDOTrackSelect) -> assets/ui/pistas/<nível>_A.jpg e _B.jpg
+FOTO_PISTA = "UI_PS2/NonFenderTextures/Tracks/%s_%s.bog"
+# fotos das peças (0x3d3470: /UI_PS2/NonFenderTextures/Upgrade/<mFEModel>): o
+# pneu da pré-corrida (ID_TIRE_SPRITE) -> assets/ui/pecas/<mFEModel>.png
+FOTO_PECA = "UI_PS2/NonFenderTextures/Upgrade/%s.bog"
 # textos do front-end: itens dos menus (tabelas do exe 0x551ea0...), títulos e dicas
 FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER", "MULTIPLAYER", "GARAGE",
              "TRACK_EDITOR", "OPTIONS", "STORY_MODE", "RINGS_OF_FIRE_EDITOR", "CLASSIC_MODE", "SINGLE_EVENTS",
@@ -251,6 +261,60 @@ def camada(raiz, nome):
     return None
 
 
+def _textura(unpacked, arqs, caminho, tmp):
+    """textura do archive -> Image RGBA (None se não tem)"""
+    g = hud_jogo.ler(unpacked, arqs, caminho)
+    if g is None:
+        return None
+    open(tmp, "wb").write(g)
+    im, _ = convert(tmp)
+    return im.convert("RGBA") if im is not None else None
+
+
+def fotos_pistas(unpacked, arqs, out_dir, tmp, info):
+    """as 2 metades (A e B, 512 x 512) da foto de cada nível do catálogo; jpg
+    (são opacas)"""
+    os.makedirs(os.path.join(out_dir, "pistas"), exist_ok=True)
+    info["pistas"] = {}
+    for nivel in sorted(textos_pistas()):
+        lados = []
+        for lado in "AB":
+            im = _textura(unpacked, arqs, FOTO_PISTA % (nivel, lado), tmp)
+            if im is None:
+                break
+            nome = "pistas/%s_%s.jpg" % (nivel, lado)
+            im.convert("RGB").save(os.path.join(out_dir, nome), quality=92)
+            lados.append(nome)
+        if len(lados) == 2:
+            info["pistas"][nivel] = lados
+    print("[+] fotos das pistas: %d níveis" % len(info["pistas"]))
+
+
+def fotos_pneus(unpacked, arqs, out_dir, tmp, info):
+    """foto de cada pneu por classe (componentes.xml: Tire -> Component
+    mComponentName / mFEModel), png com o alfa do jogo"""
+    import xml.etree.ElementTree as ET
+    os.makedirs(os.path.join(out_dir, "pecas"), exist_ok=True)
+    raiz = ET.parse(os.path.join(PROJ, "data", "componentes.xml")).getroot()
+    info["pneus"] = {}
+    feitas = {}
+    for classe in raiz:
+        for tire in classe.iter("Tire"):
+            for c in tire.iter("Component"):
+                fe = c.get("mFEModel", "")
+                if not fe:
+                    continue
+                if fe not in feitas:
+                    im = _textura(unpacked, arqs, FOTO_PECA % fe, tmp)
+                    feitas[fe] = None
+                    if im is not None:
+                        feitas[fe] = "pecas/%s.png" % fe
+                        im.save(os.path.join(out_dir, feitas[fe]))
+                if feitas[fe]:
+                    info["pneus"].setdefault(classe.tag, {})[c.get("mComponentName")] = feitas[fe]
+    print("[+] fotos dos pneus: %d" % sum(1 for v in feitas.values() if v))
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
@@ -283,6 +347,10 @@ def main():
     if tsw:
         open(os.path.join(PROJ, "data", "tire_surface_weather.xml"), "wb").write(tsw)
         print("[+] data/tire_surface_weather.xml")
+    gar = hud_jogo.ler(unpacked, arqs, GARAGE)
+    if gar:
+        open(os.path.join(PROJ, "data", "garage.xml"), "wb").write(gar)
+        print("[+] data/garage.xml")
     out_dir = os.path.join(PROJ, "assets", "ui")
     os.makedirs(out_dir, exist_ok=True)
     info = {"texturas": {}}
@@ -307,6 +375,8 @@ def main():
             if k:
                 info["texturas"][nome]["kern"] = k
         print("[+] %s %dx%d, %d caixas" % (nome, im.width, im.height, len(info["texturas"][nome]["caixas"])))
+    fotos_pistas(unpacked, arqs, out_dir, tmp, info)
+    fotos_pneus(unpacked, arqs, out_dir, tmp, info)
     os.remove(tmp)
     info["textos"] = {}
     fe = set(FE_TEXTOS) | textos_pistas()

@@ -19,19 +19,27 @@ extends "res://menu/resultados.gd"
 ##     OPTIONS com as linhas VEHICLE e TIRES, o quadro da pista (LAYER_PRE_RACE:
 ##     nome, superfícies e tempo do Setup/TireSurfaceWeather.xml, estrelas do
 ##     pneu pelo TireBehaviour), a ficha do veículo (0x1f5e90: potência, peso,
-##     curva e as barras pelas faixas da classe em 0x847cd0), o pneu em 3D no
-##     ID_NEW_PINGURENDERER e os botões START / X / Triângulo.
+##     curva e as barras pelas faixas da classe em 0x847cd0) e os botões START /
+##     X / Triângulo. O veículo em 3D (menu/vitrine.gd: a cena PRE_RACE do
+##     GARAGE.xml, girando com o analógico) e a foto do pneu (ID_TIRE_SPRITE,
+##     NonFenderTextures/Upgrade/<mFEModel>; 0x3d3470): trocar o pneu mostra a
+##     foto, trocar o veículo mostra o veículo (0x3d3650);
+##   - fundo da Single Events e da pré-corrida = a foto da pista (cDOTrackSelect,
+##     NonFenderTextures/Tracks/<nível>_A e _B; _foto_passo).
 ## Conferido com a RAM dos save states do menu do Matheus (PAL em português,
 ## atv4-dados/savestates/menu; teste_frontend_ram, < 1.2 px): histórico,
 ## opção atual, linhas da Single Events (tipos de evento na fileira; MODO
 ## DE CORRIDA, SELECCIONAR PISTA, TIPO DE VEÍCULO, VOLTAS com o valor 16 px
 ## depois do nome), quadro da pista (melhor volta, acrobacia, clima, piso),
 ## a dica e os textos dos botões.
-## NOSSO: os itens que ainda não existem tocam o Back; o fundo (no jogo é
-## uma cena 3D); Training = treino livre; recordes em "--:--.--" e 0 (sem
-## perfil); a velocidade da dica e da piscada; os sons do Menu_IG (o banco do
-## front-end não foi extraído); a Single Events só com o modo CORRIDA; os
-## ícones de Xbox e teclado (menu/botoes.gd) no lugar dos do PS2.
+## NOSSO: os itens que ainda não existem tocam o Back; o fundo do resto das
+## páginas (no jogo é o vídeo Movies/frontend.pss); Training = treino livre;
+## recordes em "--:--.--" e 0 (sem perfil); a velocidade da dica e da piscada;
+## os sons do Menu_IG (o banco do front-end não foi extraído); a Single Events
+## só com o modo CORRIDA; os ícones de Xbox e teclado (menu/botoes.gd) no
+## lugar dos do PS2; o veículo e o pneu mostrados pela linha escolhida (no
+## jogo, pela última troca); o pneu 3D girando (pneu_3d_menu; no modo fiel a
+## foto do jogo); Q / E e o mouse girando o veículo.
 
 const ARQ_FE := "res://data/fex_frontend.json"
 const CENA_JOGO := "res://main.tscn"
@@ -93,6 +101,15 @@ const FAIXAS := {"ATV": [0.05, 0.25, 0.07, 0.18, 10.0, 23.0], "Bike": [0.05, 0.2
 	"Buggy": [0.0, 3.8, 0.0, 2.4, 16.0, 27.0], "Truck": [0.0, 3.8, 0.0, 2.4, 16.0, 27.0]}
 const HP := {"ATV": 264.0, "Bike": 264.0, "Buggy": 250.0, "Truck": 250.0}
 const COR_BARRA := Color(0.99, 0.54, 0.02)        # o laranja das barras (vídeo)
+# foto da pista no fundo (cDOTrackSelect; RAM dos save states 07, 08 e 10b, objeto
+# 0x100a840): mFadeSpeed 4, mScrollSpeed 0.05, vai e volta (+0x11c = 1)
+const FOTO_FADE := 4.0
+const FOTO_VEL := 0.05
+const FOTO_ESPERA := 0.3          # 0x2e3488: troca no máximo uma vez a cada 0.3 s
+const FOTO_QUADRO := 0.02         # a rolagem acelera e freia por quadro (PAL)
+const VITRINE_ESPERA := 0.2       # NOSSO: o veículo novo só monta parado 0.2 s nele (montar leva ~0.3 s)
+const Vitrine := preload("res://menu/vitrine.gd")
+const Melhorias := preload("res://melhorias.gd")
 
 ## a escolha fica entre as idas e voltas da corrida
 static var escolha := {"evento": "", "pista": "", "classe": "", "voltas": 0, "veh": {}}
@@ -105,10 +122,16 @@ var foco_linhas := false          # o foco nas linhas da página (Single Events,
 var linha_sel := 0
 var _memo := {}                   # pneus, ficha e pecas.json do veículo de agora (_memo_k)
 var _memo_k := ""
-var _vp: SubViewport = null       # o pneu em 3D (ID_NEW_PINGURENDERER)
-var _pneu_mi: MeshInstance3D = null
-var _pneu_de := ""
 var _eixos := [0, 0]
+var vitrine: Vitrine = null       # o render 3D da pré-corrida (veículo e pneu)
+var _vit_quer := ""               # o que a vitrine deve mostrar ("veiculo:<dir>" / "pneu:<pneu>")
+var _vit_tem := ""                # o que ela mostra
+var _vit_t := 0.0                 # há quanto tempo o _vit_quer não muda
+var _giro_tecla := {KEY_Q: false, KEY_E: false}
+var _giro_eixo := 0.0             # analógico direito, x
+var foto := {"nivel": "", "tex": [], "alfa": 0.0, "s": 0.0, "vel": 0.0, "volta": false, "t": 9.0, "q": 0.0,
+	"trocando": false}
+var _tex_cache := {}
 
 
 func _ready() -> void:
@@ -272,7 +295,7 @@ func ir(pag: String, som := true) -> void:
 	opcao_apagada = foco_linhas
 	anim = -1.0
 	t = 0.0
-	_preparar_pneu()
+	_vit_t = VITRINE_ESPERA                      # entrando na página: sem esperar
 	if som:
 		tocar(SOM_ATIVA)
 	queue_redraw()
@@ -458,7 +481,6 @@ func trocar_valor(linha_k: String, d: int) -> bool:
 			_memo.clear()                         # o veículo é o mesmo, a peça mudou
 		_:
 			return false
-	_preparar_pneu()
 	return true
 
 
@@ -606,6 +628,18 @@ func lancar(corrida: bool) -> void:
 
 # ------------------------------------------------------------------ entrada
 func _unhandled_input(ev: InputEvent) -> void:
+	# girar o veículo (AllowManualX): analógico direito; Q / E e arrastar com o
+	# mouse (NOSSO)
+	if ev is InputEventKey and _giro_tecla.has(ev.physical_keycode) and not ev.echo:
+		_giro_tecla[ev.physical_keycode] = ev.pressed
+		get_viewport().set_input_as_handled()
+		return
+	if ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_RIGHT_X:
+		_giro_eixo = 0.0 if absf(ev.axis_value) < 0.2 else ev.axis_value
+		return
+	if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT and vitrine and pagina == "pre":
+		vitrine.girar_direto(ev.relative.x / 300.0)
+		return
 	var a := ""
 	if ev is InputEventKey and ev.pressed and not ev.echo:
 		match ev.physical_keycode:
@@ -710,6 +744,17 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 				return
 		"ID_TIPS_TEXT":
 			_dica(no, pai, alfa)
+			return
+		"ID_TRACKSELECT":
+			_desenha_foto(filho(pai, no.get("rect", [-1, -1, 2, 2])), alfa)
+			return
+		"ID_NEW_PINGURENDERER":
+			# o render 3D é o próprio ID_NEW_PINGURENDERER da LAYER_FIXED
+			# (0x3d3240 acha o 1º com esse nome a partir da raiz) com o
+			# retângulo trocado pelo da cena (0x3d8640; RAM do 07: [-0.114,
+			# -0.941, 1.216, 2.0] no ATV); o da LAYER_PRE_RACE não é usado
+			if prof == 1:
+				_desenha_vitrine(pai, alfa)
 			return
 		"ID_FIXED_LAYER_BUTTON_FRAME":
 			_barra_botoes(filho(pai, no.get("rect", [-1, -1, 2, 2])), alfa)
@@ -892,12 +937,19 @@ func _quadro_pre(r: Rect2, a: float) -> void:
 		var f := _no(lp, k)
 		if not f.is_empty():
 			_desenha(f, r, a, 2)
-	var pr := _no(lp, "ID_NEW_PINGURENDERER")
-	if not pr.is_empty() and _medindo == null and _pneu_mi and _pneu_mi.mesh:
-		var rp := _px(filho(r, pr.rect))
-		var lado := minf(rp.size.x, rp.size.y)
-		draw_texture_rect(_vp.get_texture(), Rect2(rp.get_center() - Vector2(lado, lado) * 0.5, Vector2(lado, lado)),
-			false)
+	# o pneu no ID_TIRE_SPRITE (0x3d3470): a foto do jogo ou o 3D (NOSSO)
+	var sp := _no(lp, "ID_TIRE_SPRITE")
+	if sp.is_empty() or _medindo != null or not _vit_tem.begins_with("pneu:"):
+		return
+	var rt := _px(filho(r, sp.rect))
+	if Melhorias.ligada("pneu_3d_menu"):
+		_vit_px = rt.size
+		if vitrine and vitrine.modo == "pneu" and vitrine.alfa > 0.0:
+			draw_texture_rect(vitrine.get_texture(), rt, false, Color(1, 1, 1, a * vitrine.alfa))
+		return
+	var tx := _foto_pneu()
+	if tx:
+		draw_texture_rect(tx, rt, false, Color(1, 1, 1, a))
 
 
 ## nós da LAYER_PRE_RACE e da LAYER_SINGLE_EVENTS preenchidos pelo código
@@ -1003,68 +1055,179 @@ func _barra_ficha(no: Dictionary, pai: Rect2, a: float, prof: int) -> void:
 		super._desenha(n, r, a, prof + 1)
 
 
-## o pneu do veículo em 3D (cDOPinguRenderer), parado no ângulo do vídeo:
-## monta a cena num SubViewport fora do desenho (ir, trocar_valor) e só
-## renderiza na pré-corrida
-func _preparar_pneu() -> void:
-	if _vp:
-		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if pagina == "pre" else SubViewport.UPDATE_DISABLED
-	if pagina != "pre":
-		return
+# ------------------------------------------------------------------ render 3D
+## o caminho da roda TYRE_<pneu> do veículo (pecas.json "pneus", a de trás)
+func _malha_pneu() -> String:
 	var v := veiculo()
 	if v.is_empty():
+		return ""
+	var pj = _memo_de("pecas_j", func():
+		var arq := String(v.dir) + "/pecas.json"
+		return JSON.parse_string(FileAccess.get_file_as_string(arq)) if FileAccess.file_exists(arq) else null)
+	var rel := String(pj.get("pneus", {}).get(String(pneus()[1]), {}).get("RearWheel", "")) if pj is Dictionary else ""
+	return (String(v.dir) + "/" + rel).simplify_path() if rel != "" else ""
+
+
+## a foto do pneu do jogo (componentes.xml mFEModel -> assets/ui/pecas)
+func _foto_pneu() -> Texture2D:
+	var rel := String(info.get("pneus", {}).get(String(escolha.classe), {}).get(String(pneus()[1]), ""))
+	return _tex_ui(rel) if rel != "" else null
+
+
+## textura do assets/ui (importada ou lida direto, como o montar)
+func _tex_ui(rel: String) -> Texture2D:
+	if _tex_cache.has(rel):
+		return _tex_cache[rel]
+	var p := UI + rel
+	var tx: Texture2D = null
+	if ResourceLoader.exists(p):
+		tx = load(p)
+	elif FileAccess.file_exists(p):
+		var im := Image.load_from_file(ProjectSettings.globalize_path(p))
+		if im:
+			tx = ImageTexture.create_from_image(im)
+	_tex_cache[rel] = tx
+	return tx
+
+
+var _vit_px := Vector2.ZERO       # o tamanho do render na tela (px)
+
+
+## o que a pré-corrida mostra no render: o veículo (linha VEHICLE ou a
+## fileira) ou o pneu (linha TIRES); troca de veículo espera VITRINE_ESPERA
+func _vitrine_passo(dt: float) -> void:
+	var quer := ""
+	if pagina == "pre":
+		var v := veiculo()
+		if foco_linhas and linha_sel == 1:
+			quer = "pneu:%s:%s:%s" % [escolha.classe, String(v.get("dir", "")), String(pneus()[1])]
+		elif not v.is_empty():
+			quer = "veiculo:%s:%s" % [escolha.classe, String(v.get("dir", ""))]
+	if quer != _vit_quer:
+		_vit_quer = quer
+		_vit_t = 0.0 if quer.begins_with("veiculo") and _vit_tem.begins_with("veiculo") else VITRINE_ESPERA
+	_vit_t += dt
+	if vitrine:
+		var g := (1.0 if _giro_tecla[KEY_E] else 0.0) - (1.0 if _giro_tecla[KEY_Q] else 0.0) + _giro_eixo
+		vitrine.giro = clampf(g, -1.0, 1.0)
+		if _vit_px.x >= 2.0 and Vector2i(_vit_px) != vitrine.size:
+			vitrine.size = Vector2i(_vit_px)
+	if quer == _vit_tem or _vit_t < VITRINE_ESPERA:
 		return
-	var pecas_j = _memo_de("pecas_j", func():
-		var pj := String(v.dir) + "/pecas.json"
-		return JSON.parse_string(FileAccess.get_file_as_string(pj)) if FileAccess.file_exists(pj) else null)
-	var rel := String(pecas_j.get("pneus", {}).get(String(pneus()[1]), {}).get("RearWheel", "")) \
-		if pecas_j is Dictionary else ""
-	var arq := (String(v.dir) + "/" + rel).simplify_path() if rel != "" else ""
-	if _vp == null:
-		_vp = SubViewport.new()
-		_vp.own_world_3d = true
-		_vp.transparent_bg = true
-		_vp.size = Vector2i(320, 320)
-		add_child(_vp)
-		var cam := Camera3D.new()
-		cam.fov = 30.0
-		cam.position = Vector3(0, 0, 4.0)
-		_vp.add_child(cam)
-		var luz := DirectionalLight3D.new()
-		luz.rotation_degrees = Vector3(-35, 30, 0)
-		_vp.add_child(luz)
-		var amb := WorldEnvironment.new()
-		amb.environment = Environment.new()
-		amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		amb.environment.ambient_light_color = Color(0.55, 0.55, 0.55)
-		_vp.add_child(amb)
-		_pneu_mi = MeshInstance3D.new()
-		_vp.add_child(_pneu_mi)
-		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	if _pneu_de == arq:
+	_vit_tem = quer
+	if quer == "" or (quer.begins_with("pneu:") and not Melhorias.ligada("pneu_3d_menu")):
+		if vitrine:
+			vitrine.esconder()
 		return
-	_pneu_de = arq
-	var m = load(arq) if arq != "" and ResourceLoader.exists(arq) else null
-	_pneu_mi.mesh = m
-	if m == null:
+	if vitrine == null:
+		vitrine = Vitrine.new()
+		vitrine.name = "Vitrine"
+		add_child(vitrine)
+	if quer.begins_with("pneu:"):
+		vitrine.pneu_3d(_malha_pneu())
+	else:
+		vitrine.veiculo(veiculo(), String(escolha.classe))
+
+
+## o render do veículo no retângulo da cena (0x3d8640), filho da LAYER_FIXED
+func _desenha_vitrine(r: Rect2, a: float) -> void:
+	if pagina != "pre" or vitrine == null or vitrine.modo != "veiculo" or _medindo != null:
 		return
-	# a roda no ângulo do vídeo: o eixo (a medida mais fina) virado pra câmera
-	# e pra direita (lateral oca à direita, banda à esquerda), do tamanho do quadro
-	var bb: AABB = m.get_aabb()
-	var ei := 0
-	for k in 3:
-		if bb.size[k] < bb.size[ei]:
-			ei = k
-	var eixo := Vector3.ZERO
-	eixo[ei] = 1.0
-	var q := Quaternion(eixo, Vector3(0.72, 0.12, 0.68).normalized())
-	_pneu_mi.basis = Basis(q).scaled(Vector3.ONE * 2.0 / maxf(maxf(bb.size.x, bb.size.y), bb.size.z))
-	_pneu_mi.position = -(_pneu_mi.basis * bb.get_center())
-	# sem o aro (o vídeo mostra a roda oca: o quadro do jogo só tem o pneu)
-	var some := StandardMaterial3D.new()
-	some.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	some.albedo_color = Color(0, 0, 0, 0)
-	for i in m.get_surface_count():
-		var mt = m.surface_get_material(i)
-		var tx = mt.albedo_texture if mt is BaseMaterial3D else null
-		_pneu_mi.set_surface_override_material(i, some if tx and tx.resource_path.get_file().contains("ALLOY") else null)
+	var dst := _px(filho(r, vitrine.retangulo()))
+	_vit_px = dst.size
+	if vitrine.visivel():
+		draw_texture_rect(vitrine.get_texture(), dst, false, Color(1, 1, 1, vitrine.alfa * a))
+
+
+# ------------------------------------------------------------------ foto da pista
+## o nível da foto do fundo: o da pista escolhida na Single Events e na
+## pré-corrida (no resto das páginas o jogo passa o vídeo do front-end)
+func _nivel_foto() -> String:
+	if not pagina in ["eventos", "pre"]:
+		return ""
+	var nv := String(Main.catalogo().get(escolha.pista, {}).get("nivel", ""))
+	return nv if info.get("pistas", {}).has(nv) else ""
+
+
+## cDOTrackSelect por quadro (0x2e3150 / 0x2e3488): pista nova = espera 0.3 s
+## desde a última troca, some a 4/s, troca as fotos, aparece a 4/s rolando do
+## começo; fora da Single Events e da pré-corrida some na hora
+func _foto_passo(dt: float) -> void:
+	var alvo := _nivel_foto()
+	foto.t += dt
+	if alvo == "":
+		foto.merge({"nivel": "", "tex": [], "alfa": 0.0, "trocando": false}, true)
+		return
+	if foto.trocando and alvo == foto.nivel:
+		foto.trocando = false
+	elif alvo != foto.nivel and not foto.trocando and (foto.nivel == "" or foto.t >= FOTO_ESPERA):
+		foto.trocando = true
+	if foto.trocando:
+		if foto.nivel != "" and foto.alfa > 0.0:
+			foto.alfa = maxf(foto.alfa - dt * FOTO_FADE, 0.0)
+			return
+		var par: Array = info.pistas[alvo]
+		foto.merge({"nivel": alvo, "tex": [_tex_ui(par[0]), _tex_ui(par[1])], "t": 0.0, "s": 0.0, "vel": 0.0,
+			"volta": false, "q": 0.0, "trocando": false}, true)
+		return
+	if foto.nivel == "":
+		return
+	foto.alfa = minf(foto.alfa + dt * FOTO_FADE, 1.0)
+	foto.q += dt
+	while foto.q >= FOTO_QUADRO:
+		foto.q -= FOTO_QUADRO
+		foto_rola(foto, FOTO_QUADRO)
+
+
+## um quadro da rolagem (0x2e38b8 com +0x11c = 1): s vai de 0 a 2 e volta,
+## acelerando x1.5 por quadro até mScrollSpeed e freando x0.5 a 0.05 da ponta
+## (vira com a velocidade <= 0.01 ou passando da ponta)
+static func foto_rola(f: Dictionary, dt: float) -> void:
+	var indo := not bool(f.volta)
+	var ponta := float(f.s) >= 1.95 if indo else float(f.s) <= 0.05
+	if ponta:
+		f.vel = float(f.vel) * 0.5
+		if float(f.vel) <= 0.01:
+			f.volta = not bool(f.volta)
+	else:
+		f.vel = float(f.vel) * 1.5
+	f.vel = clampf(float(f.vel), 0.01, FOTO_VEL)
+	f.s = float(f.s) + (dt if indo else -dt) * float(f.vel)
+	if not bool(f.volta) and float(f.s) >= 2.0:
+		f.volta = true
+	elif bool(f.volta) and float(f.s) <= 0.0:
+		f.volta = false
+
+
+## o centro (x NDC) da metade A e da B com a rolagem s (0x2e2b70, +0x11c = 1)
+static func foto_centros(s: float) -> Array:
+	return [-s, 2.0 - s]
+
+
+## as 2 metades (2 x 2 NDC cada, centradas em x = -s e 2 - s; RAM do 07: s
+## 1.871, retângulo 0.128 / 2 x 2), cortadas no 4:3 como a tela do PS2
+func _desenha_foto(r: Rect2, a: float) -> void:
+	if foto.tex.size() != 2 or float(foto.alfa) <= 0.0 or _medindo != null:
+		return
+	var cor := Color(1, 1, 1, float(foto.alfa) * a)
+	var cs := foto_centros(float(foto.s))
+	for i in 2:
+		var tx: Texture2D = foto.tex[i]
+		if tx == null:
+			continue
+		var cx: float = cs[i]
+		var dst := _px(filho(r, [cx - 1.0, -1.0, 2.0, 2.0]))
+		var vis := dst.intersection(_a)
+		if vis.size.x <= 0.0 or vis.size.y <= 0.0:
+			continue
+		var ts := tx.get_size()
+		var src := Rect2((vis.position - dst.position) / dst.size * ts, vis.size / dst.size * ts)
+		draw_texture_rect_region(tx, vis, src, cor)
+
+
+func _process(dt: float) -> void:
+	super(dt)
+	if not visible:
+		return
+	_foto_passo(dt)
+	_vitrine_passo(dt)

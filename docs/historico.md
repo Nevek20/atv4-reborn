@@ -5785,6 +5785,61 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   TireSurfaceWeather quando precisa, e o resultados.gd ganhou _raiz() e
   _fundo() (o front-end não repete mais o _draw e o medir).
 
+### Veículo 3D, pneu e fotos das pistas (dez/2026)
+
+- O Matheus: o pneu da pré-corrida "com a face de dentro pra fora
+  invisível" (parecia furado); com o veículo escolhido ele tem que
+  aparecer e dar pra girar, o pneu também; e buscar as fotos de preview
+  dos mapas.
+- Fotos das pistas: estão no archive em UI_PS2/NonFenderTextures/TrackS/
+  <nível>_A e _B (512 x 512 cada, as 2 metades de uma panorâmica; o exe
+  monta "/%s/NonFenderTextures/Tracks/%s_%s" no 0x2e3d80). Quem desenha é o
+  cDOTrackSelect (vtable 0x598210) no ID_TRACKSELECT da LAYER_BACKGROUND:
+  cada metade ocupa a tela 4:3 inteira (2 x 2 NDC), A centrada em x = -s e B
+  em 2 - s; s vai e volta entre 0 e 2 (+0x11c = 1, o construtor 0x2e2600 não
+  deixa outro valor), a até mScrollSpeed 0.05/s, acelerando x1.5 e freando
+  x0.5 por quadro a 0.05 da ponta (0x2e38b8): ~39 s pra ir e ~77 s ida e
+  volta. Troca de pista: no máximo uma a cada 0.3 s (0x2e3488), some a
+  mFadeSpeed 4/s, troca, aparece a 4/s do começo. Conferido na RAM (objeto
+  0x100a840): save state 07 (CL_01) s 1.871 voltando a 0.05, 08 (CL_02) 0.030
+  indo, 10b (RX_01) 0.147 indo, retângulo (2 - s, 0) / 2 x 2. Na Single
+  Player o fundo é o vídeo Movies/frontend.pss (ainda não). Exportadas as
+  75 pistas do catálogo que têm foto (fex_jogo.py -> assets/ui/pistas, jpg).
+- Pneu: no jogo é uma FOTO, não 3D: o ID_TIRE_SPRITE da LAYER_PRE_RACE com
+  NonFenderTextures/Upgrade/<mFEModel> (componentes.xml, ex.
+  Tyre_Dirt_Premium; 0x3d3470), com alfa (o miolo é meio transparente).
+  Trocar o pneu esconde o veículo e mostra a foto; trocar o veículo esconde
+  a foto e monta o veículo de novo (0x3d3650). O nosso 3D era de um lado só
+  e a face de dentro da banda sumia. Agora: pneu_3d_menu (NOSSO, o Matheus
+  quer girar) = 3D dos 2 lados, sem o aro, girando; modo fiel = a foto do
+  jogo (33 fotos em assets/ui/pecas).
+- Veículo 3D: o cDOPinguRenderer usa as cenas do Setup/GARAGE.xml (14846 ->
+  data/garage.xml): PRE_RACE por classe (ATV, Bike, Buggy, Truck) só com o
+  veículo (0x3d8188 bit 1). Câmera (0x3db698): (Radius sen(pi P), Height,
+  Radius cos(pi P)) olhando pra (0, LookY, 0), Intro -> Default em 1 s pelo
+  seno (0x3daa00 / 0x3dad70). AllowManualX = true: o jogador gira (0x3dad70:
+  velocidade += entrada x dt, x3 invertendo, presa em +-0.3, solta a 0.5/s,
+  0.05 por quadro; 1 s cheio = ~0.65 de meia-volta). Luzes (0x3d8640):
+  ambiente LightAmbient, uma de (sen 2 pi LightPos, LightHeight, cos) pro
+  LightTarget e outra da câmera. O render é o próprio ID_NEW_PINGURENDERER
+  da LAYER_FIXED com o retângulo trocado por RenderPos -+ RenderScale na tela
+  (RAM do 07: [-0.114, -0.941, 1.216, 2.0], a cena do ATV), câmera com zoom
+  1 (0x2e0c40) e aspecto (alt/larg)/(4/3): a meia-LARGURA fica 0.5 (na tela
+  4:3 dá a meia-altura 0.375 da corrida); no retângulo alto a vertical abre.
+  O 1º print com a meia-altura 0.375 deixou o ATV enorme, cortado: era isso.
+  O Y do veículo = HeightAboveGround da tabela Vehicles (0x3dc0d0 /
+  0x3dc3d0).
+- NOSSO: o carro é o do car.gd (pintura e peças da oficina), sem piloto,
+  som, efeitos e luzes, assentado na física num chão invisível com o giro
+  travado (a moto sem piloto tomba) e congelado; no jogo a pose das rodas
+  vem da tabela Vehicles (FrontSuspension, RearSuspension, deslocamentos;
+  0x221f00). Mostra pela linha escolhida (VEHICLE / fileira = veículo,
+  TIRES = pneu); trocar de veículo espera 0.2 s parado (montar leva ~0.3
+  s). Gira com o analógico direito, Q / E e arrastando o mouse.
+- Falta conferir o enquadramento com um save state da pré-corrida com o
+  veículo na tela (o Matheus manda).
+- teste_frontend_vitrine.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

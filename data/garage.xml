@@ -1,0 +1,279 @@
+<Root FileVersion="1.0000000">
+   <Global VehicleLOD="UI"/>
+   <Silhouettes>
+      <Silhouette Name="PreRace" RectX="0.2156250" RectY="-0.6546875" RectW="0.5281249" RectH="0.7718750"/>
+      <Silhouette Name="GarageMain" RectX="0.4939999" RectY="-0.6281250" RectW="0.4079999" RectH="0.6129999"/>
+      <Silhouette Name="GarageChangeVehicle" RectX="0.1659999" RectY="-0.5779999" RectW="0.5630000" RectH="0.7889999"/>
+   </Silhouettes>
+   <Vehicles>
+      <Vehicle Name="ATV_01" FrontSuspension="0.1483594" FrontWheelX="0.0273438" FrontWheelY="-0.0523437" FrontWheelZ="0.0320312" RearSuspension="0.1393749" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0609375" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_02" FrontSuspension="0.1434375" FrontWheelX="0.0000000" FrontWheelY="-0.0296875" FrontWheelZ="0.0257812" RearSuspension="0.1365625" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0789063" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_03" FrontSuspension="0.1795313" FrontWheelX="0.0500000" FrontWheelY="-0.0546875" FrontWheelZ="0.0273438" RearSuspension="0.1621875" RearWheelX="0.0000000" RearWheelY="-0.0031250" RearWheelZ="-0.0742188" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_04" FrontSuspension="0.0897656" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1346875" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0695312" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_05" FrontSuspension="0.1443749" FrontWheelX="0.0125000" FrontWheelY="-0.0296875" FrontWheelZ="0.0523437" RearSuspension="0.1649999" RearWheelX="0.0000000" RearWheelY="0.0078125" RearWheelZ="-0.0945313" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_06" FrontSuspension="0.1422656" FrontWheelX="0.0000000" FrontWheelY="-0.0343750" FrontWheelZ="0.0273438" RearSuspension="0.1543749" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0609375" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_07" FrontSuspension="0.1382813" FrontWheelX="0.0000000" FrontWheelY="-0.0343750" FrontWheelZ="0.0296875" RearSuspension="0.1543749" RearWheelX="0.0007813" RearWheelY="0.0000000" RearWheelZ="-0.0585938" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_08" FrontSuspension="0.1516406" FrontWheelX="0.0054687" FrontWheelY="-0.0273438" FrontWheelZ="0.0367187" RearSuspension="0.1587499" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0585938" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_09" FrontSuspension="0.1502344" FrontWheelX="0.0000000" FrontWheelY="-0.0367187" FrontWheelZ="0.0273438" RearSuspension="0.1515625" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0609375" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_10" FrontSuspension="0.1530469" FrontWheelX="0.0000000" FrontWheelY="-0.0390625" FrontWheelZ="0.0343750" RearSuspension="0.1534375" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="-0.0476562" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_11" FrontSuspension="0.0898438" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1210938" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_12" FrontSuspension="0.0898438" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1210938" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_13" FrontSuspension="0.0898438" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1210938" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_14" FrontSuspension="0.0898438" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1210938" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="ATV_15" FrontSuspension="0.0898438" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1210938" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_01" FrontSuspension="0.0311719" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0274999" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_02" FrontSuspension="0.0318749" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0265625" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_03" FrontSuspension="0.0325781" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0246875" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_04" FrontSuspension="0.0246094" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0240625" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_05" FrontSuspension="0.0391406" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0125000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_06" FrontSuspension="0.0260156" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0140625" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_07" FrontSuspension="0.0307031" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0231250" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_08" FrontSuspension="0.0346875" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0318749" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_09" FrontSuspension="0.0140625" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0081249" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_10" FrontSuspension="0.0206249" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0318749" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_11" FrontSuspension="0.2000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_12" FrontSuspension="0.2000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_13" FrontSuspension="0.2000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_14" FrontSuspension="0.2000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Bike_15" FrontSuspension="0.2000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_01" FrontSuspension="0.0000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1578125" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.2328125"/>
+      <Vehicle Name="Buggy_02" FrontSuspension="0.2486719" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2696875" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_03" FrontSuspension="0.2102344" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.3034375" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_04" FrontSuspension="0.2000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1992188" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_05" FrontSuspension="0.0000000" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0906250"/>
+      <Vehicle Name="Buggy_06" FrontSuspension="0.0459375" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1090625" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_07" FrontSuspension="0.0998438" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1746875" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.1218750"/>
+      <Vehicle Name="Buggy_08" FrontSuspension="0.2641406" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.4000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_09" FrontSuspension="0.1457812" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1774999" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_10" FrontSuspension="0.1954687" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.0843750" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_11" FrontSuspension="0.1150781" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1500000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_12" FrontSuspension="0.2196094" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2378125" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_13" FrontSuspension="0.0429688" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_14" FrontSuspension="0.0429688" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Buggy_15" FrontSuspension="0.0429688" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2000000" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_01" FrontSuspension="0.0000000" FrontWheelX="0.0546875" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1065625" RearWheelX="0.1562500" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.2468750"/>
+      <Vehicle Name="Truck_02" FrontSuspension="0.0000000" FrontWheelX="0.1429687" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.3112499" RearWheelX="0.1804688" RearWheelY="-0.1984375" RearWheelZ="0.0000000" HeightAboveGround="-0.2062499"/>
+      <Vehicle Name="Truck_03" FrontSuspension="0.0478125" FrontWheelX="0.2203125" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2296875" RearWheelX="0.3492188" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_04" FrontSuspension="0.0000000" FrontWheelX="0.2164063" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.3396875" RearWheelX="0.1851563" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.1171875"/>
+      <Vehicle Name="Truck_05" FrontSuspension="0.0000000" FrontWheelX="0.2585937" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.3396875" RearWheelX="0.2492187" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_06" FrontSuspension="0.0557813" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1153125" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.1921875"/>
+      <Vehicle Name="Truck_07" FrontSuspension="0.0000000" FrontWheelX="0.2429688" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.1871875" RearWheelX="0.2554688" RearWheelY="-0.1632812" RearWheelZ="-0.0101562" HeightAboveGround="0.1265625"/>
+      <Vehicle Name="Truck_08" FrontSuspension="0.0133594" FrontWheelX="0.2226563" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.3015625" RearWheelX="0.3203125" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_09" FrontSuspension="0.0731249" FrontWheelX="0.2585937" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.3690625" RearWheelX="0.2515625" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0859375"/>
+      <Vehicle Name="Truck_10" FrontSuspension="0.3000000" FrontWheelX="0.4046875" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.5000000" RearWheelX="0.1765625" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_11" FrontSuspension="0.0000000" FrontWheelX="0.2007813" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.4499999" RearWheelX="0.2140625" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_12" FrontSuspension="0.2641406" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.2803125" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.1359375"/>
+      <Vehicle Name="Truck_13" FrontSuspension="0.3320313" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.5195313" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_14" FrontSuspension="0.3320313" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.5195313" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+      <Vehicle Name="Truck_15" FrontSuspension="0.3320313" FrontWheelX="0.0000000" FrontWheelY="0.0000000" FrontWheelZ="0.0000000" RearSuspension="0.5195313" RearWheelX="0.0000000" RearWheelY="0.0000000" RearWheelZ="0.0000000" HeightAboveGround="0.0000000"/>
+   </Vehicles>
+   <Scenes>
+      <Scene Name="GARAGE" Version="ATV" VehiclePosX="-0.5000000" VehiclePosZ="0.2969999" VehicleRot="0.0000000" RiderPosX="0.5000000" RiderPosY="-0.0734375" RiderPosZ="0.4839999" RiderRot="0.0515625" LightAmbient="0.3000000" LightHeight="3.2990000" LightPos="0.9796999" LightTargetX="0.0000000" LightTargetY="2.5000000" LightTargetZ="0.0000000" RenderPosX="-0.0159999" RenderPosY="-0.0159999" RenderScaleX="0.8339993" RenderScaleY="0.8031250" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="0.3190000" LookX="-0.0189999" LookY="0.4939999" Radius="4.2199998" PivotAngle="-0.3969999" Name="Intro_Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.3549999" LookX="0.0639999" LookY="0.7589999" Radius="3.7599999" PivotAngle="0.4769999" Name="Intro_Rider" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.3190000" LookX="-0.0189999" LookY="0.4939999" Radius="4.2199998" PivotAngle="-0.2189999" Name="Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.5000000" LookX="0.0639999" LookY="0.7406250" Radius="3.7599999" PivotAngle="0.2062499" Name="Rider" AllowManualX="false" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="GARAGE" Version="Bike" VehiclePosX="-0.6062499" VehiclePosZ="0.0218749" VehicleRot="0.0000000" RiderPosX="0.1409999" RiderPosY="-0.2500000" RiderPosZ="0.0312500" RiderRot="0.0906250" LightAmbient="0.3000000" LightHeight="3.4492188" LightPos="0.9953125" LightTargetX="0.0000000" LightTargetY="1.7970000" LightTargetZ="0.0000000" RenderPosX="-0.0159999" RenderPosY="0.0519999" RenderScaleX="1.0060000" RenderScaleY="0.8609374" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="0.3009999" LookX="0.0089999" LookY="0.4839999" Radius="4.9600000" PivotAngle="-0.4059999" Name="Intro_Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.3009999" LookX="0.0089999" LookY="0.4839999" Radius="4.9600000" PivotAngle="-0.2687500" Name="Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.2419999" LookX="0.0639999" LookY="0.6159998" Radius="3.8399999" PivotAngle="0.2500000" Name="Rider" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.2419999" LookX="0.0639999" LookY="0.6159998" Radius="3.8399999" PivotAngle="0.5289999" Name="Intro_Rider" AllowManualX="false" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="GARAGE" Version="Buggy" VehiclePosX="-0.5000000" VehiclePosZ="0.5469998" VehicleRot="0.0000000" RiderPosX="-2.3359999" RiderPosY="-0.2500000" RiderPosZ="1.1171875" RiderRot="-0.0639999" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.6686999" LightTargetX="0.0000000" LightTargetY="1.1289999" LightTargetZ="0.0000000" RenderPosX="-0.0019999" RenderPosY="-0.0019999" RenderScaleX="1.0160000" RenderScaleY="0.8249999" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="1.1519999" LookX="0.1169999" LookY="0.5189999" Radius="7.4899998" PivotAngle="0.3219999" Name="Intro_Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.1519999" LookX="0.1169999" LookY="0.5189999" Radius="7.4899998" PivotAngle="0.1529999" Name="Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.8319999" LookX="0.2230000" LookY="0.9279999" Radius="5.2500000" PivotAngle="-0.2500000" Name="Rider" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.8319999" LookX="0.2230000" LookY="0.9279999" Radius="5.2500000" PivotAngle="-0.3700000" Name="Intro_Rider" AllowManualX="false" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="GARAGE" Version="Truck" VehiclePosX="-0.5000000" VehiclePosZ="0.5469998" VehicleRot="0.0000000" RiderPosX="-2.2265625" RiderPosY="-0.1703125" RiderPosZ="1.5156250" RiderRot="-0.1046875" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.6686999" LightTargetX="0.0000000" LightTargetY="1.1289999" LightTargetZ="0.0000000" RenderPosX="0.0000000" RenderPosY="0.0000000" RenderScaleX="1.0160000" RenderScaleY="0.8249999" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="1.1519999" LookX="0.1169999" LookY="0.6339999" Radius="8.7299995" PivotAngle="0.3529999" Name="Intro_Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.1519999" LookX="0.1169999" LookY="0.6339999" Radius="8.7299995" PivotAngle="0.1529999" Name="Vehicle" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.8319999" LookX="0.2109375" LookY="0.9279999" Radius="5.6399999" PivotAngle="-0.2500000" Name="Rider" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.8319999" LookX="0.1437499" LookY="0.9279999" Radius="5.6399999" PivotAngle="-0.3789999" Name="Intro_Rider" AllowManualX="false" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="VEHICLE" Version="ATV" VehiclePosX="0.0000000" VehiclePosZ="0.0000000" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7226999" LightTargetX="0.0000000" LightTargetY="1.6169999" LightTargetZ="0.0000000" RenderPosX="0.0515625" RenderPosY="-0.1529999" RenderScaleX="0.9889997" RenderScaleY="0.8519999" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="1.2539999" LookX="-0.1089999" LookY="0.1809999" Radius="4.1900001" PivotAngle="0.0015625" Name="Intro" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.3869998" LookX="-0.2109999" LookY="0.1909999" Radius="4.9600000" PivotAngle="0.0059999" Name="ChangeVehicleIntro" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="1.2539999" LookX="-0.1089999" LookY="0.1809999" Radius="4.1900001" PivotAngle="0.2059999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.3869998" LookX="-0.2109999" LookY="0.1909999" Radius="4.9600000" PivotAngle="-0.1839999" Name="ChangeVehicle" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="2.1601563" LookX="-0.1890625" LookY="0.1379999" Radius="4.1900001" PivotAngle="-0.1619999" Name="PaintShop" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="2.1719999" LookX="0.0779999" LookY="0.1379999" Radius="2.2799999" PivotAngle="0.1309999" Name="Front" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.4960001" LookX="-0.0949999" LookY="0.2718749" Radius="2.0299999" PivotAngle="-0.7656250" Name="Front_ATV_03" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.4960001" LookX="-0.0949999" LookY="0.2718749" Radius="2.0299999" PivotAngle="-0.7656250" Name="Front_ATV_04" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.4960001" LookX="-0.0949999" LookY="0.2718749" Radius="2.0299999" PivotAngle="-0.7656250" Name="Front_ATV_07" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.4960001" LookX="-0.0949999" LookY="0.2718749" Radius="2.0299999" PivotAngle="-0.7656250" Name="Front_ATV_08" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.0859375" LookX="-0.1218750" LookY="0.5093749" Radius="1.1749999" PivotAngle="0.1389999" Name="Rear" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.1210938" LookX="-0.0250000" LookY="0.2000000" Radius="2.9749999" PivotAngle="-0.8671875" Name="Back" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.4960001" LookX="-0.0159999" LookY="0.2619999" Radius="2.4100001" PivotAngle="-0.0689999" Name="Nose" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.6093750" LookX="0.0859999" LookY="0.3156250" Radius="1.9874999" PivotAngle="0.0515625" Name="Headset" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.4960001" LookX="-0.0159999" LookY="0.2619999" Radius="2.0299999" PivotAngle="-0.3869999" Name="Side" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.8437500" LookX="0.0000000" LookY="0.1812500" Radius="3.5875001" PivotAngle="-0.2765625" Name="Freecam" AllowManualX="true" AllowManualY="true"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="VEHICLE" Version="Bike" VehiclePosX="0.0000000" VehiclePosZ="0.0000000" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7296999" LightTargetX="0.0000000" LightTargetY="1.4960001" LightTargetZ="0.0000000" RenderPosX="0.0953125" RenderPosY="-0.1529999" RenderScaleX="0.9171875" RenderScaleY="0.8519999" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="1.2539999" LookX="-0.0469999" LookY="0.1809999" Radius="4.1900001" PivotAngle="0.0781250" Name="Intro" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.3869998" LookX="-0.2109999" LookY="0.1909999" Radius="4.7500000" PivotAngle="-0.0059999" Name="ChangeVehicleIntro" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="1.2539999" LookX="-0.0469999" LookY="0.1809999" Radius="4.1900001" PivotAngle="0.2328125" Name="Default" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.3869998" LookX="-0.2109999" LookY="0.1909999" Radius="4.7500000" PivotAngle="-0.2109999" Name="ChangeVehicle" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.3203125" LookX="-0.1749999" LookY="0.1809999" Radius="3.8375001" PivotAngle="-0.2374999" Name="PaintShop" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.0629998" LookX="-0.0593749" LookY="0.3937500" Radius="2.1624999" PivotAngle="-0.1171875" Name="Nose" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.0629998" LookX="-0.0546875" LookY="0.3059999" Radius="2.5899999" PivotAngle="-0.3339999" Name="Front" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.7304688" LookX="-0.1171875" LookY="0.2718749" Radius="2.2750001" PivotAngle="-0.1390625" Name="FrontMudguard" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.6328125" LookX="0.1171875" LookY="0.0843750" Radius="2.2374999" PivotAngle="0.1843750" Name="Forks" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.0629998" LookX="-0.0059999" LookY="0.3059999" Radius="2.4500000" PivotAngle="-0.6140625" Name="Side" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.0629998" LookX="0.0515625" LookY="0.2718749" Radius="2.7999999" PivotAngle="-0.6499999" Name="Rear" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.0195313" LookX="0.0781250" LookY="0.0656249" Radius="1.7374999" PivotAngle="-0.8765624" Name="RearMudguard" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="0.6523438" LookX="0.0000000" LookY="0.2249999" Radius="3.5875001" PivotAngle="-0.3031249" Name="Freecam" AllowManualX="true" AllowManualY="true"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="VEHICLE" Version="Buggy" VehiclePosX="0.0000000" VehiclePosZ="0.0000000" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4875000" LightHeight="2.0000000" LightPos="0.7296999" LightTargetX="0.0000000" LightTargetY="1.4960001" LightTargetZ="0.0000000" RenderPosX="0.0000000" RenderPosY="-0.1529999" RenderScaleX="0.9889997" RenderScaleY="0.8519999" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="2.0859999" LookX="-0.0859999" LookY="0.2619999" Radius="8.5100002" PivotAngle="0.0906250" Name="Intro" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.7809999" LookX="-0.2019999" LookY="0.3490000" Radius="9.8900003" PivotAngle="0.0109375" Name="ChangeVehicleIntro" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.0859999" LookX="-0.0859999" LookY="0.2619999" Radius="8.5100002" PivotAngle="0.2059999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="2.7809999" LookX="-0.2187500" LookY="0.3490000" Radius="9.8900003" PivotAngle="-0.1529999" Name="ChangeVehicle" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="3.5468750" LookX="-0.1796875" LookY="0.2187500" Radius="8.5124998" PivotAngle="-0.1529999" Name="PaintShop" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="3.6250000" LookX="-0.2187500" LookY="-0.0309999" Radius="5.3249998" PivotAngle="-0.0949999" Name="Hood" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.4687500" LookX="-0.1968750" LookY="-0.0309999" Radius="4.6875000" PivotAngle="-0.0949999" Name="Hood_BUGGY_07" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.2500000" LookX="-0.0250000" LookY="0.4562500" Radius="4.2874999" PivotAngle="-0.1171875" Name="Front" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.2265625" LookX="-0.0250000" LookY="0.4562500" Radius="5.4250002" PivotAngle="0.1796875" Name="Front_BUGGY_07" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.6367188" LookX="-0.0468750" LookY="0.0937500" Radius="6.9190001" PivotAngle="-0.8843749" Name="Trunk" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="4.4218750" LookX="-0.1046875" LookY="0.1281249" Radius="5.1125002" PivotAngle="-0.3390625" Name="Wing" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.6289999" LookX="-0.0859375" LookY="0.3062500" Radius="6.6374998" PivotAngle="-0.3437500" Name="Side" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.5937500" LookX="0.1269999" LookY="0.3309999" Radius="6.3125000" PivotAngle="-0.7296875" Name="Side_BUGGY_02" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.5468750" LookX="0.0109375" LookY="0.8281250" Radius="3.6900001" PivotAngle="-0.1580000" Name="Roof" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="5.0000000" LookX="-0.0281249" LookY="0.9437500" Radius="2.7374999" PivotAngle="-0.1749999" Name="Roof_BUGGY_07" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.6328125" LookX="0.0109375" LookY="0.5718749" Radius="3.7999999" PivotAngle="-0.7781249" Name="Roof_BUGGY_06" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.3007813" LookX="-0.0328125" LookY="0.1031249" Radius="6.9190001" PivotAngle="-0.7828125" Name="Rear Wing" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.3007813" LookX="-0.0328125" LookY="0.1031249" Radius="6.9190001" PivotAngle="-0.7828125" Name="Pillar" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.6289999" LookX="-0.0468750" LookY="0.2874999" Radius="6.5625000" PivotAngle="-0.8765624" Name="Back" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.1909999" LookX="0.1269999" LookY="0.3309999" Radius="4.7100000" PivotAngle="-0.8579999" Name="Back_BUGGY_02" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.4140625" LookX="0.0546875" LookY="0.2531250" Radius="4.9000001" PivotAngle="-0.8718749" Name="Intakes" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.6953125" LookX="0.0593749" LookY="0.3781250" Radius="5.8125000" PivotAngle="-0.6843749" Name="Intake_BUGGY_06" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.9609375" LookX="-0.1359375" LookY="0.2000000" Radius="6.6374998" PivotAngle="-0.1171875" Name="Front_LANCIA" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.6289999" LookX="-0.0640625" LookY="0.3062500" Radius="6.6374998" PivotAngle="-0.3437500" Name="Side_LANCIA" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.6289999" LookX="0.0469999" LookY="0.2874999" Radius="6.5625000" PivotAngle="-0.8765624" Name="Back_LANCIA" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.3320313" LookX="-0.0203125" LookY="0.2718749" Radius="7.4875002" PivotAngle="-0.2234375" Name="Freecam" AllowManualX="true" AllowManualY="true"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="VEHICLE" Version="Truck" VehiclePosX="0.0000000" VehiclePosZ="0.0000000" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7296999" LightTargetX="0.0000000" LightTargetY="1.4960001" LightTargetZ="0.0000000" RenderPosX="0.2109375" RenderPosY="-0.1171875" RenderScaleX="0.8999999" RenderScaleY="0.8609374" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="2.7149999" LookX="-0.0109999" LookY="0.4559999" Radius="8.8800001" PivotAngle="0.0859375" Name="Intro" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="3.2379999" LookX="-0.1659999" LookY="0.4939999" Radius="9.6499996" PivotAngle="-0.0281249" Name="ChangeVehicleIntro" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.7149999" LookX="-0.0109999" LookY="0.4559999" Radius="8.8800001" PivotAngle="0.1789999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="3.2379999" LookX="-0.1659999" LookY="0.4939999" Radius="9.6499996" PivotAngle="-0.1265625" Name="ChangeVehicle" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="4.0585938" LookX="-0.1265625" LookY="0.3156250" Radius="8.6250000" PivotAngle="-0.1359375" Name="PaintShop" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="2.7269999" LookX="-0.0109999" LookY="0.4839999" Radius="8.0000000" PivotAngle="-0.1580000" Name="Front" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.9140000" LookX="-0.0949999" LookY="0.0500000" Radius="5.5000000" PivotAngle="-0.0953125" Name="Hood" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.8242188" LookX="-0.1390625" LookY="0.1187499" Radius="5.1500001" PivotAngle="-0.1624999" Name="Hood_TRUCK_02" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.9570313" LookX="0.0953125" LookY="0.0750000" Radius="5.1500001" PivotAngle="0.1218750" Name="Hood_TRUCK_07" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.7617188" LookX="-0.0949999" LookY="0.4843750" Radius="4.4749999" PivotAngle="-0.0734375" Name="Windscreen" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.1601563" LookX="0.0906250" LookY="0.6343749" Radius="5.0000000" PivotAngle="0.1656250" Name="Wind_TRUCK_05" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.5859998" LookX="-0.0109999" LookY="0.4562500" Radius="6.0250001" PivotAngle="-0.3479999" Name="Side" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.8164063" LookX="0.0515625" LookY="0.4124999" Radius="7.4499998" PivotAngle="-0.6812499" Name="Side_TRUCK_02" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.6406250" LookX="0.0250000" LookY="0.3406249" Radius="6.3874998" PivotAngle="-0.3484375" Name="Side_TRUCK_03" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.4059999" LookX="-0.1484375" LookY="0.6156250" Radius="4.4000001" PivotAngle="0.4234375" Name="Intake" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.4059999" LookX="-0.1312499" LookY="0.5531250" Radius="5.3874998" PivotAngle="0.4234375" Name="Rearwindow" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.9492188" LookX="-0.2906250" LookY="0.5089999" Radius="5.7500000" PivotAngle="0.4639999" Name="RearWing" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.8125000" LookX="0.1218750" LookY="0.3499999" Radius="5.3249998" PivotAngle="-0.8531249" Name="Roof" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="5.0000000" LookX="-0.1093750" LookY="1.0249999" Radius="2.9500000" PivotAngle="0.2369999" Name="Roof_TRUCK_05" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.7343750" LookX="-0.0859375" LookY="0.6531249" Radius="3.9000001" PivotAngle="-0.1437499" Name="Roof_TRUCK_03" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="4.3359375" LookX="-0.1171875" LookY="0.9875000" Radius="3.2625000" PivotAngle="0.2234375" Name="Roof_TRUCK_06" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="1.7421875" LookX="0.0203125" LookY="0.3249999" Radius="5.4625001" PivotAngle="-0.8453124" Name="Back" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.4059999" LookX="-0.1390625" LookY="0.2718749" Radius="6.1374998" PivotAngle="0.9156249" Name="Back_TRUCK_08" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="3.2812500" LookX="-0.0949999" LookY="0.0500000" Radius="4.6100001" PivotAngle="-0.1843750" Name="Wing" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="5.0000000" LookX="-0.1619999" LookY="0.9968749" Radius="3.3375001" PivotAngle="0.2812500" Name="Spoiler" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.4059999" LookX="-0.0468750" LookY="0.4379999" Radius="6.0000000" PivotAngle="0.3659999" Name="Side_TRUCK_05" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.4059999" LookX="-0.1484375" LookY="0.6250000" Radius="5.3249998" PivotAngle="0.3796875" Name="Side_TRUCK_06" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.7149999" LookX="0.0159999" LookY="0.3249999" Radius="8.4125004" PivotAngle="-0.2374999" Name="Freecam" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="3.3593750" LookX="-0.1093750" LookY="0.3249999" Radius="5.1125002" PivotAngle="-0.1124999" Name="Hood_F100" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="4.8320313" LookX="-0.2062499" LookY="0.9875000" Radius="2.5499999" PivotAngle="0.2640625" Name="Roof_F100" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="2.2190001" LookX="-0.1089999" LookY="0.5630000" Radius="5.6799998" PivotAngle="0.3789999" Name="Side_F100" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.1875000" LookX="-0.0156250" LookY="0.5630000" Radius="6.0000000" PivotAngle="-0.2015625" Name="FrontWing_F100" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.2734375" LookX="0.1093750" LookY="0.4656249" Radius="7.0250001" PivotAngle="-0.8406249" Name="Back_F100" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="3.9687500" LookX="-0.1312499" LookY="0.6250000" Radius="5.6750002" PivotAngle="0.4187499" Name="Side_TRUCK_11" AllowManualX="false" AllowManualY="false"/>
+               <KeyFrame Height="2.4059999" LookX="-0.1749999" LookY="0.5720000" Radius="6.0000000" PivotAngle="0.4939999" Name="Side_TRUCK_05_A" AllowManualX="false" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="PRE_RACE" Version="ATV" VehiclePosX="-0.1189999" VehiclePosZ="-0.0129999" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7226999" LightTargetX="0.0000000" LightTargetY="1.6169999" LightTargetZ="0.0000000" RenderPosX="0.4939999" RenderPosY="0.0593749" RenderScaleX="0.6078125" RenderScaleY="1.0000000" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="1.3200001" LookX="0.0000000" LookY="0.5000000" Radius="3.5940001" PivotAngle="-0.0949999" Name="Intro" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.3200001" LookX="0.0000000" LookY="0.5000000" Radius="3.5940001" PivotAngle="-0.1969999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="PRE_RACE" Version="Bike" VehiclePosX="-0.0218749" VehiclePosZ="-0.0129999" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7226999" LightTargetX="0.0000000" LightTargetY="1.6169999" LightTargetZ="0.0000000" RenderPosX="0.4939999" RenderPosY="0.0109375" RenderScaleX="0.6125000" RenderScaleY="1.0000000" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="0.8319999" LookX="0.0000000" LookY="0.5000000" Radius="3.5940001" PivotAngle="-0.0949999" Name="Intro" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="0.8319999" LookX="0.0000000" LookY="0.5000000" Radius="3.5937500" PivotAngle="-0.1969999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="PRE_RACE" Version="Buggy" VehiclePosX="0.0031250" VehiclePosZ="0.3309999" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7226999" LightTargetX="0.0000000" LightTargetY="1.6169999" LightTargetZ="0.0000000" RenderPosX="0.5249999" RenderPosY="-0.1360000" RenderScaleX="0.5360000" RenderScaleY="1.0000000" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="2.4289999" LookX="-0.0059999" LookY="0.4469999" Radius="6.5000000" PivotAngle="-0.0781250" Name="Intro" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="2.4289999" LookX="-0.0059999" LookY="0.4469999" Radius="6.5000000" PivotAngle="-0.1969999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="PRE_RACE" Version="Truck" VehiclePosX="0.0029999" VehiclePosZ="0.0031250" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.0000000" LightPos="0.7226999" LightTargetX="0.0000000" LightTargetY="1.6169999" LightTargetZ="0.0000000" RenderPosX="0.4984375" RenderPosY="-0.2187500" RenderScaleX="0.6031249" RenderScaleY="0.5453125" LightBrightness="1.0000000" CameraLightBrightness="0.5000000">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="3.2690001" LookX="-0.0059999" LookY="0.4379999" Radius="8.0000000" PivotAngle="-0.0468750" Name="Intro" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="3.2690001" LookX="0.0059999" LookY="0.4379999" Radius="8.0000000" PivotAngle="-0.1619999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+      <Scene Name="RIDER" Version="" VehiclePosX="0.0000000" VehiclePosZ="0.0000000" VehicleRot="0.0000000" RiderPosX="0.0000000" RiderPosY="0.0000000" RiderPosZ="0.0000000" RiderRot="0.0000000" LightAmbient="0.4000000" LightHeight="2.5703125" LightPos="0.8492187" LightTargetX="0.0000000" LightTargetY="1.4531250" LightTargetZ="0.0000000" RenderPosX="0.3125000" RenderPosY="-0.0639999" RenderScaleX="0.6703125" RenderScaleY="0.6875000" LightBrightness="0.7054999" CameraLightBrightness="0.3234375">
+         <Camera TransitionTime="1.0000000">
+            <KeyFrames>
+               <KeyFrame Height="0.9409999" LookX="-0.1480000" LookY="0.4939999" Radius="3.4059999" PivotAngle="-0.4140625" Name="Intro" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="1.1759999" LookX="-0.1480000" LookY="0.5000000" Radius="3.3750000" PivotAngle="-0.0639999" Name="Default" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="0.9409999" LookX="-0.0859375" LookY="0.4939999" Radius="3.4000001" PivotAngle="-0.2279999" Name="Gender" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.7070313" LookX="-0.0328125" LookY="0.7659999" Radius="1.4874999" PivotAngle="-0.6843749" Name="Hair" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.3867188" LookX="-0.0421875" LookY="0.7656250" Radius="1.6000000" PivotAngle="-0.1218750" Name="Skin" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.2300000" LookX="-0.0519999" LookY="0.7219999" Radius="1.2699999" PivotAngle="-0.8409999" Name="Name" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.2300000" LookX="-0.0519999" LookY="0.7219999" Radius="1.2699999" PivotAngle="-0.8409999" Name="Number" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.1759999" LookX="0.0000000" LookY="0.5000000" Radius="4.2196002" PivotAngle="-0.0639999" Name="Nationality" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="1.1759999" LookX="0.0000000" LookY="0.5000000" Radius="4.2189999" PivotAngle="-0.0639999" Name="Location" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="1.1759999" LookX="-0.1480000" LookY="0.5000000" Radius="3.4100001" PivotAngle="-0.0639999" Name="Gear" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.9531250" LookX="-0.0640625" LookY="0.8218749" Radius="1.1749999" PivotAngle="0.1968750" Name="Helmet" AllowManualX="true" AllowManualY="true"/>
+               <KeyFrame Height="1.8750000" LookX="-0.1484375" LookY="0.8469995" Radius="1.1000000" PivotAngle="-0.1656250" Name="Goggles" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="1.0549999" LookX="-0.1619999" LookY="0.4559999" Radius="1.7400000" PivotAngle="-0.1000000" Name="Gloves" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="0.3671875" LookX="-0.0859999" LookY="0.1906249" Radius="1.7374999" PivotAngle="0.2234375" Name="Boots" AllowManualX="true" AllowManualY="false"/>
+               <KeyFrame Height="0.9409999" LookX="0.0000000" LookY="0.4939999" Radius="3.4059999" PivotAngle="-0.4140625" Name="Text" AllowManualX="true" AllowManualY="true"/>
+            </KeyFrames>
+         </Camera>
+      </Scene>
+   </Scenes>
+</Root>

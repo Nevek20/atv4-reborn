@@ -2859,6 +2859,29 @@ JSON "interativos"). tests/teste_quebra.gd.
   pivô na esquerda do rect (RAM do 02: em x = 110 px, 4.9 px abaixo do
   rect = tan(0.035) x dx + 1 px). A faixa branca (selector_line) é girada
   -1.8° e -2° no centro dela.
+- Foto da pista (cDOTrackSelect, vtable 0x598210, ctor 0x2e2600 com
+  mFadeSpeed +0xf4 e mScrollSpeed +0xf8, no ID_TRACKSELECT da
+  LAYER_BACKGROUND; .fex: 4.0 e 0.05): caminho 0x2e3d80
+  ("/%s/NonFenderTextures/Tracks/%s_%s" + ".bog", A e B), troca 0x2e3488
+  (+0x390 >= 0.3 s), quadro 0x2e3150, rolagem modo 0 = 0x2e38b8 (+0x10c s,
+  +0xfc velocidade, +0x118 sentido, +0x11c = 1 vai e volta), desenho 0x2e2b70
+  (3 vagas: A em x = -s, B em 2 - s, a 3ª em 0; 2 x 2; alfa +0x104 x +0x100),
+  fade 0x2e4038 / 0x2e40b0. Modo 1 (+0xec, a largada): retângulos
+  interpolados a 0.8/s (0x2e3bb8). RAM: objeto ativo 0x100a840.
+- Pré-corrida, render e pneu: 0x3d3240 põe a cena "PRE_RACE" do veículo
+  (0x3d9b68 acha Name/Version), keyframes "Default" / "Intro" (0x3daa00) e
+  liga o ID_NEW_PINGURENDERER (0x3d8188); 0x3d3470 = pneu trocado (esconde o
+  render 0x3d8388, ID_TIRE_SPRITE com /UI_PS2/NonFenderTextures/Upgrade/
+  <mFEModel>); 0x3d3650 = veículo trocado (esconde a foto, 0x3d8cd0 recarrega).
+  Gerente 0x7f4ba0 (+0x74 o render = o nó, +0x84 a cena, +0x7c alfa +-3/s,
+  +0x124 ligado). GARAGE.xml (leitor 0x3da080; cena: VehiclePos +0x90/+0x98,
+  VehicleRot +0xa0, Light* +0xc4..+0xd8, Render* +0xe0..+0xec, brilhos
+  +0xfc/+0x100, câmera +0xf0; keyframe 0x44 bytes: Height, LookX, LookY,
+  Radius, PivotAngle, nome +0x14, AllowManualX +0x3c, Y +0x40). Câmera:
+  posição 0x3db698 (P x pi, sen e cos), olhar 0x3dab10, quadro 0x3dad70
+  (transição e giro manual), câmera do render criada no 0x2e0c40 (zoom 1,
+  aspecto (alt/larg)/(4/3)). Veículo: linha Vehicles 0x3dc0d0 (+0x1c0c), Y =
+  HeightAboveGround (0x3dc3d0), giro 0x3ddfa0, rodas 0x221f00.
 - LAYER_NET_ICON (o NETWORK OFF, cDONetStatusSprite): traz um
   REF_LAYER_HISTORY com rect y -1.1285 (0.129 mais baixo), que redesenha o
   histórico com a faixa laranja em cima da fileira do seletor.

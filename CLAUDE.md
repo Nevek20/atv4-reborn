@@ -523,6 +523,15 @@ Front-end (menu/frontend.gd, teste_frontend)
   da fileira. Comparar pela RAM, não pelo Screenshot.png do .p2s (tem
   borda preta). Padrão = inglês; LINGUA=pt é o pt-PT do jogo (o pt-BR vai
   ser tradução nossa, não trocar o padrão).
+- Fundo da Single Events e da pré-corrida = foto da pista (cDOTrackSelect:
+  NonFenderTextures/Tracks/<nível>_A e _B, 2 x 2 NDC cada em -s e 2 - s, vai
+  e volta a 0.05/s, fade 4/s; RAM do 07). Pré-corrida (menu/vitrine.gd,
+  teste_frontend_vitrine): veículo = cena PRE_RACE do data/garage.xml, render
+  no ID_NEW_PINGURENDERER da LAYER_FIXED com o retângulo RenderPos -+ Scale
+  na tela, meia-LARGURA 0.5 (não a meia-altura 0.375: o retângulo é alto),
+  câmera (R sen pi P, H, R cos pi P) espelhada, giro do 0x3dad70; o carro é o
+  car.gd assentado e congelado (NOSSO). Pneu do jogo = foto (Upgrade/
+  <mFEModel>); o 3D dos 2 lados girando é NOSSO (pneu_3d_menu).
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),
@@ -731,9 +740,10 @@ Lista completa no fim do docs/historico.md. Os principais:
   poeira e atrito pela pista). Falta o STREAMT da ISO no atv4-dados (o
   Matheus manda) e abrir grupo a grupo: CL_02..04 -> RX -> SX -> CIR -> NAT;
   P2P por último (carregamento por partes).
-- Fase dos menus: front-end jogável feito (dez/2026). Falta: save states
-  do menu pra conferir (o Matheus manda), Garage, Options, Classic e Story,
-  modelo 3D no ID_NEW_PINGURENDERER, banco de som do front-end, HUD
+- Fase dos menus: front-end jogável feito (dez/2026), veículo 3D e fotos
+  das pistas na pré-corrida. Falta: save state da pré-corrida com o veículo
+  na tela (conferir o enquadramento), Garage, Options, Classic e Story, o
+  vídeo do fundo (Movies/frontend.pss), banco de som do front-end, HUD
   separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes
   disso entram as faltas FIÉIS: marcas de pneu, brilho da lataria e

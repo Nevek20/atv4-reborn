@@ -16,6 +16,9 @@ assets/carros/escapes        ATV: os 8 escapes do catálogo (pecas.json "escapes
 assets/carros/nerfbars       ATV: os 8 nerf bars (pecas.json "nerfbars")
 assets/carros/chassis_atv    ATV: os 8 CHASSIS_ATV (peças do quadro + <bloco>_pontos.bin; pecas.json "chassis_atv")
 assets/hud                   HUD do jogo: texturas com alfa, hud.json (caixas, kerning, textos en/pt) (tools/hud_jogo.py)
+assets/ui                    menus (tools/fex_jogo.py): texturas do .fex, ui.json (caixas, textos, "pistas", "pneus");
+                             ui/pistas = as fotos das pistas (<nível>_A e _B, jpg; NonFenderTextures/Tracks),
+                             ui/pecas = as fotos dos pneus (mFEModel, png com alfa; NonFenderTextures/Upgrade)
 assets/piloto                piloto (tools/piloto.py)
 assets/pista/rx01            objetos e céu do RX01 (tools/rx01_objetos.py)
 assets/pista/terreno         relevo, material e textura do chão (no git; hd/ fora)
