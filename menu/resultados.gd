@@ -38,7 +38,9 @@ extends Control
 ## com o Player_N_Highlight; o título "Race Results"; a barra com o botão
 ## START (new_buttons_4bit_en_GB start_button) e "Continue".
 ## NOSSO: os sprites que cobrem a largura toda esticam na tela larga (o
-## resto fica no 4:3 do meio); Enter / A = Continue volta pro treino livre.
+## resto fica no 4:3 do meio); com a tela_larga (melhoria), o que encosta na
+## borda do 4:3 vai até a borda da tela e os textos que correm só cortam na
+## borda da tela; Enter / A = Continue volta pro treino livre.
 
 const ARQ := "res://data/fex_resultados.json"
 const UI := "res://assets/ui/"
@@ -116,6 +118,7 @@ var dono = null                   # main.gd: menu_acao(pagina, acao, opção)
 var anim := -1.0                  # tempo da troca de opção (-1 parado)
 var _de := 0                      # opção de antes da troca
 var _recorte := false             # textos do seletor cortados no 4:3 (fora é tela que o PS2 não tem)
+var tela_larga := false           # NOSSO (melhoria tela_larga): o menu usa a tela larga toda
 var _som = null                   # SomJogo dos sons do menu (toca com o jogo pausado)
 # confirmação da pausa (LAYER_CONFIRM; 0x4add68 -> 0x4b0308): o título e a
 # pergunta da opção, YES / NO (começa no NO, vídeo do Matheus)
@@ -357,6 +360,33 @@ func _draw() -> void:
 	_cheia = Rect2(Vector2.ZERO, size)
 	_fundo()
 	_desenha(_raiz(), Rect2(-1, -1, 2, 2))
+	_frente()
+
+
+## o que vai por cima de tudo (o front-end: as faixas pretas do modo fiel)
+func _frente() -> void:
+	pass
+
+
+## onde os textos que correm são cortados: o 4:3 (a tela do PS2) ou, na
+## tela larga, a tela toda
+func _corte() -> Rect2:
+	return _cheia if tela_larga else _a
+
+
+## tela larga (NOSSO): o sprite que encosta na borda do 4:3 (e aparece nele)
+## vai até a borda da tela daquele lado, esticando (as caixas e faixas que no
+## PS2 saem da tela pelo lado; sem isso acabavam no meio da margem)
+func _estender(r: Rect2, p: Rect2) -> Rect2:
+	if not tela_larga or _cheia.size.x <= _a.size.x:
+		return p
+	var x0 := p.position.x
+	var x1 := p.end.x
+	if r.position.x <= -0.98 and r.end.x > -1.0:
+		x0 = minf(x0, _cheia.position.x)
+	if r.end.x >= 0.98 and r.position.x < 1.0:
+		x1 = maxf(x1, _cheia.end.x)
+	return Rect2(x0, p.position.y, x1 - x0, p.size.y)
 
 
 ## a camada da página (o front-end troca: menu/frontend.gd)
@@ -586,8 +616,15 @@ func _sprite(no: Dictionary, r: Rect2, a: float) -> void:
 	if String(no.get("tipo")) == "sprite_movel":
 		r = _movel(no, r)
 	var uv: Array = no.get("uv", [0, 1, 1, 0])
-	var larga := float(no.rect[2]) >= 1.99 if no.has("rect") else false
+	# de tela inteira = o que cobre o 4:3 todo na tela (o que anda, pela largura
+	# no pai: as 2 cópias da malha que correm têm que esticar juntas). Pela
+	# largura no pai só, a caixa larga dentro de um quadro pequeno (a tabela da
+	# pré-corrida) esticava como se fosse da tela toda
+	var larga := (r.position.x <= -0.98 and r.end.x >= 0.98) or (String(no.get("tipo")) == "sprite_movel"
+		and no.has("rect") and float(no.rect[2]) >= 1.99)
 	var p := _px(r, larga)
+	if not larga:
+		p = _estender(r, p)
 	if _medindo != null:
 		sprites_medidos.append([str(no.get("BoxName", "")), p])
 		return
@@ -746,11 +783,11 @@ func _letras(ls: Array, fonte: String, topo: Vector2, c1: Color, c2: Color, rot 
 		var src: Rect2 = l[1]
 		if _recorte and rot == 0.0:
 			# corta no 4:3 (o PS2 não tem tela fora dele; os textos do seletor
-			# entram e saem por ali)
+			# entram e saem por ali); na tela larga, na borda da tela
 			var x_a := o.x + q.position.x * kx
 			var x_b := o.x + q.end.x * kx
-			var lim_a := maxf(x_a, _a.position.x)
-			var lim_b := minf(x_b, _a.end.x)
+			var lim_a := maxf(x_a, _corte().position.x)
+			var lim_b := minf(x_b, _corte().end.x)
 			if lim_b <= lim_a:
 				continue
 			if lim_a > x_a or lim_b < x_b:

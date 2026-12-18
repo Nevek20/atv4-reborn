@@ -74,6 +74,7 @@ const LISTA := {
 	# HUD (hud_jogo.gd)
 	"score_centrado": "SCORE centrado embaixo do rótulo (no PAL sai torto)",
 	"best_lap_alinhado": "\"BEST LAP\" termina junto com o \"Total\"",
+	"tela_larga": "menus na tela larga (16:9): logo do Press Start e foto da pista cobrindo a tela sem esticar, caixas e faixas que encostam na borda do 4:3 indo até a borda da tela, textos que correm (fileira, histórico, dica) até a borda (no jogo é 4:3; no modo fiel fica o 4:3 com faixas pretas)",
 	"pneu_3d_menu": "pré-corrida: o pneu em 3D, dos 2 lados, girando com o analógico (no jogo é uma foto parada: ID_TIRE_SPRITE com NonFenderTextures/Upgrade/<mFEModel>; no modo fiel volta a foto)",
 	"marcha_r": "HUD do jogo: na ré a caixa da marcha mostra R (no jogo ela não desenha número negativo e fica o que estava: o branco do neutro)",
 }

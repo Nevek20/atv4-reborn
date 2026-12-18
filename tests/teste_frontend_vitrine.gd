@@ -13,7 +13,11 @@ extends SceneTree
 ##     solta a 0.5/s, 0.05 por quadro, dá a volta em +-1);
 ##  4) a pré-corrida: veículo na linha VEHICLE (o carro monta sem piloto, som
 ##     e efeitos, assenta e congela), pneu na TIRES (3D dos 2 lados sem o aro;
-##     no modo fiel a foto do jogo).
+##     no modo fiel a foto do jogo);
+##  5) tela larga (melhoria tela_larga, NOSSA) num 1280 x 720: a imagem de
+##     tela inteira cobre a largura sem esticar, a caixa que encosta na borda
+##     do 4:3 vai até a borda da tela, a do meio fica, o corte dos textos é a
+##     tela toda; no modo fiel tudo no 4:3 (faixas pretas).
 ## Uso: godot --headless --path . -s res://tests/teste_frontend_vitrine.gd
 
 const FE := preload("res://menu/frontend.gd")
@@ -139,6 +143,34 @@ func _camera() -> void:
 	v.queue_free()
 
 
+## 16:9 (1280 x 720): o 4:3 do meio tem 960 de largura, 160 de cada lado
+func _tela_larga() -> void:
+	var antes: bool = f.tela_larga
+	f._a = Rect2(160, 0, 960, 720)
+	f._cheia = Rect2(0, 0, 1280, 720)
+	var esq := Rect2(-1.0, 0.0, 0.8, 0.1)        # encosta na borda esquerda do 4:3
+	var dir := Rect2(0.5, 0.0, 0.5, 0.1)         # na direita
+	var meio := Rect2(-0.5, 0.0, 1.0, 0.1)       # no meio
+	f.tela_larga = true
+	var c: Rect2 = f._cobrir(f._a)
+	confere(c.position.is_equal_approx(Vector2(0, -120)) and c.size.is_equal_approx(Vector2(1280, 960)),
+		"tela larga: a imagem de tela inteira cobre a largura sem esticar (%s)" % c)
+	var pe: Rect2 = f._estender(esq, f._px(esq))
+	var pd: Rect2 = f._estender(dir, f._px(dir))
+	var pm: Rect2 = f._estender(meio, f._px(meio))
+	confere(is_equal_approx(pe.position.x, 0.0) and is_equal_approx(pe.end.x, 544.0),
+		"tela larga: caixa na borda esquerda vai até a borda da tela (%s)" % pe)
+	confere(is_equal_approx(pd.position.x, 880.0) and is_equal_approx(pd.end.x, 1280.0),
+		"tela larga: caixa na borda direita vai até a borda da tela (%s)" % pd)
+	confere(pm == f._px(meio), "tela larga: caixa do meio fica no lugar do jogo (%s)" % pm)
+	confere(f._corte() == f._cheia, "tela larga: textos que correm cortam na borda da tela")
+	f.tela_larga = false
+	confere(f._cobrir(f._a) == f._a and f._estender(esq, f._px(esq)) == f._px(esq) and f._corte() == f._a,
+		"modo fiel: tudo no 4:3")
+	print("tela larga: capa %s, borda esquerda %s, direita %s" % [c, pe, pd])
+	f.tela_larga = antes
+
+
 func _process(dt: float) -> bool:
 	q += 1
 	t_fase += dt
@@ -154,6 +186,7 @@ func _process(dt: float) -> bool:
 		_rolagem()
 		_garage()
 		_camera()
+		_tela_larga()
 		f.acao("ok")
 		f.acao("ok")
 		f.acao("ok")                               # Single Events (SUPERCROSS, cl01)

@@ -533,6 +533,12 @@ Front-end (menu/frontend.gd, teste_frontend)
   car.gd assentado e congelado (NOSSO). Pneu do jogo = foto (Upgrade/
   <mFEModel>); o 3D dos 2 lados girando é NOSSO (pneu_3d_menu) e fica (o
   Matheus escolheu).
+- Tela larga 16:9 (NOSSO, tela_larga; resultados.gd e frontend.gd): de tela
+  inteira = cobre o 4:3 todo NA TELA (nunca pela largura local: a tabela da
+  pré-corrida esticava); encostou numa borda do 4:3 (|x| >= 0.98) vai até
+  a borda da tela (_estender); caixa do meio fica no lugar do jogo; logo e
+  foto da pista cobrem sem esticar (_cobrir); textos que correm cortam na
+  tela (_corte). Modo fiel = 4:3 com faixas pretas (_frente).
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),

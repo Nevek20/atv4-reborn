@@ -5841,6 +5841,34 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   veículo na tela (o Matheus manda).
 - teste_frontend_vitrine.
 
+### Menu na tela larga 16:9 (dez/2026)
+
+- O Matheus (print a 1908 x 960): o jogo é 4:3 e hoje quase tudo é 16:9,
+  "fica esquisito"; prioridade. Antes só o que cobria a largura toda do
+  pai esticava (a heurística pela largura LOCAL >= 1.99, que também esticava
+  as caixas da tabela da pré-corrida, largas dentro de um quadro pequeno),
+  o logo ficava em 4:3 no meio e a foto da pista cortada no 4:3.
+- tela_larga (NOSSO, melhorias.gd; resultados.gd e frontend.gd):
+  - de tela inteira = o que cobre o 4:3 todo NA TELA (r de -1 a 1 depois
+    do filho()), ou o sprite que anda com largura 2 no pai (as 2 cópias da
+    malha correndo): estica até a borda da tela como antes;
+  - caixa que encosta numa borda do 4:3 (x <= -0.98 ou >= 0.98) vai até a
+    borda da tela daquele lado (_estender): as faixas e caixas que no PS2
+    saíam da tela pelo lado; a caixa do meio fica onde o jogo põe (as
+    linhas da Single Events, o quadro do histórico, a tabela da
+    pré-corrida e dos resultados);
+  - imagem de tela inteira (o logo do Press Start, a foto da pista) cobre
+    a largura sem esticar (_cobrir: x (larg / larg do 4:3) em volta do
+    centro, corta um pouco em cima e embaixo); esticada entortava;
+  - textos que correm (fileira, dica, histórico) cortam na borda da tela
+    (_corte) e a dica entra e sai pela borda da tela;
+  - modo fiel: o 4:3 com faixas pretas dos lados (_frente, por cima de
+    tudo), como o PS2 numa TV larga.
+- Conferido com prints a 1280 x 720 (Press Start, Main, Single Events,
+  pré-corrida, resultados e pausa); teste_frontend_vitrine confere a conta
+  (capa, bordas, meio, corte, modo fiel). teste_frontend_ram continua < 1.2
+  px (as medidas são no 640 x 480).
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

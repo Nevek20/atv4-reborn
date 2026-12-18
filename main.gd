@@ -397,6 +397,7 @@ func _ready() -> void:
 	add_child(botoes)
 	resultados = preload("res://menu/resultados.gd").new()
 	if resultados.montar():
+		resultados.tela_larga = Melhorias.ligada("tela_larga")   # NOSSO: caixas até a borda na tela larga
 		layer.add_child(resultados)
 		resultados.dono = self
 		resultados.process_mode = Node.PROCESS_MODE_ALWAYS   # a pausa congela o resto

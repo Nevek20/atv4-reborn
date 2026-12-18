@@ -144,6 +144,7 @@ func _ready() -> void:
 		return
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	visible = true
+	tela_larga = Melhorias.ligada("tela_larga")
 	# ícones pelo aparelho usado (PS / Xbox / teclado): o nó acompanha a entrada
 	var bt := Botoes.new()
 	bt.name = "Botoes"
@@ -697,6 +698,42 @@ func _fundo() -> void:
 	draw_rect(_cheia, Color.BLACK)                  # fora do 4:3
 
 
+## modo fiel (sem a tela_larga): o 4:3 do PS2 com faixas pretas dos lados
+func _frente() -> void:
+	if tela_larga or _medindo != null or _cheia.size.x <= _a.size.x:
+		return
+	draw_rect(Rect2(_cheia.position, Vector2(_a.position.x - _cheia.position.x, _cheia.size.y)), Color.BLACK)
+	draw_rect(Rect2(Vector2(_a.end.x, _cheia.position.y), Vector2(_cheia.end.x - _a.end.x, _cheia.size.y)), Color.BLACK)
+
+
+## o quanto a tela larga cobre a mais que o 4:3 (1 no 4:3 ou no modo fiel)
+func _k_cobre() -> float:
+	return maxf(_cheia.size.x / _a.size.x, 1.0) if tela_larga and _a.size.x > 0.0 else 1.0
+
+
+## um retângulo do 4:3 (px) aumentado em volta do centro da tela pra cobrir a
+## tela larga sem esticar (as imagens de tela inteira: logo e foto da pista)
+func _cobrir(p: Rect2) -> Rect2:
+	var k := _k_cobre()
+	var c := _cheia.get_center()
+	return Rect2(c + (p.position - c) * k, p.size * k)
+
+
+## a tela do Press Start: o logo (atv4_SplashScr) na tela inteira do 4:3; na
+## tela larga ele cobre a largura toda sem esticar (corta um pouco em cima e
+## embaixo, NOSSO); esticado entortava o logo
+func _desenha_capa(no: Dictionary, a: float) -> void:
+	var tx: Texture2D = tex.get(String(no.get("TexName", "")).replace("\\", "/").get_file())
+	if tx == null or _medindo != null:
+		return
+	var c: Array = no.get("mColour", [1, 1, 1, 1])
+	var dst := _cobrir(_a)
+	var vis := dst.intersection(_cheia)
+	var ts := tx.get_size()
+	var src := Rect2((vis.position - dst.position) / dst.size * ts, vis.size / dst.size * ts)
+	draw_texture_rect_region(tx, vis, src, Color(c[0], c[1], c[2], c[3] * a * float(no.get("mAlpha", 1.0))))
+
+
 func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 	var nome := str(no.get("nome", ""))
 	match nome:
@@ -737,10 +774,7 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 			return
 		"ID_NEW_SPRITE":
 			if String(no.get("TexName", "")).ends_with("atv4_SplashScr"):
-				# o logo fica em 4:3 (esticado na tela larga entortava; o fundo estica)
-				var n := no.duplicate()
-				n.rect = [-0.9999, -1, 1.9998, 2]
-				super._desenha(n, pai, alfa, prof)
+				_desenha_capa(no, alfa)
 				return
 		"ID_TIPS_TEXT":
 			_dica(no, pai, alfa)
@@ -830,7 +864,7 @@ func _dica(no: Dictionary, pai: Rect2, a: float) -> void:
 	var fonte: String = FONTES[clampi(int(no.get("mFont", 1)), 0, 2)]
 	var esc := float(no.get("mScale", 0.8))
 	var rot := float(no.get("mRotation", 0.0))
-	var borda := maxf(_cheia.end.x - _a.end.x, 0.0) / _a.size.x * 2.0 if _a.size.x > 0.0 else 0.0
+	var borda := maxf(_cheia.end.x - _a.end.x, 0.0) / _a.size.x * 2.0 if _a.size.x > 0.0 and tela_larga else 0.0
 	var x := 1.0 + borda - fposmod(t * VEL_DICA, 2.0 + 2.0 * borda + _adv(s, fonte, esc) / 320.0)
 	var dy := tan(rot) * (x - r.position.x) * 320.0 / 240.0 + DICA_DY
 	var c: Array = no.get("mColour1", [0, 0, 0, 1])
@@ -1205,7 +1239,8 @@ static func foto_centros(s: float) -> Array:
 
 
 ## as 2 metades (2 x 2 NDC cada, centradas em x = -s e 2 - s; RAM do 07: s
-## 1.871, retângulo 0.128 / 2 x 2), cortadas no 4:3 como a tela do PS2
+## 1.871, retângulo 0.128 / 2 x 2), cortadas no 4:3 como a tela do PS2; na
+## tela larga (NOSSO) aumentadas pra cobrir a largura toda sem esticar
 func _desenha_foto(r: Rect2, a: float) -> void:
 	if foto.tex.size() != 2 or float(foto.alfa) <= 0.0 or _medindo != null:
 		return
@@ -1216,8 +1251,8 @@ func _desenha_foto(r: Rect2, a: float) -> void:
 		if tx == null:
 			continue
 		var cx: float = cs[i]
-		var dst := _px(filho(r, [cx - 1.0, -1.0, 2.0, 2.0]))
-		var vis := dst.intersection(_a)
+		var dst := _cobrir(_px(filho(r, [cx - 1.0, -1.0, 2.0, 2.0])))
+		var vis := dst.intersection(_cheia if tela_larga else _a)
 		if vis.size.x <= 0.0 or vis.size.y <= 0.0:
 			continue
 		var ts := tx.get_size()
