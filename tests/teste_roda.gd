@@ -14,7 +14,7 @@ extends SceneTree
 
 const Car := preload("res://carro/car.gd")
 const Main := preload("res://main.gd")
-const VehicleData := preload("res://carro/vehicle_data.gd")
+const VehicleData := preload("res://carro/dados/vehicle_data.gd")
 const RAM := [[0, 0.5, 0.00625], [1, 0.49, 0.0060025]]   # carro, raio, inércia (t·m²)
 
 var car

@@ -1,0 +1,150 @@
+<Root FileVersion="1.0000000">
+   <RigidBody Mass_non_tuned="0.1099999" Mass_fully_tuned="0.1000000" Inertia_dimensions_width="0.4000000" Inertia_dimensions_height="1.2000000" Inertia_dimensions_length="1.6000000" Linear_damping_1d="0.0000000" Angular_damping_1d="0.0000000" Friction="0.2000000" Wheels_off_ground_friction="0.6000000" Restitution="0.2000000">
+      <Angular_resistance_3d X="8.0000000" Y="2.0000000" Z="1.0000000"/>
+   </RigidBody>
+   <Engine Inertia_non_tuned="0.0000009" Inertia_fully_tuned="0.0000009" Idle_rpm="1000.0000" Rev_limiter_engage_rpm_non_tuned="9000.0000" Rev_limiter_engage_rpm_fully_tuned="9000.0000" Rev_limiter_disengage_rpm_non_tuned="8900.0000" Rev_limiter_disengage_rpm_fully_tuned="8900.0000" Rev_limiter_engage_rate="10.000000" Rev_limiter_disengage_rate="10.000000" Max_rpm_non_tuned="10000.000" Max_rpm_fully_tuned="10000.000" Drive_torque_non_tuned="0.0939999" Drive_torque_fully_tuned="0.1159999" Friction_torque_non_tuned="0.0089999" Friction_torque_fully_tuned="0.0115999">
+      <Drive_torque_vs_rpm NumValues="11" RpmMax="10000.000" TorqueScale="0.0939999" Value0="0.0000000" Value1="0.2709999" Value2="0.3059999" Value3="0.3230000" Value4="0.3388999" Value5="0.3478999" Value6="0.3379999" Value7="0.3169999" Value8="0.3000000" Value9="0.2569999" Value10="0.2279999"/>
+      <Friction_torque_vs_rpm NumValues="11" RpmMax="10000.000" TorqueScale="0.0089999" Value0="0.0000000" Value1="0.0179999" Value2="0.0539999" Value3="0.1079999" Value4="0.1800000" Value5="0.2700000" Value6="0.3779999" Value7="0.5039999" Value8="0.6480000" Value9="0.8099998" Value10="1.0000000"/>
+   </Engine>
+   <Gearbox Number_of_forward_gears="5">
+      <Ratios Gear_R="-15.000000" Gear_1_non_tuned="36.500000" Gear_1_fully_tuned="36.500000" Gear_2_non_tuned="20.799999" Gear_2_fully_tuned="20.799999" Gear_3_non_tuned="14.599999" Gear_3_fully_tuned="14.599999" Gear_4_non_tuned="11.199999" Gear_4_fully_tuned="11.199999" Gear_5_non_tuned="9.0999994" Gear_5_fully_tuned="9.0999994" Final_drive_non_tuned="0.9599999" Final_drive_fully_tuned="1.1999999"/>
+      <Manual Change_time_non_tuned="0.1000000" Change_time_fully_tuned="0.0000000" Change_clutch_threshold="0.2500000"/>
+      <AutoManual Change_up_rpm="8000.0000" Change_down_speed_difference_gear_2="15.000000" Change_down_speed_difference_gear_3="15.000000" Change_down_speed_difference_gear_4="15.000000" Change_down_speed_difference_gear_5="15.000000" Change_rpm_throttle_modifier="1.0000000" Clutch_disengagement_rate="10.000000" Clutch_engagement_rate="10.000000" Clutch_rate_throttle_modifier="1.0000000" Clutch_disengagement_rpm="1100.0000" Clutch_engagement_rpm_no_throttle="1000.0000" Clutch_engagement_rpm_full_throttle="1000.0000" Maximum_clutch_torque_non_tuned="0.0329999" Maximum_clutch_torque_fully_tuned="0.0409999" Clutch_lock_rpm_difference="100.00000" Change_time_non_tuned="0.2000000" Change_time_fully_tuned="0.1000000"/>
+      <Automatic Change_speed_throttle_modifier="1.0000000" Change_time="0.2500000">
+         <ChangeUpSpeed Gear_1="20.000000" Gear_2="50.000000" Gear_3="70.000000" Gear_4="100.00000" Gear_5="0.0000000"/>
+         <ChangeDownSpeed Gear_1="0.0000000" Gear_2="15.000000" Gear_3="35.000000" Gear_4="55.000000" Gear_5="85.000000"/>
+      </Automatic>
+   </Gearbox>
+   <InputRates>
+      <Throttle Analogue_increase_rate="8.0000000" Analogue_decrease_rate="8.0000000" Digital_increase_rate="2.0000000" Digital_decrease_rate="2.0000000">
+         <Normalised_rate_vs_speed NumValues="11" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="1.0000000" Value1="1.0000000" Value2="1.0000000" Value3="1.0000000" Value4="1.0000000" Value5="1.0000000" Value6="1.0000000" Value7="1.0000000" Value8="1.0000000" Value9="1.0000000" Value10="1.0000000"/>
+      </Throttle>
+      <Clutch Analogue_increase_rate="8.0000000" Analogue_decrease_rate="8.0000000" Digital_increase_rate="8.0000000" Digital_decrease_rate="8.0000000">
+         <Normalised_rate_vs_speed NumValues="11" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="1.0000000" Value1="1.0000000" Value2="1.0000000" Value3="1.0000000" Value4="1.0000000" Value5="1.0000000" Value6="1.0000000" Value7="1.0000000" Value8="1.0000000" Value9="1.0000000" Value10="1.0000000"/>
+      </Clutch>
+      <Footbrake Analogue_increase_rate="8.0000000" Analogue_decrease_rate="8.0000000" Digital_increase_rate="2.0000000" Digital_decrease_rate="2.0000000">
+         <Normalised_rate_vs_speed NumValues="11" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="1.0000000" Value1="1.0000000" Value2="1.0000000" Value3="1.0000000" Value4="1.0000000" Value5="1.0000000" Value6="1.0000000" Value7="1.0000000" Value8="1.0000000" Value9="1.0000000" Value10="1.0000000"/>
+      </Footbrake>
+      <Steer Analogue_increase_rate="9.0000000" Analogue_decrease_rate="9.0000000" Analogue_opposite_rate="9.0000000" Analogue_damp_increase_rate="true" Digital_increase_rate="9.0000000" Digital_decrease_rate="9.0000000" Digital_opposite_rate="9.0000000" Digital_damp_increase_rate="true">
+         <Normalised_rate_vs_speed NumValues="10" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="1.0000000" Value1="1.0000000" Value2="1.0000000" Value3="1.0000000" Value4="1.0000000" Value5="1.0000000" Value6="1.0000000" Value7="0.9818182" Value8="1.0000000" Value9="1.0000000"/>
+      </Steer>
+      <Pitch Analogue_increase_rate="4.0000000" Analogue_decrease_rate="4.0000000" Analogue_opposite_rate="4.0000000" Analogue_damp_increase_rate="false" Digital_increase_rate="4.0000000" Digital_decrease_rate="4.0000000" Digital_opposite_rate="4.0000000" Digital_damp_increase_rate="false">
+         <Normalised_rate_vs_speed NumValues="11" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="1.0000000" Value1="1.0000000" Value2="1.0000000" Value3="1.0000000" Value4="1.0000000" Value5="1.0000000" Value6="1.0000000" Value7="1.0000000" Value8="1.0000000" Value9="1.0000000" Value10="1.0000000"/>
+      </Pitch>
+   </InputRates>
+   <Misc Air_drag_coefficient="0.5099998" Ground_drag_coefficient="0.1099999" Water_drag_max_wheel_depth="0.5000000" Water_drag_coefficient="0.1000000" Internal_friction_drag_lower_speed="5.0000000" Internal_friction_drag_upper_speed="80.000000" Internal_friction_drag_lower_speed_decel="5.0000000" Internal_friction_drag_upper_speed_decel="10.000000" Bind_rear_suspensions="false" Fully_comp_susp_coll_removal_uprightness="0.6427876"/>
+   <Ramming Additional_impulse_strength="8.0000000" Additional_impulse_position_scale="0.2000000"/>
+   <Footbrake Maximum_deceleration_non_tuned="0.0000000" Maximum_deceleration_fully_tuned="35.000000" Maximum_friction_scale="1.0000000" Maximum_friction="1.0000000" Minimum_friction_scale="0.2500000" Minimum_friction="0.1000000" Special_friction_scale="1.0000000" Front_bias_non_tuned="0.0000000" Front_bias_fully_tuned="1.0000000" Enable_ABS="true" ABS_engagement_slip_ratio="-0.2000000" ABS_disengagement_slip_ratio="-0.0099999"/>
+   <TractionControl Enable="false" Force_scale="1.0000000"/>
+   <FrictionEllipse Enabled="true" Width_scale_non_tuned="1.0000000" Width_scale_fully_tuned="1.0000000" Height_scale_non_tuned="1.0000000" Height_scale_fully_tuned="1.0000000" Disabling_friction="2.0000000" Use_load_dependence="false">
+      <FrontWheels Shrink_rate="1.0000000" Recovery_rate="1.0000000" Static_lateral_friction_coeff="1.0000000" Static_longitudinal_friction_coeff="1.0000000">
+         <HalfWidth Maximum_friction_half_width="5.0000000" Maximum_friction="1.0000000" Minimum_friction_half_width="5.0000000" Minimum_friction="0.1000000" Special_friction_half_width="5.0000000"/>
+         <HalfHeight Maximum_friction_half_height="2.0000000" Maximum_friction="1.0000000" Minimum_friction_half_height="2.0000000" Minimum_friction="0.1000000" Special_friction_half_height="2.0000000"/>
+         <MinimumScale Maximum_friction_minimum_scale="0.8000000" Maximum_friction="1.0000000" Minimum_friction_minimum_scale="0.8000000" Minimum_friction="0.1000000" Special_friction_minimum_scale="0.8000000"/>
+      </FrontWheels>
+      <RearWheels Shrink_rate="1.0000000" Recovery_rate="1.0000000" Static_lateral_friction_coeff="1.0000000" Static_longitudinal_friction_coeff="1.0000000">
+         <HalfWidth Maximum_friction_half_width="1.9439999" Maximum_friction="1.0000000" Minimum_friction_half_width="1.9439999" Minimum_friction="0.1000000" Special_friction_half_width="1.9400001"/>
+         <HalfHeight Maximum_friction_half_height="2.0000000" Maximum_friction="1.0000000" Minimum_friction_half_height="2.0000000" Minimum_friction="0.1000000" Special_friction_half_height="2.0000000"/>
+         <MinimumScale Maximum_friction_minimum_scale="0.8000000" Maximum_friction="1.0000000" Minimum_friction_minimum_scale="0.8000000" Minimum_friction="0.1000000" Special_friction_minimum_scale="0.8000000"/>
+      </RearWheels>
+   </FrictionEllipse>
+   <BasicSteering Maximum_visual_steer_angle_zero_speed="20.000000" Maximum_visual_steer_angle_full_speed="20.000000" Use_tweakable_axle_distances="false" Front_axle_distance="1.6900001" Rear_axle_distance="1.3400000" Understeer_coefficient_non_tuned="15.000000" Understeer_coefficient_fully_tuned="12.000000">
+      <Angle_vs_speed NumValues="3" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="60.000000" Value1="50.000000" Value2="30.000000"/>
+      <MaximumYawAcceleration Standard_value="450.00000" Counter_steer_maximum_scale="1.0000000" Counter_steer_maximum_scale_sideslip="60.000000"/>
+   </BasicSteering>
+   <Sideslip Speed_for_zero_sideslip="5.0000000" Speed_for_maximum_sideslip="100.00000" Maximum_sideslip_angle="10.000000" Side_deceleration_to_fwd_acceleration_min_sideslip="10.000000" Side_deceleration_to_fwd_acceleration_max_sideslip="30.000000" Side_deceleration_to_fwd_acceleration="0.8000000" Increase_tail_off_threshold="10.000000">
+      <SideslipIncreaseYawAcceleration Maximum_friction="1.0000000" Minimum_friction="0.1000000">
+         <Maximum_friction_acceleration_vs_speed NumValues="10" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="450.00000" Value2="445.00000" Value3="440.00000" Value4="435.00000" Value5="430.00000" Value6="425.00000" Value7="420.00000" Value8="415.00000" Value9="410.00000"/>
+         <Minimum_friction_acceleration_vs_speed NumValues="10" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="370.00000" Value2="365.00000" Value3="360.00000" Value4="355.00000" Value5="350.00000" Value6="345.00000" Value7="340.00000" Value8="335.00000" Value9="330.00000"/>
+         <Special_friction_acceleration_vs_speed NumValues="10" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="450.00000" Value2="445.00000" Value3="440.00000" Value4="435.00000" Value5="430.00000" Value6="425.00000" Value7="420.00000" Value8="415.00000" Value9="410.00000"/>
+      </SideslipIncreaseYawAcceleration>
+      <SideslipDecreaseYawAccelerationStandard>
+         <ZeroThrottle Maximum_friction="1.0000000" Minimum_friction="0.1000000">
+            <Maximum_friction_acceleration_vs_speed NumValues="2" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="450.00000" Value1="450.00000"/>
+            <Minimum_friction_acceleration_vs_speed NumValues="2" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="50.000000" Value1="20.000000"/>
+            <Special_friction_acceleration_vs_speed NumValues="2" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="450.00000" Value1="450.00000"/>
+         </ZeroThrottle>
+         <FullThrottle Maximum_friction="1.0000000" Minimum_friction="0.1000000">
+            <Maximum_friction_acceleration_vs_speed NumValues="11" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="420.00000" Value1="417.00000" Value2="411.00000" Value3="403.00000" Value4="393.00000" Value5="379.00000" Value6="363.00000" Value7="344.00000" Value8="322.00000" Value9="298.00000" Value10="271.00000"/>
+            <Minimum_friction_acceleration_vs_speed NumValues="2" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="20.000000" Value1="0.0000000"/>
+            <Special_friction_acceleration_vs_speed NumValues="11" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="420.00000" Value1="417.00000" Value2="411.00000" Value3="403.00000" Value4="393.00000" Value5="379.00000" Value6="363.00000" Value7="344.00000" Value8="322.00000" Value9="298.00000" Value10="271.00000"/>
+         </FullThrottle>
+      </SideslipDecreaseYawAccelerationStandard>
+      <SideslipDecreaseYawAccelerationCounterSteer Maximum_friction="1.0000000" Minimum_friction="0.1000000">
+         <Maximum_friction_acceleration_vs_speed NumValues="10" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="450.00000" Value2="445.00000" Value3="440.00000" Value4="435.00000" Value5="430.00000" Value6="425.00000" Value7="420.00000" Value8="415.00000" Value9="410.00000"/>
+         <Minimum_friction_acceleration_vs_speed NumValues="10" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="370.00000" Value2="365.00000" Value3="360.00000" Value4="355.00000" Value5="350.00000" Value6="345.00000" Value7="340.00000" Value8="335.00000" Value9="330.00000"/>
+         <Special_friction_acceleration_vs_speed NumValues="10" AccelerationMax="100.00000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="450.00000" Value2="445.00000" Value3="440.00000" Value4="435.00000" Value5="430.00000" Value6="425.00000" Value7="420.00000" Value8="415.00000" Value9="410.00000"/>
+      </SideslipDecreaseYawAccelerationCounterSteer>
+      <SideVelocityDecelerationStandard Maximum_friction_deceleration="28.000000" Maximum_friction="1.0000000" Minimum_friction_deceleration="20.000000" Minimum_friction="0.1000000" Special_friction_deceleration="28.000000"/>
+      <SideVelocityDecelerationCounterSteer Maximum_friction_deceleration="28.000000" Maximum_friction="1.0000000" Minimum_friction_deceleration="20.000000" Minimum_friction="0.1000000" Special_friction_deceleration="28.000000"/>
+      <MaximumRate Threshold_speed="5.0000000">
+         <Maximum_increase_rate_vs_sideslip Maximum_friction="1.0000000" Minimum_friction="0.1000000">
+            <Maximum_friction_rate_vs_sideslip NumValues="10" SideslipMax="90.000000" OrdinateScale="1.0000000" Value0="25.000000" Value1="28.912059" Value2="32.223114" Value3="35.081417" Value4="15.000000" Value5="5.0000000" Value6="4.0000000" Value7="3.0000000" Value8="2.0000000" Value9="1.0000000"/>
+            <Minimum_friction_rate_vs_sideslip NumValues="10" SideslipMax="90.000000" OrdinateScale="1.0000000" Value0="25.000000" Value1="48.900002" Value2="52.200001" Value3="55.099998" Value4="35.000000" Value5="25.000000" Value6="24.000000" Value7="23.000000" Value8="22.000000" Value9="21.000000"/>
+            <Special_friction_rate_vs_sideslip NumValues="10" SideslipMax="90.000000" OrdinateScale="1.0000000" Value0="12.500000" Value1="14.000000" Value2="16.000000" Value3="17.500000" Value4="7.5000000" Value5="2.5000000" Value6="2.0000000" Value7="1.5000000" Value8="2.0000000" Value9="0.5000000"/>
+         </Maximum_increase_rate_vs_sideslip>
+         <Maximum_decrease_rate_vs_sideslip Maximum_friction="1.0000000" Minimum_friction="0.1000000">
+            <Maximum_friction_rate_vs_sideslip NumValues="2" SideslipMax="90.000000" OrdinateScale="1.0000000" Value0="60.000000" Value1="40.000000"/>
+            <Minimum_friction_rate_vs_sideslip NumValues="2" SideslipMax="90.000000" OrdinateScale="1.0000000" Value0="80.000000" Value1="60.000000"/>
+            <Special_friction_rate_vs_sideslip NumValues="2" SideslipMax="90.000000" OrdinateScale="1.0000000" Value0="60.000000" Value1="40.000000"/>
+         </Maximum_decrease_rate_vs_sideslip>
+      </MaximumRate>
+      <RecoveryTorqueCutting Enabled="false" Maximum_increased_front_slip_ratio="0.0000000" Maximum_increased_rear_slip_ratio="0.2000000" Steering_dependent="false">
+         <Threshold_angle_vs_speed NumValues="2" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="10.000000" Value1="10.000000"/>
+         <Maximum_angle_vs_speed NumValues="2" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="15.000000" Value1="50.000000"/>
+         <Maximum_cut_vs_speed NumValues="2" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="0.2500000" Value1="0.0000000"/>
+      </RecoveryTorqueCutting>
+   </Sideslip>
+   <Stability>
+      <General>
+         <Centre_of_mass X="0.0000000" Y="0.2000000" Z="0.0000000"/>
+      </General>
+      <WheelForceHeightScales Longitudinal_scale_std="0.5000000" Longitudinal_scale_side_decel_to_fwd_accel="0.5000000" Lateral_scale_std="0.1000000" Lateral_scale_at_maximum_roll="0.1000000" Lateral_scale_sine_threshold_roll="0.0519999" Lateral_scale_sine_maximum_roll="0.1739999"/>
+      <DriverWeightTransfer Lateral_distance="0.0000000" Lateral_maximum_speed="50.000000" Longitudinal_distance="0.4000000"/>
+      <AntiPitch Sine_threshold_angle="0.0870999" Sine_maximum_angle="0.1740999" Acceleration="0.0000000"/>
+      <InAir Gravity_scale_moving_up="1.2500000" Gravity_scale_moving_down="1.2999999" Lean_back_gravity_minimum_time="0.3000000" Lean_back_gravity_scale="0.8000000" Pitch_torque="0.0000000">
+         <Yaw_control Minimum_time="0.0500000" Yaw_acceleration="150.00000" Maximum_yaw_velocity="50.000000"/>
+         <Roll_control Cosine_upright_angle_threshold="-0.3000000" Sine_maximum_roll_angle="0.5000000" Acceleration="300.00000" Damping="3.0000000"/>
+         <Brake_pitch_control Acceleration="300.00000" Maximum_pitch_velocity="125.00000"/>
+         <Lean_pitch_control Acceleration="500.00000" Maximum_pitch_velocity="200.00000"/>
+         <No_throttle_pitch_control Acceleration="300.00000" Maximum_pitch_velocity="25.000000"/>
+         <Flip_control Maximum_time="0.8999999" Pitch_input_lower_threshold="0.2000000" Pitch_input_upper_threshold="0.7500000" Acceleration="1350.0000" Maximum_pitch_velocity="600.00000"/>
+         <Lateral_control Minimum_time="0.3000000" Tail_off_time="2.0000000" Steer_threshold="0.3000000" Steer_change_scale="0.1500000" Maximum_force="1.5000000"/>
+      </InAir>
+   </Stability>
+   <SlipRatio Growth_rate_during_wheel_spin="3.0000000" Recovery_rate_during_wheel_spin="4.0000000" Growth_rate_during_wheel_lock="2.0000000" Recovery_rate_during_wheel_lock="2.0000000" Maximum="10.000000"/>
+   <ReverseSpeedLimit Drive_cut_speed_threshold="2.0000000" Speed_limit="6.0000000"/>
+   <PreLoad Enable="true" Sine_minimum_look_elevation_angle="0.0870999" Minimum_speed="20.000000" Build_up_time_scale="0.0479999" Build_up_steer_scale="1.0000000" Compressed_suspension_scale="0.1000000" Wait_time="0.3000000" Gravity_scale="0.8500000" In_air_grace_time="0.0509999">
+      <Force_vs_speed NumValues="11" SpeedMax="100.00000" ForceScale="32.400002" Value0="0.0000000" Value1="0.2799999" Value2="0.4569999" Value3="0.5099998" Value4="0.5269999" Value5="0.5179999" Value6="0.4946457" Value7="0.4657915" Value8="0.4327175" Value9="0.3908476" Value10="0.3435247"/>
+   </PreLoad>
+   <BikeBalancing Enable="true" Maximum_roll_angle="55.000000">
+      <Roll_angle_vs_side_speed NumValues="11" SpeedMax="20.000000" OrdinateScale="1.0000000" Value0="0.0000000" Value1="1.3620489" Value2="3.3993082" Value3="6.9552679" Value4="14.264029" Value5="25.270817" Value6="38.860378" Value7="59.661644" Value8="73.775772" Value9="78.736893" Value10="80.000000"/>
+      <Roll_angle_steer_depedence_vs_speed NumValues="11" SpeedMax="100.00000" OrdinateScale="1.0000000" Value0="2.0000000" Value1="50.000000" Value2="49.419094" Value3="48.790451" Value4="47.790451" Value5="46.476128" Value6="44.889999" Value7="42.652264" Value8="40.028397" Value9="37.104527" Value10="33.285889"/>
+      <Roll_acceleration_vs_speed NumValues="2" SpeedMax="100.00000" AccelerationScale="100.00000" Value0="1.0000000" Value1="0.6000000"/>
+      <Roll_damping_vs_speed NumValues="2" SpeedMax="100.00000" DampingScale="60.000000" Value0="0.5000000" Value1="0.4000000"/>
+   </BikeBalancing>
+   <WheeliesAndEndos Enable="true" Wheelie_minimum_throttle="0.2000000" Wheelie_tail_off_speed="2.0000000" Wheelie_acceleration_zero_speed="65.000000" Wheelie_acceleration_upper_speed="40.000000" Wheelie_upper_speed="100.00000" Wheelie_damping="30.000000" Endo_minimum_footbrake="0.5000000" Endo_minimum_speed="5.0000000" Endo_tail_off_speed="15.000000" Endo_acceleration="5.5" Endo_damping="20.000000" Steer_scale_sine_pitch_threshold="0.0869999" Steer_scale_sine_pitch_maximum="0.5000000" Steer_scale_wheelie="0.3000000" Steer_scale_endo="0.6999999" Bike_roll_scale_wheelie="0.1000000" Bike_roll_scale_endo="0.5000000" Wheelie_endo_scale_sine_roll_threshold="0.0869999" Wheelie_endo_scale_sine_roll_maximum="0.5000000"/>
+   <Powerslide Growth_rate="60.000000" Decay_rate="1.0000000" Scale_of_min_friction_ellipse_scale="0.8000000" Side_deceleration_to_fwd_acceleration="0.9499999" Decay_drive_force_scale="1.0000000" Decay_boost_acceleration="0.0000000" Maximum_air_time="0.1000000">
+      <Maximum_sideslip_rate_vs_sideslip NumValues="10" Max="90.000000" OrdinateScale="1.0000000" Value0="55.000000" Value1="78.000000" Value2="82.000000" Value3="85.000000" Value4="65.000000" Value5="55.000000" Value6="54.000000" Value7="53.000000" Value8="52.000000" Value9="51.000000"/>
+      <Scale_vs_speed NumValues="11" Max="100.00000" OrdinateScale="1.0000000" Value0="1.0000000" Value1="1.0000000" Value2="1.0000000" Value3="1.0000000" Value4="1.0000000" Value5="1.0000000" Value6="1.0000000" Value7="1.0000000" Value8="1.0000000" Value9="1.0000000" Value10="1.0000000"/>
+   </Powerslide>
+   <Bicycling Steer_threshold="0.8000000" Max_execution_time="1.0000000" Torque="0.0000000" Damping="3.0000000" Angle="50.000000" Stop_angle="15.000000" Tail_off_speed="10.000000" Steer_torque_roll_angle_threshold="30.000000" Steer_roll_back_torque="15.000000" Steer_roll_over_torque="5.0000000" Steer_max_speed="50.000000" Max_off_ground_time="0.1000000" Wobble_increase_rate="0.5000000" Wobble_frequency="4.0000000"/>
+   <Wheels>
+      <FrontLeft Radius="0.4089999" Width="0.1599999" Mass="0.0500000" Spring_rate_non_tuned="10.000000" Spring_rate_fully_tuned="10.000000" Damping_coefficient_non_tuned="0.0000000" Damping_coefficient_fully_tuned="1.6499999" Minimum_position="-0.2000000" Maximum_position_non_tuned="0.0000000" Maximum_position_fully_tuned="0.4000000" Maximum_velocity="10.000000" Cosine_maximum_collision_angle="0.3399999">
+         <Normalised_spring_rate_vs_position NumValues="2" Max="1.0000000" Scale="1.0000000" Value0="0.1738999" Value1="1.0000000"/>
+         <Normalised_damping_coeff_vs_velocity NumValues="2" VelocityMax="10.000000" Scale="1.0000000" Value0="0.2500000" Value1="1.0000000"/>
+      </FrontLeft>
+      <RearLeft Radius="0.3889999" Width="0.1599999" Mass="0.0500000" Spring_rate_non_tuned="10.000000" Spring_rate_fully_tuned="10.000000" Damping_coefficient_non_tuned="0.0000000" Damping_coefficient_fully_tuned="1.6499999" Minimum_position="-0.2000000" Maximum_position_non_tuned="0.0000000" Maximum_position_fully_tuned="0.4000000" Maximum_velocity="10.000000" Cosine_maximum_collision_angle="0.3399999">
+         <Normalised_spring_rate_vs_position NumValues="2" Max="1.0000000" Scale="1.0000000" Value0="0.1748999" Value1="1.0000000"/>
+         <Normalised_damping_coeff_vs_velocity NumValues="2" VelocityMax="10.000000" Scale="1.0000000" Value0="0.2500000" Value1="1.0000000"/>
+      </RearLeft>
+      <FrontRight Radius="0.4499999" Width="0.3600000" Mass="0.0500000" Spring_rate_non_tuned="10.000000" Spring_rate_fully_tuned="10.000000" Damping_coefficient_non_tuned="0.0000000" Damping_coefficient_fully_tuned="1.6499999" Minimum_position="-0.1500000" Maximum_position_non_tuned="0.0000000" Maximum_position_fully_tuned="0.4000000" Maximum_velocity="10.000000" Cosine_maximum_collision_angle="0.6429999">
+         <Normalised_spring_rate_vs_position NumValues="2" Max="1.0000000" Scale="1.0000000" Value0="1.0000000" Value1="1.0000000"/>
+         <Normalised_damping_coeff_vs_velocity NumValues="2" VelocityMax="1.0000000" Scale="1.0000000" Value0="1.0000000" Value1="1.0000000"/>
+      </FrontRight>
+      <RearRight Radius="0.4499999" Width="0.3600000" Mass="0.0500000" Spring_rate_non_tuned="10.000000" Spring_rate_fully_tuned="10.000000" Damping_coefficient_non_tuned="0.0000000" Damping_coefficient_fully_tuned="1.6499999" Minimum_position="-0.1500000" Maximum_position_non_tuned="0.0000000" Maximum_position_fully_tuned="0.4000000" Maximum_velocity="10.000000" Cosine_maximum_collision_angle="0.6429999">
+         <Normalised_spring_rate_vs_position NumValues="2" Max="1.0000000" Scale="1.0000000" Value0="1.0000000" Value1="1.0000000"/>
+         <Normalised_damping_coeff_vs_velocity NumValues="2" VelocityMax="1.0000000" Scale="1.0000000" Value0="1.0000000" Value1="1.0000000"/>
+      </RearRight>
+   </Wheels>
+</Root>

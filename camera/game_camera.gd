@@ -69,6 +69,20 @@ var _pd := Vector3.FORWARD
 var _pz := 0.5
 
 
+## Type do CameraSet ("Light" = ATV e moto, "Heavy" = buggy e truck): o
+## xml 14837 libera câmeras diferentes pra cada um (Light: Handlebars no
+## lugar do On_Hood)
+static func tipo_do_set(path: String, set_name: String) -> String:
+	var x := XMLParser.new()
+	if x.open(path) != OK:
+		return ""
+	while x.read() == OK:
+		if x.get_node_type() == XMLParser.NODE_ELEMENT and x.get_node_name() == "CameraSet" \
+				and x.get_named_attribute_value_safe("Name") == set_name:
+			return x.get_named_attribute_value_safe("Type")
+	return ""
+
+
 static func load_set(path: String, set_name: String, cam_name: String):
 	var c = new()
 	c._parse(path, set_name, cam_name)
@@ -153,6 +167,18 @@ func reset(s: Dictionary, terrain) -> void:
 	acc = 0.0
 
 
+## câmera da queda: entra presa na corda do ATV, com a corda do tamanho do
+## offset até o ATV na entrada (o que o 0x384ef8 faz no pulo). Visto na RAM
+## (caindo.p2s: estado 2, relógio 0, a 4.119 m do ATV) e nos 2 vídeos do
+## Matheus (a câmera fica perto do ATV e o piloto voa pra longe). O que faz
+## ela pular na troca não achei no exe (os componentes só reiniciam na 1ª vez
+## ou com alvo novo, 0x38a2d0)
+func prender() -> void:
+	ra_state = 2
+	ra_tether = ra_prev.length()
+	ra_timer = 0.0
+
+
 func update(delta: float, s: Dictionary, terrain) -> void:
 	acc += minf(delta, 0.25)
 	while acc >= STEP:
@@ -163,10 +189,12 @@ func update(delta: float, s: Dictionary, terrain) -> void:
 		# este passo foi `acc` s antes deste quadro: o carro estava lá atrás.
 		# Sem isso, num quadro com 2 passos (60 Hz quase nunca bate certinho
 		# com o 1/60) os dois usam o carro de agora e a câmera vai e volta
+		# (vel_tp: a velocidade de verdade do alvo quando o vel é outra coisa,
+		# na queda a velha do corpo do piloto)
 		var sp := s
 		if acc > 0.0:
 			sp = s.duplicate()
-			sp.tp = s.tp - s.vel * acc
+			sp.tp = s.tp - s.get("vel_tp", s.vel) * acc
 		_step(STEP, sp, terrain)
 		_co = pos - sp.tp
 
@@ -202,9 +230,12 @@ func _step(dt: float, s: Dictionary, terrain) -> void:
 	var prev := pos
 
 	# 0x383418 altura: POS_OFFSET.y -> MAX_Y_OFFSET conforme a velocidade (m/s)
+	# do VEÍCULO do alvo (alvo+0x2b0 -> corpo+0xe0): na queda é a do ATV, não
+	# a do piloto (spd_alt, carro_atv.camera_queda)
 	var h: float = pos_off.y
 	if p.MAX_Y_SPEED_MAX != p.MAX_Y_SPEED_MIN:
-		h += (p.MAX_Y_OFFSET - pos_off.y) * _c01((spd - p.MAX_Y_SPEED_MIN) / (p.MAX_Y_SPEED_MAX - p.MAX_Y_SPEED_MIN))
+		var sa: float = s.get("spd_alt", spd)
+		h += (p.MAX_Y_OFFSET - pos_off.y) * _c01((sa - p.MAX_Y_SPEED_MIN) / (p.MAX_Y_SPEED_MAX - p.MAX_Y_SPEED_MIN))
 
 	# 0x383588 offset no frame do carro, só com a guinada (up do mundo)
 	# lado = +X do carro no Godot (esquerda); pos_off já está no frame do Godot
@@ -217,8 +248,10 @@ func _step(dt: float, s: Dictionary, terrain) -> void:
 	var c := tp + lado * pos_off.x + Vector3.UP * h + ffl * pos_off.z
 
 	# 0x383cf8 + 0x384168 amortecimento em Y. Subindo (vy > 1) usa a taxa de
-	# subida; a taxa cai na hora mas volta devagar.
-	var y_tgt: float = p.POS_DAMPING_Y_GOING_UP if vel.y > 1.0 else p.POS_DAMPING_Y_GOING_DOWN
+	# subida; a taxa cai na hora mas volta devagar. O vy é o do VEÍCULO do
+	# alvo (alvo+0x2b0 -> +0xf0 -> +0x9d4, +0x94): na queda, o do ATV (veic_vy)
+	var vy: float = s.get("veic_vy", vel.y)
+	var y_tgt: float = p.POS_DAMPING_Y_GOING_UP if vy > 1.0 else p.POS_DAMPING_Y_GOING_DOWN
 	if y_rate < y_tgt:
 		y_rate += dt * (y_tgt - y_rate)
 	else:
@@ -275,8 +308,13 @@ func _step(dt: float, s: Dictionary, terrain) -> void:
 
 	# 0x384ef8 descolar/recolar: se o offset da câmera pula mais que
 	# MAX_POS_CHANGE num passo, ela fica presa numa corda e só volta depois de
-	# BEGIN_REATTACH_TIME com rodas no chão, misturando em REATTACHMENT_TIME
-	var off := c - tp
+	# BEGIN_REATTACH_TIME com rodas no chão, misturando em REATTACHMENT_TIME.
+	# Tudo medido do VEÍCULO do alvo (alvo+0x2b0 -> +0xf0 -> +0x9d4: posição
+	# +0x70, rodas no chão +0x8a8), não do alvo: na queda a corda é presa no
+	# ATV e o piloto voa pra longe (veic_pos, veic_rodas; caindo.p2s: corda
+	# 4.119 m e a câmera a 4.119 m do ATV + h)
+	var vp: Vector3 = s.get("veic_pos", tp)
+	var off := c - vp
 	if ra_state == 0:
 		ra_prev = off
 		ra_held = c
@@ -288,7 +326,7 @@ func _step(dt: float, s: Dictionary, terrain) -> void:
 		ra_state = 2
 	ra_prev = off
 	if ra_state == 2:
-		var anchor := tp + Vector3.UP * h
+		var anchor := vp + Vector3.UP * h
 		var o := ra_held - anchor
 		if o.length() > ra_tether and o.length() > 1e-6:
 			o *= ra_tether / o.length()
@@ -296,7 +334,7 @@ func _step(dt: float, s: Dictionary, terrain) -> void:
 		if jump > p.MAX_POS_CHANGE:
 			ra_timer = 0.0
 		else:
-			if s.grounded > 0:
+			if int(s.get("veic_rodas", s.grounded)) > 0:
 				ra_timer += dt
 			var f := _c01((ra_timer - p.BEGIN_REATTACH_TIME) / p.REATTACHMENT_TIME)
 			ra_held = ra_held * (1.0 - f) + c * f

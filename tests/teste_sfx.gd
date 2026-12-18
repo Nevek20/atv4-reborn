@@ -1,10 +1,10 @@
 extends SceneTree
 ## Som do pneu (sfx_carro.gd, porta do 0x370548) contra o PS2: põe o remake
-## no estado da RAM de cada save state (tests/ref_derrapagem.json, mesmo
+## no estado da RAM de cada save state (tests/ref/ref_derrapagem.json, mesmo
 ## jeito do teste_derrapagem.gd), com as rodas no chão e o material do ponto
 ## de contato da RAM, roda a conta do som (sem passo de física) e compara o
 ## tom de cada roda com o registrador de pitch das vozes do SPU
-## (tests/ref_som_pneu.json).
+## (tests/ref/ref_som_pneu.json).
 ## Também confere o sample (Dirt/Tarmac/Screech pelo SFX do material).
 ## Precisa de assets/sons (python tools/sfx_jogo.py <unpacked>).
 ## Uso: godot --headless --path . -s res://tests/teste_sfx.gd
@@ -28,8 +28,8 @@ var pior := 0.0
 
 
 func _initialize() -> void:
-	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_derrapagem.json"))
-	som = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_som_pneu.json"))
+	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_derrapagem.json"))
+	som = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_som_pneu.json"))
 	terrain = Terrain.new()
 	root.add_child(terrain)
 	var v: Dictionary = Main.VEHICLES[0]

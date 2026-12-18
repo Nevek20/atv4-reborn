@@ -1,6 +1,6 @@
 extends SceneTree
 ## Câmera de órbita (game_camera.gd) com o carro parado x a RAM de 6 save
-## states parados (tests/ref_ram_camera.json: Bulldog, Inferno, Phantom,
+## states parados (tests/ref/ref_ram_camera.json: Bulldog, Inferno, Phantom,
 ## Storm, Buccaneer e Goliath): quanto a câmera fica atrás e acima da origem
 ## do modelo (no plano, só com a guinada), de lado e o zoom. Cada save state
 ## está numa das 2 câmeras de órbita (perto/longe): vale a que bater.
@@ -30,7 +30,7 @@ func _initialize() -> void:
 func _process(_d: float) -> bool:
 	if not cam.is_inside_tree():
 		return false
-	var ref: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_camera.json"))
+	var ref: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_camera.json"))
 	var falhas := 0
 	for nome in ref:
 		var r: Dictionary = ref[nome]

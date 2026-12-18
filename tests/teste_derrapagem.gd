@@ -1,5 +1,5 @@
 extends SceneTree
-## Derrapagem do Renegade contra save states PAL (tests/ref_derrapagem.json,
+## Derrapagem do Renegade contra save states PAL (tests/ref/ref_derrapagem.json,
 ## tools/ler_savestate.py --json). Põe o remake no estado exato da RAM (pose,
 ## velocidade, giro, câmbio, rodas, comandos) e:
 ##  1. roda 1 passo e compara a força de cada roda (corpo+0x5c0: lateral e
@@ -31,7 +31,7 @@ var seq := []
 
 
 func _initialize() -> void:
-	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_derrapagem.json"))
+	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_derrapagem.json"))
 	imprime = "curva" in OS.get_cmdline_user_args()
 	terrain = Terrain.new()
 	root.add_child(terrain)

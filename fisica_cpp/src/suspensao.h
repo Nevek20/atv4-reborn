@@ -1,4 +1,4 @@
-// Suspensão visual em C++ (carro/suspension_visual.gd usa quando a
+// Suspensão visual em C++ (carro/visual/suspension_visual.gd usa quando a
 // biblioteca existe): o update() por quadro. A montagem fica no GDScript.
 #pragma once
 
@@ -23,6 +23,11 @@ class SuspensaoCpp : public RefCounted {
 		Vector3 pivot, w0, u, top, bottom;
 		double r = 0.0;
 		ObjectID frame, brake, shock, chamber, piston;
+		// câmara encolhendo (NOSSO, k.camara do _camaras): escala por curso,
+		// do curso cam_x0 em passos de cam_dx
+		bool tem_camara = false;
+		double cam_x0 = 0.0, cam_dx = 1.0;
+		std::vector<double> cam_s;
 		Dictionary wheel;                // roda da física (x, jit, pivot)
 		double wmin = 0.0, wmax = 0.0;
 		// última pose (pras barras)
@@ -42,7 +47,7 @@ class SuspensaoCpp : public RefCounted {
 	struct PecaTruck {
 		bool tem = false;
 		std::vector<ObjectID> mis;
-		Vector3 pivot, w, a0, ancora, wl, wr;
+		Vector3 pivot, w, a0, ancora, wl, wr, hl, hr;   // hl/hr: cubos na ponta do eixo (nosso_eixo)
 		Vector3 top, bottom, eixo;       // ATV: amortecedor e guidão
 		Vector3 centro;                  // ATV: centro da coroa (NOSSO: gira nele)
 		bool tem_no_piv = false;         // coroa: o nó fica no pivô (_coroa_pivo)
@@ -63,6 +68,7 @@ class SuspensaoCpp : public RefCounted {
 	bool truck = false;
 	PecaTruck frame_l, frame_r, brake_l, brake_r, axle, livre;
 	PecaTruck shock_l, shock_r, guidao, coroa;   // ATV
+	PecaTruck garfo;                             // moto (FrontShock, 0x21f488)
 	PecaTruck disco;                     // ATV, NOSSO: disco de freio girando (_disco_freio)
 	bool nosso_eixo = false;             // NOSSO: eixo de trás e rodas juntos (suspension_visual.nosso_eixo)
 	Dictionary rodas_truck;              // "FL".. -> roda (Dictionary)

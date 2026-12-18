@@ -32,7 +32,7 @@ func _physics_process(dt: float) -> bool:
 			return false
 		if main.veh_idx != veh:
 			main.car.queue_free()
-			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.SPAWN_YAW))
+			main.spawn_vehicle(veh, main.spawn_point(), deg_to_rad(main.spawn_yaw()))
 			return false
 		pronto = true
 	var car = main.car

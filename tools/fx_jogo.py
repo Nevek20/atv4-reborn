@@ -139,7 +139,10 @@ def main():
                       ("Characters/Textures/Dirt/GEN_DIRT_DIRT.bog", "sujeira_piloto.png"),
                       ("Vehicles/Buggy/Models_4K/Wheel/#0678de18/UNI_TyreOverlay.bog", "lama_pneu.png"),
                       ("Sprites/WorldFXdust.bog", "poeira.png"),
-                      ("Sprites/WorldFXwater_dust.bog", "agua.png")):
+                      ("Sprites/WorldFXwater_dust.bog", "agua.png"),
+                      # marcas de pneu: o 0x3ad048 cria o sprite "/Sprites/GEN_SkidMarks" e
+                      # ignora o "Levels/%s/Env/skidmarks" que recebe (RAM: só a GEN carregada)
+                      ("Sprites/GEN_SkidMarks.bog", "marcas_pneu.png")):
         gob, _, _ = caminho(unpacked, arqs, nome)
         im, info = convert(gob)
         if im is None:

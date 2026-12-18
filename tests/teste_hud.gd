@@ -1,7 +1,7 @@
 extends SceneTree
 ## HUD do jogo (menu/hud_jogo.gd) contra a RAM dos save states do Matheus:
 ## 1) layout: a 640x480 (o PAL 4:3 dos save states) cada quadro tem que cair
-##    na matriz da RAM (tests/ref_hud_4x3.json, re/hud_ref.py, 52 quadros),
+##    na matriz da RAM (tests/ref/ref_hud_4x3.json, re/hud_ref.py, 52 quadros),
 ##    tolerância 0.5 px
 ## 2) tela larga (1916x741, a do Matheus): sprite em pixel continua quadrado
 ##    e do tamanho px x altura / 480 (antes escalava pela largura e o
@@ -13,7 +13,7 @@ extends SceneTree
 ## 5) lista de pilotos (caixas e textos de 8 linhas) e ponto do minimapa nas
 ##    posições da RAM (save states andando_em_linha_reta e idle_antes_do_Go)
 ## 6) fonte carregada e cada letra dos textos (rótulos, números, tempos,
-##    nomes) nos vértices da RAM (tests/ref_hud_textos.json, re/hud_textos.py),
+##    nomes) nos vértices da RAM (tests/ref/ref_hud_textos.json, re/hud_textos.py),
 ##    0.75 px; células do tempo ("--:--:--", sinal só negativo) e a troca da
 ##    lista (0x48af80: 1 s freando, quem desce some no meio)
 ## 7) mensagens e bandeiras (0x48a160, 0x4796c0, 0x47bb58, 0x47e560) com uma
@@ -40,7 +40,7 @@ func _initialize() -> void:
 	h.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	h.em_corrida = true
 	# 1) layout x RAM
-	var ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_hud_4x3.json"))
+	var ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_hud_4x3.json"))
 	h.size = Vector2(640, 480)
 	var r: Dictionary = h.retangulos()
 	var pior := 0.0
@@ -94,10 +94,10 @@ func _initialize() -> void:
 	if not (is_equal_approx(esc_ponto[0], 1.0) and is_equal_approx(esc_ponto[1], 1.5)
 			and is_equal_approx(esc_ponto[2], 2.0) and is_equal_approx(esc_ponto[3], 1.0)):
 		_falha("tamanho do ponto do minimapa no ar: %s" % [esc_ponto])
-	# 1c) fonte carregada e cada letra x RAM (tests/ref_hud_textos.json,
+	# 1c) fonte carregada e cada letra x RAM (tests/ref/ref_hud_textos.json,
 	# re/hud_textos.py): largura e caixa de cada caractere; os quadradinhos
 	# das letras de cada texto (rótulos, números, tempos, nomes da lista)
-	var rt = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_hud_textos.json"))
+	var rt = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_hud_textos.json"))
 	var pior_f := 0.0
 	var nf := 0
 	for fonte in rt.fontes:
@@ -222,8 +222,8 @@ func _initialize() -> void:
 		print("  %d rpm: ponteiro %.4f rad (RAM %.4f)" % [caso[0], -h.agulha, caso[1]])
 		if absf(-h.agulha - caso[1]) > 0.01:     # o save state pega o ponteiro andando (10 rad/s)
 			_falha("ponteiro em %d rpm" % caso[0])
-	print("  freio 0.20: %d blocos (RAM 3); velocidade %s (RAM 128)" % [h._barra_estado.y, h.valores.SPEED])
-	if h._barra_estado.y != 3 or h.valores.SPEED != 128:
+	print("  freio 0.20: %d blocos (RAM 3); velocidade %s (RAM 128)" % [h._barra_estado[1], h.valores.SPEED])
+	if h._barra_estado[1] != 3 or h.valores.SPEED != 128:
 		_falha("barra do freio ou velocidade")
 	# 4) kerning
 	var k: Dictionary = h.info.texturas.FONT_SMALL.kern
@@ -238,6 +238,12 @@ func _initialize() -> void:
 	print("  POSITION: %.0f px sem kerning, %.0f com (fonte de 22 px)" % [bruto, junto])
 	if not (junto < bruto - 8.0):
 		_falha("kerning não encurtou o texto")
+	# 5) avisos do gerente de truques traduzidos (não a chave crua)
+	var far: String = h._txt("HOLESHOT_FAR")
+	var got: String = h._txt("HOLESHOT_GOT")
+	print("  Holeshot: \"%s\" / \"%s\"" % [far % "Rival", got])
+	if not far.contains("%s") or got == "HOLESHOT_GOT":
+		_falha("aviso do Holeshot sem tradução (aparecia HOLESHOT_FAR)")
 	print("teste_hud: %s" % ("ok" if falhas == 0 else "FALHA (%d)" % falhas))
 	h.free()
 	quit()
@@ -385,6 +391,10 @@ class Corrida:
 	var voltas := 5
 	var t_rapido := 0.0
 	var ia := IaFalsa.new()
+
+	# como o corrida.gd (RX01: a chegada a voltas x comp da linha)
+	func prog_chegada(comp: float) -> float:
+		return float(voltas) * comp
 
 
 ## carro de mentira com o que o HUD lê

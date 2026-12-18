@@ -166,6 +166,15 @@ def main():
     chaves |= {b"Get_Ready", b"Go_", b"GET_ON_THE_GAS", b"Lap_Complete", b"Final_Lap", b"Race_Complete",
                b"Too_Fast_For_Respot", b"WRONG_WAY", b"Off_Track_Go_Back", b"MISSED_CHECKPOINT", b"Rolling_Start",
                b"Slide", b"AirTime"}       # nomes dos truques (0x1b5d08; pista/truques.gd)
+    # ATV: chão (enum 0x54d728), giros (0x54d760) e as AirTricks do tricks.xml
+    chaves |= {b"Wheelie", b"Bicycle_Left", b"Bicycle_Right", b"Endo", b"Backward_Flip", b"Forward_Flip"}
+    # Holeshot (0x523338): o nome (0x38b) e os avisos 0x38e / 0x38d
+    chaves |= {b"Holeshot", b"HOLESHOT_GOT", b"HOLESHOT_FAR"}
+    try:
+        _tx = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "tricks.xml"), "rb").read()
+        chaves |= set(re.findall(rb'<Trick Name="(\w+)"', _tx))
+    except OSError:
+        pass
     info["textos"] = {}
     for lingua, arq in (("en", "15205_en.txt"), ("pt", "15212_pt.txt")):
         t = {}

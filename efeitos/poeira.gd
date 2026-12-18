@@ -35,6 +35,7 @@ extends Node3D
 ## luz do lugar (corpo+0xc0) e a água.
 
 const TEXTURA := "res://assets/efeitos/poeira.png"
+const Terrain := preload("res://pista/terrain.gd")
 ## espirro na água (tipo Water do Dust.xml, Sprites/WorldFXwater_dust; mesmo
 ## atlas 2 x 3 da poeira, só as 4 de cima desenhadas). Sem ela não espirra
 const TEXTURA_AGUA := "res://assets/efeitos/agua.png"
@@ -145,7 +146,7 @@ var _cpp: RefCounted = null
 
 ## (re)liga o C++ levando as nuvens que já estão no ar pro lado certo
 func liga_cpp() -> void:
-	var quer: bool = preload("res://carro/carro_base.gd").usar_cpp and ClassDB.class_exists("NuvensCpp") and mm != null
+	var quer: bool = preload("res://carro/camadas/carro_base.gd").usar_cpp and ClassDB.class_exists("NuvensCpp") and mm != null
 	if quer and _cpp == null:
 		_cpp = ClassDB.instantiate("NuvensCpp")
 		_cpp.configurar(mm, mm_agua, cap, max_nuvens)
@@ -192,7 +193,8 @@ func montar(c) -> bool:
 	tipos = _ler_tipos("res://data/dust.xml", conjunto)
 	if tipos.is_empty():
 		return false
-	var cfg := _ler_config("res://data/dust_rx01.xml")
+	# quantas nuvens: o Dust.xml do Env da pista (RX01 32 x 32, CL01 48 x 32)
+	var cfg := _ler_config(Terrain.dado("dust.xml"))
 	if not cfg.is_empty():
 		max_nuvens = cfg.grupos * cfg.por_grupo
 		por_grupo = cfg.por_grupo
@@ -479,7 +481,7 @@ func _process(delta: float) -> void:
 	var r_a := 0.0
 	# grava direto no buffer (escala nas 3 diagonais, posição, cor, célula):
 	# até nov/2026 montava 3 arrays por nuvem por quadro e a poeira dos 8
-	# carros custava ~3.9 ms por quadro (tests/medir_cpu.gd)
+	# carros custava ~3.9 ms por quadro (tests/medir/medir_cpu.gd)
 	for k in n:
 		var tg := clampf(n_idade[k] / n_max[k], 0.0, 1.0)
 		var u := 1.0 - tg

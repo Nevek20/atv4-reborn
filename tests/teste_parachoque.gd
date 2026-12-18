@@ -1,5 +1,5 @@
 extends SceneTree
-## Para-choque comprado (carro/pecas.gd slot Bumper, oficina aba Upgrade):
+## Para-choque comprado (carro/dados/pecas.gd slot Bumper, oficina aba Upgrade):
 ## 1) o catálogo (componentes.xml) tem 9 opções por classe (NOT_INSTALLED +
 ##    BUMPER_01..08_HEAVYCLASS_LARGE) e o de fábrica é NOT_INSTALLED
 ## 2) frota toda (pecas.json do gerar_buggies): os carros com Bumper no
@@ -12,7 +12,8 @@ extends SceneTree
 ##    no model_root na posição do ponto; de fábrica não tem; só visual: massa,
 ##    casco e motor iguais aos de fábrica. As 4 lâmpadas (light_64) do
 ##    para-choque 4 entram no farol (farol.gd, H), viradas pra frente e na
-##    frente da carroceria; Renegade e Buccaneer de fábrica não têm farol.
+##    frente da carroceria; o Renegade de fábrica não tem farol e o
+##    Buccaneer tem os 2 dele (farol.gd LAMPADAS_CARRO, dez/2026): ficam.
 ##    O 3 não tem light_64: as 2 lentes do meio são o pedaço do atlas
 ##    chassis_comp03 (farol.gd LAMPADAS_ATLAS) e as 2 de fora ficam tampadas
 ## 4) barra de luz do teto (slot Lighting, mesmo esquema no ponto LIGHTRIG):
@@ -23,7 +24,7 @@ extends SceneTree
 
 const Main := preload("res://main.gd")
 const Car := preload("res://carro/car.gd")
-const PECAS := preload("res://carro/pecas.gd")
+const PECAS := preload("res://carro/dados/pecas.gd")
 const BP := "BUMPER_04_HEAVYCLASS_LARGE"
 
 var falhas := 0
@@ -57,8 +58,7 @@ func _initialize() -> void:
 		vistos[dir] = true
 		var pj = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("pecas.json")))
 		if not pj.has("parachoques"):
-			if not String(v.get("id", "")).begins_with("ESCORT"):
-				_falha("%s: pecas.json sem parachoques (rode o gerar_buggies)" % v.name)
+			_falha("%s: pecas.json sem parachoques (rode o gerar_buggies)" % v.name)
 			continue
 		var rally: bool = String(v.id) in ["BUGGY_12", "TRUCK_12"]
 		var lista: Dictionary = pj.parachoques
@@ -156,15 +156,21 @@ func _process(_d: float) -> bool:
 			cascos.call(com), cascos.call(fab), com.TUNE_ENGINE, fab.TUNE_ENGINE])
 		if com.mass != fab.mass or cascos.call(com) != cascos.call(fab) or com.TUNE_ENGINE != fab.TUNE_ENGINE:
 			_falha("%s: o para-choque mexeu na física (é só visual no jogo)" % nome)
-		# farol (H): as lâmpadas do para-choque
+		# farol (H): as lâmpadas do para-choque (as de fábrica ficam: o
+		# Buccaneer tem 2, farol.gd LAMPADAS_CARRO)
 		var frente_corpo: float = com.body_mi.mesh.get_aabb().end.z
 		var lamp: Array = com.farol.lampadas if com.farol else []
-		print("  %s: farol de fábrica %s, com o para-choque %d lâmpadas em z %s (carroceria até %.2f)" % [
-			nome, "sim" if fab.farol else "não", lamp.size(),
+		var n_fab: int = fab.farol.lampadas.size() if fab.farol else 0
+		var do_pc: Array = lamp.filter(func(l): return l.c.z > frente_corpo - 0.1)
+		print("  %s: farol de fábrica %d lâmpadas, com o para-choque %d em z %s (carroceria até %.2f)" % [
+			nome, n_fab, lamp.size(),
 			", ".join(lamp.map(func(l): return "%.2f" % l.c.z)), frente_corpo])
-		if fab.farol != null or lamp.size() != 4 or not lamp.all(func(l): return l.n.z > 0.5 and l.c.z > frente_corpo - 0.1):
+		var fab_esp: int = 2 if nome == "Buccaneer" else 0
+		if n_fab != fab_esp or lamp.size() != n_fab + 4 or do_pc.size() != 4 \
+				or not do_pc.all(func(l): return l.n.z > 0.5):
 			_falha("%s: as 4 lâmpadas do para-choque não entraram no farol" % nome)
-		elif com.farol.halos != 4 or com.parachoque_mi.get_children().filter(func(n): return n.name == "Lente_farol").size() != 1:
+		elif com.farol.halos != n_fab + 4 or com.parachoque_mi.get_children().filter(func(n): return n.name == "Lente_farol").size() != 1 \
+				or com.parachoque_mi.get_children().filter(func(n): return String(n.name).begins_with("Halo_farol")).size() != 4:
 			_falha("%s: lente ou brilhos do farol fora do para-choque" % nome)
 	var l3: Array = c3.farol.lampadas if c3.farol else []
 	print("  Renegade com o para-choque 3: %d lâmpadas em x %s (as do atlas chassis_comp03)" % [

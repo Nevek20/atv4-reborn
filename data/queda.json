@@ -1,0 +1,114 @@
+{
+ "clipes": {
+  "CRASH_BACKWARD": {
+   "arquivo": "other/00292_bloco.bin",
+   "dur": 0.666667,
+   "eventos": [
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ]
+   ],
+   "quadros": 21
+  },
+  "CRASH_BACKWARD_FINISH": {
+   "arquivo": "other/00293_bloco.bin",
+   "dur": 0.333333,
+   "eventos": [
+    [
+     0.28,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.349,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.28,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.349,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.12,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.12,
+     "ikBlend",
+     1.0
+    ]
+   ],
+   "quadros": 11
+  },
+  "CRASH_FORWARD": {
+   "arquivo": "other/00294_bloco.bin",
+   "dur": 0.666667,
+   "eventos": [
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ],
+    [
+     0.0,
+     "ikBlend",
+     1.0
+    ]
+   ],
+   "quadros": 21
+  },
+  "CRASH_FORWARD_FINISH": {
+   "arquivo": "other/00295_bloco.bin",
+   "dur": 0.333333,
+   "eventos": [],
+   "quadros": 11
+  },
+  "POST_CRASH_ON_BACK": {
+   "arquivo": "other/00296_bloco.bin",
+   "dur": 1.166667,
+   "eventos": [],
+   "quadros": 36
+  },
+  "POST_CRASH_ON_FRONT": {
+   "arquivo": "other/00297_bloco.bin",
+   "dur": 1.166667,
+   "eventos": [],
+   "quadros": 36
+  }
+ },
+ "fonte": "tools/piloto.py queda: HighDetail/Generic/Crash (Crash do ATV_Riding.xml)"
+}

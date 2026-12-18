@@ -1,5 +1,5 @@
 extends SceneTree
-## Pintura montada em tempo real (carro/pintura.gd, oficina): com as cores de
+## Pintura montada em tempo real (carro/visual/pintura.gd, oficina): com as cores de
 ## fábrica tem que sair IGUAL à pintura.png do gerar_pintura.py (pixel a
 ## pixel), e o C++ (FisicaCarro.compor_pintura) igual ao GDScript com cores
 ## da paleta do jogo. Logos: as peças do logos.json com os de fábrica = o
@@ -9,7 +9,7 @@ extends SceneTree
 
 
 func _initialize() -> void:
-	var P = load("res://carro/pintura.gd")
+	var P = load("res://carro/visual/pintura.gd")
 	var pal: Array[Color] = P.paleta()
 	var falhas := 0
 	var carros := 0

@@ -148,9 +148,13 @@ func montar(c) -> bool:
 ## base da pintura (gerar_pintura -> pintura.json). Sem o .json (pintura velha):
 ## a cor que mais aparece na pintura.png (a base cobre quase tudo; NOSSO)
 static func cor_base(c) -> Color:
+	if c.get("cores_pintura") and String(c.cores_pintura.get("resgatada", "")) != "":
+		var t: Texture2D = c.textura_resgatada(String(c.cores_pintura.resgatada))
+		if t:                               # pintura resgatada: a cor que mais aparece
+			return cor_dominante(t.get_image())
 	if c.get("cores_pintura") and c.cores_pintura.get("base") is Color:
-		return c.cores_pintura.base       # oficina (carro/pintura.gd)
-	var dir: String = c.model_path.get_base_dir() if c.model_path != "" else ""
+		return c.cores_pintura.base       # oficina (carro/visual/pintura.gd)
+	var dir: String = c.pasta_carro()
 	var jp := dir.path_join(c.livery_file.get_basename() + ".json")
 	if dir != "" and FileAccess.file_exists(jp):
 		var j = JSON.parse_string(FileAccess.get_file_as_string(jp))
@@ -179,7 +183,7 @@ static func cor_base(c) -> Color:
 
 ## 0x3bbd60: contato do casco em p (mundo), normal n saindo do que foi
 ## batido, v = velocidade do corpo (com outro carro: a relativa e a tabela
-## CARRO, carro/batida_carros.gd)
+## CARRO, carro/fisica/batida_carros.gd)
 func batida(p: Vector3, n: Vector3, v: Vector3, tabela: Array = MUNDO) -> void:
 	if p.distance_squared_to(ultimo) < 1.0:
 		return
@@ -331,3 +335,31 @@ func _tira(i: int) -> void:
 
 func vivas() -> int:
 	return l_pos.size()
+
+
+## a cor que mais aparece na imagem (32 x 32, 4 bits por canal): a das
+## lasquinhas numa pintura pronta (resgatada), que não tem a cor base
+static func cor_dominante(img: Image) -> Color:
+	if img == null:
+		return Color(1, 1, 1)
+	var p := img.duplicate() as Image
+	if p.is_compressed():
+		p.decompress()
+	p.clear_mipmaps()
+	p.convert(Image.FORMAT_RGB8)
+	p.resize(32, 32, Image.INTERPOLATE_NEAREST)
+	var conta := {}
+	var soma := {}
+	for y in 32:
+		for x in 32:
+			var cor := p.get_pixel(x, y)
+			var k := (cor.r8 >> 4) << 8 | (cor.g8 >> 4) << 4 | (cor.b8 >> 4)
+			conta[k] = conta.get(k, 0) + 1
+			soma[k] = (soma.get(k, Color(0, 0, 0)) as Color) + cor
+	var melhor := -1
+	for k in conta:
+		if melhor < 0 or conta[k] > conta[melhor]:
+			melhor = k
+	var s: Color = soma[melhor]
+	var n: float = conta[melhor]
+	return Color(s.r / n, s.g / n, s.b / n)

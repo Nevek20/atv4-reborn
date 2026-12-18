@@ -24,7 +24,7 @@ var falhas := 0
 
 
 func _initialize() -> void:
-	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_pecas.json"))
+	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_pecas.json"))
 	nomes = ref.keys()
 	var chao := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

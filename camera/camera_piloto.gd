@@ -47,6 +47,7 @@ const CURVA_V1 := 8.0             # m/s: daqui pra cima vira tudo
 # olhar livre
 const LIVRE_LADO := deg_to_rad(150.0)
 const LIVRE_CIMA := deg_to_rad(35.0)
+const LIVRE_BAIXO := deg_to_rad(70.0)  # pra baixo vai mais (ver o guidão e as rodas; o Matheus, dez/2026)
 const LIVRE_SUAVE := 0.08         # s
 const MOUSE_SENS := 0.005         # rad por pixel
 const ZONA_MORTA := 0.15          # analógico
@@ -179,7 +180,7 @@ func passo_quadro(dt: float, v_local: Vector3, guinada: float) -> void:
 			var ax := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
 			if ax.length() > ZONA_MORTA:
 				ax = ax.normalized() * (ax.length() - ZONA_MORTA) / (1.0 - ZONA_MORTA)
-				_livre_alvo = Vector2(-ax.x * LIVRE_LADO, -ax.y * LIVRE_CIMA)
+				_livre_alvo = Vector2(-ax.x * LIVRE_LADO, -ax.y * (LIVRE_BAIXO if ax.y > 0.0 else LIVRE_CIMA))
 	livre += (_livre_alvo - livre) * (1.0 - exp(-dt / LIVRE_SUAVE))
 	var f_b := 0.0
 	if ativo("borrao"):
@@ -198,7 +199,7 @@ func mouse_arrasto(rel: Vector2) -> void:
 	if not _mouse:
 		return
 	_livre_alvo = Vector2(clampf(_livre_alvo.x - rel.x * MOUSE_SENS, -LIVRE_LADO, LIVRE_LADO),
-		clampf(_livre_alvo.y - rel.y * MOUSE_SENS, -LIVRE_CIMA, LIVRE_CIMA))
+		clampf(_livre_alvo.y - rel.y * MOUSE_SENS, -LIVRE_BAIXO, LIVRE_CIMA))
 
 
 ## câmera do quadro: olho calibrado + cabeça + giros. b = base do carro

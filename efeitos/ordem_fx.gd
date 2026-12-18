@@ -7,7 +7,7 @@ extends Node
 ## rastro todo, até dezenas de metros): de um quadro pro outro o centro pula
 ## e duas nuvens que se cruzam na tela trocavam de ordem (a de cima virava a
 ## de baixo): a poeira e a água piscavam (Matheus, nov/2026).
-## tests/medir_ordem_fx.gd (corrida com os 8 carros): sem isto 368 trocas
+## tests/medir/medir_ordem_fx.gd (corrida com os 8 carros): sem isto 368 trocas
 ## de ordem entre efeitos que se cruzavam na tela em 80 s a 50 FPS e 569 em
 ## 40 s a 240 FPS. Agora todos os efeitos de um carro ordenam pela distância
 ## do CARRO desenhado (interpolado) mais um desempate fixo por tipo: o

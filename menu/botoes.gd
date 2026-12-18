@@ -22,10 +22,12 @@ static var FIXO := ""                   # "" = automático
 
 const NOMES_PS := ["playstation", "dualshock", "dualsense", "sony", "ps2", "ps3", "ps4", "ps5"]
 # ícone do jogo (caixa no atlas do HUD) -> ação
-const ACAO := {"cross_button": "ok", "triangle_button": "voltar", "start_button": "start"}
+# start_fe = o Start Game da pré-corrida (menu/frontend.gd): no teclado o Enter
+# já é o Select, então lá o Start é o Espaço
+const ACAO := {"cross_button": "ok", "triangle_button": "voltar", "start_button": "start", "start_fe_button": "start_fe"}
 const XBOX := {"ok": ["A", Color(0.38, 0.73, 0.26)], "voltar": ["B", Color(0.86, 0.2, 0.18)],
-	"start": ["", Color(0.9, 0.9, 0.9)]}
-const PC := {"ok": "ENTER", "voltar": "ESC", "start": "ENTER"}   # maiúsculas como os selos do jogo (L1, START)
+	"start": ["", Color(0.9, 0.9, 0.9)], "start_fe": ["", Color(0.9, 0.9, 0.9)]}
+const PC := {"ok": "ENTER", "voltar": "ESC", "start": "ENTER", "start_fe": "SPACE"}   # maiúsculas como os selos do jogo (L1, START)
 
 
 func _ready() -> void:
@@ -125,7 +127,7 @@ static func icone(e: String, acao: String, tx: Texture2D, caixas: Dictionary, fo
 		else _glifos(fontes.get("FONT_MEDIUM", []), PC[acao], LETRA_TECLA)
 	if e == "xbox":
 		var cx := _limpa_miolo(img, Vector2(img.get_width() * 0.5 + 0.5, img.get_height() * 0.455))
-		if acao == "start":
+		if acao.begins_with("start"):
 			# botão de menu: 3 tracinhos de 2 px
 			for n in 3:
 				img.fill_rect(Rect2i(int(cx.x) - 6, int(cx.y + (n - 1) * 4 - 1), 12, 2), COR_LETRA)
@@ -315,7 +317,7 @@ static func _simples(ci: CanvasItem, e: String, acao: String, r: Rect2, alfa: fl
 		var x: Array = XBOX[acao]
 		var cor: Color = x[1]
 		cor.a = alfa
-		if acao == "start":
+		if acao.begins_with("start"):
 			var w := d * 0.42
 			for k in 3:
 				var y := c.y + (k - 1) * d * 0.16

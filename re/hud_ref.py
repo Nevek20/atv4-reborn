@@ -5,7 +5,7 @@ Referência do layout do HUD tirada da RAM de um save state (4:3, PAL): pra
 cada objeto do data/hud_circuit.xml acha o quadro dele na RAM pelos 8 valores
 do Frame (alinhamentos, offsets, offset absoluto, escalas, modo; quadro+8) e
 grava a matriz (quadro+0x30: escala x/y e posição em NDC, y pra cima) em
-tests/ref_hud_4x3.json. Quadro com dados repetidos (2 objetos iguais) fica de
+tests/ref/ref_hud_4x3.json. Quadro com dados repetidos (2 objetos iguais) fica de
 fora. O tests/teste_hud.gd compara com o menu/hud_jogo.gd a 640x480.
 
 Uso: python re/hud_ref.py arquivo.p2s
@@ -44,8 +44,8 @@ def main():
             continue
         mt = struct.unpack_from("<16f", m, achados[0] - 8 + 0x30)
         out[nome] = [round(mt[0], 5), round(mt[5], 5), round(mt[12], 5), round(mt[13], 5)]
-    json.dump(out, open(os.path.join(PROJ, "tests", "ref_hud_4x3.json"), "w"), indent=1)
-    print("[+] %d quadros em tests/ref_hud_4x3.json" % len(out))
+    json.dump(out, open(os.path.join(PROJ, "tests", "ref", "ref_hud_4x3.json"), "w"), indent=1)
+    print("[+] %d quadros em tests/ref/ref_hud_4x3.json" % len(out))
 
 
 if __name__ == "__main__":

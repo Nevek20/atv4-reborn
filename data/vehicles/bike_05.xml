@@ -1,0 +1,20 @@
+<Root FileVersion="1.0000000">
+   <RigidBody Mass_non_tuned="0.102" Mass_fully_tuned="0.1"/>
+   <Engine Drive_torque_non_tuned="0.116" Drive_torque_fully_tuned="0.142" Friction_torque_non_tuned="0.011" Friction_torque_fully_tuned="0.014"/>
+   <Gearbox>
+      <Ratios Gear_R="-15.000000" Gear_1_non_tuned="36.500000" Gear_1_fully_tuned="36.500000" Gear_2_non_tuned="18.200001" Gear_2_fully_tuned="18.200001" Gear_3_non_tuned="12.199999" Gear_3_fully_tuned="12.199999" Gear_4_non_tuned="9.1000004" Gear_4_fully_tuned="9.1000004" Gear_5_non_tuned="7.3000002" Gear_5_fully_tuned="7.3000002" Final_drive_non_tuned="1.02" Final_drive_fully_tuned="1.22"/>
+      <AutoManual Change_up_rpm="8000.0000" Maximum_clutch_torque_non_tuned="0.042" Maximum_clutch_torque_fully_tuned="0.051"/>
+   </Gearbox>
+   <FrictionEllipse>
+      <FrontWheels>
+         <HalfWidth Maximum_friction_half_width="5.0000000" Minimum_friction_half_width="5.0000000"/>
+      </FrontWheels>
+      <RearWheels>
+         <HalfWidth Maximum_friction_half_width="1.847" Minimum_friction_half_width="1.847"/>
+      </RearWheels>
+   </FrictionEllipse>
+   <BasicSteering Understeer_coefficient_non_tuned="15" Understeer_coefficient_fully_tuned="12"/>
+   <PreLoad>
+      <Force_vs_speed ForceScale="29.4"/>
+   </PreLoad>
+</Root>

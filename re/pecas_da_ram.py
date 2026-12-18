@@ -3,7 +3,7 @@ pecas_da_ram.py
 ================
 Tira de um save state do PCSX2 (parado, de preferência na largada) as
 matrizes reais das peças do buggy, truck ou ATV (balanças, freios, amortecedores,
-rodas, estepe, braços e eixo de trás dos trucks e ATVs, guidão e coroa) e o curso de cada roda, no formato de tests/ref_ram_pecas.json.
+rodas, estepe, braços e eixo de trás dos trucks e ATVs, guidão e coroa) e o curso de cada roda, no formato de tests/ref/ref_ram_pecas.json.
 
 Acha os objetos cCompPlace_* pela vtable (0x5801e0..0x580898) e a classe
 pelo método +0x1c lido no exe. Veículo em 0xc7eb00 (igual nos 6 saves).

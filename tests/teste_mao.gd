@@ -2,7 +2,7 @@ extends SceneTree
 ## Confere a mão (espelho): o jogo é mão esquerda, o Godot mão direita, e o
 ## car.gd põe tudo do jogo embaixo do nó espelho. Pega lado trocado e
 ## conversão esquecida ou feita duas vezes. Nos 6 carros da RAM
-## (tests/ref_ram_pecas.json):
+## (tests/ref/ref_ram_pecas.json):
 ##  A. carroceria, volante e olho do piloto: ponto do modelo do jogo no
 ##     visual = car.corpo() da física; volante na esquerda do jogo (+X)
 ##  B. balança, freio e amortecedores: nó na tela = espelho * pose()
@@ -29,8 +29,8 @@ var ref_chao: Dictionary
 
 
 func _initialize() -> void:
-	ref_pecas = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_pecas.json"))
-	ref_chao = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_chao.json"))
+	ref_pecas = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_pecas.json"))
+	ref_chao = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_chao.json"))
 	for nome in ref_pecas:
 		# trucks (índice depois dos buggies em Main.frota()) não têm balança:
 		# as peças deles o teste_pecas confere
@@ -48,6 +48,10 @@ func _carro(i: int, susp: bool):
 	c.vehicle_id = v.id
 	c.suspension = susp
 	c.freeze = true               # sem chão: fica parado onde nasceu
+	# um longe do outro: todos no mesmo ponto, a batida carro com carro
+	# empurrava um pro outro num passo qualquer do começo e o olho (posição
+	# INTERPOLADA) ficava até 2 passos atrás (falhava às vezes, 9 a 16 cm)
+	c.position = Vector3(20.0 * root.get_child_count(), 0.0, 0.0)
 	root.add_child(c)
 	return c
 
@@ -59,9 +63,7 @@ func _falha(s: String) -> void:
 
 func _process(_dt: float) -> bool:
 	frames += 1
-	# espera uns passos de física: o olho usa a posição INTERPOLADA do modelo,
-	# que no 3º quadro às vezes ainda estava 1 passo atrás (falhava ~1 em 2
-	# vezes no Bulldog, 8.5 cm, sem nada errado no carro)
+	# espera uns passos de física: o olho usa a posição INTERPOLADA do modelo
 	if frames < 12:
 		return false
 	for p in carros:
@@ -101,9 +103,12 @@ func _conferir(nome: String, c) -> void:
 			if mi == null or not ps.has(nm):
 				continue
 			var esperado: Transform3D = ps[nm]
-			# haste de trás esticando (melhoria nossa, suspension_visual haste_estica)
+			# haste de trás esticando e câmara encolhendo (melhorias nossas,
+			# suspension_visual haste_estica e camara_encolhe)
 			if nm == "piston" and c._tem("haste_estica"):
 				esperado = c.susp_vis.haste_estica(k, esperado)
+			if nm == "chamber" and k.has("camara"):
+				esperado = c.susp_vis.camara_encolhe(k, clampf(w.x, w.min, w.max) + w.jit, esperado)
 			var e: Transform3D = base * esperado
 			var g: Transform3D = mi.global_transform
 			var err := g.origin.distance_to(e.origin)

@@ -30,7 +30,8 @@ Uso (na pasta do projeto):
 ATV (nov/2026): o mapa ATVCompMap_Generic junta ao Chassis a carenagem
 (Fairing/<FAIRING_...>/Fairing.pingu), o escapamento (Exhaust/<modelo do
 catálogo>/EXHAUST.pingu, ex. Exhaust_Level3a -> Exhaust_ATV_06) e o nerf bar
-(NerfBar/<NERFBAR_...>/NERFBAR.pingu), todos no ponto Body. Física =
+(NerfBar/<NERFBAR_...>/NERFBAR.pingu), todos no ponto Body; os 8 escapes e
+8 nerf bars do catálogo vão em escapes/ e nerfbars/ (oficina). Física =
 Setup/VehicleParams/AtV/ATV_NN.xml por cima do ATV.xml (data/vehicles/
 atv_base.xml).
 <texturas> é a pasta que o gob_tex2png.py gerou. Sem ela, procura uma pasta
@@ -40,6 +41,7 @@ textura e o carro inteiro ficaria branco).
 """
 
 import argparse
+import shutil
 import json
 import os
 import re
@@ -69,10 +71,26 @@ NOMES_TRUCK = ["Buccaneer", "Shockwave", "Shinto", "Jericho", "Punisher", "Panth
 BONUS = {
     "truck": [{"n": 13, "base": "TRUCK_04", "chassis": "CHASSIS_Truck_04", "cams": "TruckCamSet_04",
                "nome": "Lazarus", "assets": "truck_bonus", "dados": "truck_bonus"}],
+    # motos antigas (NOSSO, dez/2026, o Matheus escolheu): CHASSIS_Bike_01 e
+    # 02 (nomes em crc no archive), motos inteiras que nenhum veículo usa:
+    # plásticos, banco e escape na própria malha (so_chassi: sem carenagem e
+    # sem a peça de escape). Pintura = as prontas soltas do Generic
+    # (MXBikeFairing: vermelha 2 e azul 8, servem nas 2). Peças de fábrica e
+    # física base: a 125 2 tempos (BIKE_01) e a 250 4 tempos (BIKE_03) do jogo;
+    # a física de verdade delas é NOSSA (main.gd, stinger.xml e cyclone.xml)
+    "bike": [{"n": 11, "base": "BIKE_01", "chassis": "#73f00a07", "cams": "BikeCamSet_Generic",
+              "nome": "Stinger 125", "assets": "bike_bonus_01", "dados": "bike_bonus_01", "so_chassi": True,
+              "pintura": "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index.bog"},
+             {"n": 12, "base": "BIKE_03", "chassis": "#eaf95bbd", "cams": "BikeCamSet_Generic",
+              "nome": "Cyclone 250", "assets": "bike_bonus_02", "dados": "bike_bonus_02", "so_chassi": True,
+              "pintura": "Vehicles/Bike/Textures/Generic/MXBikeFairing_256index_blue.bog"}],
 }
 # ATVs: nome do menu do jogo (text/15205_en.txt, ATV_NN)
 NOMES_ATV = ["Nomad 250", "Misfit 250", "Warthog 350", "Hawk 350", "Ikon 450", "Baron 450",
              "Wickeedo 500", "Wildcat 650", "Scorpion 650", "Samurai 650"]
+# motos: nome do menu do jogo (text/15205_en.txt, BIKE_NN, sem o "(PRO)" como os ATVs)
+NOMES_BIKE = ["Racoon 125", "Seismo 250", "Trailhog 250", "Vandal 300", "RAW 450", "Woodski 450",
+              "Raider 450", "Phoenix 650", "Avenger 650", "Guv'nor 650"]
 CLASSES = {
     "buggy": {"id": "BUGGY", "pasta": "Buggy", "nomes": NOMES,
               "assets": lambda n: "buggy_%02d" % n, "dados": "buggy_%02d"},
@@ -80,6 +98,8 @@ CLASSES = {
               "assets": lambda n: "truck_%02d" % n, "dados": "truck_%02d"},
     "atv": {"id": "ATV", "pasta": "AtV", "nomes": NOMES_ATV, "qtd": 10,
             "assets": lambda n: "atv_%02d" % n, "dados": "atv_%02d"},
+    "bike": {"id": "BIKE", "pasta": "Bike", "cat": "Bike", "nomes": NOMES_BIKE, "qtd": 10,
+             "assets": lambda n: "bike_%02d" % n, "dados": "bike_%02d"},
 }
 # o volante vem grudado na carroceria no jogo; o tools/volante.py acha as
 # tiras dele e o pingu2obj separa num .obj próprio (melhoria do remake: ele
@@ -162,7 +182,8 @@ def mapear(unpacked, classe="buggy"):
                   assets=k["assets"](n), dados=k["dados"] % n) for n in range(1, k.get("qtd", 12) + 1)]
     for b in BONUS.get(classe, []):
         lista.append(dict(cfg[b["base"]], n=b["n"], id=b["base"], nome=b["nome"], assets=b["assets"],
-                          dados=b["dados"], chassis=b["chassis"], cams=b["cams"], bonus=True))
+                          dados=b["dados"], chassis=b["chassis"], cams=b["cams"], bonus=True,
+                          **{x: b[x] for x in ("so_chassi", "pintura") if x in b}))
     carros = []
     for c in lista:
         vid = c["id"]
@@ -192,10 +213,16 @@ def mapear(unpacked, classe="buggy"):
                 c["parachoque"] = pos
             elif tipo == "Lighting":
                 c["ponto_luzes"] = pos           # LIGHTRIG (barra de luz do teto)
+            elif tipo == "HandGuard":
+                c["ponto_protetor_mao"] = pos    # moto: Handlebar (gira com o guidão)
+            elif tipo == "SkidPlate":
+                c["ponto_protetor_carter"] = pos # moto: Body
             elif tipo in ("Fairing", "Exhaust", "Nerfbar"):
+                if c.get("so_chassi"):
+                    continue                     # moto antiga: tudo na malha do quadro
                 # ATV: peça escolhida na DefaultConfig, modelo pelo catálogo
                 comp = c.get({"Fairing": "fairing", "Exhaust": "exhaust", "Nerfbar": "nerfbar"}[tipo], "")
-                mod = modelo_catalogo(k["id"], comp) or comp
+                mod = modelo_catalogo(k.get("cat", k["id"]), comp) or comp
                 if not mod or mod == "NOT_INSTALLED":
                     continue
                 pasta = {"Fairing": "Fairing", "Exhaust": "Exhaust", "Nerfbar": "NerfBar"}[tipo]
@@ -235,10 +262,11 @@ def copiar(dados, dst):
 # A TYRE_DIRT_BUDGET (com cravos, a da tela de seleção) entra também: o carro
 # de fábrica usa ela como melhoria NOSSA (pedido do Matheus, nov/2026).
 def catalogo_pneus(unpacked, classe):
-    """{componente: modelo da corrida} dos pneus da classe (Buggy, Truck)"""
+    """{componente: modelo da corrida} dos pneus da classe (Buggy, Truck,
+    AtV: no XML a classe é "ATV", por isso sem diferenciar maiúscula)"""
     import xml.etree.ElementTree as ET
     raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
-    c = raiz.find(classe)
+    c = next((e for e in raiz if e.tag.lower() == classe.lower()), None)
     t = c.find("Tire") if c is not None else None
     return {e.get("mComponentName"): e.get("mInGameModelName") for e in (t if t is not None else [])}
 
@@ -252,7 +280,12 @@ def pneus_da_roda(arqs, unpacked, pasta, roda):
         h = "%08x" % (zlib.crc32(("%s_%s" % (modelo, tam)).lower().encode()) ^ 0xFFFFFFFF)
         r = {}
         for lado in ("FrontWheel", "RearWheel"):
-            b = bloco(arqs, "Vehicles/%s/%s/Wheel/#%s/%s.pingu" % (pasta, LOD, h, lado))
+            # buggy / truck: TYRE_<modelo>_<tamanho>, pasta só com o #crc. ATV:
+            # o modelo já é a pasta inteira (TYRE_DIRT_BUDGET_ATV, com nome no
+            # archive; a roda de fábrica é a Wheel_Generic, um tamanho só)
+            b = bloco(arqs, "Vehicles/%s/%s/Wheel/%s/%s.pingu" % (pasta, LOD, modelo, lado))
+            if b is None:
+                b = bloco(arqs, "Vehicles/%s/%s/Wheel/#%s/%s.pingu" % (pasta, LOD, h, lado))
             if b is not None:
                 r[lado] = b
         if len(r) == 2:
@@ -260,26 +293,40 @@ def pneus_da_roda(arqs, unpacked, pasta, roda):
     return out
 
 
-# aros compráveis (catálogo, Alloy WHEEL_01..07 -> Wheel_Heavyclass_0N): no
-# jogo é só a textura do material ALLOY das rodas (a ALLOY de fábrica é igual
-# pixel a pixel à IG_WHEEL_HEAVYCLASS_01). Copia as da classe pra rodas/.
+# aros compráveis (catálogo, Alloy): no jogo é só a textura do material ALLOY
+# das rodas, trocada pela IG_<mInGameModelName> do aro. Buggy e truck: WHEEL_01..07
+# -> IG_WHEEL_HEAVYCLASS_0N (a ALLOY de fábrica é igual pixel a pixel à 01). ATV:
+# WHEEL_Douglas_Alloy_0N e os ITP (a ALLOY do modelo, 5 furos, nem carrega: na
+# RAM da largada da CL01 estão a Douglas_Alloy_04 dos rivais de fábrica e a
+# ITP_C-Series_Cast do Matheus, nov/2026). Copia as da classe pra rodas/.
 def aros(unpacked, texturas, pasta, rodas_dir):
     """{componente: png em rodas_dir} dos aros da classe"""
     import glob
     import shutil
+    import zlib
     import xml.etree.ElementTree as ET
     raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
-    c = raiz.find(pasta)
+    c = next((e for e in raiz if e.tag.lower() == pasta.lower()), None)      # "ATV" x pasta "AtV"
     al = c.find("Alloy") if c is not None else None
     arqs = ler_arquivos()
     out = {}
     lista = [(e.get("mComponentName"), e.get("mInGameModelName")) for e in (al if al is not None else [])]
     # NOSSO: a IG_WHEEL_HEAVYCLASS_08 está pronta no archive (buggy e truck)
-    # mas o catálogo não lista; entra como aro extra (o Matheus pediu)
+    # mas o catálogo não lista; entra como aro extra (o Matheus pediu). No ATV
+    # não existe (o laço pula)
     lista.append(("WHEEL_08", "Wheel_Heavyclass_08"))
     for comp, modelo in lista:
-        nome = "IG_" + modelo.upper()
-        f = arqs.get(("Vehicles/%s/Textures/Wheel/%s.bog" % (pasta, nome)).lower())
+        pasta_tex = "Vehicles/%s/Textures/Wheel" % pasta
+        nome = "IG_%s.bog" % modelo
+        f = arqs.get(("%s/%s" % (pasta_tex, nome)).lower())
+        if not f:
+            # nome só como #crc32(minúsculo) ^ 0xFFFFFFFF, sem o bit 0 (a flag
+            # de comprimido do índice): IG_WHEEL_ITP_C-Series_Cast = #2b901fea
+            h = (zlib.crc32(nome.lower().encode()) ^ 0xFFFFFFFF) & ~1
+            for b in (h, h | 1):
+                f = arqs.get(("%s/#%08x" % (pasta_tex, b)).lower())
+                if f:
+                    break
         if not f:
             continue
         base = os.path.splitext(os.path.basename(f[0]))[0]          # 22398_IG_WHEEL_HEAVYCLASS_01
@@ -293,52 +340,129 @@ def aros(unpacked, texturas, pasta, rodas_dir):
     return out
 
 
-# para-choques compráveis (catálogo, Bumper: BUMPER_0N_HEAVYCLASS_LARGE, só
-# visual, mIsPhysical="false"): /Vehicles/<classe>/Models_4K/Bumper/<modelo>/
-# FrontBumper.pingu, já no frame do ponto BUMPER (matriz identidade no .pts)
-def parachoques(arqs, unpacked, pasta):
-    """{componente: bloco} dos para-choques da classe (sem o NOT_INSTALLED)"""
+def _classe_cat(raiz, pasta):
+    """seção da classe no catálogo (14882_root.xml): a tag é ATV e a pasta
+    AtV (até dez/2026 o find(pasta) não achava e o ATV ficava sem peças)"""
+    for c in raiz:
+        if c.tag.lower() == pasta.lower():
+            return c
+    return None
+
+
+def nomes_sem_pfn(bloco_):
+    """lista de texturas de um modelo cujo .pfn não tem bloco próprio no
+    archive (protetor de mão 01 e 02 da moto): o pingu2obj pegava a do bloco
+    raw anterior (a carenagem da Guv'nor, que começa com "white", a pintura).
+    Só com UMA textura na pasta do modelo (não dá pra saber a ordem de mais):
+    [ela, GEN_Dirt_Mud] como o .pfn do 03 ("HANDGUARD\nGEN_Dirt_Mud").
+    None = o pingu2obj acha sozinho"""
+    linhas = [ln.rstrip("\n").split("\t") for ln in open(os.path.join(PROJ, "data", "arquivos.tsv"), encoding="utf-8")
+              if not ln.startswith("#")]
+    cam = next((c[0] for c in linhas if len(c) >= 5 and c[4] == "other/%d_bloco.bin" % bloco_), None)
+    if cam is None:
+        return None
+    pasta = cam.rsplit("/", 1)[0] + "/"
+    pfn = next((c for c in linhas if c[0].lower() == cam.lower()[:-len(".pingu")] + ".pfn"), None)
+    if pfn is None or pfn[4]:
+        return None
+    bogs = [c[0][len(pasta):-len(".bog")] for c in linhas if c[0].startswith(pasta) and c[0].endswith(".bog")
+            and "/" not in c[0][len(pasta):]]
+    return [bogs[0], "GEN_Dirt_Mud"] if len(bogs) == 1 else None
+
+
+def modelos_catalogo(arqs, unpacked, pasta, slot, sub, arquivo):
+    """{componente: bloco} de um slot do catálogo da classe (sem o
+    NOT_INSTALLED): /Vehicles/<classe>/Models_4K/<sub>/<mInGameModelName>/
+    <arquivo>.pingu (o bloco() não liga pra maiúscula)"""
     import xml.etree.ElementTree as ET
     raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
-    c = raiz.find(pasta)
-    bp = c.find("Bumper") if c is not None else None
+    c = _classe_cat(raiz, pasta)
+    sl = c.find(slot) if c is not None else None
     out = {}
-    for e in (bp if bp is not None else []):
+    for e in (sl if sl is not None else []):
         comp, modelo = e.get("mComponentName"), e.get("mInGameModelName")
         if comp == "NOT_INSTALLED":
             continue
-        b = bloco(arqs, "Vehicles/%s/%s/Bumper/%s/FrontBumper.pingu" % (pasta, LOD, modelo))
+        b = bloco(arqs, "Vehicles/%s/%s/%s/%s/%s.pingu" % (pasta, LOD, sub, modelo, arquivo))
         if b is not None:
             out[comp] = b
     return out
+
+
+# para-choques compráveis (catálogo, Bumper: BUMPER_0N_HEAVYCLASS_LARGE, só
+# visual, mIsPhysical="false"): /Vehicles/<classe>/Models_4K/Bumper/<modelo>/
+# FrontBumper.pingu, já no frame do ponto BUMPER (matriz identidade no .pts).
+# ATV: BUMPER_ATV_ACMOD/DGMOD_01..04 no ponto Body (cCompPlace_Body)
+def parachoques(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "Bumper", "Bumper", "FrontBumper")
 
 
 # barras de luz compráveis (catálogo, Lighting: LIGHTRIG_0N_HEAVYCLASS_<LARGE|
 # SMALL>, só visual): o tamanho vem do carro (vehicles.xml LightRigCategory),
-# /Vehicles/<classe>/Models_4K/Lighting/<modelo>/LIGHTING.pingu no ponto LIGHTRIG
+# /Vehicles/<classe>/Models_4K/Lighting/<modelo>/LIGHTING.pingu no ponto
+# LIGHTRIG. ATV: LIGHTRIG_ATV_01..03, sem tamanho, no ponto Body
 def luzes(arqs, unpacked, pasta):
-    """{componente: bloco} das barras de luz da classe (os 2 tamanhos)"""
+    return modelos_catalogo(arqs, unpacked, pasta, "Lighting", "Lighting", "LIGHTING")
+
+
+# ATV: escapamento (o modelo segue a peça comprada: Exhaust_Level3a ->
+# Exhaust_ATV_06) e nerf bar (NERFBAR_ATV_NEW_01..08, só visual), no Body
+def escapes(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "Exhaust", "Exhaust", "EXHAUST")
+
+
+def nerfbars(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "Nerfbar", "NerfBar", "NERFBAR")
+
+
+# moto: protetor de mão (HandGuard, no Handlebar: gira com o guidão) e de
+# cárter (SkidPlate, no Body), da loja do jogo (catálogo, 750 cada), só
+# visuais. Os modelos já vêm no frame do modelo (como o HANDLEBARS)
+def protetores_mao(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "HandGuard", "HandGuard", "HANDGUARD")
+
+
+def protetores_carter(arqs, unpacked, pasta):
+    return modelos_catalogo(arqs, unpacked, pasta, "SkidPlate", "SkidPlate", "SKIDPLATE")
+
+
+# ATV (NOSSO, oficina "Chassi"): os chassis do catálogo CHASSIS_ATV_01..08
+# (os 10 ATVs só usam o 01, 2 tempos, e o 02, 4 tempos; 03 a 08 ficaram sem
+# dono). As peças do quadro pelo mapa (como o mapear) e o Body.pts cru. Os
+# CHASSIS_AI_* e o Mid já têm escape e nerf bar na malha: ficam de fora
+def chassis_atv(arqs, unpacked, pasta, mapa):
+    """{chassis: {"pecas": {posição: bloco}, "pontos": bloco}}"""
     import xml.etree.ElementTree as ET
     raiz = ET.parse(os.path.join(unpacked, "xml", "14882_root.xml")).getroot()
-    c = raiz.find(pasta)
-    lt = c.find("Lighting") if c is not None else None
+    c = _classe_cat(raiz, pasta)
+    sl = c.find("Chassis") if c is not None else None
     out = {}
-    for e in (lt if lt is not None else []):
-        comp, modelo = e.get("mComponentName"), e.get("mInGameModelName")
-        if comp == "NOT_INSTALLED":
+    for e in (sl if sl is not None else []):
+        ch = e.get("mInGameModelName")
+        if not re.match(r"CHASSIS_ATV_\d\d$", ch):
             continue
-        b = bloco(arqs, "Vehicles/%s/%s/Lighting/%s/LIGHTING.pingu" % (pasta, LOD, modelo))
-        if b is not None:
-            out[comp] = b
+        base = "Vehicles/%s/%s/Chassis/%s/" % (pasta, LOD, ch)
+        pts = bloco(arqs, base + "Body.pts")
+        pecas = {}
+        for tipo, model, pos, _ in mapa_high(unpacked, mapa):
+            if tipo != "Chassis":
+                continue
+            b = bloco(arqs, base + model + ".pingu")
+            if b is not None:
+                pecas[pos if pos not in pecas else pos + "/" + model] = b
+        if pts is not None and "Body" in pecas:
+            out[ch] = {"pecas": pecas, "pontos": pts}
     return out
 
 
-def pingu(unpacked, tex, bloco_, out, split=()):
+def pingu(unpacked, tex, bloco_, out, split=(), nomes=None):
     cmd = [sys.executable, os.path.join(AQUI, "pingu2obj.py"),
            os.path.join(unpacked, "other", "%d_bloco.bin" % bloco_),
            "--out", out, "--tex", tex, "--copy-tex"]
     for s in split:
         cmd += ["--split", s]
+    if nomes:
+        cmd += ["--nomes", ",".join(nomes)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         print(r.stdout, r.stderr)
@@ -390,6 +514,30 @@ def main():
         os.makedirs(lz_dir, exist_ok=True)
         for b in lista_lz.values():
             pingu(a.unpacked, a.texturas, b, lz_dir)
+    # ATV: escapamentos e nerf bars do catálogo (pastas da frota, como as rodas)
+    lista_esc = escapes(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
+    lista_nb = nerfbars(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
+    # moto: protetores de mão e de cárter do catálogo
+    lista_pm = protetores_mao(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
+    lista_pca = protetores_carter(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"])
+    for d, lista in (("escapes", lista_esc), ("nerfbars", lista_nb), ("protetores_mao", lista_pm),
+                     ("protetores_carter", lista_pca)):
+        if lista:
+            os.makedirs(os.path.join(a.assets, d), exist_ok=True)
+            for b in lista.values():
+                pingu(a.unpacked, a.texturas, b, os.path.join(a.assets, d), nomes=nomes_sem_pfn(b))
+    # ATV: os 8 chassis (oficina "Chassi", NOSSO) numa pasta da frota
+    lista_ch = chassis_atv(ler_arquivos(), a.unpacked, CLASSES[a.classe]["pasta"], carros[0]["mapa"]) \
+        if a.classe == "atv" else {}
+    ch_dir = os.path.join(a.assets, "chassis_atv")
+    if lista_ch:
+        os.makedirs(ch_dir, exist_ok=True)
+        for ch in lista_ch.values():
+            for b in ch["pecas"].values():
+                pingu(a.unpacked, a.texturas, b, ch_dir)
+            with open(os.path.join(a.unpacked, "other", "%d_bloco.bin" % ch["pontos"]), "rb") as f, \
+                    open(os.path.join(ch_dir, "%d_pontos.bin" % ch["pontos"]), "wb") as g:
+                g.write(f.read())
     falhas_pintura = []
     dados = os.path.join(PROJ, "data", "vehicles")
     for c in carros:
@@ -420,8 +568,21 @@ def main():
                 if b not in feitas:
                     pingu(a.unpacked, a.texturas, b, rodas_dir)
                     feitas.add(b)
-        r = subprocess.run([sys.executable, os.path.join(AQUI, "gerar_pintura.py"),
-                            a.unpacked, c["id"], out, "--chassis", c["chassis"]])
+        if c.get("pintura"):
+            # moto antiga: a pintura pronta do jogo (sem camadas), pelo arquivos.tsv
+            png = None
+            for ln in open(os.path.join(PROJ, "data", "arquivos.tsv"), encoding="utf-8"):
+                col = ln.rstrip("\n").split("\t")
+                if col[0] == c["pintura"] and len(col) >= 5:
+                    png = os.path.join(a.texturas, os.path.splitext(os.path.basename(col[4]))[0] + ".png")
+            if png and os.path.isfile(png):
+                shutil.copyfile(png, os.path.join(out, "pintura.png"))
+            else:
+                falhas_pintura.append(c["nome"])
+            r = subprocess.CompletedProcess([], 0)
+        else:
+            r = subprocess.run([sys.executable, os.path.join(AQUI, "gerar_pintura.py"),
+                                a.unpacked, c["id"], out, "--chassis", c["chassis"]])
         if r.returncode != 0:
             # sem pintura.png o carro fica todo branco (textura "white"); até
             # nov/2026 a falha passava calada (Fireball sem pintura)
@@ -438,9 +599,27 @@ def main():
             "parachoques": {k: "../parachoques/%d_bloco.obj" % b for k, b in lista_pc.items()} if c.get("parachoque") else {},
             "ponto_parachoque": c.get("parachoque", ""),
             # barras de luz do tamanho do carro (LightRigCategory)
+            # (as do ATV não têm tamanho: todas)
             "luzes": {k: "../luzes/%d_bloco.obj" % b for k, b in lista_lz.items()
-                      if c.get("luzes") and k.endswith("_" + c["luzes"])} if c.get("ponto_luzes") else {},
+                      if not k.endswith(("_LARGE", "_SMALL")) or (c.get("luzes") and k.endswith("_" + c["luzes"]))}
+                     if c.get("ponto_luzes") else {},
             "ponto_luzes": c.get("ponto_luzes", ""),
+            # ATV: o modelo do escape segue a peça Exhaust, o nerf bar a Nerfbar
+            "escapes": {k: "../escapes/%d_bloco.obj" % b for k, b in lista_esc.items()}
+                       if "Body/Exhaust" in c["pecas"] else {},
+            "nerfbars": {k: "../nerfbars/%d_bloco.obj" % b for k, b in lista_nb.items()}
+                        if "Body/Nerfbar" in c["pecas"] else {},
+            # moto: protetores de mão (no guidão) e de cárter (no corpo)
+            "protetores_mao": {k: "../protetores_mao/%d_bloco.obj" % b for k, b in lista_pm.items()}
+                              if c.get("ponto_protetor_mao") else {},
+            "ponto_protetor_mao": c.get("ponto_protetor_mao", ""),
+            "protetores_carter": {k: "../protetores_carter/%d_bloco.obj" % b for k, b in lista_pca.items()}
+                                 if c.get("ponto_protetor_carter") else {},
+            "ponto_protetor_carter": c.get("ponto_protetor_carter", ""),
+            # ATV (NOSSO): peças do quadro e pontos de cada chassi do catálogo
+            "chassis_atv": {ch: {"pecas": {pos: "../chassis_atv/%d_bloco.obj" % b for pos, b in v["pecas"].items()},
+                             "pontos": "../chassis_atv/%d_pontos.bin" % v["pontos"]}
+                        for ch, v in lista_ch.items()},
             # RallyCompMap põe a roda em FrontLeftWheel (sem balança no meio).
             # Pela da frente: o ATV tem FrontLeftFrameWheel (balança, 0x220f08)
             # e RearLeftWheel (a de trás já é a do rally sem canto)
@@ -463,11 +642,13 @@ def main():
         pts = open(os.path.join(a.unpacked, "other", "%d_bloco.bin" % c["pontos"]), "rb").read()
         copiar(pts, os.path.join(dados, c["dados"] + "_points.bin"))
         print("[+] %s em %s" % (c["nome"], out))
-    # a base da classe (o jogo carrega ela e o do veículo por cima): ATV.xml
-    if a.classe == "atv":
-        f = ler_arquivos().get("setup/vehicleparams/atv/atv.xml")
+    # a base da classe (o jogo carrega ela e o do veículo por cima): ATV.xml, BIKE.xml
+    base = {"atv": ("setup/vehicleparams/atv/atv.xml", "atv_base.xml"),
+            "bike": ("setup/vehicleparams/bike/bike.xml", "bike_base.xml")}.get(a.classe)
+    if base:
+        f = ler_arquivos().get(base[0])
         if f:
-            copiar(_ler_fonte(a.unpacked, f[0]).replace(b"\r\n", b"\n"), os.path.join(dados, "atv_base.xml"))
+            copiar(_ler_fonte(a.unpacked, f[0]).replace(b"\r\n", b"\n"), os.path.join(dados, base[1]))
     # catálogo de peças do jogo (pneus, aros...): o Godot lista os pneus por ele
     copiar(open(os.path.join(a.unpacked, "xml", "14882_root.xml"), "rb").read().replace(b"\r\n", b"\n"),
            os.path.join(PROJ, "data", "componentes.xml"))

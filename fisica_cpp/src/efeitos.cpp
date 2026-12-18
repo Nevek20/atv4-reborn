@@ -1,4 +1,4 @@
-// Tremida das rodas e vibração em C++ (porta do carro/carro_montagem.gd:
+// Tremida das rodas e vibração em C++ (porta do carro/camadas/carro_efeitos.gd:
 // _wheel_jitter e _vibracao, um depois do outro como no car.gd). O sorteio é
 // o global do Godot (randf/randf_range), na mesma ordem: sai igual.
 #include "fisica_carro.h"
@@ -35,13 +35,13 @@ void FisicaCarro::tremida(double dt, double v_l, double v_f) {
 		w[S_JIT] = 0.0;
 	}
 	double jitter_chao = 0.0;
-	if (jo.size() == 4) {
+	if (jo.size() >= 2) {
 		Object *terrain = c->get(S_TERRAIN);
 		double surf = c->get(S_SURF);
 		double spd_ground = c->get(S_SPD_G);
 		int64_t seed = c->get(S_SEED);
 		int no_chao = 0;
-		for (int k = 0; k < 3; k++) {
+		for (int k = 0; k < 3 && k < jo.size(); k++) {   // o jogo pula a 4ª (0x202760; moto: as 2)
 			Dictionary w = wd[(int64_t)jo[k]];
 			if (!(bool)w[N.hit]) {
 				continue;
@@ -65,9 +65,11 @@ void FisicaCarro::tremida(double dt, double v_l, double v_f) {
 			seed = (seed * 31415821 + 1) & 0x3FFFFFFF;
 			w[S_JIT] = amp * ((double)seed * 0.075 / 1073741824.0 - 0.0375);
 		}
-		Dictionary w3 = wd[(int64_t)jo[3]];
-		Dictionary w1 = wd[(int64_t)jo[1]];
-		w3[S_JIT] = w1[S_JIT];
+		if (jo.size() == 4) {
+			Dictionary w3 = wd[(int64_t)jo[3]];
+			Dictionary w1 = wd[(int64_t)jo[1]];
+			w3[S_JIT] = w1[S_JIT];
+		}
 		if (no_chao > 0) {
 			jitter_chao /= no_chao;
 		}
@@ -122,7 +124,7 @@ void FisicaCarro::tremida(double dt, double v_l, double v_f) {
 	Array susp_ant = c->get(S_SUSP_ANT);
 	Array susp_acima = c->get(S_SUSP_ACIMA);
 	double media = 0.0;
-	if (jo.size() == 4 && susp_ant.size() >= 2) {
+	if (jo.size() >= 2 && susp_ant.size() >= 2) {
 		for (int k = 0; k < 2; k++) {
 			Dictionary w = wd[(int64_t)jo[k]];
 			double d = 0.0;

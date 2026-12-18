@@ -156,7 +156,8 @@ def read_batches(d):
     """lotes de material do cabeçalho do pingu: registros de 0x50 bytes
     a partir de 0xd0. Campo +0x14 = slot de textura (-1 = sem textura),
     +0x28 = onde o lote começa, +0x48 = quantas tiras ele tem, +0x08 = quantas
-    texturas e +0x18 = slot da 2ª (camada, pelo 2º UV)."""
+    texturas e +0x18 = slot da 2ª (camada, pelo 2º UV). "indice" = posição
+    no cabeçalho (os primeiros 0xBC são da 1ª parte, ver rx01_objetos)."""
     if d[0x10:0x18] != b"gniPi2SP":
         return []
     # 0xBC conta só parte dos lotes; o total fica em 0xAC (no Sphinx, 21531:
@@ -172,7 +173,7 @@ def read_batches(d):
         w = struct.unpack_from("<20I", d, o)
         slot = w[5] if w[5] != 0xFFFFFFFF else -1
         camada = w[6] if w[2] >= 2 and w[6] != 0xFFFFFFFF else -1
-        out.append({"slot": slot, "camada": camada, "start": w[10], "strips": w[18]})
+        out.append({"slot": slot, "camada": camada, "start": w[10], "strips": w[18], "indice": i})
     out.sort(key=lambda b: b["start"])
     return out
 
@@ -224,9 +225,10 @@ def texture_names(model_path):
                 data = open(os.path.join(raw_dir, f), "rb").read()
                 # carenagem do ATV (17835r): a lista vem depois de blocos de
                 # pontos ("POINT 1.00", n em +16, n x 80 bytes, zeros até 16);
-                # colado no binário o 1º nome ("white", a pintura) sumia e as
-                # texturas escorregavam um slot
-                if data.startswith(b"POINT"):
+                # carenagem da Avenger (19105r): depois de um cabeçalho
+                # binário com zeros. Colado no binário o 1º nome ("white", a
+                # pintura) sumia e as texturas escorregavam um slot
+                if b"\0" in data:
                     data = data[data.rfind(b"\0") + 1:]
                 names = [n.strip().decode("latin-1") for n in data.split(b"\n")]
                 names = [n for n in names if n and all(32 <= ord(c) < 127 for c in n)]
@@ -373,13 +375,16 @@ def to_obj(strips, name, slots=None, mtl_name=None, mat_names=None, uv2=False):
     return "\n".join(lines) + "\n", base, len(faces)
 
 
-def build_materials(path, d, strips, out_dir, tex_dir, copy_tex=False):
-    """devolve (slots por tira, {slot: nome_material}, texto do .mtl, relatório)"""
+def build_materials(path, d, strips, out_dir, tex_dir, copy_tex=False, nomes=None):
+    """devolve (slots por tira, {slot: nome_material}, texto do .mtl, relatório).
+    nomes = a lista de texturas forçada (o .pfn do modelo sem bloco próprio)"""
     batches = read_batches(d)
     slots = assign_batches(strips, batches)
     if not batches or slots[0] is None and len(set(slots)) == 1:
         return None, None, None, []
     model_idx, names = texture_names(path)
+    if nomes:
+        names = nomes
     mats, mtl, report = {}, ["# materiais gerados pelo pingu2obj.py"], []
     for slot in sorted(set(s for s in slots if s is not None)):
         if slot < 0:
@@ -421,6 +426,9 @@ def main():
     ap.add_argument("--no-mtl", action="store_true", help="não gera materiais")
     ap.add_argument("--copy-tex", action="store_true",
                     help="copia os PNGs usados pra pasta de saída (bom pra um modelo só)")
+    ap.add_argument("--nomes", default="",
+                    help="lista de texturas do modelo (vírgula), no lugar da do bloco raw "
+                         "anterior (modelo cujo .pfn não tem bloco próprio)")
     ap.add_argument("--split", action="append", default=[], metavar="NOME:TIRAS",
                     help="separa tiras num .obj próprio (peça móvel). "
                          "Ex: --split volante:44,53,54,234-242")
@@ -442,7 +450,8 @@ def main():
         slots = mats = mtl = None
         report = []
         if not args.no_mtl:
-            slots, mats, mtl, report = build_materials(f, d, strips, args.out, args.tex, args.copy_tex)
+            slots, mats, mtl, report = build_materials(f, d, strips, args.out, args.tex, args.copy_tex,
+                                                       [n for n in args.nomes.split(",") if n])
         # o Godot só reimporta o .obj quando ELE muda (o .mtl não conta): a
         # assinatura do .mtl vai num comentário, senão um .mtl novo (com
         # textura) fica com o material velho importado (sem textura, branco)

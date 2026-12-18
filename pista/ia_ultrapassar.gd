@@ -507,7 +507,7 @@ static func _atualiza(ia, x: Dictionary, fase: int, dt: float) -> int:
 			else:
 				_anda(x, f5.lat1, OLHA)
 			# 0x361d20: a cada 4..4.5 s sorteados a fase 0 zera o relógio
-			if fase == 0 and f5.t >= 4.0 + randf() * 0.5:
+			if fase == 0 and f5.t >= 4.0 + ia.rng.randf() * 0.5:
 				f5.t = 0.0
 			return fase
 		2:

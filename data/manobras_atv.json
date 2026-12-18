@@ -1,0 +1,826 @@
+{
+ "clipes": {
+  "BarHop_Starfish_Into": {
+   "arquivo": "other/00148_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.08,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "Carothers_Varial": {
+   "arquivo": "other/00150_bloco.bin",
+   "dur": 2.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     3.0
+    ],
+    [
+     0.68,
+     "IK_Control",
+     1.0
+    ],
+    [
+     2.16,
+     "IK_Control",
+     4.0
+    ],
+    [
+     2.4,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.0,
+     "Loop_Frame_Control",
+     0.0
+    ],
+    [
+     2.4,
+     "Loop_Frame_Control",
+     0.0
+    ],
+    [
+     0.0,
+     "Trick_Frame_Control",
+     0.0
+    ],
+    [
+     2.4,
+     "Trick_Frame_Control",
+     0.0
+    ],
+    [
+     0.0,
+     "Return_Frame_Control",
+     0.0
+    ],
+    [
+     2.4,
+     "Return_Frame_Control",
+     0.0
+    ]
+   ],
+   "quadros": 61
+  },
+  "Cliffhanger_Into": {
+   "arquivo": "other/00151_bloco.bin",
+   "dur": 1.166667,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     11.0
+    ],
+    [
+     0.44,
+     "IK_Control",
+     5.0
+    ]
+   ],
+   "quadros": 36
+  },
+  "DeadBody_Into": {
+   "arquivo": "other/00155_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.16,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "Front_Varial": {
+   "arquivo": "other/00157_bloco.bin",
+   "dur": 1.333333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.04,
+     "IK_Control",
+     9.0
+    ],
+    [
+     0.2,
+     "IK_Control",
+     1.0
+    ],
+    [
+     0.24,
+     "IK_Control",
+     7.0
+    ],
+    [
+     0.68,
+     "IK_Control",
+     3.0
+    ],
+    [
+     1.24,
+     "IK_Control",
+     8.0
+    ],
+    [
+     1.28,
+     "IK_Control",
+     0.0
+    ],
+    [
+     1.6,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 41
+  },
+  "HartAttack_Into": {
+   "arquivo": "other/00158_bloco.bin",
+   "dur": 1.166667,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.04,
+     "IK_Control",
+     1.0
+    ],
+    [
+     0.12,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 36
+  },
+  "HartAttack_Out": {
+   "arquivo": "other/00159_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.52,
+     "IK_Control",
+     10.0
+    ],
+    [
+     0.6,
+     "IK_Control",
+     0.0
+    ],
+    [
+     0.8,
+     "IK_Control",
+     12.0
+    ],
+    [
+     1.0,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "HeelClicker": {
+   "arquivo": "other/00160_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.28,
+     "IK_Control",
+     11.0
+    ],
+    [
+     1.04,
+     "IK_Control",
+     10.0
+    ],
+    [
+     1.2,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "HolyMan_Into": {
+   "arquivo": "other/00161_bloco.bin",
+   "dur": 1.333333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.12,
+     "IK_Control",
+     11.0
+    ],
+    [
+     0.6,
+     "IK_Control",
+     5.0
+    ]
+   ],
+   "quadros": 41
+  },
+  "HolyMan_Out": {
+   "arquivo": "other/00162_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.4,
+     "IK_Control",
+     4.0
+    ],
+    [
+     0.88,
+     "IK_Control",
+     10.0
+    ],
+    [
+     1.0,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "Indian_Air_Into": {
+   "arquivo": "other/00163_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "Indian_Air_Out": {
+   "arquivo": "other/00164_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.92,
+     "IK_Control",
+     10.0
+    ],
+    [
+     1.0,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "LazyBoy_Into": {
+   "arquivo": "other/00165_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.2,
+     "IK_Control",
+     11.0
+    ],
+    [
+     0.56,
+     "IK_Control",
+     5.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "NacNac_Into": {
+   "arquivo": "other/00167_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "NacNac_Out": {
+   "arquivo": "other/00168_bloco.bin",
+   "dur": 0.666667,
+   "eventos": [
+    [
+     0.76,
+     "IK_Control",
+     10.0
+    ],
+    [
+     0.8,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 21
+  },
+  "NoFooted_Nac_Into": {
+   "arquivo": "other/00169_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.24,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "NoFooted_Nac_Out": {
+   "arquivo": "other/00170_bloco.bin",
+   "dur": 0.666667,
+   "eventos": [
+    [
+     0.64,
+     "IK_Control",
+     10.0
+    ],
+    [
+     0.8,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 21
+  },
+  "No_Hander_Into": {
+   "arquivo": "other/00173_bloco.bin",
+   "dur": 1.166667,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     5.0
+    ]
+   ],
+   "quadros": 36
+  },
+  "Nothing_Into": {
+   "arquivo": "other/00171_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.24,
+     "IK_Control",
+     11.0
+    ],
+    [
+     0.36,
+     "IK_Control",
+     5.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "OneHander_CatNac_Into": {
+   "arquivo": "other/00175_bloco.bin",
+   "dur": 1.166667,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     7.0
+    ],
+    [
+     0.24,
+     "IK_Control",
+     9.0
+    ],
+    [
+     0.56,
+     "IK_Control",
+     1.0
+    ]
+   ],
+   "quadros": 36
+  },
+  "OneHander_CatNac_Out": {
+   "arquivo": "other/00176_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.2,
+     "IK_Control",
+     6.0
+    ],
+    [
+     0.92,
+     "IK_Control",
+     10.0
+    ],
+    [
+     1.0,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "Pendulum": {
+   "arquivo": "other/00177_bloco.bin",
+   "dur": 1.333333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     11.0
+    ],
+    [
+     0.76,
+     "IK_Control",
+     11.0
+    ],
+    [
+     1.52,
+     "IK_Control",
+     10.0
+    ],
+    [
+     1.6,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 41
+  },
+  "PointBack_Into": {
+   "arquivo": "other/00178_bloco.bin",
+   "dur": 0.666667,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.04,
+     "IK_Control",
+     3.0
+    ],
+    [
+     0.12,
+     "IK_Control",
+     9.0
+    ]
+   ],
+   "quadros": 21
+  },
+  "RockSolid_Into": {
+   "arquivo": "other/00180_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.16,
+     "IK_Control",
+     5.0
+    ],
+    [
+     0.28,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "Rodeo_Into": {
+   "arquivo": "other/00182_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.24,
+     "IK_Control",
+     11.0
+    ],
+    [
+     0.32,
+     "IK_Control",
+     3.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "Rodeo_Out": {
+   "arquivo": "other/00183_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.64,
+     "IK_Control",
+     6.0
+    ],
+    [
+     0.8,
+     "IK_Control",
+     8.0
+    ],
+    [
+     1.04,
+     "IK_Control",
+     2.0
+    ],
+    [
+     1.2,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "RunningMan": {
+   "arquivo": "other/00186_bloco.bin",
+   "dur": 1.833333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.04,
+     "IK_Control",
+     11.0
+    ],
+    [
+     1.92,
+     "IK_Control",
+     8.0
+    ],
+    [
+     1.96,
+     "IK_Control",
+     6.0
+    ],
+    [
+     2.2,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 56
+  },
+  "Saran_Wrap": {
+   "arquivo": "other/00187_bloco.bin",
+   "dur": 1.333333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.12,
+     "IK_Control",
+     9.0
+    ],
+    [
+     0.16,
+     "IK_Control",
+     3.0
+    ],
+    [
+     0.28,
+     "IK_Control",
+     7.0
+    ],
+    [
+     0.72,
+     "IK_Control",
+     1.0
+    ],
+    [
+     0.76,
+     "IK_Control",
+     2.0
+    ],
+    [
+     1.12,
+     "IK_Control",
+     8.0
+    ],
+    [
+     1.24,
+     "IK_Control",
+     0.0
+    ],
+    [
+     1.36,
+     "IK_Control",
+     6.0
+    ],
+    [
+     1.6,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 41
+  },
+  "Stripper_Into": {
+   "arquivo": "other/00188_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.112,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "Superman_Into": {
+   "arquivo": "other/00190_bloco.bin",
+   "dur": 0.833333,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.04,
+     "IK_Control",
+     3.0
+    ],
+    [
+     0.12,
+     "IK_Control",
+     10.0
+    ],
+    [
+     0.2,
+     "IK_Control",
+     1.0
+    ]
+   ],
+   "quadros": 26
+  },
+  "Superman_Out": {
+   "arquivo": "other/00191_bloco.bin",
+   "dur": 0.5,
+   "eventos": [
+    [
+     0.32,
+     "IK_Control",
+     4.0
+    ],
+    [
+     0.56,
+     "IK_Control",
+     10.0
+    ],
+    [
+     0.6,
+     "IK_Control",
+     12.0
+    ]
+   ],
+   "quadros": 16
+  },
+  "Tsunami_Into": {
+   "arquivo": "other/00192_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.0,
+     "IK_Control",
+     12.0
+    ],
+    [
+     0.08,
+     "IK_Control",
+     11.0
+    ]
+   ],
+   "quadros": 31
+  },
+  "Tsunami_Out": {
+   "arquivo": "other/00193_bloco.bin",
+   "dur": 1.0,
+   "eventos": [
+    [
+     0.96,
+     "IK_Control",
+     10.0
+    ],
+    [
+     1.2,
+     "IK_Control",
+     12.0
+    ],
+    [
+     1.2,
+     "Loop_Frame_Control",
+     0.0
+    ],
+    [
+     1.2,
+     "Trick_Frame_Control",
+     0.0
+    ],
+    [
+     1.2,
+     "Return_Frame_Control",
+     0.0
+    ]
+   ],
+   "quadros": 31
+  }
+ },
+ "fonte": "tools/piloto.py manobras_atv: HighDetail/AtV/Stunts (ATV_Stunts do tricks.xml)"
+}

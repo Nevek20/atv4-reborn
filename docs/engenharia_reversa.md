@@ -139,6 +139,13 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   contato. Parado, a soma dos W+0xfc = peso (Buccaneer 16.68 kN, Bulldog
   9.81). Campos: W+0xe8 x, +0xec min, +0xf0 max, +0xf4 v, +0xf8 vmax, +0xfc
   força, +0x100 cos do ângulo máximo, +0x110 normal do chão.
+- Contato (0x248768): a roda é uma ESFERA no cubo; da lista de contatos
+  dela (W+0x104) fica o de maior cos(normal, eixo) acima do W+0x100 com
+  profundidade > 0 (os outros: correção de posição prof x (1 - cos²) pela
+  normal, 0x23f6c0). Mola (0x248a80): x += prof (W+0x120) x (normal ·
+  eixo); batente = correção; F = -(k·curva·x + c·curva·v) ao longo da
+  normal. No remake: raio pelo eixo pra achar o plano e a profundidade da
+  esfera pela normal (carro_rodas / rodas.cpp; dez/2026, pra moto deitada).
 - F = k·curva(x/max ou x/min)·x + c·curva(|v|)·v (kN), ao longo da normal
   do chão no ponto de fixação. x < 0 com contato puxa o carro pra baixo.
 - Batente x > max = correção de posição (regra de junção 0x23f6c0,
@@ -177,7 +184,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   124 x 120°, derrapagem −68 x −60°, giro 178 x 179°/s. No jogo o carro
   também roda segurando o volante todo.
 - **Segurando o R1** (botão da embreagem, 5 save states fm_* em
-  tests/ref_derrapagem.json, 30 a 148 km/h virando e acelerando): botão
+  tests/ref/ref_derrapagem.json, 30 a 148 km/h virando e acelerando): botão
   0x384/0x388 = 1, embreagem 0x2ec = 0 (aberta pelo 0x20c558), motor no
   limitador (8000 a 8100 rpm, 0x2c4 batendo 0.3/0.6), Clutch Turn 0x74c = 0.
   O remake dá a mesma força por roda (0.13 kN no pior dos 11 estados) e o
@@ -418,13 +425,27 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   0x385238 (−dir.y·DOWN_INCLINE, DECAY, taxa máx) → órbita 0x386950
   (direção = frente puxada pra velocidade por MaxCourseFollowAmount;
   SlerpRate e no máx SlerpMaxAngle graus por passo; distância por mph) →
-  descolar/recolar 0x384ef8 (MAX_POS_CHANGE 1, BEGIN 2 s, REATTACH 2 s) →
+  descolar/recolar 0x384ef8 (MAX_POS_CHANGE 1, BEGIN 2 s, REATTACH 2 s;
+  offset, âncora e relógio pelo VEÍCULO do alvo: alvo+0x2b0 -> +0xf0 ->
+  +0x9d4, posição +0x70, rodas no chão +0x8a8; âncora = veículo + h do
+  componente de altura +0x20; componente: [5..7] parâmetros, [8] offset
+  anterior, [0xc] ponto preso, [0x10] corda, [0x11] relógio, [0x12] estado)
+  →
   altura mínima do chão 0x384c80 (1.45 m, taxa 30) → mira 0x37f2f8
   (LOOK_OFFSET; y da mira some com mph/LOOK_MAX_SPEED) → tremida 0x380418
   (camera_jitter.gd, abaixo) → zoom 0x3806a0 (FOV_MIN/MAX_ZOOM por mph,
   fração dt).
 - Final 0x387320: pos = ant + min(taxa·dt,1)·(nova + dir·0.2 − ant), taxa
-  10 subindo 5/s até 40.
+  10 subindo 5/s até 40 (uma por eixo, +0x100..0x108).
+- Amortecimento Y 0x383cf8: "subindo" = vy do VEÍCULO do alvo (corpo+0x94)
+  > 1; em ré (0x2040b8) a taxa dobra (não portado na câmera normal).
+- Componentes: lista ligada, vtable no +8 (update slot 0x24, reset slot
+  0x14). Reset 0x38e0c0 -> 0x3872e8 -> 0x38a2d0: os resets só rodam na 1ª
+  vez ou com alvo novo; corda 0x384ef0 (estado 0), Y 0x384120 (copia a
+  posição da câmera), órbita 0x386908 (direção da câmera anterior), altura
+  0x3833e0, descida 0x385230. vtables: órbita 0x5b4778, descida 0x5b47f8,
+  corda 0x5b4838, chão 0x5b48b8, Y 0x5b4a78, offset 0x5b4bf8, altura
+  0x5b4c38, zoom 0x5b4db8, tremida 0x5b4fb8, mira 0x5b5188.
 - Projeção 0x390a80 / 0x64f0a0: meia-largura 0.5/zoom, meia-altura
   0.375/zoom (4:3). Zoom menor = mais aberto.
 - Tremida (vtable 0x5b4fb8: update 0x380418, aplica 0x380170; construtor
@@ -460,9 +481,25 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   MagMax 0.05, Decay 0.93, 4/44 m/s, amp 0.0124. No remake a velocidade é a
   do ponto ANTES do passo que achou o contato (o solver do Godot já tirou a
   aproximação). tests/teste_batida.gd.
-- Câmeras montadas (MountOnHood/Front): PosOffset no frame do modelo,
-  Orientation.X em graus, FOV fixo. MountOnFront fica dentro da carroceria
-  (não desenha o carro).
+- Câmeras montadas (MountOnHood/Front/Handlebars): PosOffset no frame do
+  modelo, Orientation.X em graus, FOV fixo. MountOnFront fica dentro da
+  carroceria (não desenha o carro).
+  - Construtor 0x38e580; componentes: 0x382f60 presa (modo 2 = veículo, 3
+    = piloto; 0x382f80), 0x382ff0 / 0x383020 posição = origem do modelo
+    (veículo+0xaa0) + matriz do corpo (corpo+0xb0) x PosOffset (getters
+    0x201de8 / 0x201df0), 0x380a88 orientação, 0x380348 tremida, 0x380810
+    FOV (câmera+0x50 = zoom; meia altura 0.375 / zoom).
+  - Orientação: matriz 0x61e390 com linhas (cy, 0, -sy), (sx·sy, cx,
+    sx·cy), (cx·sy, -sx, cx·cy) em graus, e o 0x380be0 compõe linha i =
+    o_i x linhas do veículo: a frente fica (0, -sen X, cos X) no frame do
+    veículo, X > 0 OLHA PRA BAIXO (guidão 7.5, capô dos buggies negativo).
+  - Registro do Mount* (0x38d358, dentro do CameraSet de 0xa30 bytes do
+    0x38ce58): +0 PosOffset, +0x10 Orientation, +0x20 FOV, +0x24
+    NearClip, +0x28 MaxSteerAngle. O construtor não passa o +0x24 nem o
+    +0x28 pra câmera: o MaxSteerAngle não é usado.
+  - Tipos de câmera (14837_Light.xml / _Heavy, leitor 0x37d648, 0x34 bytes
+    x 32 pelo 0x37d8e8): +0x8 mRenderRider, +0x10 mRenderPOV. O que o POV
+    faz não foi achado; no vídeo da do guidão o piloto não aparece.
 
 ## Peças (cCompPlace_<Position>)
 
@@ -573,13 +610,76 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   Flip_control +0xc94 Maximum_time, +0xc98 Pitch_input_lower_threshold,
   +0xc9c upper, +0xca0 Acceleration, +0xca4 Maximum_pitch_velocity;
   Lateral_control +0xca8..cb8; WheeliesAndEndos +0xe74 Enable, +0xe78..ec0
-  na ordem do XML; Bicycling +0xf98..fcc na ordem do XML.
+  na ordem do XML; Bicycling +0xf98..fcc na ordem do XML; PreLoad +0xccc
+  Enable, +0xcd0 Sine_minimum_look_elevation_angle, +0xcd4 Minimum_speed,
+  +0xcd8 Build_up_time_scale, +0xcdc Build_up_steer_scale, +0xce0
+  Compressed_suspension_scale, +0xce4 Wait_time, +0xce8 Gravity_scale,
+  +0xcec In_air_grace_time, +0xcf0 curva Force_vs_speed (mph -> kN).
+  - PreLoad (0x20cc90 -> 0x213438, fase dos pneus 0x20a0b0, antes do
+    0x20cd18 da gravidade; só com Enable). Veículo: 0x6d0 estado (0, 1
+    puxando, 2 empurrando), 0x6d4 liberado, 0x6d8 escala da gravidade,
+    0x6dc quanto soltou, 0x6e0 tempo empurrando, 0x6e4 mínimo, 0x6e8
+    máximo, 0x6ec espera, 0x6f0 carga pedida de fora (IA). 0x6d4 = tempo
+    no ar 0x3d0 <= +0xcec e frente do chão .y (0x404) > +0xcd0 e |v| mph >
+    +0xcd4. No ar depois da graça com vy (0x94) <= 0: 0x6d8 = 1. Espera >
+    0: desconta e volta. 0x6dc = 0. Sem 0x6d4 e com roda no chão (0x3c8):
+    estado 0, 0x6d8 = 1, volta. Estado 0 (0x6e0 = 0; só dentro da graça e
+    com 0x6d4): 0x6f0 > 0 solta min(0x6f0, 1) e zera; senão inclinação
+    crua (0x374) < 0x6e4 ou == -1 -> 0x6e4 = ela, estado 1. Estado 1
+    (0x6e0 = 0): na graça, sem 0x6d4 -> 0; <= 0x6e4 -> guarda; senão
+    0x6e8 = 0x6e4, estado 2; fora da graça solta +0xce0 x |incl|. Estado 2
+    (0x6e0 += dt): fora da graça, incl < 0 solta +0xce0 x |incl|, senão 0;
+    na graça, > 0x6e8 -> guarda; 0x6e8 <= 0 -> 0x6e0 = 0, 0x6e4 = incl,
+    estado 1; senão solta (|0x6e4| + 0x6e8) / 2 x +0xcd8 / 0x6e0, entre 0
+    e 1. Soltou: 0x6ec = +0xce4, 0x213820 (só com 0x4e8 = piloto em cima:
+    força 0x6dc x curva(mph) no 0x1a0 ao longo do 0x3f0, normal do chão;
+    0x6d8 = 0x6dc (+0xce8 - 1) + 1), zera 0x6e0/e4/e8, fora da graça 0x6dc
+    = 0, estado 0. 0x20e160 multiplica a gravidade pelo 0x6d8 por último.
+    0x20c0d0 (fase do motor): estado 1 ou 2 -> direção crua 0x36c x
+    +0xcdc. 0x213408 zera tudo (0x6d8 = 1); chamado na reposição 0x20bc98.
+  - HUD PRELOAD_BAR (0x477fc0, por quadro, por jogador: [azul, relógio,
+    pico]): 0x6dc > pico -> pico = ele, relógio 0; relógio > 0.4 -> pico =
+    max(0, pico - dt); relógio += dt; vermelho = 0x4898a8(pico) = int(pico
+    x mNumBlocks). Azul += dt x (0x6d4 ? 2 : -2), entre 0 e 1 -> 0x489968:
+    apagada = mInactiveColour (1 - azul) + mInactiveColour2 azul, x 128
+    preso em 255, repinta os blocos apagados.
+  - PreLoad da IA (dez/2026, porta em pista/ia_preload.gd): o piloto da IA
+    (vtable 0x5ae0d0, 0x170 bytes) tem +0x168 -> objeto de 0x20 bytes
+    (0x34f560 cria: 0x350258 + 0x3502c0; 0x3506d0 zera: estado 0, carga 0,
+    link 0, +0xc = 1, +0x14 = veículo; chamado no 0x34f850). Passo: slot
+    0x34f9e8 -> 0x34faf8 -> 0x3502c8(dt, obj, &saida): saida = 0,
+    0x350330 e, com params+0xccc (Enable), 0x350460; saida vai pro
+    piloto+0x48. Objeto: [0] piloto, [1] estado, [2] carga, [3] recém, [4]
+    link, [5] veículo, [6] rodas no chão. Seguidor da rota = (piloto+0x14)
+    +0xc: +0x40 posição (+0x44 segmento, +0x48 fração na largura, +0x4c no
+    comprimento), +0x54 = 1 quando o segmento mudou no passo (0x3574b8 /
+    0x357788). Segmento (0xc0 bytes, 0x328370): +0x20 link de onde, +0x24
+    link pra onde (os +0x38 do AIT = pra frente da corrida), +0x80 / +0x84
+    comprimento nas 2 bordas. Link do runtime (0x50): +0x44 -> bloco extra
+    copiado do AIT +0x4c pelo 0x32a990 ([0] limite mph, [1] carga = AIT
+    +0x50, [2]/[3] flags, [4..6] centro, [8]/[9] larguras).
+    0x350460: estado 0, só com recém ou +0x54: link = segmento+0x24; com
+    bloco: recém = 0 e carga >= 0.0001 -> guarda carga e link, 1. Estado 1
+    (mesmo link): tempo <= 0.2 -> 2; estado 2: <= 0.1 -> guarda
+    veículo+0x8a8 (rodas no chão), 3; saiu do link no 1 ou 2: carga 0,
+    estado 0. Estado 3: parte das rodas no chão (0 < n < +0x250) com a
+    guardada > 0 -> escreve 0x6f0 = carga; tempo <= dt ou saiu do link ->
+    escreve, carga 0, estado 4. Estado 4: 0x6f0 = 0, estado 0, recém = 1.
+    Tempo (0x350718) = (1 - fração no comprimento) x 0x3295a8 / |v|
+    (piloto+0x18 +0xa0); 0x3295a8 com DAT_00551558 = 1 (RAM) = lerp(+0x80,
+    +0x84, fração na largura). RAM (atv_cl01_largada): os 7 com estado 0,
+    recém 1. Carga no AIT: 0 nos 75 do RX01; 1.0 nos links 8, 20, 22, 45,
+    58, 64 da CL01 (as cristas das rampas).
+    0x350330 (não portado): acima de 2 m/s, com o eixo de cima do veículo
+    (+0x70) . (0, 1, 0) (DAT_007f76d0) < 0.9659 (cos 15°, DAT_00837af4)
+    põe ±1 na saida pelo lado do giro; quem lê o piloto+0x48 não achado.
   - Entradas (corpo+0x368, 0x240f20 suaviza com 0x241220): direção
     0x36c/0x370, INCLINAÇÃO 0x374/0x378 (InputRates/Pitch; + = pra frente,
     - = pra trás), acelerador 0x37c/0x380, embreagem 0x384/0x388, freio
     0x38c/0x390, flags 0x394 (bit 0 = botão do Bicycling; bits 0x2..0x20 =
     cada canal analógico).
-  - Despachante 0x20cdd8: com roda no chão e Enable -> 0x213c00 (empinar /
+  - Despachante 0x20cdd8: com roda no chão, BikeBalancing (só moto, ver
+    "Moto") e depois, com Enable, 0x213c00 (empinar /
     endo); Bicycling.Torque > 0 -> 0x214af8; tempo no ar 0x3d0 > 0 ->
     0x2129c0. 0x20d568 (contato): no ar 0x3d0 e 0x4e4 += dt; no chão zeram
     e zera os estados do Flip (0x4f0/0x4f4) e do empurrão lateral (0x6f4).
@@ -692,7 +792,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   passo, 0x1b1c50 restrições). Partícula: +0x10 posição, +0xb0 anterior,
   +0x130 força, +0x170 massa, +0x174 1/massa (0x2356f8; padrão 1.0 em
   0x235640), +0x2d0 posição no começo do quadro.
-- Remake (carro/piloto_pintura.gd, tools/piloto_pintura.py): BASE x cor,
+- Remake (carro/piloto/piloto_pintura.gd, tools/piloto_pintura.py): BASE x cor,
   PRIMARY e SECONDARY x cor (v x m // 255) por cima pelo alfa (DIV255),
   DETAIL pelo alfa, WRINKLE v x w // 255; camadas já no tamanho da caixa
   (BILINEAR) pra o Godot repetir a conta inteira (teste_piloto_pintura: 0
@@ -774,7 +874,16 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
     e LEFT com d < 0; r2 <= 0 espelhado, LEFT com d >= 0 e RIGHT com d < 0;
     n11 Blend_LR = (n5, n4, velocidade); n12 Blend_LRC = (n9, n11, |r2|);
     n14 Blend_LRCFBC = (n13, n12, |r2| / (|r2| + |i|)); n15 Blend_Out =
-    (n14, n3, 0). Os pesos x o fator de LOD (RiderAnimationLOD: 1 no alto).
+    (n14, n3, 0). Os pesos x o fator de LOD (RiderAnimationLOD: 1 no alto;
+    holder +0x54..+0x70, o float em +4 de cada um, um por mistura).
+  - Na RAM (re/atv_piloto_ram.py): rider+0x36c -> +0xc = objeto dos nós
+    (vtable 0x56a018; 0x18d188 carrega os 11 clipes em +8..+0x30, 0x18d0e8
+    destrói), +0x7c o grafo (+0x10 tabela; a entrada 0 não é usada). Nó e
+    slot como na moto. Saída = nó 15. Mistura e meio de quadro = os da moto
+    (linha reta sem normalizar, B virado pro lado do A). Todos os nós usam
+    a máscara do corpo (0x7f4718 +0x2c); NÃO tem Mask_Base, e nas matrizes
+    locais do esqueleto (4x4 por osso: 3 linhas = eixos, a 4ª = posição) os
+    dedos e panos ficam no TURN_CENTRE_SLOW quadro 0 sem espelho.
   - IK das mãos (0x1a15a0 / 0x1a1650): alvo = HANDLEBAR + giro(eixo do
     HANDLEBAR, d x corpo+0x3bc) x (HAND_RIGHT - HANDLEBAR), a esquerda com
     o x trocado, no espaço do piloto (- rider+0x300). Os pés ficam na
@@ -786,6 +895,13 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   RIDER_NN_{BASE,DETAIL,PRIMARY,SECONDARY,WRINKLE}_<parte>, 12 roupas) e as
   cores do piloto; isso ainda não foi portado. O remake usa o
   rider_fury.bog (00970, roupa "Fury" pronta, 256x256).
+- Modo história (Fury): 0x17cc90, com DAT_007f4728+4 == 9 e (+8 == 13 P2P
+  ou DAT_007f5bf0+0x10 == 1), troca a textura de cada corredor: piloto =
+  /Characters/Textures/Template/rider_fury (0x5677f8), carenagem =
+  "/Vehicles/%s/Textures/Fairing/%s_%02d_fury" (0x567828; classe do
+  +0x1c, número = índice + 1) e passa a cor (1.0, 0.85, 0.35, 1.0) nas 3
+  entradas do veículo+0x78+0xb0 (0x3a10f0). Fora dele volta ao normal.
+  Só os 8 com P2PStoryMode="TRUE" no vehicles.xml têm a textura _fury.
 - Material em camadas (0x1a6300 escolhe a parte pelo nome, 0x1a69c8 monta):
   4 camadas da tabela 0x838a40 com textura RIDER_%02d_<camada>_<parte> e
   cor RGBA do perfil (perfil+8 → +0x20 + camada·0x10, gravada no +0x30 do
@@ -813,12 +929,36 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   média (até 32 m).
 - Material: entrada E do tile, uma a cada 2 m, byte0 & 0xF = índice i ->
   Material_(i+1) do Levels/RX_01/Env/Materials.xml (unpacked/xml/12280,
-  copiado em data/materials_rx01.xml). Mapa em rx01_material.bin.
+  copiado em data/pistas/rx01/materials.xml). Mapa em rx01_material.bin.
 - Os .bin ficam no layout do jogo (linha = z, coluna = x); terrain.gd
   transpõe na carga (ver Mão abaixo).
+- Outras pistas (nov/2026, CL_01): mesmo formato com N tiles por lado (RX01
+  8, CL01 12; a contagem sai do stream). A struct do relevo (*0x7f48dc)
+  cobre x 0..N·128 e z N·128..2N·128, então Z0 = N·128 (1024 no RX01, 1536
+  na CL01) e o remake é (z − Z0, y, x) (Terrain.Z0, do <pista>_height.json).
+  A entrada D de cada tile é a textura dele (GOB 256x256): o
+  <pista>_terrain.jpg é o mosaico (tile (tx, tz) no pixel (256 tx, 256 tz)).
+  Cada pista tem um stream por Env: CL01.000 = Env Default, CL01.001 = Env
+  SUPERCROSS (o evento dos saves do Matheus carrega o .001, nome na RAM).
+  Relevo e material IGUAIS nos 2 (byte a byte nos .bin gerados); muda só a
+  textura dos tiles (luz assada pro sol de cada Env: no .001, sol baixo,
+  mais escura, sombras dos morros pro outro lado). Materials da CL_01 =
+  unpacked/xml/03432 (data/pistas/cl01/materials.xml); Environment do Supercross =
+  xml/03439 (data/pistas/cl01/environment.xml: sol baixo, névoa de 2.3 m até o
+  DrawDistance 315.2, céu SKY_Sunrise_LowCloud).
+- Largada da CL01 (atv_cl01_largada e atv_parado_vira): rodas no jogo em
+  (832.3, 4.0, z 2400.7), chão plano; no remake (864.7, 832.33) e −89,1°
+  (main.gd PISTAS). Altura do stream x RAM nas 8 rodas: 0.00 mm, material
+  igual (0 e 1, COMMON_1 e COMMON_2). tests/teste_cl01.gd.
+- Roda andando (atv_2rodas, 58 km/h numa lombada): W+0x130 NÃO é a altura
+  do chão. O jogo guarda o plano de contato (normal W+0x110, d W+0x11c) e o
+  ponto W+0x130 fica 4.3 / 2.8 cm abaixo dele (n·p + d < 0: roda afundada,
+  curso 0.392 com o máximo em 0.39). O plano cai no nosso relevo a 1.2 mm
+  e 1.0 cm (a 2ª roda está no alto da lombada: plano não acompanha a
+  curva). Parado (largada) o ponto e o chão coincidem.
 - Conferido: contato das rodas (W+0x130) e material (W+0x140) dos 6 save
   states da largada: altura a 0,1 mm, material 2 (COMMON_3 TARMAC) igual.
-  tests/teste_chao.gd + tests/ref_ram_chao.json.
+  tests/teste_chao.gd + tests/ref/ref_ram_chao.json.
 - Largada: centro das rodas no jogo (580.8, z 1564.3), frente a −115,1°;
   no remake (540.3, 580.8) e −154,9° (main.gd SPAWN_XZ/SPAWN_YAW).
 - Atrito por material (0x20d568): cada roda no chão copia 3 campos do
@@ -827,7 +967,7 @@ velocidades em mph (×0.44704 → m/s) ou m/s conforme o campo; mph = m/s ×
   material −1 dá (1, 0, 0) e não soma. Médias 0x780/0x784/0x788 = soma das
   rodas com material / rodas no chão (0x3c8); no ar, 0. Tabela do carro =
   24 registros (o loader 0x3a9608 aloca 0x900), igual nos 6 save states
-  (tests/ref_ram_chao.json "tabela").
+  (tests/ref/ref_ram_chao.json "tabela").
   Registro (conferido na RAM, 13 materiais): +0x00 atrito = override
   "FRICTION TYRE <classe> <valor>" do Materials.xml (DIRT_BUDGET: 0.80
   terra, 0.69 fora da pista, 1.10 asfalto), +0x04 Hardness, +0x08 Damping,
@@ -874,7 +1014,7 @@ fora do git); parâmetros em data/sound_database.xml (Audio/SoundDatabase.xml).
   ~0.48 s, release linear 0.17 s; loop do cascalho (GRAVELEMENT2): ataque
   na hora, release 0.17 s. No cascalho escuro do RX01 (GRAVEL/ROCK em
   células de 2 m misturadas com terra) a troca Gravel <-> Dirt acontece ~2
-  vezes por segundo derrapando (tests/gravar_cascalho.gd). Patch com Volume
+  vezes por segundo derrapando (tests/gravar/gravar_cascalho.gd). Patch com Volume
   0 para.
   No ar o volume vai a 0 (tom fica). susp = clamp((W+0xe8 + SuspensionOffset)
   ·SuspensionScale, 0, 1). Volume e tom: fórmulas no cabeçalho do
@@ -969,7 +1109,7 @@ fora do git); parâmetros em data/sound_database.xml (Audio/SoundDatabase.xml).
 ## Poeira dos pneus
 
 Porta em poeira.gd (nov/2026). Dados: Setup/Dust.xml (data/dust.xml) e
-Levels/<pista>/Env/Dust.xml (data/dust_rx01.xml: Dust 32 grupos x 32
+Levels/<pista>/Env/Dust.xml (data/pistas/rx01/dust.xml: Dust 32 grupos x 32
 partículas, Dirt 16 x 32). Textura Sprites/WorldFXdust (atlas 2 x 3 de
 nuvens; tools/fx_jogo.py -> assets/efeitos/poeira.png).
 - Material (0x3a9608, registro de 0x60): +0x10 DustColour, +0x20 DirtColour
@@ -1092,6 +1232,31 @@ patches Vehicle/RiderM/RiderF.
   +0x20): raspão = MinScrapeTime.
 - crash_Storm: registro 0 com material 0x16 (a parede de pedra tem
   material), outro 0, normal (-0.378, 0, -0.926).
+- Voz de dor 0x36ee70 (por quadro, no mesmo objeto de som do veículo,
+  construtor 0x36e548; +0x4a0 espera do retrigger, +0x4a4 raspão, +0x160
+  patch, voz do raspão +0x300). Piloto = o alvo da câmera do viewport 0
+  (DAT_007f48b4 +0x10 -> [0] +0x100 -> +0xf4): só o da 1ª tela. A espera
+  desce dt (livre quando passa de 0). Com piloto, veículo+0xa78 == 0 (piloto
+  fora), espera livre e ragdoll (piloto+0x2e8 -> +8 -> [0] = membro 0, o
+  tronco; corpo = membro+0x20): |v| = corpo+0x70, v̂ = corpo+0x20 / |v|.
+  Com contato (corpo+0x18c != 0, lista +0x180 ligada pelo +4): laço com f =
+  0, pega o contato (normal +0x30, f = +0x64) enquanto f <= +0x60 (sempre 0:
+  só o construtor 0x24d7e8 grava); +0x64 = vn do 1º passe do 0x24ea18
+  (velocidade relativa na normal antes do impulso; contato 0x10e1 com
+  normal.y < -0.9: zerado). |f| > RiderThreshold (Collisions+8): patch =
+  0x1a59d0(perfil: piloto+0x2b0 -> +0xc4 -> +0x74) = perfil+0x68 (sexo): 0
+  -> RiderM (+0x1c), senão RiderF (+0x20); toca o +0 do patch (Small, nunca
+  o Large) com volume CollisionVolume x SFXVolume na posição do piloto;
+  espera = MinRetriggerTime. Depois |normal . v̂| < 0.25 e |v| > 1.1173611
+  (2.5 mph): raspão = MinScrapeTime. Raspão > 0: desce dt, toca o Scraping
+  (patch+0x78, volume +0x8c, tom +0x90) do patch TROCADO (0x36f14c: perfil
+  0 -> RiderF); 0 = key-off. Porta: sfx_carro.piloto_passo, ragdoll
+  _contatos_tronco.
+- Banco Damage: o som 0 (o 1º do SampleBanks.xml, RiderM) o banco chama de
+  ".FEMALE" na tabela de nomes (+0x3e4, índice 0) e o 1 de ".MALE" (+0x448).
+  O jogo toca o 0 pro piloto homem (vídeo atv_queda_1_feno, piloto sem rabo
+  de cavalo: correlação 0.94 com o 00_RiderM_3, nada com os RiderF). O nome
+  do banco é que está trocado.
 
 ## Lasquinhas da batida (Particle_Debris)
 Porta em lascas.gd (nov/2026). Estoque +0x18 do mesmo gerente das pedrinhas:
@@ -1160,7 +1325,7 @@ vazios). Tudo vem do evento:
   cFenceNodeEntity + 26 cFenceLinkEntity (cercas entre nós, com os .clm
   GEN_Barrier_RallyFence / SAM_Barrier_RallyFence / SAM_Crowd_BarrierTG).
   Cada uma com pos (3ef310bc), dir (74f784c3), tamanho (44c2fa64).
-- Corrida do RX01 (nov/2026, tools/rx01_corrida.py -> data/rx01_corrida.json):
+- Corrida do RX01 (nov/2026, tools/rx01_corrida.py -> data/pistas/rx01/corrida.json):
   #b953876a (other/12288) = "AIT 1.1 ExportedTrack", o traçado da IA: 75
   links de 0x70 bytes a partir de 0x3c (+0x00 ponto, +0x0c direção, +0x18
   normal, +0x28 próximo link, +0x2c/+0x3c anteriores/seguintes, +0x5c
@@ -1302,9 +1467,9 @@ vazios). Tudo vem do evento:
   1): é o ronco antes do Go! que o Matheus confirmou no jogo. Demora da largada: ao entrar
   no estado 1 o 0x353750 grava +0x150 = DAT_00553dd4 + 1.2 / 4 + sorteio [-0.15,
   0.15] s (DAT_00553dd4 do 0x543740: sorteio [0, 2) ou 2.0), mas só com
-  DAT_00553dd0 >= 1, o número de objetos da classe 0x5fffc8 (0x542f10,
-  região 0x54xxxx, deve ser rede); offline é 0 (as 2 RAMs): o rival sai no
-  Go! sem demora. O contador por posição do 0x352c98 (+0x154 / +0x158 = (n -
+  DAT_00553dd0 >= 1, o número de PORTÕES (cObjectStartTrap, vtable
+  0x5fffc8; ver Portão da largada): 0 no RX01 (o rival sai no Go! sem
+  demora), 1 na CL01. O contador por posição do 0x352c98 (+0x154 / +0x158 = (n -
   posição - 1) x 0.05 s, até 0.5) é do estado 4 e só com 0x1717c0 (tipo de
   evento +8 = 5..8, 13 ou 15, 0x4b1b50); no Rallycross o tipo é 1 (RAM): na
   chegada os rivais seguem correndo.
@@ -1606,6 +1771,21 @@ vazios). Tudo vem do evento:
   (0x329620 / 0x329680 -> 0x32a6c8 / 0x32a708: nó+0x44 = o registro do AIT,
   +0x20 / +0x24; sem ele, -+ nó+0x40 / 2). O link vai do nó do AIT i pro i-1
   (o sentido da corrida, = a direção +0x0c do AIT).
+- Checkpoints e voltas (CL01, nov/2026). Registro do checkpoint (RAM do
+  atv_cl01_largada.p2s, 0xebcf40 / 0xebd040): +0x0 índice, +0x10 posição,
+  +0x20/+0x30/+0x40 eixos, +0x50/+0x54/+0x58 meias medidas (= o Size do
+  XML), +0x60 TIPO (Type do XML), +0x74 n e +0x80 pares {cp, link} (os
+  NextCP), +0xa4 n e +0xb0 pares {cp, -1}, +0xd4 n e +0xe0 pares {link,
+  fração} (o AILink; 0x4d3168 acha o cp do link por aqui), +0xf0 um ponto.
+  0x4d2800 D(n) = começo da volta n desde a largada: 0, +0x138
+  (mFirstLapLength), +0x138 + +0x13c (mSecondLapLength), depois + n x
+  +0x140 (mCircuitLength). 0x4d50d0: só tipos 2..4 contam e só com
+  0x4d2b30 > 0.25; cp+0x64 != 0 pede ainda o 0x4d2c28. 0x4d1598 (corredor
+  da corrida, ao passar um cp) pelo tipo: 0 liga +0x60; 2 a 1ª vez liga
+  +0x64 (largada), depois grava a volta; 3 grava; 4 grava, a 1ª (+0x38 = 0)
+  sem valer como melhor; 1 nada. 0x4d1148 grava a volta (+0x34 tempos, +0x38
+  quantas) e com +0x38 = +0x30 (o Laps) chama 0x4d10b0 (chegou: +0x54 = 2/3,
+  0x1596d8).
 - Checkpoint (tipo 3, nov/2026). Registro aceito +0x40: link, progresso
   (+0x44), +0x48, CHECKPOINT PENDENTE (+0x4c), voltas (+0x50); +0x54..+0x64
   = cópia salva (com o ponto de reposição). 0x4d50a8 grava o aceito e, se o
@@ -1775,10 +1955,220 @@ vazios). Tudo vem do evento:
 - PS2 sem tonemap. Godot faz a luz em espaço linear e o PS2 na cor da tela:
   o mesmo ambiente 0.66 clareava muito mais no remake.
 
+## Marcas de pneu (dez/2026, pista/marcas.gd)
+- Gerente único (0x3aa270, criado no carregamento da pista): 128 fitas de
+  até 8 pontos (0x3ad1a8 / 0x3abf20; fita 0xa0, ponto 0x60) em 4 colunas: U
+  de k/4 a (k+1)/4 (0x3ad048(gerente, caminho, 4) -> tabela DAT_00551d88
+  pelo 0x3ad188 / 0x3ac008; +8 = u0, +0xc = u1).
+- Textura = Sprites/GEN_SkidMarks.bog (128 x 128, 4 bits, 16 cores todas
+  cinza 127, alfa cru até 89 = 0.70). O 0x3aa270 formata
+  "Levels/%s/Env/skidmarks" e passa pro 0x3ad048, que NÃO usa: o a1 é
+  sobrescrito pelo "/Sprites/GEN_SkidMarks" (0x5b89d0) antes do 0x6501c0
+  (assembly). RAM (phantom.p2s): gerente 0xe6c290, +0x14 = sprite 0x115ece0
+  -> textura com o nome GEN_SkidMarks; "skidmarks" da pista não está
+  carregada. As Levels/*/Env/Skidmarks.bog (marrons, 70 das 73 iguais) não
+  são usadas. Sprite +0x30 = TEX1 0x260 (linear, sem mipmap), +0x38 = CLAMP
+  1 (0x65cd68(obj, 1, 0): U preso, V repete).
+- Blend: o desenho das fitas (0x3ad730, chama o 0x3aced8 de cada uma) põe o
+  estado 0x80042 pelo 0x658b40 -> ALPHA 0x42 = (0 - Cs) x As + Cd, ou seja
+  Cd - Cs x As (SUBTRAÇÃO), ABE ligado, com textura, Gouraud e fog; ZBUF com
+  ZMSK (não grava profundidade). A marca escurece o chão. A conta do GS é
+  na cor da tela (gama, 8 bits), não em linear.
+- Só as rodas de TRÁS: o laço do 0x224c38 pula a roda i quando 0x1f1ef0(i)
+  dá 1, e ele dá 1 pra i = 0 ou 2 (FL e FR na ordem do jogo FL, RL, FR, RR;
+  na moto a 0 é a da frente). O 0x1f1ef0 também é usado no 0x2253f0 e no
+  0x3bb8e8.
+- Por veículo e passo: 0x224a28 (efeitos, depois da sujeira): +8 = min(|0x6c0|
+  (derrapagem), 1), depois 0x224c38. Termina tudo com o veículo sem desenho
+  (0xae0 = 0) ou a câmera a mais de 64 m (0xb0c > 4096). Por roda: na água
+  (0xae8 e 0xaec[i] > 0) termina; material (0xa88[i] -> registro 0x60)
+  SkidmarkType (+0x38: None -1, Medium 0, Heavy 1; tabela de nomes em
+  0x838e30, RAM) e SkidmarkIndex (+0x34). Tabela 0x583a98 (16 bytes por
+  tipo: |v| de/até, derrapagem de/até): Medium 4.47..8.94 m/s e 0.2..0.5
+  rad; Heavy 0.0447..17.88 m/s e -1..0 (sempre 1). Força = max(rampa(|v|) x
+  rampa(derrapagem), freio cru 0x38c x rampa(|v|, 2.2347 x 0.4474829) x
+  0.5); o termo do freio só com (corredor 0x9d0 -> +0xc4 -> +0x2c) != -1.
+  Força > 0 e a folga da roda (struct 0x9f0 + i x 0x20 + 0x30, +0x10) até 6
+  cm: força x (1 - folga x 16.67), ponto = W+0x500 - up (r - max(pen, 0) -
+  0.03), normal = +0x00 do mesmo struct, largura W+0x34; 0x3ad528(força,
+  largura, gerente, fita, ponto, normal, SkidmarkIndex - 1).
+- Fita (0x3aca50): coluna diferente -> 3 (abre outra). Com < 2 pontos
+  grava; senão grava se a distância do penúltimo passa de 0.5 m, ou com > 2
+  pontos passa de 0.15 m virando mais de 5° (cos 0.9961947). Gravar
+  (0x3ac1b0) = ponto novo com alfa = força, largura e v -8; cheia -> 4 (abre
+  outra emendada: 0x3ac020 copia o último ponto, alfa 0 se trocou a coluna,
+  v na fração). O último ponto sempre anda junto (posição, normal, lado =
+  normal x direção, v = v anterior + trecho). Fita nova (0x3ad3f8): a
+  próxima do anel, a de menor série. 0x3ace78 termina (+0x30 = 0).
+- Desenho (0x3ac760): 2 vértices por ponto (± largura/2 x lado), UV (coluna,
+  v), cor (1, 1, 1, força). Sem sumir com o tempo. Largura = W+0x34 = Width
+  do XML (RAM: 0.21 na frente e 0.36 atrás nos buggies).
+
+## Estado de desenho do GS (0x658b40, dez/2026)
+- Uma palavra de 64 bits por estado (o atual em estado+0x148, contexto
+  +0x8 + ctx x 0x20); só o que mudou vai pro GS:
+  - bits 0-7 = ALPHA (A, B, C, D), bits 8-15 = FIX;
+  - bits 16-21 = PRIM: IIP, TME e FGE INVERTIDOS (0 = ligado), ABE, AA1, FST;
+  - bit 24 = registrador +8 do contexto, bit 0;
+  - bits 25-40 = TEST (ATE, ATST, AREF, AFAIL, DATE, DATM); bits 41-42 =
+    ZTST (0x40000000000 NEVER, 0x60000000000 ALWAYS, 0 GEQUAL, 0x200.. GREATER);
+  - bit 60 = contexto, bit 61 = +0x48 (invertido), bit 62 = +0x50.
+- ALPHA: A, B, D = 0 Cs, 1 Cd, 2 zero; C = 0 As, 1 Ad, 2 FIX; resultado =
+  (A - B) x C / 128 + D. 0x44 = mistura normal, 0x48 = soma, 0x42 = subtração.
+
+## Brilho da lataria (dez/2026, carro/visual/brilho.gd)
+- 0x22ace8 (desenho da carroceria) faz uma passada a mais só nos lotes
+  pintados (máscara +0x6e) com força = VehicleSpecular Max x ((1 - sombra)
+  + InShadowMultiply x sombra) x (1 - modelo+0x58), +0x58 = nível da sujeira
+  (o mesmo do objeto da sujeira), +0x54 = sombra. Na tela de menu a força é
+  1.5. 0x286c08 só empacota força x 127 no alfa do PS2; a conta por vértice
+  (Phong, Fresnel) roda no microcódigo do VU: não lido.
+- Dados: Environment.xml Lighting/Specular (InShadowMultiply, Colour, Dir)
+  e VehicleSpecular (MultipassFadeStart/End 20/30 m da câmera, FresnelMin
+  0.25, FresnelMax 1, Power 9, Max 0.9 no RX01).
+
+## LOD dos veículos (dez/2026, carro/visual/lod.gd, tools/gerar_lod.py)
+- Setup/VehicleLOD.xml: LOD_Setup por classe (ATV_Generic, Bike_Generic,
+  Buggy_Generic, Truck_Generic) com Vehicle, Rider, Vehicle_AI e Rider_AI.
+  Leitor 0x4a1f38: mStrategyType Fixed (0, mFixedLOD), ScreenFill (1,
+  mScreenFillHigh/Mid/Low) ou CameraDist (2, mCameraDistHigh/Mid/Low,
+  padrão 200). Fábrica 0x4a2130: Fixed 0x49f3e8 (t = 1 - lod x 0.25),
+  ScreenFill 0x49f480, CameraDist 0x49f7d0. O jogador usa Vehicle (Fixed 0
+  em todas), o rival o Vehicle_AI (0x4a23a8: corredor +0x3c == 0 e +0x28 !=
+  2). Buggy e truck: Rider Fixed 2 (o piloto no LOD 2 até no jogador).
+- ScreenFill (0x49f4b0): veículo atrás da câmera (dot com a frente < 0) =
+  fração 0; senão fração = 1.4 / (max(dist, 1) x min(câmera +0, +4)) (os
+  2 tan dos meios FOV). t = 0.25 x (fill / Low | 1 + (fill - Low) / (Mid -
+  Low) | 2 + (fill - Mid) / (High - Mid) | 3 + (fill - High) / (1 - High)),
+  preso em 0..1.
+- Nível (0x49f6f0): t > 0.75 = 0 (4K), > 0.5 = 1 (2K), > 0.25 = 2 (1K),
+  senão 3 (500). 0x49f758 desce um nível (põe t no limite de baixo).
+- Gerente (0x49fe28, por tela x veículo, na ordem da lista): tarefas
+  0x4a13f8 (veículo) e 0x4a13b0 (piloto) com nível 0/1/2 e máximo 2; o
+  0x4a1200 conta quem está no nível e desce quem passa do máximo (o Fixed
+  não desce, mas conta: o jogador ocupa um no 4K).
+- Modelos: /Vehicles/<classe>/Models_<lod>/<sub>/<modelo>/<peça>.pingu
+  (0x1f6ea0). Renegade: 4K = corpo + braços, freios, amortecedores (15); 2K
+  = corpo + 4 braços (o resto é .pingu vazio de 208 bytes); 1K = corpo (com
+  os braços da frente) + 2 braços de trás; 500 = só o corpo, SEM roda
+  (Models_500 não tem Wheel). Driver.pingu vazio em todos (o piloto é
+  sempre o modelo separado). Models_3K/5K: menus; Models_Shadow: sombra.
+
+## Catálogo das pistas (dez/2026, tools/pistas_jogo.py)
+- Nível x tipo de evento: xml 14875 (Tracks: <NÍVEL><TIPO Weather Surface
+  Surface2 TireBehavior/>); campeonatos: xml 14840 (Championships: Event,
+  Vehicle, Laps, NumRankings, Flow com os LevelName e o ProgressCriterion:
+  MinPlacement 3 nas etapas 1 e 2 da P2P, MinChampionshipPoints no fim).
+  Nomes: text/15205_en (CIR_01 = Harlan Raceway...).
+- Pasta do evento pelo tipo (0x4b10a8): 3 NATIONAL_LIGHT "BIKES", 4
+  NATIONAL_HEAVY "TRUCKS", 5..8 HILLCLIMB_LIGHT_UP/LIGHT_DOWN/HEAVY_UP/
+  HEAVY_DOWN "BIKES_UP" / "BIKES_DOWN" / "TRUCKS_UP" / "TRUCKS_DOWN", 9/10
+  HEAD2HEAD_LIGHT/HEAVY "HEAD2HEAD_BIKES" / "HEAD2HEAD_TRUCKS" (strings em
+  0x5e4c30..0x5e4c98); o resto pelo nome do tipo (0x4b12c0, tabela
+  0x83dda0). O archive guarda as pastas com outra caixa (Rallycross, P2p).
+- Pasta do evento: AIT ("AIT 1.1"), XML dos checkpoints (<CP), XML do
+  circuito (mCircuitLength), <TIPO>.bin (entidades), TrackSetup/<TIPO>.xml,
+  IntroCameras.XML + CameraSpline.XML e uma subpasta por ambiente com as
+  instâncias (Default/#..., Supercross/#..., NATIONAL_HEAVY/#...).
+- Ambiente: Levels/<nível>/Env/<env> com o nome do tipo (Supercross,
+  NATIONAL_HEAVY, HILLCLIMB_HEAVY_DOWN, HEAD2HEAD_HEAVY); sem ela, Default.
+  Conferido na CL01 (RAM), o resto pela mesma regra.
+- Relevo: Levels/<nível>/Env/<env>/Default/stream.header traz
+  "NATIVE|/StreamT/<pasta>/<arquivo>.00N" (101 arquivos, 14 pastas: CI, CL,
+  FS, H2, HC, LF, LN, LS, MI, NA, P2, RX, SX, TE). Regra (bate nos 103
+  lidos): pasta = 2 primeiras letras do nível, arquivo = nível sem "_" até 8
+  letras (MINBowli, NATTRAIN), .000 = Default e os outros ambientes em ordem
+  alfabética. 9 stream.header viraram pasta no unpacked (FS_08, LFS_01,
+  LNA_02, MIN_01/02...): pela regra.
+- SX_02 (Baron Stadium) existe: a pasta no archive é Levels/KhIB.skn
+  (stream /StreamT/SX/SX02.000). NAT_NEW = Circuito del Primo, o NAT09 dos
+  campeonatos.
+- P2P: 3 níveis por continente com coordenadas próprias (AUS_01 x 308..1164
+  z 500..4639, AUS_02 x 87..4691, AUS_03 x 260..6049), 720 a 1232 links
+  (África 3: 17.8 km). Ligadas só pelo campeonato (14840 Flow).
+- Dados que o jogo tem errados: NAT_05 Bikes com mFirstLink 135 e 135 links
+  (0..134); NAT_TRAINING com AIT vazio (13 bytes).
+
+## Objetos e céu de outras pistas (CL01, nov/2026)
+
+- tools/rx01_objetos.py --pista cl01: evento CL_01_SUPERCROSS (nome na
+  RAM dos saves), instâncias Levels/CL_01/Event/Supercross/Supercross/
+  #488ff0f6 (a pasta do Env; tem também Default/#488ff0f6 pro Env Default),
+  entidades SUPERCROSS.bin, céu Env/Supercross/Environment.xml.
+- Archive: o jogo acha arquivo sem diferenciar maiúscula e pelo hash do
+  nome (#crc32(minúsculo) ^ 0xFFFFFFFF, sem o bit 0 = flag de comprimido):
+  tools/rx01_objetos.py achar().
+- Pingus: 97862b6c no chunk do modelo = registros por instância (2 no
+  GEN_StartTrap, a mesma matriz; 1 em todos do RX01). JSON: "parte". As
+  partes do modelo: os primeiros 0xBC lotes = registro 0 (modelos.json
+  "partes", <modelo>_parte0/1.obj; ver Portão da largada).
+- InstanceDatabase: Wildcard="true" = o ModelName é o começo do nome do
+  modelo (GEN_TrackBlox_Long pega GEN_TrackBlox_Long_Laegers; o mais
+  comprido ganha); CollSkin pode ser de outro nome (o .hsc do casco).
+- Cor de luz da instância (pingu +0x70, bantam +0x40): assada no evento a
+  partir do Environment: sol = Strength x Colour do Bantam do InSun (CL01:
+  0.85 x (0.914, 0.808, 0.756) = (0.78, 0.69, 0.64), o máximo nos 737
+  bantams), sombra = o do InShadow (0.3). Na tela dos saves os fardos saem
+  nessa cor (vale pros interativos também).
+- Céu: o XML pode dizer .rom (MOUNTAINRANGE_Default.rom); o loader abre o
+  .pingu de Levels/SkyDomes do mesmo nome. Inner com Fog="1": na tela sai
+  na cor da névoa (textura branca, desenho no alfa). As cúpulas SKY_* têm
+  uma saia (y -27.55 até o anel de y -0.22) com v de -0.75 a 0.125: na tela
+  do jogo ela mostra a cor do horizonte = textura presa em v (repetindo em
+  u: o BACKDROP do RX01 vai de u 0.625 a 2.625). O registro CLAMP do GS
+  dessas texturas não foi lido; a prova é a tela.
+
+## Portão da largada (cObjectStartTrap, dez/2026)
+
+Só na CL01 (GEN_StartTrap, InstanceDatabase <StartTrap ModelName=
+"Gen_StartTrap" CollisionSample="GATE">). pista/portao.gd, teste_portao.
+- Classe cObjectStartTrap (base cObjectComponent), vtable 0x5fffc8 no
+  objeto +4, construtor 0x542f10. DAT_00553dd0 = quantos existem.
+- Ponto "PIVOT" do modelo (0x543018): (-4.3397, 0.1102, -0.0003).
+- 0x543058 init: caixa centro +0x150 = posição da instância, eixos
+  +0x160/+0x170/+0x180 = linhas da instância, meia medida +0x190 = (12, 2,
+  0.75) (_DAT_0083f020); *(+0x5c) |= 0xa; no modo 6 (fora da corrida) já
+  começa no estado 3.
+- 0x543740 (da montagem 0x17b320): DAT_00553dd4 = sorteio [0, 2) (2.0 em
+  rede).
+- 0x543158 update (+0x140 estado, +0x144 relógio, +0x148 a): 0 -> 1 com o
+  relógio da largada no estado 10 (0x17afb0); 1: +0x144 += dt (só no 10) e
+  com +0x144 >= DAT_00553dd4 -> 2 + 0x15fa08 (solta os corredores); 2: a
+  += 4 dt (float32: 16 passos a 50 Hz), giro = a² x 0.8333333 pelo
+  0x61e1a8 (rotação em x, +y -> +z) no registro 0 em volta do PIVOT:
+  linhas = M x Rest, T = T + (p - p M) x Rest; a >= 1.2 -> 3 e o som
+  "Gate" (0x5ffac0, 3D no portão, 0x36db68); 3: *(+0x5c) &= ~0xa (RAM 0xb
+  -> 0x1).
+- 0x5433c8 batente (estado < 3, cada corredor, marca +0x1a0 + 4 i): ponto =
+  corpo+0x500 (roda 0) + corpo+0xd0 (frente) x W0+0x30 (raio, 0.246 no
+  ATV_10); se fora e corpo+0x3a0 (rodas da frente) = 2, o mesmo com
+  corpo+0x520 / W2. Dentro e sem marca: corpo+0x90 = -frente x 6.70417
+  (0x40d68889), +0xe0 = |v|, corpo+0xa0 (giro) = _DAT_007f76a0 (0 na RAM),
+  0x159e98 (som "Gate" 2D 0x36b870, corredor+0x150 = 0.5) e marca; fora:
+  desmarca.
+- Esperas dos corredores (corpo = veículo+0x9d4):
+  0x205210 (0x1595d8, montagem 0x17b588 -> 0x15f948): veículo+0xb38 = 1,
+  0x5b4 = 0, 0x5ac = 1. 0x205230 (0x159650, 0x17b760 -> 0x15f9a8 com
+  portão e 0x17b098 > 1 s no estado 6): 0xb38 = 1, 0x5b4 = 1, 0x5ac = 0.
+  0x205250 (0x159698, a soltura): os 3 = 0.
+  - 0x5ac: 0x20c278 deixa só a velocidade em y do corpo (0x3f0) e tira o
+    giro em y; 0x20c558 força a embreagem aberta (0x31c); 0x20e160 peso do
+    piloto; 0x201f30 sai antes; 0x213c00 (empinar) volta antes.
+  - 0xb38 (0x202df0): no automático conta como andando (sem ré, +0xb2c =
+    0.1), sem troca no manual e o botão da embreagem (0x241128) = false. A
+    direção (0x241038) passa igual.
+  - 0x5b4: 0x20c278 e 0x20e8d8 pulam o limite da ré (ReverseSpeedLimit);
+    0x213c00 volta antes; 0x20ede8 zera a curvatura 0x6c8, o ângulo 0x3b8,
+    as rodas 0x3c0 e a direção do piloto 0x3c4 (o 0x3b4 / 0x3bc seguem). A
+    0x370 crua continua no peso do piloto (0x20e160) e no alvo da
+    derrapagem (0x20efa0).
+- RAM: atv_cl01_largada (estado 0, de pé, 0x205210 no jogador), atv_2rodas
+  (registro 0 deitado, a = 1.2).
+
 ## Céu (SkyDome)
 
 Porta em ceu.gd (nov/2026). Environment.xml da pista (Levels/RX_01/Env/
-Default/Environment.xml = xml/12282, data/environment_rx01.xml): SkyDome com
+Default/Environment.xml = xml/12282, data/pistas/rx01/environment.xml): SkyDome com
 Outer (SKY_Bright_LowCloud, yOffset 12.5, rotation 234.8) e Inner
 (BACKDROP_Asia_1, 23.4, 154.5), alpha 1, fog 0. O XML diz .clm; o loader
 (0x1d62b8, FUN_00287f50) abre o .pingu de Levels/SkyDomes (textura pela
@@ -1811,7 +2201,7 @@ de profundidade), sem luz e sem névoa. Não portado: SunHalo, rotationSpeed
   remake, então no jogo ângulo + = direita, como o STEER_LEFT espelhado com
   s > 0 do piloto). Volante: -rider_s.
 - Mundo: W = transposição, remake (X, Y, Z) = (z − 1024, y, x) do jogo
-  (Terrain.do_jogo / dir_do_jogo / pro_jogo). Inverter só o x também
+  (Terrain.do_jogo / dir_do_jogo; a volta é (z, y, x + 1024)). Inverter só o x também
   resolveria a mão, mas trocaria a diagonal das células do terreno.
   Pose de um carro do jogo no remake: W·T_jogo·T(−model_offset)·S, yaw do
   remake = 90° − yaw do jogo.
@@ -1857,7 +2247,7 @@ de profundidade), sem luz e sem névoa. Não portado: SunHalo, rotationSpeed
   nenhuma bate com um conjunto, e nada na RAM aponta pra tabela (0xbf0580).
   Carro repetido sai com a mesma pintura. Quem chama os conjuntos não foi
   achado (outros modos: carreira, ATV/moto?).
-- Remake (carro/pintura.gd, nov/2026): o gerar_pintura salva as camadas
+- Remake (carro/visual/pintura.gd, nov/2026): o gerar_pintura salva as camadas
   (camadas/mascaras.png R = Primary, G = Secondary; detalhe.png; logos.png com
   logos e número) e o Godot junta com as 3 cores pela conta inteira do PIL
   (composite = DIV255(fundo x (255 - m) + cor x m), alpha_composite de 7
@@ -2052,6 +2442,343 @@ JSON "interativos"). tests/teste_quebra.gd.
   0x48a118 (2 s / 3 s) depois de limpar (0x492608 → 0x48a358); cor no
   objeto 0x48a138 / 0x4749d0 (troca, não multiplica).
 
+## Manobras do ATV (nov/2026)
+
+- Gerente do ATV (0x5213a0 classe 0 -> 0x5242a0, objeto de estado com a
+  vtable 0x5fa398): +0x14 giro ligado (0x527f98 = 1; buggy/truck 0x527fa8 =
+  0), +0x1c piloto caiu (0x5246b8: piloto+0x2b8 ^ 1), +0x24 estado
+  (0x524318), +0x2c manobra do piloto (0x524678: piloto+0x2dc +4), +0x34
+  segurando (0x524690 -> 0x1ab868). Moto: 0x5213a0 classe 1 -> 0x5246d0,
+  vtable 0x5fa358: giro ligado 0x527fa0 = 1, caiu 0x5248f8, manobra
+  0x5248b8, segurando 0x5248d0 (iguais aos do ATV); estado 0x524748 (roda
+  0 = frente, 1 = trás pelo 0x524230; +8 = rodas no chão): 0 Wheelie (só a
+  de trás, 0x378 < 0.2 e frente 0xd0 . frente do chão 0x400 < cos 0.1405,
+  0x3e0fdefa), 3 Endo (só a da frente, 0x378 > 0.25 e freio 0x390 > 0.5,
+  sem ângulo), senão 9 sem rodas no chão e 8 com. Classes 2 e 3: 0x524a78
+  e 0x524ab8.
+- Clipe da manobra: o MainClip / ExitClip do tricks.xml é o NOME da
+  animação; o arquivo é o Clip do <AnimationSet Name="<grupo>_Stunts"> no
+  Setup/RiderAnimation.xml (archive xml/14867_ATV_Riding.xml). Bike:
+  Heel_Clicker -> HEELCLICKER.bac. Hash = crc32((clip + ".bac").lower())
+  sem o xor final, bit 0 zerado.
+- Estado 0x524318: rodas no chão por roda (objeto +0xc.., corpo+0x898,
+  ordem FL, RL, FR, RR), ângulo = acos(frente do corpo 0xd0 . frente do chão
+  0x400). 0 Wheelie (FL, FR no ar, RL, RR no chão, > 0.2), 3 Endo (só as da
+  frente, > 0.25 e freio 0x390 > 0.5), 1 Bicycle_Left (FL, RL) e 2
+  Bicycle_Right (FR, RR) com 0x730 (Bicycling) ou a sobra +0x24 (1-2 rodas
+  ou 0x4e4 < 0.2); rodas 0 -> 9, 1 -> 10, senão 8. No 0x5220d8 o 10 com
+  corpo+0x250 (nº de rodas) > 2 vira o anterior; 9 com manobra (+0x180) ou
+  giro completo fecha o de chão (caso 5), senão segue (3); 7 e 10 caso 0;
+  casos 0 e 3 = 0x52270c (só +0xbc = estado). Estado 8/9 com +0x180 também
+  zera os relógios do fim do combo.
+- Passo 0x522c18 com o ATV: +0x270 -= dt; perdeu o combo (+0x290 = relógio)
+  -> 5 s sem nada; piloto em cima: 0x521f60 (+0x1c4 no ar, +0x1c8 decolou),
+  0x521d98 (giro), 0x5220d8, 0x522738; combo aberto: piloto caiu ->
+  0x523570, senão 0x523e18 (fase 2 com manobra do piloto -> fase 0).
+- Manobra do piloto 0x522738: +0x178 anterior, +0x17c atual (-1/-2 =
+  nenhuma), +0x180 andando, +0x184 tempo, +0x188 segurando (só com
+  0x1ab868). Pontos = 0x1a3018(t, n) + int(0x1a3090(t, n) x +0x188), n =
+  +0xc+4i (no combo, 0 ou 1) + +0x298+4i (combos bancados; o 0x523718 soma
+  as 30 primeiras). Começou/seguindo: 0x5234f8 (novo = +0xc+4i == 0); acabou
+  (atual -1) ou +0x330 (o controlador terminou): 0x522f08 fecha (combo +=,
+  +1, +1 diferente se novo e +0xc+4i = 1, evento tipo 1, +0x188 = 0, fase
+  1). Os de chão marcam +0x84+4e, os giros +0xa0+4k.
+- Desgaste 0x1a3018: n = 0 -> ScorePoints (+0xc); senão max(round10(0.8^n x
+  pontos), +0x14). 0x1a3090 igual com HoldPoints (+0x10), de 5 em 5, +0x18.
+  round_k = int(x / k + 0.5) x k (0x1a2710). Mínimos (0x1a2b20): +0x14 =
+  max(round10(0.1 x pontos), 10), +0x18 = max(round5(0.1 x hold), 5)
+  (Root mStalePercentage 0.8 em DAT_007f4720+4, mTerminalStalePercentage
+  0.1 em +8).
+- Manobra (0x80 bytes, construtor 0x1a2a80, leitor 0x1a2b20 / 0x1a2790):
+  +0 Name, +8 ControlCombo (enum 0x54d6a0: Triangle 2, Circle 4, L1 8,
+  direção << 4: cima 0x10, baixo 0x20, esq 0x40, dir 0x80, diagonais
+  somadas), +0xc ScorePoints, +0x10 HoldPoints (100), +0x1c FallOffAngle,
+  +0x20 FallOffFraction, AnimData em +0x24: MainClip, ExitClip,
+  TrickSpeedFactor (1), ReturnSpeedFactor (1), TrickFrame, LoopFrame,
+  ReturnFrame, BlendFrame (4), SafeFrame, ReverseOut, HoldTrick (1); +0x50
+  ligada (os 2 clipes existem), +0x54 ida = TrickFrame x 0.04 / TSF, +0x58
+  volta = ReverseOut 1 ? ReturnFrame x 0.04 / RSF : (duração do ExitClip -
+  ReturnFrame x 0.04) / RSF (0 -> 1e-4) (0x1a2d70).
+- Clipes: Characters/Animations/InGame_MidSkel/HighDetail/AtV/Stunts/#h, h =
+  crc32("clipe.bac" minúsculo, sem o xor final) sem o bit 0. BAC 2.07 tipo
+  1 com índice de rotação de 16 bits (D+0x2d = 0x10).
+- Leitor de botões do jogador 0x396f00 (máquina 0x2ed180, tempo em +0xc;
+  chamado pelo esquema de controle com "no ar" = corpo+0x8a8 < 1; 0x396d20
+  põe o pedido em +0x30 da entrada): fora do ar volta pro 0 (do 3 devolve
+  -2). No ar: 0 (sem botão -> 1), 1 (botão -> zera e 2), 2 (0x397128 soma e
+  guarda o pico das 4 direções, botões |= ; 0x3971e0 direção; achou
+  (0x3973f8: a 1ª ligada com combo igual) -> 3 e devolve o índice; 0.4 s
+  sem achar -> 0), 3 (ainda com todos os botões e HoldTrick -> segue; senão
+  -> 0 e -2). 0x3971e0: as 2 maiores médias; 2ª > 0.5 = diagonal, 1ª > 0.6
+  = ela, senão as com pico >= 0.92 (DAT_007d19b8). 0x397358: Triangle =
+  ação +0x44, Circle = +0x4c da config. (0x397610: config. 0 e 1 Triangle
+  e Circle; 2 e 3 Triangle e Square); direção = ações 21..24 (analógico
+  esquerdo e direcional).
+- Controlador do piloto (piloto+0x2dc, 0x1ab4b0): +4 índice, +0xc fila,
+  +0x2c manobra, +0x30 ida, +0x34 volta, +0x38 voltando. 0x1ab580: a fila
+  anda (0x1ab688: -2 põe voltando; índice só entra sem manobra, 0x1ab6d8);
+  depois +0x30 += dt, voltando e +0x30 > +0x54 -> +0x34 += dt, > +0x58 ->
+  0x1ab760 (fim) e o gerente +0x330 = 1. 0x1ab840 livre (sem manobra ou
+  voltando), 0x1ab868 segurando (+0x30 > +0x54, sem voltar), 0x1ab8c8
+  seguro (HoldTrick: +0x34 >= +0x58 - SafeFrame x 0.04; senão +0x30 >=
+  +0x54 + +0x58 - SafeFrame x 0.04), 0x1ab7c0 fração da pose.
+- Corredor 0x158a18: com nenhuma roda no chão (0x204120) ou pedido -2:
+  pausa, batida do casco no quadro (corpo+0x5a4) ou piloto fora (+0x2b8 /
+  veículo+0xa78) limpam a fila; com manobra indo e não voltando o pedido
+  vira -1; entra na fila (tipo de controle 4 põe o -2 junto e não cai);
+  no chão sem pedido: limpa a fila. Depois 0x1ab580 e, se não seguro e no
+  chão: 0x159978(motivo 3) = queda: veículo 0x203e88 (+0xb24 = 1, +0xa78 =
+  0) e piloto 0x183320 (+0x2b8 = 0, 0x1ab760).
+- Giro 0x521470 (+0x220 a, +0x224 b, +0x228 tipo = 2 flip, +0x230 linhas
+  do quadro anterior, +0x260 trava): por quadro a += acos(frente . frente
+  ant), b += acos(cima . cima ant), os dois com o sinal de frente . cima ant;
+  trava e os 2 > 342° destrava e zera. 0x521828 (sem trava): a >= 0 e os 2
+  > 198° (pra trás), ou os 2 < -324° (pra frente). 0x521d98: completo ->
+  0x523230 (combo += SpinTricks[tipo x 2 + (a < 0)], texto 0x81 Backflip /
+  0x292 Frontflip, +0x270 = 1.0, fase 1) e trava; decolou -> 0x521958
+  (zera); depois soma. Tipo 0 (giro em Y, 270°) não é usado.
+- Bancar 0x523718 e perder 0x523570 travam o giro (0x521930); perder zera
+  +0x178/+0x17c, +0x180, +0x184/+0x188 e marca +0x290.
+- Animação (nó de manobra do piloto, 0x191de8; tocador 0x190ef0 com a
+  AnimData em +0x10, 0x191018). Atualizado no 0x18b9a8 (ATV) / 0x18c5a0
+  (moto) pelo 0x192050: controlador sem manobra -> se o nó não está
+  "tocando" (+0x20 != 1) zera +0x18, senão solta (0x192238); com manobra:
+  nó parado (+0x20 == 0) e manobra diferente de +0x18 -> começa (0x1921c0);
+  controlador voltando (0x1ab8a8) -> solta. Fases +0x1c (0x1922a0, avisada
+  pelo fim do clipe ou da mistura, ponteiro de membro 0x569b10):
+  1 entra: principal 0 -> TrickFrame x 0.04 na TSF (0x191020) e pilotagem
+    -> principal em 0.1 s (0x191100; no fim 0x1923f0 deixa só a principal);
+  fim da 1: soltou -> 4, senão 3 (só principal, 0x1911c0; TrickFrame -> fim
+    do clipe a TSF x (0.2 + 0.5 u), 0x191230);
+  3 -> 2: fim -> LoopFrame de trás pra frente a TSF x (0.1 + 0.5 u)
+    (0x1913e8); 2 -> 3: LoopFrame -> fim (0x191590). u = sorteio cosmético
+    (0x61d818); 0.1 e 0.6 = RAM 0xd0d900 +0x78 / +0x7c, 0.1 da mistura =
+    +0x4c (iguais nos save states);
+  soltar (0x192238): +0x20 = 2; em 2 ou 3 -> 4 (0x191738: saída parada no
+    ReturnFrame, principal -> saída em 0.1 s);
+  4 -> 5 (só a saída, 0x191868; 0x1918d8: ReverseOut 1 = ReturnFrame ->
+    BlendFrame de trás pra frente; senão ReturnFrame -> fim - BlendFrame,
+    na RSF);
+  5 -> 6 (0x191a48: os últimos BlendFrame quadros, ou parada no 0 / no fim
+    com BlendFrame 0; 0x191c30: saída -> pilotagem em BlendFrame x 0.04 +
+    0.1 s); 6 -> 0 (0x192118, só a pilotagem).
+  Motor: 0x22f3e8 toca (início, fim, velocidade, modo 0xc pra frente / 0xd
+  de trás pra frente, aviso +0x80, eventos +0x84), 0x22f200 parada (modo
+  8), 0x230780 mistura (duração, de, pra). Cada trilha tem buffer duplo:
+  a jogada nova vai no outro buffer e a antiga deixa de avisar; mas a que
+  continua tocando avisa (soltando no vai e volta, o fim do principal
+  durante a mistura de 0.1 s já passa pra fase 5). Avaliação = 0x19bb00,
+  recursiva PUXANDO da raiz: pega a vez ativa (+0x14) do nó, avalia as
+  entradas [0] e [1] (-1 = nenhuma; +0x24 = já avaliado no quadro) e
+  chama a função [0x23] (dt, nó, contexto). O clipe tocando (0x22f570)
+  anda o tempo, solta os eventos (+0x84) e avisa no fim (+0x80) ali
+  dentro; a mistura (0x2307b0) só lê os buffers das entradas. Então
+  trilha fora da mistura de agora PARA: na fase 5 (0x191868 = passa só
+  a +3) e na 6 a principal não anda nem avisa.
+- IK das mãos na manobra: máscara 0x1a13a8 ([0] = 0xf, [1] = da manobra,
+  refeita no 0x1a13d8 ao começar); o 0x18b9a8 manda pro IK (0x19f5c0) a
+  [1] com manobra no nó, senão a [0] (0x1920f8). Bits: 1 mão esquerda, 2
+  mão direita, 4 / 8 os pés (Point Back solta o 1 e é a palma esquerda que
+  sai; One Hander solta o 2 e sai a direita). Eventos IK_Control dos clipes
+  (0x192430, canal 0) -> 0x1a13e8: par liga, ímpar desliga (0/1 = 2, 2/3
+  = 1, 4/5 = 1|2, 6/7 = 8, 8/9 = 4, 10/11 = 4|8, 12/13 = tudo; espelhado
+  troca 1 <-> 2 e 4 <-> 8); tocando de trás pra frente o código inverte.
+  Mudou a máscara: o solver (0x19f5e0) mistura em 0.05 s (0x194bb0).
+- .bac, eventos: 0x4c nº, 0x50 tabela de 12 bytes (tempo, canal,
+  deslocamento do valor), 0x54/0x58 valores (float), 0x5c/0x60 nomes dos
+  canais (IK_Control, Loop/Trick/Return_Frame_Control). Tempos dos
+  eventos = quadro x 0.04; os quadros do clipe são de 1/30 s (alguns
+  eventos ficam depois do fim e não disparam).
+- 0x205070 (veículo): as esferas do piloto vão pra +0x60 / +0x70 da
+  manobra (pose no TrickFrame, 0x1a2d70) pela fração 0x1ab7c0; 0x201f30
+  derruba pelo FallOffAngle (o ATV não tem): entram com a queda do piloto.
+- Manobra da IA (dez/2026; porta em pista/ia_manobra.gd). Caminho do
+  pedido: controle da IA (vtable 0x5b5fc8, slot +0x1c 0x3948d0) copia
+  inteira (0x397b58) a struct do piloto da IA (vtable 0x5ae0d0 no +8,
+  achado por ctl+4 -> +0x14); a lei 0x34ed10 (sub = piloto+0x20) põe
+  sub+0xb0 (= struct +0x30, o pedido) = sub+0x2c (piloto+0x4c) e sub+0xb4
+  (+0x34) = piloto+0x48. O 0x34faf8 escreve piloto+0x48 = PreLoad da IA
+  (0x3502c8, objeto piloto+0x168, só com params+0xccc) e piloto+0x4c =
+  0x350858(dt, objeto piloto+0x16c).
+  - Objeto (construtor 0x3507b8, zera no 0x3511a0 pelo reset do piloto
+    0x34f5e0): +0 piloto, +4 estado, +8 índice, +0xc segurar, +0x10
+    manobra, +0x14 relógio, +0x18 tempo no ar, +0x1c chance e +0x20 liga
+    "segurar até pousar" (o reset zera o +0x20; ninguém liga), +0x24
+    tabela = *(*(veículo+0xa6c)+0x98)+8 (24 AirTricks do ATV; sem tabela
+    devolve -1: buggy e truck), +0x28 encadear (0x351200, pelo slot +0x64
+    da 0x5ae0d0: quem chama não achado; 0 na RAM).
+  - Tabela (RAM 0xb6bd60 na largada da CL01): +0 n 24, +8 vetor de 0x80,
+    +0xc 1.8 = maior ida + volta, +0x10 0.9164 = menor ida + volta.
+  - 0x350858: alto = (objeto da rota piloto+0x18)+0xf0 > 2.0, copiado
+    do veículo+0xae4 (0x3667e0; altura acima do chão, 0 com roda no chão);
+    em cima = veículo+0xa78. Estados: 0 (em cima, alto e velocidade.y
+    (vtable +0x8c, +4) > 4.4694443) -> 1; 1 (em cima e alto) tempo =
+    0x350ee8 -> 2, senão 6; 2 tempo -= dt, em cima e alto e 0x350bc8 acha
+    -> devolve o índice, 3, senão 6; 3 relógio += dt, alto: depois da ida
+    (+0x54) -> 4; baixo -> -2, 5; 4 no ar e relógio < segurar: nada, senão
+    -> -2, 5; 5 pousou -> 0, relógio >= volta (+0x58) -> 6; 6 pousou -> 0.
+    Sem piloto em cima: 1..5 -> 6.
+  - 0x350ee8: posição (vtable +0x54) e velocidade (+0x8c) do veículo,
+    gravidade corpo+0x710 (-9.81 / -10.2 na RAM = XML x Lean_back 0.8);
+    passo h = 2 x tabela+0xc x 0.125 = 0.45 s, até 7: v += g h, p += v h,
+    chão 0x1bcb88 (o maior entre o relevo 0x1edb50 e um raio nos objetos);
+    abaixo -> t - h - 0.5; senão 7 h - 0.5; começou abaixo -> 0.
+  - 0x350bc8: tempo >= tabela+0x10; cabem as ligadas (+0x50) com ida +
+    volta + (volta - SafeFrame(+0x44) x 0.04) < tempo; índice =
+    ((x >> 15) x (n - 1)) >> 15 com o LCG 0x61d818 de 30 bits (a última
+    das que cabem só sai sozinha); segurar = min(sobra, 3) x x / 2^30 (com
+    o +0x20 e sorte <= +0x1c: sobra + 1).
+  - Na prática: o tempo previsto precisa de >= 0.916 s, ou seja o chão
+    previsto a 5 passos (2.25 s) ou mais. Na CL01 do remake sem o PreLoad
+    da IA o voo mais longo era 1.82 s (nenhuma manobra); com ele (dez/2026)
+    vai a 2.38 s e sai 1 manobra em 120 s. No RX01 nenhuma.
+
+## Queda do piloto (dez/2026; porta em carro/fisica/queda.gd e carro_atv.gd)
+- 0x201f30(dt, veículo): do update 0x2017a8 quando (veículo+0xa6c)+0x8c ->
+  +0x18 != 0 (ATV, moto; senão 0x205270), logo depois do 0x201e38. Espera
+  veículo+0xb64 -= dt (> 0 sai; só o 0x2056e0 arma, chamado só pelo
+  0x353868 com 0.1 s, o empurrão da IA no estado 3 do 0x352f30).
+  Sai com piloto+0x2b8 == 0 (piloto = corredor+0xf4) ou corpo+0x5ac != 0.
+  Contato = corpo+0x7a0 + corpo+0x860 x 0x40 (-1 = nenhum); outro =
+  registro+0x34 = o VEÍCULO (tipo +0x68 == 2; RAM atv_cl01_largada:
+  veículo+0x68 = 2 nos 8, corpo+0x68 = 0xDEADBEEF). No ar = corpo+0x4e4 > 0. Pouso =
+  (não no ar e veículo+0xad8 > 0.2) ou (contato e veículo+0xadc > 0.2);
+  depois +0xad8 = corpo+0x4e4 e +0xadc = corpo+0x3d0. Perda = veículo+0xb18
+  (|v| anterior) - corpo+0xe0; limite 10, 15 com corpo+0x380 == 0.
+  Ordem: +0xac4 > 17.88 -> 2. Carro: cima . n < -0.707 -> ponto no frame
+  do corpo (linhas +0xb0/+0xc0/+0xd0) com y > 0.3, |x| < 0.5, |z| < 0.5
+  -> 2, senão geral; cima . n >= -0.707: sem pouso geral, pouso com cima.y
+  >= 0.5 sai, senão 2. Geral: com contato |frente.y| > 0.85 -> conta o
+  tempo vertical; cima.y < 0 -> 1. Com contato OU sem estar no ar:
+  corpo+0x4ec == 0 e |direita.y| > 0.884 -> 1. Pouso: sem roda no chão
+  (corpo+0x8a8) e sem contato sai; normal = registro+0x10 (sem roda) ou
+  corpo+0x3f0; atrito = média do registro do material (veículo+0xd0 +
+  idx x 0x60, idx em veículo+0xa88) das rodas no chão (corpo+0x898), ou o
+  material do contato (+0x30); |corpo+0x6c0| > 0.785 e |corpo+0x410| > (1 -
+  atrito) x 13.41 + 22.35 -> 2; cima . normal < 0.73 -> 2; |corpo+0x418|
+  > 13.41 e |frente . normal| > 0.74 -> 2; |corpo+0xa0| > 8 -> 2; perda >
+  limite -> 2. Sem pouso: no ar e perda > 2 com outro 0 ou não carro -> 2;
+  perda > limite -> 2. Tempo vertical (veículo+0xa74): soma dt, > 0.1 ->
+  2; sem, desce dt até 0. Por fim o FallOffAngle da manobra (piloto+0x2dc
+  -> +0x2c, campos +0x1c ângulo e +0x20 tempo; 0 no ATV) -> 1. Motivo vai
+  pro 0x159978(corredor, motivo, 1).
+- 0x201e38: veículo+0xac4 = registro+0 x f; f = 1 com frente . n < 0, senão
+  0.75 x frente . n; com cima . n >= 0, f x= 1 - cima . n. Sem contato 0.
+- 0x159978(corredor, motivo, x): só com (corredor+0xc4)+0x28 != 2 (ou
+  motivo 5), corredor+0x14c == 0 e piloto+0x2b8 != 0; com x != 0 e o modo
+  do controle ((corredor+0x108)+8, 0x395148: 1 humano +0xc, 2 IA +0x10,
+  3 +0x18, 4 +0x14, 5 +0x1c) == 4 não cai. RAM atv_cl01_largada: jogador
+  modo 1, os 7 rivais modo 2. Chama 0x203e88(veículo: +0xb24 = 1, +0xacc =
+  1 (vibração), 0x15c090, +0xa78 = 0) e 0x183320(piloto: +0x2b8 = 0,
+  0x184dd8(0, +0x2cc), 0x1ab760 a manobra acaba, câmeras 0x3901c0 trocam o
+  alvo pro piloto). Online: PLAYER_CRASH_%d "%s crashed" (0x562828).
+- 0x158a18 (corredor): com piloto+0x2b8 == 0 zera o controle [0] freio,
+  [1] acelerador, [2] direção, [3] inclinação.
+- 0x1834f8 / 0x1833d8 (piloto caído): +0x2e0 += dt; > 2.0
+  (mCrashTimeBoredomThreshold) com corredor+0x70 != 0 e corredor+4 == 0 ->
+  0x15bd28(-1, corredor, 0, 0, 0) a cada quadro. Volta 0x183268: +0x2e0 =
+  0, +0x2b8 = 1, câmeras 0x390230.
+- Nó do crash 0x195760: pra trás se (matriz do piloto +0x20 = frente) .
+  (velocidade do corpo do piloto) < 0: Crash_Backward (0x569c38) senão
+  Crash_Forward (0x569c28), entrada da fila com mistura 0.2; depois
+  *_Finish (0x569c60 / 0x569c48) com 0.2. Corpo piloto+0x60 ligado
+  (0x23f8f8), posição += +0x50, 0x195bc0 monta 5 esferas raio 0.2
+  (0x3e4ccccd) nos ossos +0x270, +0x570, +0x170, +0x70 e a média de +0xb70
+  / +0xa70 da pose (ROOT, cabeça, antebraços, pés); velocidade +0x20 =
+  (x 1.2, y x 0.8333 + 3, z x 1.2); giro +0x30 = linha +0x40 (direita) x
+  4 (pra trás -4); IK desligado 0x19f550(ik, 0).
+- 0x19a528 (ciclo 2): |v|² < 0.5, |giro|² < 0.3 e no chão: tronco . normal
+  > 0.7 Post_Crash_On_Back, < -0.7 On_Front; ragdoll desliga 0x251a10.
+- Ragdoll (ciclo 2): Setup/Ragdoll.xml (xml/14865_root.xml) 10 Limb + 9
+  Joint, leitor 0x251108; root.xml DefaultValues mRagdollImpactFactor 1.2,
+  AngularImpact 1.0, Roll 5.0, JointSpring 5.0, mDetachImpulseThrow 5.0,
+  Tip 1.0, mCollisionThreshold_FB 3, LR_Soft 3, LR_Hard 10 (wobble).
+  Wobble CORTADO: o loader 0x1a7678 grava os limites (+0x68 FB, +0x6c
+  LR_Soft, +0x70 LR_Hard, +0x74/+0x78 TrickWobbleSpeed) mas nada lê; o
+  AnimationSet Crash_Layers do ATV_Riding.xml (Layers="1",
+  GENERIC/CRASH/LAYERS: Wobble_Back/Fwd/Bounce/Left_Soft/Left_Hard/Left_Fwd,
+  Trick_End) não está em LoadGroup e os .bac não estão no archive (hash
+  crc32(nome.bac) ^ 0xFFFFFFFF & ~1). O levantar é só o Post_Crash.
+  Porta: carro/fisica/ragdoll.gd (data/ragdoll.xml = a cópia do XML),
+  cada junta um Generic6DOF do Godot: posição presa (o centro), X = eixo
+  com a faixa [-Fwd, Back] (o 6DOF mede B^-1 A; o espelho do local
+  inverte de novo), Y e Z até 2 asin(SidewaysSlack / 2) (as hastes).
+- Quem cai no ragdoll (nó 0x196298; save caindo.p2s, 1.34 s depois da
+  queda): o jogador sempre; rival só se 0x196200 deixar = menos de 2
+  ragdolls ativos no contador DAT_0054d650 (conta TODOS, o do jogador
+  também). Senão o nó do crash 0x195760 (a reserva do ciclo 1).
+- Entrada (0x251800): todos os membros com a velocidade do corpo do
+  VEÍCULO do passo anterior (+0x00) x (1.2, 0.8333, 1.2); só o tronco com
+  o giro dele (+0x10).
+- Começo 0x196370: membros nos ossos da pose de agora (rotação do osso,
+  base identidade); 4 molas (cotovelos e joelhos) com alvo 1 e valor 1;
+  sorteio < 0.4 trava os cotovelos (alvo 0), < 0.2 os joelhos. Mola
+  0x19a9c8 / 0x19a9b0 (JointSpring 5): v += 5 (x - alvo) dt; x -= v dt;
+  o cone da junta vezes x (0x250448).
+- Membro 0x2504c0: NumSpheres esferas de Start a End (1 = no Start) +
+  as Sphere extras, inércia de esfera do LimbRadius (0.4 m r²).
+- Corpo rígido do ragdoll (no membro +0x20): descrição padrão 0x240a00
+  ([1] massa 1, [2] tipo 1, [3] raio 1, [4] 1, [5] 1, [6] 0.1 -> +0xb0,
+  [7] 0.1 -> +0xb4, [8] 0.2 -> +0xb8 atrito, [9] 0.2 -> +0xbc quique);
+  construtor 0x23eb88 (+0x74 [0], +0x78 massa, +0x80..0xa0 inércia,
+  +0xc0 1/massa). O leitor do XML (0x2515e4) grava 2.0 no membro +0xd8
+  (corpo+0xb8): atrito 2.0 em todos. Campos do corpo no passo: +0x20 v,
+  +0x30 giro, +0x40 posição, +0x60..0x80 rotação, +0x100..0x120 inércia
+  inversa no mundo.
+- Passo do ragdoll 0x24fd30: 0x24f318 (guarda o estado, integra pra
+  prever 0x24c658 / 0x24ca08, colide 0x24e9c0 -> 0x24d490, volta o
+  estado, um passe por contato 0x24ea18, juntas pela vtable) -> integra
+  de verdade (0x24fa60 / 0x24fae8, flag 1), zera forças 0x24d260.
+  0x24c658: cada eixo de v em [-60, 60] e do giro em [-10, 10] antes de
+  somar força x 1/massa x dt (sem amortecimento).
+- Contatos 0x24d490: do mundo (0x154cf0) com corpo do outro lado ganham
+  tipo 0x10e1 (só o membro leva o impulso; normal.y < -0.9 ignora); entre
+  membros 0x4d2 (os 2 levam). Chão = sem corpo (+0xc = 0).
+- Ragdoll x veículos: o 2º laço do 0x154cf0 passa por todo corpo
+  dinâmico registrado no mundo, sem pular o próprio veículo. O veículo
+  registra o corpo dele (+0x9f0, criado pelo 0x14a9b0 com tipo 0x11 ou 1)
+  pelo 0x1fe280 -> 0x13e0b0. Tabela de tratadores por par de tipos no
+  0x253d98 (índice 0x108f38: tabela+4 de [a] + b x 8); RAM do caindo.p2s:
+  membro tipo 9, veículo tipo 1, o par (9, 1) tem tratador (0x1513c0), o
+  (9, 9) não. Porta: ragdoll.gd _achar_carros / _carros_passo /
+  _empurra_casco.
+- Ordem do passo do corpo (0x24fd30): impulsos dos contatos (0x24f318 ->
+  0x24ea18) -> limite 0x24fa60 / 0x24c658 (v em [-60, 60], giro em [-10,
+  10] por eixo) -> move 0x24fae8 / 0x24ca08. O Godot move com a
+  velocidade do solver (sem o limite no meio): ver a rede do chão
+  (ragdoll._rede_chao, docs/historico.md).
+- Contato 0x24ea18: vn pela normal +0x30; quique = menor +0xbc dos 2;
+  alvo = max(-e vn, viés) com viés (0x24f318) = (fundo +0x40 - 0.005) /
+  (5 dt) até 20; impulso = (alvo - vn) / massa efetiva. Atrito: só com
+  deslize > 0.01 m/s; min(menor +0xb8 x impulso, deslize / massa efetiva
+  tangente), x 0.2 se o deslize > 0.1 (assembly 0x24f094..0x24f0c4).
+- Junta 0x24ff20 (h = Width / 2, Pos no Limb1): 2 hastes (folga
+  SidewaysSlack x h) em Pos ± eixo x h, centro (0.005), cone se Forward
+  <= 150: raio 10h, direção = perpendicular (eixo x z, ou x y se
+  eixo.z > 0.1) girada (Forward - Backward) / 2 no eixo, máximo 2r
+  sen((F + B) / 4): ângulo em [-Backward, Forward].
+- Passo 0x19a180: corpo do piloto (+0x60) = tronco (posição membro+0x20 e
+  rotação +0x60..+0x80 inteiras, depois composto com o +0xd0..+0xf0 do
+  piloto): o nó fica deitado e o Post_Crash toca nesse quadro (o clipe é
+  gravado deitado: coluna no y, peito no z, ROOT parado); rolamento no tronco
+  (torque -= 5 x contatos x giro x dt), as 4 molas, Post_Crash 0x19a528.
+- Ativação da câmera da queda 0x3901c0 -> 0x390298: reset da nova
+  (vtable +0x14) com (alvo, 0): sem câmera anterior a órbita 0x386908 não
+  copia o +0x40 dela (só copia se o 3º argumento != 0). Volta 0x390350
+  igual.
+- Câmera da queda presa no ATV: no caindo.p2s a corda dela (0x139acd0)
+  está no estado 2, relógio 0, corda 4.1188 m, ponto preso a 4.119 m do
+  ATV + 1.76 (os 2.66 acima do tronco vêm disso).
+- Câmera da queda: entrada 15 do controle (0x139ae50 -> 0x139aa10,
+  FollowOrbitNear) mirando o corpo do piloto; zoom pela velocidade velha do
+  corpo (+0x20, a da entrada) na coluna do tronco (linha +0x50): 0.4161 =
+  60 mph. A altura 0x383418 lê a velocidade do VEÍCULO do alvo (alvo+0x2b0
+  -> +0xf0 -> corpo+0x9d4 -> +0xe0, m/s; x 3 de ré, 0x2040b8): na queda é
+  a do ATV (12.29 m/s no save). AnimationSet Crash, GENERIC/CRASH, HighDetail
+  other/00292..00297): CRASH_FORWARD 0.667 s, _FINISH 0.333, CRASH_BACKWARD
+  0.667, _FINISH 0.333, POST_CRASH_ON_FRONT / ON_BACK 1.167 (tools/piloto.py
+  queda()).
+
 ## Telas do menu (.fex) e resultados
 
 - .fex (UI_PS2): 00 00 03 00 + bloco raiz; bloco = f0 0d ab cd, tamanho
@@ -2070,3 +2797,256 @@ JSON "interativos"). tests/teste_quebra.gd.
   vtable 0x5dbbb8, LAYER_RESULTS), cRecordsPage, cRaceFinishedPage; colunas
   na tabela 0x553070 (id, "Player_%d_Position" / Name / Total_Time /
   Best_Lap / Stunt_Score / Best_Combo...).
+
+## Front-end (dez/2026; menu/frontend.gd)
+
+- Frontend.fpj: blocos 16589 Common, 16590 Garage, 16591 Main
+  (LAYER_MAIN_MENU, LAYER_PRESS_START, LAYER_START_PROFILE), 16592 MsgBox,
+  16593 Memcard, 16594 NetLogin, 16595 Online, 16596 Options, 16597 Single
+  (LAYER_SINGLE_PLAYER, SINGLE_EVENTS, PRE_RACE, CLASSIC_MODE, RECORDS...),
+  16598 SplitScr. Fontes: Font0 FE_FontSmall, 1 FE_FontMedium, 2
+  FE_FontLarge, 3 HUD_Numbers, 4 HUD_Digital.
+- Common LAYER_FIXED = a moldura de toda página: REF_LAYER_BACKGROUND
+  (BG_TEMP2 + as malhas big_mesh andando), MOVING_SPRITE_BGROUND,
+  ID_NEW_PINGURENDERER (área do modelo 3D), REF_LAYER_HISTORY (título
+  ID_TITLE_TEXT, os de antes ID_OLD_TITLES_TEXT, fonte 2),
+  ID_PER_SCREEN_CONTENT (a camada da página), REF_LAYER_SELECTOR
+  (ID_TRANSITION_FRAME -> ID_SELECTOR [-0.909, 0.521, 0.75, 0.125]: faixa,
+  ID_CURRENT_OPT_TEXT / ID_NEXT_OPT_TEXT como a pausa, linhas
+  ID_SETTING_0..15 com VALUE_TEXT e fundo new_selector), INFO_BOX, TIPS
+  (ID_TIPS_TEXT correndo), BUTTON_DPAD, NET_ICON, MOVING_SPRITE_FGROUND,
+  engrenagens do Loading.
+- LAYER_MAIN_MENU e LAYER_SINGLE_PLAYER são quase vazias: o código monta
+  os itens. Classe da Main: ctor 0x3ceb48 ("Frontend\Main.fex",
+  "LAYER_MAIN_MENU"; vtables 0x5be960 / 0x5be980; monta 0x3cefd8; escolhe
+  0x3cedd0). Single: ctor 0x3cf220 ("Frontend\Single.fex").
+- Tabelas de itens (id, ponteiro do texto), na ordem da tela:
+  - Main 0x551ea0: SINGLE_PLAYER(0), MULTIPLAYER(1), GARAGE(2),
+    TRACK_EDITOR(4), OPTIONS(3). Estados: 0 cSinglePlayerState (ou
+    cSingleEventsState com o +0x8c do perfil), 1 cMultiPlayerState, 2
+    cGarageMainState, 3 cOptionsState, 4 cTrackEditorState.
+  - Single 0x551ee0: STORY_MODE(1), RINGS_OF_FIRE_EDITOR(4),
+    CLASSIC_MODE(2), SINGLE_EVENTS(0), TRAINING(3), RECORDS(5).
+  - SingleEvents 0x551f20: RACE_MODE, TRACK_SELECT, VEHICLE_TYPE, LAPS,
+    TIME, DIRECTION.
+  - PreRace 0x551f60: RACE_OPTIONS, GARAGE, STAGE_MAP, START_RACE; as
+    opções da corrida: VEHICLE, TIRES, AI_TYPE, AI_DIFFICULTY.
+  - ClassicMode: CLASS, VEHICLE_TYPE, AI_DIFFICULTY, TRACK_SELECT. Mapas
+    da história: AUSTRALIA, AFRICA, ASIA, EUROPE, SAM. Garagem: árvores de
+    0x5520d0 a 0x5523d8 (VEHICLE / RIDER, CHANGE_VEHICLE, UPGRADE,
+    TUNE_AND_SETUP, PAINT_SHOP, LOGOS, GENDER / HAIR...).
+- Textos (15205_en / 15212_pt): títulos e itens pela própria chave
+  (MAIN_MENU, SINGLE_PLAYER...), dicas TIPS_<página> (TIPS_MAIN_MENU
+  "Welcome to ATV Offroad Fury 4"), nome da pista pelo nível (RX_01 =
+  Ironstone National Park), classes Buggy / Truck / ATV / Bike.
+- Single Events (save states do Matheus): fileira = tipos de evento
+  (SUPERCROSS, RALLYCROSS, NATIONAL, FREESTYLE, CIRCUIT, P2P, SPONSOR...;
+  strings no exe em 0x55b388); as 4 linhas são ID_SETTING_0..3 com o nome
+  em 0.75 e o valor (" X ") 16 px depois; a escolhida 0.9 depois da seta.
+  Histórico: ID_OLD_TITLES_TEXT = "TÍTULO  " de cada um juntos; o título
+  em x = esquerda + largura do último + "  ".
+- Barra de botões (0x113180 / 0x136240 montam; ctor 0x11b348, vagas
+  0x11b420, cada botão 0x11aa48, pulso ao apertar 0x11afb0): no
+  ID_FIXED_LAYER_BUTTON_FRAME da LAYER_BUTTON_DPAD (NDC -0.914..0.868,
+  -0.816..-0.691). Cada botão = sprite com rect local (0, -h/2,
+  caixa_w x 2 / quadro_w, caixa_h x 2 / quadro_h) + texto em 0.8. Caixas
+  do atlas na tabela de 0x28 bytes (+0x14 largura, +0x18 altura, NDC;
+  cross 0.1406 x 0.2333 = 45 x 56 px). Medido (RAM do 02 e do 04 +
+  screenshots): da direita pra esquerda, texto acabando na direita do
+  quadro, 7.5 px, ícone = caixa x 0.8, 29.7 px pro botão de antes,
+  centrado na altura do quadro.
+- Dica (ID_TIPS_TEXT, mRotation -0.035): corre numa linha girada com o
+  pivô na esquerda do rect (RAM do 02: em x = 110 px, 4.9 px abaixo do
+  rect = tan(0.035) x dx + 1 px). A faixa branca (selector_line) é girada
+  -1.8° e -2° no centro dela.
+- Foto da pista (cDOTrackSelect, vtable 0x598210, ctor 0x2e2600 com
+  mFadeSpeed +0xf4 e mScrollSpeed +0xf8, no ID_TRACKSELECT da
+  LAYER_BACKGROUND; .fex: 4.0 e 0.05): caminho 0x2e3d80
+  ("/%s/NonFenderTextures/Tracks/%s_%s" + ".bog", A e B), troca 0x2e3488
+  (+0x390 >= 0.3 s), quadro 0x2e3150, rolagem modo 0 = 0x2e38b8 (+0x10c s,
+  +0xfc velocidade, +0x118 sentido, +0x11c = 1 vai e volta), desenho 0x2e2b70
+  (3 vagas: A em x = -s, B em 2 - s, a 3ª em 0; 2 x 2; alfa +0x104 x +0x100),
+  fade 0x2e4038 / 0x2e40b0. Modo 1 (+0xec, a largada): retângulos
+  interpolados a 0.8/s (0x2e3bb8). RAM: objeto ativo 0x100a840.
+- Pré-corrida, render e pneu: 0x3d3240 põe a cena "PRE_RACE" do veículo
+  (0x3d9b68 acha Name/Version), keyframes "Default" / "Intro" (0x3daa00) e
+  liga o ID_NEW_PINGURENDERER (0x3d8188); 0x3d3470 = pneu trocado (esconde o
+  render 0x3d8388, ID_TIRE_SPRITE com /UI_PS2/NonFenderTextures/Upgrade/
+  <mFEModel>); 0x3d3650 = veículo trocado (esconde a foto, 0x3d8cd0 recarrega).
+  Gerente 0x7f4ba0 (+0x74 o render = o nó, +0x84 a cena, +0x7c alfa +-3/s,
+  +0x124 ligado). GARAGE.xml (leitor 0x3da080; cena: VehiclePos +0x90/+0x98,
+  VehicleRot +0xa0, Light* +0xc4..+0xd8, Render* +0xe0..+0xec, brilhos
+  +0xfc/+0x100, câmera +0xf0; keyframe 0x44 bytes: Height, LookX, LookY,
+  Radius, PivotAngle, nome +0x14, AllowManualX +0x3c, Y +0x40). Câmera:
+  posição 0x3db698 (P x pi, sen e cos), olhar 0x3dab10, quadro 0x3dad70
+  (transição e giro manual), câmera do render criada no 0x2e0c40 (zoom 1,
+  aspecto (alt/larg)/(4/3)). Veículo: linha Vehicles 0x3dc0d0 (+0x1c0c), Y =
+  HeightAboveGround (0x3dc3d0), giro 0x3ddfa0, rodas 0x221f00.
+- LAYER_NET_ICON (o NETWORK OFF, cDONetStatusSprite): traz um
+  REF_LAYER_HISTORY com rect y -1.1285 (0.129 mais baixo), que redesenha o
+  histórico com a faixa laranja em cima da fileira do seletor.
+- Classes do front-end (registradas no 0x2e45e0): cDOBargraph, cDOHistory,
+  cDOMenuSelector, cDOTips, cDOSelectorButton, cDOSelectorSetting,
+  cDOMovingSprite, cDORaceProgress, cDONetStatusSprite, cDOTransitionFrame,
+  cDOVanillaInfoBox, cDOController, cDOTrackInfo, cDOPinguRenderer,
+  cDORaceSummary, cDOLeagueTable, cDOFEXColourPicker, cDOTrackSelect,
+  cDOTabulatedText, cDOThumbnailViewer, cDOTrophy, cDOWeatherAndSurface,
+  cDOFEXTransitionSprite, cDOTireBehaviour, cDOLoadingCogs.
+- Ficha na pré-corrida: 0x3d3c78 / 0x3e27f0 / 0x3e0cc8 (e 0x445168 na
+  garagem) pegam a ficha do veículo (0x1f6288: tabela +8, 0x28 por
+  veículo), passam no 0x1f5e90 e escrevem ID_POWER_BARGRAPH (+0x10 "%5.1f",
+  fração +0x1c), ID_WEIGHT_BARGRAPH (+8 x 1000 "%4d", fração +0x20) e
+  ID_CORNERING_BARGRAPH (+0x18 "%4.1f", fração +0x24); a fração vai no
+  bargraph +0x140.
+- Setup/TireSurfaceWeather.xml (bloco 14875): Weather e Surface (mBedBox
+  no atlas weather_tyre, texto mDescription), TireTypes, TireBehaviour
+  (comportamento da pista -> nota 1..10 de cada pneu), TireRatings,
+  Tracks (<nível><EVENTO TireBehavior Surface Surface2 Weather>),
+  DefaultTrackInfo, TireInfo. Estrelas = nota / 2 (tire_icons star_on,
+  half_star_on, star_off).
+- Pela pré-corrida do vídeo do speedrun: a lista do RACE OPTIONS são
+  linhas nome + valor (o histórico do vídeo foi trocado pela regra da RAM,
+  acima). Falta (save state do menu): o resto das páginas, a piscada do
+  Press START, a velocidade da dica e o banco de som do front-end.
+
+## Moto (dez/2026, levantamento)
+
+- Física = o MESMO código do buggy e do ATV. Setup/VehicleParams/Bike/
+  BIKE.xml (xml 15132, a base; BIKE_01..10 = 15133..15140, 03 e 04 no raw
+  15134r; BIKE_GHOST 15144) tem os mesmos blocos do ATV.xml. Diferenças
+  grandes: massa 0.11 t (0.10 toda preparada), Inertia 0.4 x 1.2 x 1.6,
+  Angular_resistance_3d (8, 2, 1), CoM (0, 0.2, 0), DriverWeightTransfer
+  lateral 0 e longitudinal 0.4, Flip 1350 / 600°/s, Lean_pitch 500 / 200,
+  Bicycling.Torque 0 (o 0x214af8 nem roda), empinar 65 / 40, endo 5.5.
+- Rodas: o XML tem as 4 (FrontLeft R 0.409 W 0.16, RearLeft R 0.389 W 0.16;
+  FrontRight e RearRight R 0.45 W 0.36 = sobra, sem ponto). O Body.pts só
+  tem WHEEL_FRONT_LEFT e WHEEL_REAR_LEFT: corpo+0x250 = 2 rodas (o 0x2129c0
+  já testa 0x250 = 2 pra moto).
+- BikeBalancing (params +0xd3c Enable, +0xd40 Maximum_roll_angle 55, +0xd44
+  Roll_angle_vs_side_speed, +0xd90 Roll_angle_steer_depedence_vs_speed,
+  +0xddc Roll_acceleration_vs_speed (escala 100), +0xe28 Roll_damping_vs_
+  speed (escala 60); curvas pelo 0x61cf28). Enable false no ATV, buggy e
+  truck. Despachante 0x20cdd8: com roda no chão, Enable e piloto em cima
+  (0x4e8) -> 0x2138e8; depois o empinar / endo (0x213c00) como no ATV.
+- 0x2138e8 (equilíbrio): 1) soma o torque das molas de cada roda no chão
+  (r x (n x -W+0xfc)), passa pro frame do corpo e devolve só o eixo z
+  (frente) com o sinal trocado: as molas NÃO tombam a moto. 2) alvo de
+  rolagem (graus) = curva +0xd44(|v lateral 0x410| em mph), negativo com
+  0x410 > 0, + curva +0xd90(mph pra frente 0x440) x direção 0x370 x 0x794
+  (Bike_roll_scale_wheelie / _endo, o mesmo do carro_atv); de ré (0x418 <
+  0) a curva vira 3.0; preso em +-0xd40. 3) torque no eixo 0x400 (frente do
+  chão) = (-(sen(alvo) + direita.y 0xb4) x acel(mph) - amort(mph) x giro_z
+  local) x I (corpo+0x118), somado no 0x1b0.
+- 0x211f08 (resistência angular) com BikeBalancing.Enable usa o frame do
+  chão e fora do chão < 0.051 s (já no mapa, Manobras do ATV).
+- Com 2 rodas: 0x210ce0 (giro máximo em baixa velocidade) usa a roda 0
+  (a da frente) quando 0x3a0 < 2; com 4, direção > 0 pega a 2ª da frente.
+  0x202760 (tremida das rodas) roda pelas 0x250 rodas pulando a índice 3 e
+  copia a 1 na 3.
+- Peças (BikeCompMap_Generic; BIKE_08 = BikeCompMap_A com CHASSIS_Bike_08):
+  Body, Fairing (Body), HBarCover e Handlebars (Handlebar), ForkCover e
+  Front_Shocks_Pistons (FrontShock), Rear_Arm (RearAxle), Exhaust,
+  SkidPlate (Body), Lighting e HandGuard (Handlebar), FrontWheel e
+  RearWheel. Chassis: CHASSIS_Bike_2Stroke (01, 02), CHASSIS_Bike_4Stroke
+  (03..07, 09, 10), CHASSIS_Bike_08. Pontos do Body.pts: WHEEL_REAR_LEFT,
+  WHEEL_FRONT_LEFT, HANDLEBAR, EXHAUST, AXLE_ANCHOR, SHOCKS_TOP/BOTTOM_
+  LEFT/RIGHT, A_FRAME_LEFT/RIGHT, ARSE, HAND_LEFT/RIGHT, FOOT_LEFT/RIGHT,
+  ARM_PIVOT, BUMPER.
+- Classes de pose novas (registro 0x5502c8, método +0x1c na ordem):
+  cCompPlace_FrontShock 0x1fcc98 -> 0x21f488: gira com o guidão (linhas
+  +0x60..0x80) em volta do ponto e desliza no eixo da suspensão (0x2221b8)
+  pelo curso visual da roda 0 (0x222078). cCompPlace_FrontWheel 0x1fd0b0 ->
+  0x2209b8: centro = WHEEL (0x2220c8) + eixo x curso + 0x222310, girado
+  pela direção (+0x44) em volta do eixo (0x61e6c8), depois Rx(giro da roda,
+  0x2222e8). cCompPlace_RearWheel 0x1fd138 -> 0x220bf0: Rx(giro da roda 1)
+  e centro = WHEEL + eixo x curso + 0x222310. Rear_Arm = cCompPlace_RearAxle
+  (0x21e998, a do ATV).
+- Resto: câmeras BikeCamSet_Generic (Light, tem FollowOrbitNear/Far como o
+  ATV), AirTricks do grupo Bike (24, mesma estrutura do ATV), piloto
+  "Bike_Riding" (strings refs 0x18be9c, 0x18eb84, 0x18edf4; animações em
+  Characters/Animations/InGame_MidSkel/*/Bike/RIDING e Stunts),
+  cDriverComponentFactory_Bike, som BIKE_01..10 (sound_database, XFEngine
+  CROSS1..), casco Vehicles/Bike/Collision/Generic (VehicleWorld.hsc e
+  VehicleVehicle.hsc).
+- Guidão e garfo da moto (dez/2026, ciclo 2): o garfo (0x21f488) leva o
+  MESMO giro do guidão (eixo-ângulo da linha y do HANDLEBAR, direção +0x44,
+  em volta do ponto) e soma x da roda 0 (curso + tremida 0x222078) x
+  0x2221b8 = W+0x20 = (0, 1, 0) SEM girar: garfo = T(0, x, 0) * giro. A
+  roda da frente (0x2209b8) = o caminho de rally (Ry da direção pelo eixo
+  da suspensão no WHEEL_FRONT_LEFT). RearAxle 0x21e998 / 0x21e838: centro
+  da roda 1 e, com 3+ rodas, média com a 3: na moto só a de trás.
+- Piloto da moto (Bike_Riding, ciclo 2). Construtor 0x18bc08; clipes do
+  ATV_Riding.xml (DataDirectory BIKE/RIDING; LOD 14868 com fator 1 no
+  alto); slots 0x18eb28 / 0x18edb0 (vtable 0x569fc8). Tabela de nós
+  0x54d538 (21: Turn_FB_Sit, Turn_Wheelie, Blend_FB_Sit_Wheelie, ...,
+  Turn_Centre_Stop, Blend_Out, Mask_Base, Merge_Mask) e de clipes 0x54d5e0
+  (14; clipe k = param_2[k + 2]): 0 TURN_CENTRE_STOP (21 quadros, 0.667 s),
+  1 CENTRE_SLOW, 2 FWD_GROUND, 3 BACK_GROUND, 4 CENTRE_AIR, 5 FWD_AIR,
+  6 BACK_AIR, 7 CENTRE_LEAN, 8 FWD_LEAN, 9 BACK_LEAN, 10..12 *_LEAN_HARD
+  (11 quadros), 13 WHEELIE (11). Os de 2 quadros têm 0.0333 s.
+  - Grafo 0x18f1f8 (estado s = rider+0x2d8): f14 = -s0; lr = clamp(0.75
+    (s1 + s8)), fb = clamp(0.75 (s2 + s9)), pe = clamp(0.75 (s3 + s10), 0,
+    1). Tempo = fração x duração (0x22f200). Direção: |f14|, espelho com
+    f14 < 0 (o ATV espelha com s0 < 0: os clipes da moto são da esquerda).
+    Lados: espelho com lr < 0, tempo f13 = max(0, sinal(lr) f14). n2 =
+    FWD_GROUND (fb >= 0) ou mistura(BACK_GROUND, WHEELIE no tempo 0, s19);
+    n4 = mist(CENTRE_SLOW, n2, |fb|); n7 = mist(LEAN, FWD/BACK_LEAN, |fb|);
+    n8 = mist(n4, n7, |lr|); n11 = mist(AIR, FWD/BACK_AIR, |fb|); n12 =
+    mist(n8, n11, pe); n15 = mist(LEAN_HARD, FWD (s5 <= 0) / BACK_LEAN_HARD,
+    |s5|); n16 = mist(n12, n15, s4 |lr|); saída = mist(n16, STOP na fração
+    (1 - f14)/2 sem espelho, s7). Mistura 0x230ad8: peso == 0 passa A,
+    == 1 passa B (0x19c868 move o buffer), senão 0x230b70 -> 0x22cd08
+    (VU0): posição E quatérnio em linha reta, SEM normalizar, com o B
+    virado pro lado do A (dot < 0: o espelho 0x22df58 nega t.x, q.x e q.w,
+    então o clipe espelhado sai com w < 0 na RAM e a mistura com um sem
+    espelho ainda bate). O meio de 2 quadros do clipe também é linear (os
+    quadros seguidos nunca cruzam: menor dot 0.35). Conferido na RAM dos 5
+    saves da moto.
+  - Nós 19 e 20 (0x18eea0, montados uma vez): Mask_Base = TURN_CENTRE_SLOW
+    no tempo 0 sem espelho; Merge_Mask (0x230430 -> 0x22dbd0) = A (nó 18)
+    com os ossos da máscara de B trocados. Máscaras do 0x7f4718: +0x2c o
+    corpo (MAIN_CONTROL, ROOT, costas, pescoço, cabeça, braços, mãos,
+    palmas, pernas), entra em todos os nós do 0x18f1f8 (param_2[0x28]);
+    +0x20 dedos e panos (23 ossos: *cloth*, index, ring, thumb) no
+    Mask_Base (param_2[0x27]). O decodificador do clipe só escreve os ossos
+    da máscara do nó (o resto do buffer é lixo). O ATV (0x18d5d0, 16 nós,
+    tabela 0x54d460) não tem Mask_Base: os dedos e panos ficam fixos no
+    TURN_CENTRE_SLOW quadro 0 (ver "Piloto do ATV").
+  - Na RAM: objeto dos nós (0xa4, 0x18eb28) com a vtable 0x569fc8 em +4;
+    +0x94 o grafo (+0x10 = tabela dos 21 nós). Nó: +4 / +8 entradas, +0xc /
+    +0x10 os 2 slots (um por quadro: +0x18 = o novo, +0x14 o ativo), +0x28
+    buffer (+8 dados [t.xyz, 1, q.xyzw] x 0x20, +0xc máscara). Slot: [0] A,
+    [1] B, [7] peso (no clipe, o tempo), [0xa] 1, [0x23] a função (0x22f230
+    clipe, 0x230b70 mistura, 0x19c868 passa, 0x230430 merge). re/moto_ram.py.
+  - Estado 0x186940: s0 += (corpo+0x3c4 - s0) dt 8.5; s1 += (0xb4 x
+    2.8648 - s1) dt 14 (y da direita); s2 += (0xd4 x 3.8197 + lean 0x378
+    no chão - s2) dt 14 (chão = não de ré 0x2040b8 e 0x4e4 < 0.1); s6 =
+    (|v| - 30) 0.2 x 10 (não entra); s7 += +-1.9 dt (|v| 0xe0 < 0.5: o pé
+    no chão). Depois 0x185ad0 (s8, s9, s10 = saída da mola x, z, y),
+    0x185b10 (s3 = o ar do ATV), 0x185dd0 (olhar pra trás), 0x186508 (11..13,
+    não entram). Deitado: alvo = no chão clamp((|0xb4 x 57.3| - 26) 0.25);
+    s5 vai pra +-1 com alvo - s4 além de 0.15 (x 14), s4 += (alvo - s4) dt
+    7. s20 += dt, 0 com a de trás no chão (corpo+0x89c; 0x898 = a da
+    frente). Empinar s18: liga com lean < -0.1, s20 < 0.1 e a da frente no
+    ar; fica com s20 < 0.1, a da frente no ar e 0xd0 . 0x400 < cos(0.349)
+    (0x6891f8). s19 += +-dt; s19 != 0: s2 += (-1 - s2) s19.
+  - Mola do corpo (rider+0x310): 0x1a87a0 -> 0x1a8820 + 0x1a8a98 com
+    veículo+0xa78 != 0, senão 0x1a8730 (zera x e u, ponto anterior =
+    corpo+0x70). 0x1a8670: âncora = ARSE - CoM (corpo+0x364 +0xc10), c = 2
+    sqrt(k) z (k = 60 0x7f65a0, z = 0.5 0x7f65b0: 7.746). Passo: P = pos +
+    âncora R, V = R (P - P_ant)/dt, u = R u_mundo, u += (-k x - c (u - V))
+    dt, x += u dt - V dt; cada eixo de x preso em +-1 (zera o u dele); u
+    volta pro mundo. Saída 0x1a8a98: (C + 1)(1 - C/(C + x)) com o sinal, C
+    = 0.25 (0x7f65c0), máscara (1, 1, 1) (0x56c300). Os valores da RAM do
+    ATV batem (s9 = -1.0 empinando, +0x60 = 7.746).
+  - Origem 0x182ee8: rider+0x300 = ARSE - ROOT da 1ª avaliação com o estado
+    zerado = CENTRE_SLOW quadro 0. Mãos: o IK do ATV (0x1a15a0 / 0x1a1650).
+- Queda (dez/2026): a do ATV. 0x2017a8 testa (veículo+0xa6c)+0x8c -> +0x18
+  (1 na RAM de moto_parado, moto_andando e atv_parado_vira) e chama o
+  0x201f30, que soma o atrito pelas corpo+0x250 rodas (2). AnimationSet
+  Crash no grupo Light_High (ATV e moto). Equilíbrio só com 0x4e8 (piloto
+  em cima). veículo+0xb24 (= 1 no 0x203e88): escrito em 0x200ecc,
+  0x201444, 0x203ea0 e nenhuma leitura no código principal. Mola 0x248a80:
+  r = rotação do corpo x W+0x10, F = W+0x110 x -força no corpo+0x130 e r x
+  F no +0x140. W+0x10 da moto na RAM: (-0.0048, 0.0198, 0.8277) e (-0.0090,
+  -0.0073, -0.7684), eixo W+0x20 da frente (-0.0039, 0.8956, -0.4448).

@@ -1,0 +1,21 @@
+<Root FileVersion="1.0000000">
+	<Limb LimbRadius="0.2" Mass="20" NumSpheres="3" SphereRadius="0.16"><Pos Z="0.0" Y="0.0" X="0.0"/><Start Z="0.0" Y="0.13" X="0.0"/><End Z="0.0" Y="-0.25" X="0.0"/><!--Torso--></Limb>
+	<Limb LimbRadius="0.15" Mass="4" NumSpheres="1" SphereRadius="0.16"><Pos Z="0.03" Y="0.5" X="0.0"/><Start Z="0.0" Y="0.0" X="0.0"/><End Z="0.0" Y="0.0" X="0.0"/><!--Head--></Limb>
+	<Limb LimbRadius="0.15" Mass="5" NumSpheres="2" SphereRadius="0.1"><Pos Z="0.0" Y="0.17" X="0.3"/><Start Z="0.0" Y="0.0" X="0.05"/><End Z="0.0" Y="0.0" X="-0.05"/><!--Upper Arm Right--></Limb>
+	<Limb LimbRadius="0.15" Mass="2.5" NumSpheres="3" SphereRadius="0.1"><Pos Z="0.0" Y="0.17" X="0.7"/><Start Z="0.0" Y="0.0" X="0.15"/><End Z="0.0" Y="0.0" X="-0.15"/><!--Lower Arm Right--></Limb>
+	<Limb LimbRadius="0.15" Mass="5" NumSpheres="2" SphereRadius="0.1"><Pos Z="0.0" Y="0.17" X="-0.3"/><Start Z="0.0" Y="0.0" X="0.05"/><End Z="0.0" Y="0.0" X="-0.05"/><!--Upper Arm Left--></Limb>
+	<Limb LimbRadius="0.15" Mass="2.5" NumSpheres="3" SphereRadius="0.1"><Pos Z="0.0" Y="0.17" X="-0.7"/><Start Z="0.0" Y="0.0" X="0.15"/><End Z="0.0" Y="0.0" X="-0.15"/><!--Lower Arm Left--></Limb>
+	<Limb LimbRadius="0.15" Mass="5" NumSpheres="2" SphereRadius="0.1"><Pos Z="0.0" Y="-0.56" X="0.12"/><Start Z="0.0" Y="0.08" X="0.0"/><End Z="0.0" Y="-0.08" X="0.0"/><!--Upper Leg Right--></Limb>
+	<Limb LimbRadius="0.15" Mass="4.5" NumSpheres="3" SphereRadius="0.1"><Pos Z="0.0" Y="-0.98" X="0.12"/><Start Z="0.0" Y="0.13" X="0.0"/><End Z="0.0" Y="-0.17" X="0.0"/><!--Lower Leg Right--><Sphere Rad="0.08"><Pos Z="0.1" Y="-0.2" X="0.0"/></Sphere></Limb>
+	<Limb LimbRadius="0.15" Mass="5" NumSpheres="2" SphereRadius="0.1"><Pos Z="0.0" Y="-0.56" X="-0.12"/><Start Z="0.0" Y="0.08" X="0.0"/><End Z="0.0" Y="-0.08" X="0.0"/><!--Upper Leg Left--></Limb>
+	<Limb LimbRadius="0.15" Mass="4.5" NumSpheres="3" SphereRadius="0.1"><Pos Z="0.0" Y="-0.98" X="-0.12"/><Start Z="0.0" Y="0.13" X="0.0"/><End Z="0.0" Y="-0.17" X="0.0"/><!--Lower Leg Left--><Sphere Rad="0.08"><Pos Z="0.1" Y="-0.2" X="0.0"/></Sphere></Limb>
+	<Joint SidewaysSlack="0.1" BackwardAngle="70" ForwardAngle="40" Width="0.2" Limb2="1" Limb1="0"><Pos Z="-0.05" Y="0.35" X="0.0"/><Axis Z="0" Y="0" X="1"/><!--Neck--></Joint>
+	<Joint SidewaysSlack="0.5" BackwardAngle="20" ForwardAngle="70" Width="0.2" Limb2="2" Limb1="0"><Pos Z="0.0" Y="0.17" X="0.18"/><Axis Z="1" Y="0" X="0"/><!--Shoulder Right--></Joint>
+	<Joint SidewaysSlack="0.1" BackwardAngle="0" ForwardAngle="110" Width="0.2" Limb2="3" Limb1="2"><Pos Z="0.0" Y="0.0" X="0.15"/><Axis Z="0" Y="1" X="0"/><!--Elbow Right--></Joint>
+	<Joint SidewaysSlack="0.5" BackwardAngle="70" ForwardAngle="20" Width="0.2" Limb2="4" Limb1="0"><Pos Z="0.0" Y="0.17" X="-0.18"/><Axis Z="1" Y="0" X="0"/><!--Shoulder Left--></Joint>
+	<Joint SidewaysSlack="0.1" BackwardAngle="110" ForwardAngle="0" Width="0.2" Limb2="5" Limb1="4"><Pos Z="0.0" Y="0.0" X="-0.15"/><Axis Z="0" Y="1" X="0"/><!--Elbow Left--></Joint>
+	<Joint SidewaysSlack="0.2" BackwardAngle="0" ForwardAngle="70" Width="0.2" Limb2="6" Limb1="0"><Pos Z="0.0" Y="-0.35" X="0.12"/><Axis Z="0" Y="0" X="1"/><!--Hip Right--></Joint>
+	<Joint SidewaysSlack="0.05" BackwardAngle="100" ForwardAngle="-10" Width="0.2" Limb2="7" Limb1="6"><Pos Z="0.0" Y="-0.15" X="0.0"/><Axis Z="0" Y="0" X="1"/><!--Knee Right--></Joint>
+	<Joint SidewaysSlack="0.2" BackwardAngle="0" ForwardAngle="70" Width="0.2" Limb2="8" Limb1="0"><Pos Z="0.0" Y="-0.35" X="-0.12"/><Axis Z="0" Y="0" X="1"/><!--Hip Left--></Joint>
+	<Joint SidewaysSlack="0.05" BackwardAngle="100" ForwardAngle="-10" Width="0.2" Limb2="9" Limb1="8"><Pos Z="0.0" Y="-0.15" X="0.0"/><Axis Z="0" Y="0" X="1"/><!--Knee Left--></Joint>
+</Root>

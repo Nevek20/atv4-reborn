@@ -11,6 +11,11 @@ carrega numa corrida no RX01, conferido na RAM do SPU de 17 save states):
     Coll_Big = Audio/Collide.bnk   (BigSuspension, SmallSuspension, LandingImpact...)
     Menu_IG  = Audio/Menu_IG.bnk   (menu da pausa: Scroll, Back, ScrollVert... pelo
                SoundDatabase.xml IG_slide / IG_cancel / IG_scrollHoriz / IG_scrollVert)
+    CL_01    = Audio/Levels/CL_01.bnk (Gate: o portão da largada, pista/portao.gd; o
+               SoundDatabase.xml <Level><Gate Bank="RX_01" Substitute="true">: o banco
+               da pista no lugar)
+    Damage   = Audio/Damage.bnk    (RiderM, RiderF: a voz de dor do piloto caindo,
+               Collisions/Patches RiderM/RiderF do SoundDatabase.xml, 0x36ee70)
 Nome e índice de cada som = Audio/SampleBanks.xml (posição da entrada = índice
 do som no banco 989snd).
 
@@ -46,7 +51,8 @@ import struct
 import sys
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BANCOS = {"Surface": "Audio/SURFACE.bnk", "Coll_Big": "Audio/Collide.bnk", "Menu_IG": "Audio/Menu_IG.bnk"}
+BANCOS = {"Surface": "Audio/SURFACE.bnk", "Coll_Big": "Audio/Collide.bnk", "Menu_IG": "Audio/Menu_IG.bnk",
+          "CL_01": "Audio/Levels/CL_01.bnk", "Damage": "Audio/Damage.bnk"}
 COEF = [(0, 0), (60, 0), (115, -52), (98, -55), (122, -60)]
 
 
@@ -158,6 +164,8 @@ def extrair(d, nomes, pasta, rel):
                 adsr = [u16(d, t + 0xa), u16(d, t + 0xc)]
                 pb = [s8(d[t + 8]), s8(d[t + 9])]
                 off, tam = u32(d, t + 0x10), u32(d, t + 0x14)
+                if tam == 0:            # Damage.bnk não grava o tamanho: vai até o fim (flag 1 do ADPCM)
+                    tam = len(amostras) - off
                 taxa = int(round(48000 * 2 ** ((cn + cf / 128.0 - 196) / 12.0)))
                 pcm, ini, fim, repete = adpcm(amostras[off:off + tam])
                 arq = "%02d_%s_%d.wav" % (i, nome, len(tons))

@@ -38,7 +38,9 @@ extends Control
 ## com o Player_N_Highlight; o título "Race Results"; a barra com o botão
 ## START (new_buttons_4bit_en_GB start_button) e "Continue".
 ## NOSSO: os sprites que cobrem a largura toda esticam na tela larga (o
-## resto fica no 4:3 do meio); Enter / A = Continue volta pro treino livre.
+## resto fica no 4:3 do meio); com a tela_larga (melhoria), o que encosta na
+## borda do 4:3 vai até a borda da tela e os textos que correm só cortam na
+## borda da tela; Enter / A = Continue volta pro treino livre.
 
 const ARQ := "res://data/fex_resultados.json"
 const UI := "res://assets/ui/"
@@ -97,6 +99,10 @@ const TEXTOS_EN := {"PAUSE_MENU": "PAUSE MENU", "Resume": "Resume", "Respot": "R
 	"EXIT": "Exit", "SELECT": "Select", "BACK": "Back", "CONTINUE": "Continue", "RACE_RESULTS": "Race Results",
 	"YES": "Yes", "NO": "No"}
 
+var arq := ARQ                    # o front-end (menu/frontend.gd) usa o fex_frontend.json
+var escondidos: Array = ESCONDIDOS   # o front-end mostra o ID_NEW_TIREBEHAVIOUR e o WEATHERANDSURFACE
+var opcao_apagada := false        # front-end: a opção atual na cor de passagem (o foco está na lista de baixo)
+var quadro_seletor := "ID_LAYER_FRAME"   # o do LAYER_SELECTOR (front-end: ID_TRANSITION_FRAME)
 var lay := {}
 var info := {}                    # ui.json: texturas, caixas, textos
 var tex := {}                     # nome -> Texture2D
@@ -112,6 +118,7 @@ var dono = null                   # main.gd: menu_acao(pagina, acao, opção)
 var anim := -1.0                  # tempo da troca de opção (-1 parado)
 var _de := 0                      # opção de antes da troca
 var _recorte := false             # textos do seletor cortados no 4:3 (fora é tela que o PS2 não tem)
+var tela_larga := false           # NOSSO (melhoria tela_larga): o menu usa a tela larga toda
 var _som = null                   # SomJogo dos sons do menu (toca com o jogo pausado)
 # confirmação da pausa (LAYER_CONFIRM; 0x4add68 -> 0x4b0308): o título e a
 # pergunta da opção, YES / NO (começa no NO, vídeo do Matheus)
@@ -124,9 +131,9 @@ var sprites_medidos: Array = []   # medir(): [caixa, Rect2 em px] dos sprites de
 
 
 func montar() -> bool:
-	if not FileAccess.file_exists(ARQ) or not FileAccess.file_exists(UI + "ui.json"):
+	if not FileAccess.file_exists(arq) or not FileAccess.file_exists(UI + "ui.json"):
 		return false
-	lay = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
+	lay = JSON.parse_string(FileAccess.get_file_as_string(arq))
 	info = JSON.parse_string(FileAccess.get_file_as_string(UI + "ui.json"))
 	var hud: Dictionary = {}
 	if FileAccess.file_exists(HUD + "hud.json"):
@@ -144,6 +151,8 @@ func montar() -> bool:
 		elif FileAccess.file_exists(p):
 			tex[k] = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(p)))
 	_preparar_fontes()
+	if OS.has_environment("LINGUA"):
+		lingua = OS.get_environment("LINGUA")       # en / pt (o jogo do Matheus é em português)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
@@ -349,17 +358,55 @@ func _draw() -> void:
 	var w := size.y * 4.0 / 3.0
 	_a = Rect2((size.x - w) * 0.5, 0.0, w, size.y)
 	_cheia = Rect2(Vector2.ZERO, size)
-	_desenha(lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {}), Rect2(-1, -1, 2, 2))
+	_fundo()
+	_desenha(_raiz(), Rect2(-1, -1, 2, 2))
+	_frente()
+
+
+## o que vai por cima de tudo (o front-end: as faixas pretas do modo fiel)
+func _frente() -> void:
+	pass
+
+
+## onde os textos que correm são cortados: o 4:3 (a tela do PS2) ou, na
+## tela larga, a tela toda
+func _corte() -> Rect2:
+	return _cheia if tela_larga else _a
+
+
+## tela larga (NOSSO): o sprite que encosta na borda do 4:3 (e aparece nele)
+## vai até a borda da tela daquele lado, esticando (as caixas e faixas que no
+## PS2 saem da tela pelo lado; sem isso acabavam no meio da margem)
+func _estender(r: Rect2, p: Rect2) -> Rect2:
+	if not tela_larga or _cheia.size.x <= _a.size.x:
+		return p
+	var x0 := p.position.x
+	var x1 := p.end.x
+	if r.position.x <= -0.98 and r.end.x > -1.0:
+		x0 = minf(x0, _cheia.position.x)
+	if r.end.x >= 0.98 and r.position.x < 1.0:
+		x1 = maxf(x1, _cheia.end.x)
+	return Rect2(x0, p.position.y, x1 - x0, p.size.y)
+
+
+## a camada da página (o front-end troca: menu/frontend.gd)
+func _raiz() -> Dictionary:
+	return lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {})
+
+
+## o que vai embaixo de tudo (aqui nada: o jogo continua aparecendo)
+func _fundo() -> void:
+	pass
 
 
 ## os textos como ficariam numa tela 640 x 480 (testes, contra a RAM):
-## [{txt, letras: [Rect2 sem giro], rot}]
+## [{txt, letras: [Rect2 sem giro], rot, o: canto de cima à esquerda}]
 func medir() -> Array:
 	_medindo = []
 	sprites_medidos = []
 	_a = Rect2(0, 0, 640, 480)
 	_cheia = _a
-	_desenha(lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {}), Rect2(-1, -1, 2, 2))
+	_desenha(_raiz(), Rect2(-1, -1, 2, 2))
 	var m: Array = _medindo
 	_medindo = null
 	return m
@@ -384,7 +431,7 @@ static func filho(pai: Rect2, r: Array) -> Rect2:
 
 ## prof = profundidade (0 = a camada da página)
 func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
-	var nome := String(no.get("nome", ""))
+	var nome := str(no.get("nome", ""))
 	var vis := int(no.get("mVisible", 1)) == 1
 	if nome.ends_with("_Highlight"):
 		vis = _linha(nome) != null and _linha(nome).jogador      # a linha do jogador
@@ -394,7 +441,7 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 		vis = true
 	elif nome.begins_with("ID_PLAYER_"):
 		vis = int(nome.trim_prefix("ID_PLAYER_")) <= linhas.size()
-	elif nome in ESCONDIDOS:
+	elif nome in escondidos:
 		vis = false
 	elif prof == 1 and pagina == "confirma" and nome in ["REF_LAYER_PAUSE_BACKGROUND", "REF_LAYER_FAKE_HISTORY"]:
 		# a LAYER_CONFIRM traz os 2 visíveis E o ID_FAKE_HISTORY_FRAME: só
@@ -453,7 +500,7 @@ static func _no(pai: Dictionary, nome: String) -> Dictionary:
 
 ## LAYER_SELECTOR: a faixa (ID_SELECTOR_SPRITE), a opção atual e as outras
 func _seletor(r: Rect2, a: float) -> void:
-	var lf := _no(lay.camadas.get("LAYER_SELECTOR", {}), "ID_LAYER_FRAME")
+	var lf := _no(lay.camadas.get("LAYER_SELECTOR", {}), quadro_seletor)
 	var sel := _no(lf, "ID_SELECTOR")
 	if sel.is_empty():
 		return
@@ -473,6 +520,8 @@ func _seletor(r: Rect2, a: float) -> void:
 	# cores: de descanso (mColour, vermelho) e de passagem (mEndColour, a das próximas)
 	var c_resto := [_cor(cur, "mColour1", a), _cor(cur, "mColour2", a)]
 	var c_passa := [_cor(cur, "mEndColour1", a), _cor(cur, "mEndColour2", a)]
+	if opcao_apagada:
+		c_resto = c_passa
 	var c_prox := [_cor(prox, "mColour1", a), _cor(prox, "mColour2", a)]
 	var rc := filho(rs, cur.rect)
 	var x0 := rc.position.x                             # canto esquerdo do seletor (NDC)
@@ -567,10 +616,17 @@ func _sprite(no: Dictionary, r: Rect2, a: float) -> void:
 	if String(no.get("tipo")) == "sprite_movel":
 		r = _movel(no, r)
 	var uv: Array = no.get("uv", [0, 1, 1, 0])
-	var larga := float(no.rect[2]) >= 1.99 if no.has("rect") else false
+	# de tela inteira = o que cobre o 4:3 todo na tela (o que anda, pela largura
+	# no pai: as 2 cópias da malha que correm têm que esticar juntas). Pela
+	# largura no pai só, a caixa larga dentro de um quadro pequeno (a tabela da
+	# pré-corrida) esticava como se fosse da tela toda
+	var larga := (r.position.x <= -0.98 and r.end.x >= 0.98) or (String(no.get("tipo")) == "sprite_movel"
+		and no.has("rect") and float(no.rect[2]) >= 1.99)
 	var p := _px(r, larga)
+	if not larga:
+		p = _estender(r, p)
 	if _medindo != null:
-		sprites_medidos.append([String(no.get("BoxName", "")), p])
+		sprites_medidos.append([str(no.get("BoxName", "")), p])
 		return
 	var cs := []
 	for k in ["mColourTL", "mColourTR", "mColourBR", "mColourBL"]:
@@ -610,7 +666,7 @@ func _movel(no: Dictionary, r: Rect2) -> Rect2:
 
 # ------------------------------------------------------------------ textos
 func _texto_no(no: Dictionary, r: Rect2, a: float) -> void:
-	var nome := String(no.get("nome", ""))
+	var nome := str(no.get("nome", ""))
 	var s := str(no.get("mpStringName", ""))
 	if int(no.get("mStringNameInTable", 0)) == 1:
 		s = _txt(s)
@@ -699,6 +755,8 @@ func texto(s: String, fonte: String, r: Rect2, esc: float, just: int, c1: Color,
 		topo.y = r.get_center().y + h_ndc * 0.5
 	if just & 1:
 		topo.x = r.get_center().x - w_ndc * 0.5
+	elif just & 2:
+		topo.x = r.end.x - w_ndc                    # 0x02 encosta na direita (front-end: "Tempo Melhor Volta")
 	_letras(gl[0], fonte, topo, c1, c2, rot, s)
 	return topo
 
@@ -714,7 +772,7 @@ func _letras(ls: Array, fonte: String, topo: Vector2, c1: Color, c2: Color, rot 
 		for l in ls:
 			var q: Rect2 = l[0]
 			rs.append(Rect2(o.x + q.position.x * kx, o.y, q.size.x * kx, q.size.y * ky))
-		_medindo.append({"txt": s, "letras": rs, "rot": rot})
+		_medindo.append({"txt": s, "letras": rs, "rot": rot, "o": o})
 		return
 	var tx: Texture2D = tex.get(fonte)
 	if tx == null:
@@ -725,11 +783,11 @@ func _letras(ls: Array, fonte: String, topo: Vector2, c1: Color, c2: Color, rot 
 		var src: Rect2 = l[1]
 		if _recorte and rot == 0.0:
 			# corta no 4:3 (o PS2 não tem tela fora dele; os textos do seletor
-			# entram e saem por ali)
+			# entram e saem por ali); na tela larga, na borda da tela
 			var x_a := o.x + q.position.x * kx
 			var x_b := o.x + q.end.x * kx
-			var lim_a := maxf(x_a, _a.position.x)
-			var lim_b := minf(x_b, _a.end.x)
+			var lim_a := maxf(x_a, _corte().position.x)
+			var lim_b := minf(x_b, _corte().end.x)
 			if lim_b <= lim_a:
 				continue
 			if lim_a > x_a or lim_b < x_b:

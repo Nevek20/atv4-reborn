@@ -51,6 +51,7 @@ func _physics_process(dt: float) -> bool:
 			for x in ia.rivais:
 				if x.carro in so:
 					_falha("rival %s com o carro só do jogador %s" % [x.nome, x.carro])
+			_sorteio_proprio()
 			eu = {"nome": "Você", "car": main.car, "r": ia.jogador, "desvio": 0.0, "desvio0": ia._lateral(main.car.global_position, ia.jogador.prog + ia.s_linha) - ia.lat_zero(ia.jogador.prog + ia.s_linha), "prog0": ia.jogador.prog, "skill": 1.0, "preso": 0.0,
 				"re": 0.0, "capotado": 0.0, "repostos": 0, "res": 0}
 			fase = 1
@@ -105,3 +106,26 @@ func _physics_process(dt: float) -> bool:
 			print("teste_ia: %s" % ("ok" if falhas == 0 else "FALHA"))
 			return true
 	return false
+
+
+## A IA sorteia só no ia.rng (semeado uma vez na largada): sorteio no gerador
+## global (randf, randi, shuffle, pick_random) dependia do FPS, porque os
+## efeitos visuais gastam o global a cada quadro (nov/2026). Só a semente sai
+## do global (o randi() do criar).
+func _sorteio_proprio() -> void:
+	var re := RegEx.create_from_string("(?<![\\w.])(randf|randi|randf_range|randi_range|randfn)\\(|\\.(shuffle|pick_random)\\(")
+	var dir := DirAccess.open("res://pista")
+	for f in dir.get_files():
+		if not (f.begins_with("ia") and f.ends_with(".gd")):
+			continue
+		var linhas := FileAccess.get_file_as_string("res://pista/" + f).split("\n")
+		for i in linhas.size():
+			var l: String = linhas[i].strip_edges()
+			if l.begins_with("#") or l.begins_with("##"):
+				continue
+			l = l.split("#")[0]
+			if re.search(l) and not l.begins_with("semente ="):
+				_falha("pista/%s:%d sorteia no gerador global (usar ia.rng): %s" % [f, i + 1, l])
+	if ia.rng.seed != ia.semente:
+		_falha("ia.rng não está na semente da largada")
+	print("semente da IA: %d" % ia.semente)

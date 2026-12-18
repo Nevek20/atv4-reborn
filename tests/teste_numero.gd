@@ -7,7 +7,7 @@ extends SceneTree
 ## user://oficina.json do PC volta como estava no fim.
 ## Uso: godot --headless --path . -s res://tests/teste_numero.gd
 
-const SALVAS := "user://oficina.json"
+static var SALVAS := OS.get_environment("OFICINA_ARQ") if OS.has_environment("OFICINA_ARQ") else "user://oficina.json"   # OFICINA_ARQ: o rodar_tudo usa um só dos testes
 var main
 var q := 0
 var falhas := 0
@@ -32,7 +32,7 @@ func _process(_d: float) -> bool:
 		if car == null or car.piloto == null or car._mats_pintura.is_empty():
 			_falha("carro sem piloto ou sem camadas (rode o tools/piloto.py e o gerar_pintura.py)")
 			return _fim()
-		var PP = load("res://carro/piloto_pintura.gd")
+		var PP = load("res://carro/piloto/piloto_pintura.gd")
 		car.pintar_piloto({})
 		var tex0: PackedByteArray = car._mats_pintura[0].albedo_texture.get_image().get_data()
 		var pil0: PackedByteArray = _tex_piloto(car)

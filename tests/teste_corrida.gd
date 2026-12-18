@@ -63,7 +63,7 @@ func _physics_process(_dt: float) -> bool:
 	quadros += 1
 	if main.car == null or main.corrida == null:
 		if quadros > 300:
-			print("teste_corrida: FALHA (sem corrida: falta data/rx01_corrida.json?)")
+			print("teste_corrida: FALHA (sem corrida: falta data/pistas/rx01/corrida.json?)")
 			return true
 		return false
 	c = main.corrida

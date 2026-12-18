@@ -35,7 +35,7 @@ func _initialize() -> void:
 
 func _achar() -> void:
 	var tr = main.terrain
-	var c: Vector2 = main.SPAWN_XZ
+	var c: Vector2 = main.spawn_xz()
 	var melhor := []
 	for r in range(20, 200, 10):
 		for i in 24:

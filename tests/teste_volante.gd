@@ -28,7 +28,10 @@ func _process(_dt: float) -> bool:
 			or (OS.has_environment("VEHS") and not str(i) in OS.get_environment("VEHS").split(","))):
 		i += 1
 	if i >= Main.frota().size():
-		print("teste_volante: %s (%d carros, pior %.1f cm)" % ["ok" if pior < 0.01 and feitos > 0 else "FALHA", feitos, pior * 100.0])
+		if feitos == 0:
+			print("teste_volante: FALHA (0 carros: sem assets/carros/*/pecas.json, rode o tools/gerar_buggies.py)")
+			return true
+		print("teste_volante: %s (%d carros, pior %.1f cm)" % ["ok" if pior < 0.01 else "FALHA", feitos, pior * 100.0])
 		return true
 	var v: Dictionary = Main.frota()[i]
 	vistos[v.dir] = true

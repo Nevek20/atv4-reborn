@@ -1,7 +1,7 @@
 extends SceneTree
 ## Confere o chão do RX_01 (terrain.gd) e a mão (espelho) com a RAM:
 ##  1. altura (height_at e o raio na colisão) e material no contato das 24
-##     rodas dos 6 save states da largada (tests/ref_ram_chao.json, mundo do
+##     rodas dos 6 save states da largada (tests/ref/ref_ram_chao.json, mundo do
 ##     jogo, passado pro remake por Terrain.do_jogo);
 ##  2. cada um dos 6 carros posto na pose da RAM: as rodas da física e as do
 ##     visual (FL, RL, FR, RR pela ordem do jogo) caem em cima do contato das
@@ -39,7 +39,7 @@ var etapa := "ram"
 func _initialize() -> void:
 	terrain = Terrain.new()
 	root.add_child(terrain)
-	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_ram_chao.json"))
+	ref = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref/ref_ram_chao.json"))
 	fila = ref.carros.keys()
 
 

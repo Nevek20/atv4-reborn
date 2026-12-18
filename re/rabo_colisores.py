@@ -1,6 +1,6 @@
 """Pontos do rabo de cavalo no corpo do piloto (pino e colisores), rodando o
 0x1a9db0 do exe no re/emu_ee.py com ossos inventados e resolvendo os
-coeficientes no frame de cada osso (carro/rabo.gd usa estes números).
+coeficientes no frame de cada osso (carro/piloto/rabo.gd usa estes números).
 
     analyzeHeadless ~/ghidra_proj atv4 -process -noanalysis -readOnly \\
       -scriptPath re/ghidra_scripts -postScript DumpAsm.java rabo.asm 0x1a9db0 0x1ab488

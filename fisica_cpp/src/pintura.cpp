@@ -1,6 +1,6 @@
 // Pintura do carro (oficina, nov/2026): junta as camadas que o
 // tools/gerar_pintura.py salva (mascaras.png, detalhe.png, logos.png) com as 3
-// cores. A MESMA conta inteira do carro/pintura.gd e do PIL (composite =
+// cores. A MESMA conta inteira do carro/visual/pintura.gd e do PIL (composite =
 // DIV255, alpha_composite com 7 bits): sai igual à pintura.png, pixel a pixel
 // (tests/teste_pintura_jogo.gd).
 #include "fisica_carro.h"
@@ -59,7 +59,7 @@ PackedByteArray FisicaCarro::compor_pintura(const PackedByteArray &masc, const P
 // óculos, bota, luva, capacete), cada uma [x, y, w, h, base, primary,
 // secondary, detail, wrinkle] (RGBA8 já no tamanho da caixa); cores = base,
 // primária, secundária (r, g, b) -> RGB8 tam x tam. A mesma conta do
-// carro/piloto_pintura.gd e do tools/piloto_pintura.py (pixel a pixel:
+// carro/piloto/piloto_pintura.gd e do tools/piloto_pintura.py (pixel a pixel:
 // tests/teste_piloto_pintura.gd)
 PackedByteArray FisicaCarro::compor_piloto(int64_t tam, const Array &partes, const PackedInt32Array &cores) {
 	PackedByteArray out;

@@ -3,8 +3,13 @@
     python tools/gravar_loops.py                  -> som/loops/<motor>/*.wav (os 12)
     python tools/gravar_loops.py 08 11 --passo 500
 
+Os .wav não vão pro git do projeto: suba a pasta do motor em
+atv4-dados/loops/<motor>/ (o info.csv fica no projeto). O
+tools/montar_assets.py --so loops copia de volta pro som/loops.
+
 Precisa do tools/engine_sim_dyno compilado (bash tools/engine_sim_dyno/preparar.sh,
-Linux). Pra cada motor: lenta.wav e, a cada 500 rpm de 1000 até o corte,
+Linux). Pra cada motor: lenta.wav e, a cada 500 rpm de 1000 (ATV: do passo
+logo abaixo da lenta) até o corte,
 on_RRRR.wav (acelerando, borboleta toda aberta) e off_RRRR.wav (soltando,
 borboleta fechada com o motor arrastado no mesmo rpm). O dinamômetro segura o
 rpm, então cada gravação é um rpm só.
@@ -24,6 +29,7 @@ import argparse
 import csv
 import glob
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -51,10 +57,14 @@ def cortar(x, rpm, dur=2.0):
     L = n * T
     w = 96                                     # ~2 ms de cada lado da emenda
     ini0 = int(0.2 * FS)
+    tol = max(T / 8, 40)
+    # o começo pode cair em qualquer zero até 1.2 s (cabendo o loop na
+    # gravação): só no 1º ciclo a lenta da Avenger (1 cilindro, rpm solto)
+    # não achava par bom (emenda 0.814, salto 52.7 = um estalo a cada 2 s)
+    ini1 = max(ini0 + int(T) + 1, min(int(1.2 * FS), len(x) - int(L + tol) - w - 1))
     melhor = None
-    for s in zeros_subindo(x, ini0, ini0 + int(T) + 1):
+    for s in zeros_subindo(x, ini0, ini1):
         alvo = s + L
-        tol = max(T / 8, 40)
         for e in zeros_subindo(x, int(alvo - tol), int(alvo + tol) + 1):
             if e + w >= len(x):
                 continue
@@ -84,10 +94,22 @@ def wav16(nome, a):
         f.write(b"RIFF" + struct.pack("<I", len(corpo)) + corpo)
 
 
+def rpm_inicial(mr, passo):
+    """1º rpm gravado: o múltiplo do passo logo abaixo da lenta do .mr ("marcha
+    lenta ~N rpm" no cabeçalho), nunca abaixo de 1000. Buggies e trucks (lenta
+    650-1000) seguem em 1000; os ATVs (lenta 1300-1700) começam em 1000-1500
+    (abaixo da lenta um monocilíndrico com carga apaga)."""
+    with open(mr, encoding="utf-8") as f:
+        m = re.search(r"marcha lenta ~(\d+) rpm", f.read(2000))
+    if not m:
+        return 1000
+    return max(1000, int(m.group(1)) // passo * passo)
+
+
 def processar(mr, saida, passo):
     nome = os.path.splitext(os.path.basename(mr))[0]
     tmp = tempfile.mkdtemp(prefix="loops_")  # f32 crus, apagados no fim
-    r = subprocess.run([GRAVAR, mr, tmp, str(passo), "1000"], capture_output=True, text=True)
+    r = subprocess.run([GRAVAR, mr, tmp, str(passo), str(rpm_inicial(mr, passo))], capture_output=True, text=True)
     if r.returncode != 0:
         return nome, "ERRO: " + r.stdout[-500:]
     medido = {}
@@ -136,6 +158,9 @@ def processar(mr, saida, passo):
         w = csv.DictWriter(fo, fieldnames=list(linhas[0]))
         w.writeheader()
         w.writerows(linhas)
+    # o Godot deixa o csv como está (sem isso importa como tradução e às vezes cai)
+    with open(os.path.join(pasta, "info.csv.import"), "w", newline="\n") as fo:
+        fo.write('[remap]\n\nimporter="keep"\n')
     bons = [l for l in linhas if l["ciclos"]]
     piores = min(l["emenda_corr"] for l in bons)
     msg = "%d loops, pior emenda corr %.3f" % (len(bons), piores)
