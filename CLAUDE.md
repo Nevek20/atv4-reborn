@@ -531,7 +531,8 @@ Front-end (menu/frontend.gd, teste_frontend)
   na tela, meia-LARGURA 0.5 (não a meia-altura 0.375: o retângulo é alto),
   câmera (R sen pi P, H, R cos pi P) espelhada, giro do 0x3dad70; o carro é o
   car.gd assentado e congelado (NOSSO). Pneu do jogo = foto (Upgrade/
-  <mFEModel>); o 3D dos 2 lados girando é NOSSO (pneu_3d_menu).
+  <mFEModel>); o 3D dos 2 lados girando é NOSSO (pneu_3d_menu) e fica (o
+  Matheus escolheu).
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),

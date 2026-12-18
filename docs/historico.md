@@ -5812,7 +5812,8 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   a foto e monta o veículo de novo (0x3d3650). O nosso 3D era de um lado só
   e a face de dentro da banda sumia. Agora: pneu_3d_menu (NOSSO, o Matheus
   quer girar) = 3D dos 2 lados, sem o aro, girando; modo fiel = a foto do
-  jogo (33 fotos em assets/ui/pecas).
+  jogo (33 fotos em assets/ui/pecas). Perguntado se ficava o 3D ou a foto,
+  o Matheus escolheu manter o 3D.
 - Veículo 3D: o cDOPinguRenderer usa as cenas do Setup/GARAGE.xml (14846 ->
   data/garage.xml): PRE_RACE por classe (ATV, Bike, Buggy, Truck) só com o
   veículo (0x3d8188 bit 1). Câmera (0x3db698): (Radius sen(pi P), Height,
