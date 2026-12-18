@@ -208,7 +208,9 @@ func _ready() -> void:
 		ceu.queue_free()
 		ceu = null
 
-	spawn_vehicle(0, spawn_point(), deg_to_rad(SPAWN_YAW))
+	# o carro é o do perfil (o que foi escolhido no Trocar de Veículo da
+	# Garagem, menu/frontend.gd); sem perfil, o 1º da frota
+	spawn_vehicle(preload("res://menu/perfil.gd").indice(frota_jogo()), spawn_point(), deg_to_rad(SPAWN_YAW))
 	corrida = preload("res://pista/corrida.gd").new()
 	corrida.name = "Corrida"
 	add_child(corrida)
@@ -522,7 +524,9 @@ func _unhandled_input(event: InputEvent) -> void:
 						KEY_MINUS: Vector2(-0.01, 0), KEY_EQUAL: Vector2(0.01, 0)}[event.physical_keycode])
 			KEY_ESCAPE:
 				if not abrir_pausa():
-					get_tree().quit()       # fora da corrida o Esc fecha o jogo
+					# NOSSO: fora da corrida o Esc volta pro Menu Principal
+					# (menu/frontend.gd), que é por onde o jogo abre
+					get_tree().change_scene_to_file("res://menu/menu.tscn")
 	# controle: Select troca a câmera (o A é a embreagem, car.gd, e pula a introdução)
 	if event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_BACK:
 		_troca_camera()

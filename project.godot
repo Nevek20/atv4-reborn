@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="ATV4 Reborn"
-run/main_scene="res://main.tscn"
+run/main_scene="res://menu/menu.tscn"
 config/features=PackedStringArray("4.7")
 
 [physics]
