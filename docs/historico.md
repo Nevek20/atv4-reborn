@@ -3318,6 +3318,44 @@ tela repete REF_LAYER_BACKGROUND e REF_LAYER_TIPS: desenhar de novo tapava o
 título, então dentro do ID_PER_SCREEN_CONTENT as referências são puladas (o
 jogo desenha cada camada uma vez só).
 
+### A escolha do veículo é uma LINHA, não a fileira de cima
+
+Primeira versão saiu errada: eu pus a frota na fileira de opções do topo. O
+Matheus corrigiu (dez/2026): no jogo o veículo se escolhe **pros lados, que
+nem o "modo de corrida"** do Single Events, ou seja numa linha de ajuste
+(cDOSelectorSetting). O save state 09_se_veiculo mostra as 4 linhas daquela
+tela e dá a regra exata (conferida a 0.3 px, tests/ref_menu_linhas.json):
+
+- As linhas são os ID_SETTING_0..15 que moram DENTRO do ID_SELECTOR do
+  Frontend\Common.fex (o mesmo objeto da fileira de opções), cada um com o
+  seu rect: a 1ª linha dá o canto em (-0.909, 0.4379) com escala 0.75, a 2ª
+  em 0.3344, a 3ª em 0.2294 e a 4ª em 0.1244 (a conta do rect do .fex bate
+  exata com a RAM).
+- Cada linha é o rótulo (ID_SETTING_N, mNormalScale 0.75, maiúsculas pelo
+  mFlags 16) e o valor (VALUE_TEXT) logo depois: **16 px depois do avanço do
+  rótulo**, o mesmo GAP_OPCAO de 16 px que a fileira de opções usa. O valor
+  vem com um espaço de cada lado (" CORRIDA ", " ATV ", " 3 "), como está
+  na RAM.
+- Na linha escolhida: o rótulo e o valor ficam na cor de destaque
+  (mHighlightText*, o laranja 0.51/0.145/0) e só o VALOR cresce pra
+  mHighlightScale 0.9 (por isso o canto dele sobe um pouco: os dois são
+  centrados na mesma linha). As setas ID_ARROW_L_SPRITE e ID_ARROW_R_SPRITE
+  (caixas left_arrow / right_arrow do 4_bit_generics, 12.77 x 12.2 px)
+  aparecem em volta do valor, e a da esquerda EMPURRA o valor: foi o que
+  explicou o rótulo "TIPO DE VEÍCULO" ter 28.8 px de folga contra os 16 px
+  das outras linhas.
+- Quando o foco está numa linha, a opção atual da fileira de cima apaga
+  (sai do laranja pra cor de descanso: no 09 o "Supercross" está em
+  0/0/0/0.56). Cima e baixo trocam o foco, os lados andam no que está em
+  foco.
+- Pegadinha: o avanço do rótulo é o do texto JÁ em maiúsculas. Com "Voltas"
+  (como está na tabela) a conta dava 26 px de folga; com "VOLTAS", 16 px
+  certinhos.
+
+Na nossa tela Trocar de Veículo ficou uma linha só, "VEÍCULO ◄ nome ►", sem
+fileira de opções em cima. O rótulo e a ausência da fileira são palpite
+(nenhum save state da garagem ainda): a conferir.
+
 ### Conferido com a RAM (tests/teste_menu.gd)
 
 Os save states do menu (atv4-dados/savestates/menu, dez/2026) passam pelo
@@ -3364,9 +3402,9 @@ garagem.
   Single Events. O veículo escolhido no Trocar de Veículo fica no perfil
   (menu/perfil.gd, chave "perfil" do user://oficina.json) e o main.gd começa
   com ele.
-- Trocar de Veículo lista a frota inteira do remake (35 veículos, a ordem do
-  jogo), não só a da classe de agora: ainda não existe a tela que escolhe a
-  classe. Mostra o preço do vehicles.xml e o cadeado de quem é LOCKED, mas
+- A linha do Trocar de Veículo anda pela frota inteira do remake (35
+  veículos, a ordem do jogo), não só pela classe de agora: ainda não existe
+  a tela que escolhe a classe. Mostra o preço do vehicles.xml e o cadeado de quem é LOCKED, mas
   deixa escolher (não tem carreira nem crédito ainda).
 - O histórico mostra só a tela de trás. No jogo cada título antigo entra na
   faixa com 2 espaços; com o caminho da garagem (3 telas) o título grande
@@ -3392,9 +3430,9 @@ garagem.
   já estão prontas por dentro (carro/pecas.gd, pintura.gd, oficina.gd): é
   passar a oficina pras camadas LAYER_UPGRADE_VEHICLE, LAYER_TUNE_VEHICLE,
   LAYER_PAINT_VEHICLE e LAYER_LOGOS_VEHICLE.
-- Linhas de ajuste (ID_SETTING_0..15 do LAYER_SELECTOR): são as linhas de
-  "MODO DE CORRIDA / CORRIDA" do Single Events e as do Piloto (GENDER,
-  HAIR...). O lugar de cada uma já está no .fex; nenhuma tela desta entrega
-  usa, então não foram desenhadas.
+- Linhas de ajuste: o desenho e o andar pros lados estão prontos (o Trocar
+  de Veículo usa uma). Falta a animação do valor trocando (o .fex tem
+  ID_OLD_SETTING_N, como o ID_OLD_OPT_TEXT do seletor) e as linhas do Piloto
+  (GENDER, HAIR, SKIN, NAME, NUMBER, NATIONALITY, LOCATION).
 - Press Start (LAYER_PRESS_START do MainMenu.fex, com a textura
   atv4_SplashScr) e o perfil de verdade (save do memory card).

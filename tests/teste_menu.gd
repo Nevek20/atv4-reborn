@@ -10,9 +10,11 @@ extends SceneTree
 ##     alto (a faixa é torta);
 ##  3. a dica da faixa de baixo centrada (02_main_single, ref_menu_dica.json);
 ##  4. a barra: 1 botão no Menu Principal, 2 depois dele;
-##  5. o caminho Garagem -> Veículo -> Trocar de Veículo, a volta e a escolha
-##     do veículo (salva no perfil);
-##  6. a ficha dos veículos: o Renegade de fábrica tem 441 HP e 1.2 t (a
+##  5. as linhas de ajuste (09_se_veiculo, ref_menu_linhas.json): rótulo,
+##     valor 16 px depois dele, a linha escolhida maior e com as setas;
+##  6. o caminho Garagem -> Veículo -> Trocar de Veículo, o veículo escolhido
+##     pros lados na linha e a volta (salva no perfil);
+##  7. a ficha dos veículos: o Renegade de fábrica tem 441 HP e 1.2 t (a
 ##     mesma conta do jogo: Drive_torque x 250 e Mass x 2204 lbs).
 ## Uso: godot --headless --path . -s res://tests/teste_menu.gd
 
@@ -34,6 +36,7 @@ func _initialize() -> void:
 		return
 	f.lingua = "pt"                      # os save states são da versão PAL em português
 	_layout(f)
+	_linhas(f)
 	_historico(f)
 	_dica(f)
 	_barra(f)
@@ -70,7 +73,13 @@ func _layout(f) -> void:
 	f.abrir("principal", [])
 	f.opcao = 2                          # Garagem (a 3ª: Um Jogador, Multijogadores, Garagem)
 	var ms: Array = f.medir()
-	var ref: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/ref_menu.json"))
+	_contra_ram(ms, "res://tests/ref_menu.json", "03_main_garage", "layout do Menu Principal")
+
+
+## compara os textos medidos com os da RAM (canto da 1ª letra, fim da última
+## e a altura; nos girados, os 4 cantos da 1ª letra)
+func _contra_ram(ms: Array, arq: String, de: String, oque: String) -> void:
+	var ref: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arq))
 	var usados := {}
 	var pior := 0.0
 	var n := 0
@@ -110,9 +119,23 @@ func _layout(f) -> void:
 					e.txt, e.pos[0], o.x, o.y, float(e.letra0[1][0]), float(e.letra0[1][1]), p2])
 			pior = maxf(pior, p2)
 			n += 1
-	print("  textos x RAM (03_main_garage): %d conferidos, pior %.3f px" % [n, pior])
+	print("  textos x RAM (%s): %d conferidos, pior %.3f px" % [de, n, pior])
 	if pior > 0.5 or n < ref.textos.size():
-		_falha("layout do Menu Principal")
+		_falha(oque)
+
+
+## 5. as linhas de ajuste: as 4 do 09_se_veiculo (a 3ª escolhida), com os
+## mesmos textos. A tela é outra, mas as linhas são as mesmas do LAYER_SELECTOR
+func _linhas(f) -> void:
+	f.abrir("trocar", ["principal", "garagem", "veiculo"])
+	f.ajustes = [
+		{"rotulo": "MODO DE CORRIDA", "valores": ["CORRIDA"], "i": 0},
+		{"rotulo": "SELECCIONAR PISTA", "valores": ["Coyote Fields"], "i": 0},
+		{"rotulo": "TIPO DE VEÍCULO", "valores": ["ATV"], "i": 0},
+		{"rotulo": "Voltas", "valores": ["3"], "i": 0},
+	]
+	f.foco = 3                       # a 3ª linha é a escolhida no save state
+	_contra_ram(f.medir(), "res://tests/ref_menu_linhas.json", "09_se_veiculo", "linhas de ajuste")
 
 
 ## 2. o título pequeno da tela de trás (04_single_events: Menu Principal ->
@@ -213,13 +236,19 @@ func _caminho(f) -> void:
 		_falha("Veículo não abriu (%s)" % f.pagina)
 	f.opcao = f.opcoes.find("CHANGE_VEHICLE")
 	f.escolher()
-	var n_frota: int = f.opcoes.size()
-	if f.pagina != "trocar" or n_frota < 20:
-		_falha("Trocar de Veículo não abriu (%s, %d opções)" % [f.pagina, n_frota])
+	var n_frota: int = 0 if f.ajustes.is_empty() else (f.ajustes[0].valores as Array).size()
+	if f.pagina != "trocar" or n_frota < 20 or f.foco != 1:
+		_falha("Trocar de Veículo não abriu com a linha do veículo (%s, %d veículos, foco %d)" % [f.pagina,
+			n_frota, f.foco])
 		return
-	# escolhe o 2º da lista: vai pro perfil e volta pra tela do veículo
-	f.opcao = 1
-	var id: String = f.escolhida()
+	# o veículo anda pros lados na linha (como o modo de corrida do jogo)
+	var antes: String = f.veiculo_na_tela()
+	if not f.andar(1) or f.veiculo_na_tela() == antes:
+		_falha("a seta da direita não trocou o veículo")
+	if f.andar(-1) and f.andar(-1):
+		_falha("a linha passou da ponta da esquerda")
+	f.andar(1)
+	var id: String = f.veiculo_na_tela()
 	f.escolher()
 	if f.pagina != "veiculo":
 		_falha("depois de escolher o veículo não voltou (%s)" % f.pagina)

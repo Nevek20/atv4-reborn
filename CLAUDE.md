@@ -387,9 +387,16 @@ Menu de fora da corrida (menu/frontend.gd)
   cRiderMainState 0x5c0190), não inventadas. No Menu Principal as 2 últimas
   são Track_Editor e Options (minúsculas: é o que a RAM mostra escrito).
 - Layout conferido com a RAM dos save states do menu (teste_menu, < 0.5 px no
-  03_main_garage): não posicionar nada no olho. O título fica 2.5 px mais
-  alto que a conta do rect (RAM) e o histórico empurra o título grande pelo
-  avanço do texto pequeno, que termina em 2 espaços.
+  03_main_garage e no 09_se_veiculo): não posicionar nada no olho. O título
+  fica 2.5 px mais alto que a conta do rect (RAM) e o histórico empurra o
+  título grande pelo avanço do texto pequeno, que termina em 2 espaços.
+- Escolher coisa (veículo, modo, pista) é LINHA DE AJUSTE pros lados
+  (cDOSelectorSetting), não a fileira de opções de cima: rótulo no canto do
+  ID_SETTING_N em 0.75, valor 16 px depois do avanço do rótulo em
+  MAIÚSCULAS, com espaço dos 2 lados; na escolhida o valor vai pra 0.9, tudo
+  fica laranja e as setas (left_arrow / right_arrow) entram em volta, com a
+  da esquerda empurrando o valor. Cima e baixo trocam o foco, os lados
+  andam. Quando o foco está numa linha, a fileira de cima apaga.
 - Veículo 3D: câmera, luz e silhueta do Setup/GARAGE.xml (data/garage.xml).
   A conta de PivotAngle e a posição são NOSSAS até vir o save state da
   garagem. O carro é o car.gd congelado, sem efeito nem som.
