@@ -54,13 +54,20 @@ Por isso ficam fora do git: `assets/` (tudo que os tools geram), `*.iso`,
 temporário, só pra engenharia reversa: some quando o remake terminar, e
 nunca entra no que é distribuído.
 
-Pendente dessa regra (dez/2026): o `data/` ainda guarda no git arquivos que
+**Regra de agora em diante**: nada do jogo original é commitado no
+`atv4-reborn`, só código e dados nossos. Precisou de algo do jogo? Lê do
+`atv4-dados` (privado) ou gera por tool a partir da cópia da pessoa, e o
+que sair fica fora do git.
+
+O `data/` de hoje é a exceção que já existe: ainda guarda arquivos que
 vieram direto do jogo (vehicles.xml, upgrades.xml, cameras.xml,
 hud_circuit.xml, garage.xml, a física de cada carro em `data/vehicles/`, os
-.json do RX01 e as camadas .fex). Na fase do launcher eles saem do git e
-passam a ser gerados na máquina de quem joga, como os assets; no git ficam
-só os nossos (código, medições, referências de teste). Arquivo novo que vier
-do jogo: gerar por tool a partir da cópia da pessoa, não commitar.
+.json do RX01 e as camadas .fex). O Matheus decidiu (dez/2026) deixar como
+está por enquanto, porque tirar agora quebra o remake de quem ainda não
+rodou os tools, e limpar no fim: na fase do launcher eles passam a ser
+gerados na máquina de quem joga, como os assets, e no git ficam só os
+nossos (código, medições, referências de teste). Isso não abre exceção pra
+arquivo novo.
 
 ### Como avaliar tarefas que envolvem arquivos do jogo
 

@@ -2554,8 +2554,11 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   original e aponta pro launcher, que extrai tudo na máquina da pessoa. No
   download do remake não vai NADA do jogo (nem no git, nem no release, nem
   em instalador); o repo privado atv4-dados é material de trabalho
-  temporário da engenharia reversa e some quando terminar. Falta tirar do
-  git os arquivos de data/ que vieram direto do jogo (vehicles.xml,
+  temporário da engenharia reversa e some quando terminar. Daqui pra frente
+  nada do jogo é commitado: o que precisa vem do atv4-dados ou de tool, e
+  fica fora do git. Falta tirar do git os arquivos de data/ que vieram
+  direto do jogo (o Matheus decidiu deixar por enquanto e limpar no fim,
+  dez/2026) (vehicles.xml,
   upgrades.xml, cameras.xml, hud_circuit.xml, garage.xml, data/vehicles/,
   os .json do RX01 e as camadas .fex): nessa fase eles passam a ser gerados
   pelo launcher, como os assets. Um programa que pede a ISO do jogo UMA
