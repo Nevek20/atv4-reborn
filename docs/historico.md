@@ -2549,7 +2549,19 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   importante. Decidido cedo de propósito: câmera, HUD, som (ouvinte),
   fader, pausa e desempenho têm que aceitar 2 jogadores; código novo não
   deve supor um jogador só (main.car, vigia_jogador etc. vão virar lista).
-- Launcher (o Matheus, nov/2026): um programa que pede a ISO do jogo UMA
+- Launcher (o Matheus, nov/2026; reforçado em dez/2026): é ele que faz o
+  modelo funcionar: cada um põe o próprio disco, tira a ISO do seu jogo
+  original e aponta pro launcher, que extrai tudo na máquina da pessoa. No
+  download do remake não vai NADA do jogo (nem no git, nem no release, nem
+  em instalador); o repo privado atv4-dados é material de trabalho
+  temporário da engenharia reversa e some quando terminar. Daqui pra frente
+  nada do jogo é commitado: o que precisa vem do atv4-dados ou de tool, e
+  fica fora do git. Falta tirar do git os arquivos de data/ que vieram
+  direto do jogo (o Matheus decidiu deixar por enquanto e limpar no fim,
+  dez/2026) (vehicles.xml,
+  upgrades.xml, cameras.xml, hud_circuit.xml, garage.xml, data/vehicles/,
+  os .json do RX01 e as camadas .fex): nessa fase eles passam a ser gerados
+  pelo launcher, como os assets. Um programa que pede a ISO do jogo UMA
   vez, roda toda a extração (hoje são os passos do README: gob_tex2png,
   gerar_buggies buggy e truck, piloto, sfx_jogo, fx_jogo, rx01_objetos,
   hud_jogo, fex_jogo e a importação do Godot) e põe tudo na pasta do jogo;
@@ -3247,3 +3259,192 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   portado. Sujeira do piloto como o jogo.
 - Para-choque e luzes comprados (componentes Bumper/Lighting; de fábrica é NOT_INSTALLED).
   Os LIGHTRIG são só modelo (sem halo); o Matheus acha feios.
+
+## Menu de fora da corrida: Menu Principal e Garagem (dez/2026)
+
+Primeira parte da fase do menu: a moldura do frontend do jogo, o Menu
+Principal e o esqueleto da Garagem (Veículo, Piloto e Trocar de Veículo),
+com o veículo 3D. Pedido do Matheus: entrar pelo Menu Principal.
+
+### Onde estava cada coisa
+
+- Os `.fex` do frontend (nomes do archive são hash; achados pelas camadas
+  que cada bloco tem): `Frontend\Common.fex` = other/16589,
+  `Frontend\Garage.fex` = other/16590, MainMenu = other/16591. O exe
+  confirma: em 0x1190e0 ele carrega a string "Frontend\Garage.fex" e logo
+  depois registra LAYER_GARAGE_MAIN, LAYER_TEST_COMPOSITOR,
+  LAYER_VEHICLE_MAIN, LAYER_RIDER_MAIN e LAYER_CHANGE_VEHICLE.
+- As telas e as opções de cada uma estão numa tabela de dados do exe, cada
+  classe com as chaves de texto na ordem e as classes de estado que cada
+  opção abre:
+  - 0x5bc688 cMainMenuState: SINGLE_PLAYER, MULTIPLAYER, GARAGE,
+    TRACK_EDITOR, OPTIONS -> LAYER_MAIN_MENU;
+  - 0x5bd940 cGarageMainState: "Frontend\Garage.fex", LAYER_GARAGE_MAIN,
+    cVehicleMainState e cRiderMainState; as 2 opções são VEHICLE (0x5c0010)
+    e RIDER (0x5c0268);
+  - 0x5bd9d0 cVehicleMainState: CHANGE_VEHICLE, UPGRADE, TUNE_AND_SETUP,
+    PAINT_SHOP, LOGOS -> LAYER_VEHICLE_MAIN, com os estados
+    cChangeVehicleState, cUpgradeVehicleState, cTuneVehicleState,
+    cPaintShopState e cLogosVehicleState;
+  - 0x5c0190 cRiderMainState: CHANGE_RIDER, GEAR, PAINT_SHOP, LOGOS e as
+    linhas de ajuste GENDER, HAIR, SKIN, NAME, NUMBER, NATIONALITY,
+    LOCATION -> LAYER_RIDER_MAIN.
+  Essa tabela também tem o resto do menu (cSinglePlayerState com STORY_MODE,
+  CLASSIC_MODE, SINGLE_EVENTS, TRAINING, RECORDS; cSingleEventsState com
+  RACE_MODE, TRACK_SELECT, VEHICLE_TYPE, LAPS, TIME, DIRECTION; cPreRaceState
+  com RACE_OPTIONS, STAGE_MAP, START_RACE, VEHICLE, TIRES, AI_TYPE,
+  AI_DIFFICULTY), que é o caminho das próximas telas.
+- No Menu Principal as 2 últimas opções NÃO são as chaves TRACK_EDITOR e
+  OPTIONS: a RAM mostra escrito "Editor de Pistas   Opções", que são os
+  textos das chaves `Track_Editor` e `Options` (as de maiúscula dariam
+  "EDITOR DE PISTA" e "OPÇÕES"). Quem manda é a RAM.
+- A cena 3D da garagem é um arquivo do jogo: `Setup/GARAGE.xml` (no unpacked
+  vira xml/14846_PreRace.xml; o tools/fex_jogo.py copia pra data/garage.xml).
+  Tem as silhuetas (onde o veículo aparece na tela: GarageMain e
+  GarageChangeVehicle, em NDC), uma Scene por classe (GARAGE, VEHICLE e
+  PRE_RACE x ATV / Bike / Buggy / Truck) com lugar do carro e do piloto, luz
+  (LightAmbient, LightHeight, LightPos, LightTarget, LightBrightness) e, em
+  cada uma, os quadros de câmera por tela: Intro, Default, ChangeVehicle,
+  PaintShop, Vehicle, Rider, Front, Rear, Side, Freecam... cada um com
+  Radius, Height, LookX, LookY e PivotAngle. Também tem, por veículo, o
+  curso de suspensão e o deslocamento das rodas pra pose da vitrine.
+
+### Como é desenhado
+
+Todas as telas de fora da corrida são a mesma moldura, o LAYER_FIXED do
+Frontend\Common.fex, nesta ordem: fundo (LAYER_BACKGROUND: a textura
+BG_TEMP2, o filme de fundo ID_BG_MOVIE e os degradês), as malhas que
+passeiam (LAYER_MOVING_SPRITE_BGROUND), o ID_NEW_PINGURENDERER (a janela do
+veículo 3D), o título (LAYER_HISTORY), o ID_PER_SCREEN_CONTENT (onde entra a
+camada da tela), a fileira de opções (LAYER_SELECTOR), a caixa de informação,
+a faixa de dica (LAYER_TIPS), os botões (LAYER_BUTTON_DPAD) e as malhas da
+frente. O LAYER_MAIN_MENU é uma camada VAZIA: tudo que aparece no Menu
+Principal vem da moldura.
+
+O motor de desenho é o mesmo da tela de resultados: o menu/resultados.gd foi
+partido em menu/fex_tela.gd (quadro, sprite, texto, glifos, seletor e as
+contas, conferidas na corrida com o placar_final.p2s) + as regras de cada
+tela. O menu/frontend.gd herda do fex_tela e muda o que aparece pelos
+ganchos _visivel / _desenha_antes / _desenha_depois / _texto_de. A camada da
+tela repete REF_LAYER_BACKGROUND e REF_LAYER_TIPS: desenhar de novo tapava o
+título, então dentro do ID_PER_SCREEN_CONTENT as referências são puladas (o
+jogo desenha cada camada uma vez só).
+
+### A escolha do veículo é uma LINHA, não a fileira de cima
+
+Primeira versão saiu errada: eu pus a frota na fileira de opções do topo. O
+Matheus corrigiu (dez/2026): no jogo o veículo se escolhe **pros lados, que
+nem o "modo de corrida"** do Single Events, ou seja numa linha de ajuste
+(cDOSelectorSetting). O save state 09_se_veiculo mostra as 4 linhas daquela
+tela e dá a regra exata (conferida a 0.3 px, tests/ref_menu_linhas.json):
+
+- As linhas são os ID_SETTING_0..15 que moram DENTRO do ID_SELECTOR do
+  Frontend\Common.fex (o mesmo objeto da fileira de opções), cada um com o
+  seu rect: a 1ª linha dá o canto em (-0.909, 0.4379) com escala 0.75, a 2ª
+  em 0.3344, a 3ª em 0.2294 e a 4ª em 0.1244 (a conta do rect do .fex bate
+  exata com a RAM).
+- Cada linha é o rótulo (ID_SETTING_N, mNormalScale 0.75, maiúsculas pelo
+  mFlags 16) e o valor (VALUE_TEXT) logo depois: **16 px depois do avanço do
+  rótulo**, o mesmo GAP_OPCAO de 16 px que a fileira de opções usa. O valor
+  vem com um espaço de cada lado (" CORRIDA ", " ATV ", " 3 "), como está
+  na RAM.
+- Na linha escolhida: o rótulo e o valor ficam na cor de destaque
+  (mHighlightText*, o laranja 0.51/0.145/0) e só o VALOR cresce pra
+  mHighlightScale 0.9 (por isso o canto dele sobe um pouco: os dois são
+  centrados na mesma linha). As setas ID_ARROW_L_SPRITE e ID_ARROW_R_SPRITE
+  (caixas left_arrow / right_arrow do 4_bit_generics, 12.77 x 12.2 px)
+  aparecem em volta do valor, e a da esquerda EMPURRA o valor: foi o que
+  explicou o rótulo "TIPO DE VEÍCULO" ter 28.8 px de folga contra os 16 px
+  das outras linhas.
+- Quando o foco está numa linha, a opção atual da fileira de cima apaga
+  (sai do laranja pra cor de descanso: no 09 o "Supercross" está em
+  0/0/0/0.56). Cima e baixo trocam o foco, os lados andam no que está em
+  foco.
+- Pegadinha: o avanço do rótulo é o do texto JÁ em maiúsculas. Com "Voltas"
+  (como está na tabela) a conta dava 26 px de folga; com "VOLTAS", 16 px
+  certinhos.
+
+Na nossa tela Trocar de Veículo ficou uma linha só, "VEÍCULO ◄ nome ►", sem
+fileira de opções em cima. O rótulo e a ausência da fileira são palpite
+(nenhum save state da garagem ainda): a conferir.
+
+### Conferido com a RAM (tests/teste_menu.gd)
+
+Os save states do menu (atv4-dados/savestates/menu, dez/2026) passam pelo
+mesmo re/resultados_ram.py da tela de resultados (ele acha todo cDOString da
+RAM); `--titulos` marca os textos girados.
+
+- `03_main_garage` (tests/ref_menu.json): título "MENU PRINCIPAL" e a sombra,
+  opção atual "Garagem" (escala 1.4), as outras "Editor de Pistas   Opções"
+  (0.8, 3 espaços entre elas) e o "Selec." da barra: **pior 0.15 px**.
+- `04_single_events` (ref_menu_hist.json): com uma tela atrás, o título dela
+  fica pequeno (0.5) no canto da faixa e o da tela de agora começa logo
+  depois. O texto pequeno da RAM é "MENU PRINCIPAL  ", com 2 espaços no fim:
+  é esse avanço que empurra o título grande (não existe folga fixa). Como a
+  faixa é torta (0.05 rad), quem anda pra direita sobe: a conta é
+  `dx x 320 x sin(rot) / 240`. Pior 0.76 px.
+- O jogo põe o título 2.5 px (0.0104 NDC) mais alto que a conta direta do
+  rect do .fex. Com essa correção o título pequeno do 04 bate EXATO e o
+  grande fica a 0.8 px; sem ela os 3 save states (03, 04 e 09) ficam 2.5 px
+  fora. O porquê (animação do ID_TRANSITION_FRAME?) não foi achado.
+- Barra de baixo: com 1 botão o texto fica em x 0.7030 (03), com 2 em 0.3180
+  e 0.7205 (04 e 09), sempre em y -0.7033 e escala 0.8. Bate a 0.04 px.
+- Dica (02_main_single): no jogo ela PASSEIA pela faixa (cDOTips,
+  mScrollSpeed), então o x do save state é de meio caminho. A nossa fica
+  parada e centrada na tela (NOSSO); a altura fica 4.9 px acima da do save
+  state.
+
+### A ficha do veículo (as 3 barras)
+
+POWER e WEIGHT saem da conta do próprio jogo, que já estava no histórico:
+HP = Drive_torque x 250 (o Renegade de fábrica dá 441 HP, a gravação do
+Matheus mostra 440.6; o Sphinx do speedrun, 269.9) e lbs = massa x 2204 (o
+vídeo mostra 2204 lbs com BodyMass L2 = 1.0 t). Em português a tabela do
+jogo diz "Peso kg", então aí vai a massa em kg (o Renegade: 1200).
+CORNERING é NOSSO e provisório: a conta do jogo não foi achada no exe, e a
+barra usa o Understeer_coefficient do BasicSteering ao contrário (Renegade
+20, base do buggy 22), sem número. O tamanho de cada barra (0 a 1) é NOSSO:
+o menor da frota vazio, o maior cheio. A conferir quando vier save state da
+garagem.
+
+### NOSSO nesta entrega
+
+- Entrar pelo Menu Principal: a cena do jogo agora é a menu/menu.tscn e
+  "Um Jogador" entra no treino livre (main.tscn) enquanto não existe o
+  Single Events. O veículo escolhido no Trocar de Veículo fica no perfil
+  (menu/perfil.gd, chave "perfil" do user://oficina.json) e o main.gd começa
+  com ele.
+- A linha do Trocar de Veículo anda pela frota inteira do remake (35
+  veículos, a ordem do jogo), não só pela classe de agora: ainda não existe
+  a tela que escolhe a classe. Mostra o preço do vehicles.xml e o cadeado de quem é LOCKED, mas
+  deixa escolher (não tem carreira nem crédito ainda).
+- O histórico mostra só a tela de trás. No jogo cada título antigo entra na
+  faixa com 2 espaços; com o caminho da garagem (3 telas) o título grande
+  sairia da tela, e o save state 09 (2 telas atrás) não mostra título
+  pequeno nenhum na RAM.
+- O fundo é a textura BG_TEMP2 do jogo; o filme que roda atrás do menu
+  (ID_BG_MOVIE) não foi portado.
+- A janela do veículo 3D tem o tamanho que aparece na tela (senão o carro
+  estica) e a câmera usa FOV 40°; a conta de PivotAngle (x TAU) e de
+  Radius / Height pra posição é NOSSA, e o RenderPos / RenderScale da Scene
+  ainda não entra. Tudo isso é o que o save state da garagem vai fechar.
+- O carro da garagem é o mesmo car.gd da corrida, congelado (freeze) e sem
+  efeito nem som: assim pintura, peças, piloto e luzes saem iguais aos da
+  pista.
+
+### Pendente dessa fase
+
+- Save state das telas de dentro da garagem (o Matheus vai mandar): fecha a
+  câmera 3D, a conta de CORNERING e o lugar das barras.
+- As telas que ainda não existem viram opção que não faz nada (como Game
+  options na pausa): Multijogadores, Editor de Pistas, Opções, Actualizar,
+  Afinar & Definição, Pintura, Logos, Mudar Piloto e Roupa. As 5 do veículo
+  já estão prontas por dentro (carro/pecas.gd, pintura.gd, oficina.gd): é
+  passar a oficina pras camadas LAYER_UPGRADE_VEHICLE, LAYER_TUNE_VEHICLE,
+  LAYER_PAINT_VEHICLE e LAYER_LOGOS_VEHICLE.
+- Linhas de ajuste: o desenho e o andar pros lados estão prontos (o Trocar
+  de Veículo usa uma). Falta a animação do valor trocando (o .fex tem
+  ID_OLD_SETTING_N, como o ID_OLD_OPT_TEXT do seletor) e as linhas do Piloto
+  (GENDER, HAIR, SKIN, NAME, NUMBER, NATIONALITY, LOCATION).
+- Press Start (LAYER_PRESS_START do MainMenu.fex, com a textura
+  atv4_SplashScr) e o perfil de verdade (save do memory card).

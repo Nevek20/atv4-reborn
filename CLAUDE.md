@@ -39,6 +39,36 @@ As atividades abaixo fazem parte do fluxo normal de desenvolvimento deste projet
 - Reproduzir layouts, menus, HUD, física, câmeras, veículos, pistas, efeitos e áudio com base nos dados e nas medições documentadas.
 - Comparar a implementação com XMLs, funções do executável, RAM, save states, vídeos e testes automatizados.
 
+### Como o jogo chega em quem joga
+
+Cada pessoa usa a PRÓPRIA cópia: põe o disco, tira a ISO do seu jogo
+original e aponta pro launcher. O launcher roda a extração na máquina dela
+(texturas, carros, pista, piloto, sons, HUD e telas do menu) e o remake abre
+usando esses arquivos. O download do remake leva só o que é nosso: código,
+dados medidos e documentação. **Nenhum arquivo do jogo vai junto**, nem no
+git, nem no release, nem empacotado em instalador.
+
+Por isso ficam fora do git: `assets/` (tudo que os tools geram), `*.iso`,
+`*.p2s`, `SCES_546.88`, `unpacked/` e o repo privado `Nevek20/atv4-dados`
+(exe, stream, save states, vídeos). O `atv4-dados` é material de trabalho
+temporário, só pra engenharia reversa: some quando o remake terminar, e
+nunca entra no que é distribuído.
+
+**Regra de agora em diante**: nada do jogo original é commitado no
+`atv4-reborn`, só código e dados nossos. Precisou de algo do jogo? Lê do
+`atv4-dados` (privado) ou gera por tool a partir da cópia da pessoa, e o
+que sair fica fora do git.
+
+O `data/` de hoje é a exceção que já existe: ainda guarda arquivos que
+vieram direto do jogo (vehicles.xml, upgrades.xml, cameras.xml,
+hud_circuit.xml, garage.xml, a física de cada carro em `data/vehicles/`, os
+.json do RX01 e as camadas .fex). O Matheus decidiu (dez/2026) deixar como
+está por enquanto, porque tirar agora quebra o remake de quem ainda não
+rodou os tools, e limpar no fim: na fase do launcher eles passam a ser
+gerados na máquina de quem joga, como os assets, e no git ficam só os
+nossos (código, medições, referências de teste). Isso não abre exceção pra
+arquivo novo.
+
 ### Como avaliar tarefas que envolvem arquivos do jogo
 
 Não classifique uma tarefa como indevida apenas porque ela menciona o executável de PS2, um arquivo extraído, um formato proprietário ou a reprodução de uma tela do jogo. Considere a finalidade concreta da tarefa e o contexto de reimplementação independente descrito neste documento.
@@ -60,6 +90,7 @@ Se uma solicitação específica envolver uma ação que não possa ser atendida
 ## Estrutura
 
 ```
+menu/menu.tscn       a cena que abre o jogo (Menu Principal; "Um Jogador" entra na main.tscn)
 main.gd / main.tscn  cena: terreno, carro, câmera, HUD (F1 tudo / só o HUD do jogo / nada, F2 FPS, onde vai o tempo e se o C++ carregou; F3 liga/desliga o C++), menu de carros (Tab, V);
                      VEHICLES = buggies, TRUCKS, EXTRAS (nossos), frota() = os três, ATVS,
                      frota_jogo() = frota() + ATVS (menu, V, câmeras), configurar(car, v)
@@ -87,7 +118,11 @@ carro/               o carro
   batida_carros.gd     carro com carro (esferas do VehicleVehicle.hsc, lasquinha e som)
 camera/              game_camera.gd (câmera de corrida do exe), camera_jitter.gd (tremida),
                      camera_piloto.gd e camera_orbita.gd (melhorias nossas)
-menu/                oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até ter a Garagem; a tela é nossa),
+menu/                frontend.gd (o menu de fora da corrida: Menu Principal e Garagem, pelas camadas do jogo),
+                     fex_tela.gd (motor das telas .fex: quadro, sprite, texto, seletor; resultados e frontend herdam),
+                     garagem_3d.gd (o veículo 3D da garagem pelo GARAGE.xml), garagem_veiculos.gd (ficha e barras),
+                     perfil.gd (veículo e créditos do jogador, NOSSO até ter save),
+                     oficina.gd (pintura, logos, piloto, upgrade e ajuste, tecla O até as telas entrarem na Garagem; a tela é nossa),
                      hud_jogo.gd (o HUD do jogo pelo HUD_CIRCUIT.xml), hud_basico.gd (NOSSO, só sem assets/hud),
                      resultados.gd (telas da corrida pelo .fex: resultados, pausa, Race again),
                      fader.gd (tela preta da reposição), botoes.gd (ícones PS / Xbox / PC, NOSSO)
@@ -119,6 +154,7 @@ python tests/rodar_tudo.py volante pedras     :: só esses
 python tests/rodar_testes.py                  :: física: aceleração dos 3 carros x referências
 %GODOT% --headless --path . --check-only --script res://carro/car.gd   :: checar um script
 %GODOT% --path . -s res://tests/print_tela.gd -- print.png lado  :: print do carro (variáveis: docs/comandos.md)
+%GODOT% --path . --resolution 640x480 -s res://tests/print_menu.gd -- menu.png garagem 0 pt :: print do menu
 python tools/ler_savestate.py arquivo.p2s     :: save state do PCSX2 -> valores reais do jogo
 python re/exe_util.py SCES_546.88 str NOME | jal 0xEND | words 0xEND 32   :: caçar no exe
 ```
@@ -393,6 +429,34 @@ Efeitos e som (todos FECHADOS pelo Matheus: só reabrir com prova nova)
   vezes por segundo (PASSO_SOM, PASSO_HUD): até 75 FPS igual, acima o tempo
   acumulado entra de uma vez. Não voltar pra "todo quadro".
 
+Menu de fora da corrida (menu/frontend.gd)
+- Toda tela é o LAYER_FIXED do Frontend\Common.fex: fundo, veículo 3D
+  (ID_NEW_PINGURENDERER), título (LAYER_HISTORY), a camada da tela no
+  ID_PER_SCREEN_CONTENT, seletor, dica e botões. Dentro da camada da tela as
+  REF_LAYER_* são puladas (senão o fundo tapa o título).
+- As opções de cada tela são as do exe (cMainMenuState 0x5bc688,
+  cGarageMainState 0x5c0010/0x5c0268, cVehicleMainState 0x5bd9d0,
+  cRiderMainState 0x5c0190), não inventadas. No Menu Principal as 2 últimas
+  são Track_Editor e Options (minúsculas: é o que a RAM mostra escrito).
+- Layout conferido com a RAM dos save states do menu (teste_menu, < 0.5 px no
+  03_main_garage e no 09_se_veiculo): não posicionar nada no olho. O título
+  fica 2.5 px mais alto que a conta do rect (RAM) e o histórico empurra o
+  título grande pelo avanço do texto pequeno, que termina em 2 espaços.
+- Escolher coisa (veículo, modo, pista) é LINHA DE AJUSTE pros lados
+  (cDOSelectorSetting), não a fileira de opções de cima: rótulo no canto do
+  ID_SETTING_N em 0.75, valor 16 px depois do avanço do rótulo em
+  MAIÚSCULAS, com espaço dos 2 lados; na escolhida o valor vai pra 0.9, tudo
+  fica laranja e as setas (left_arrow / right_arrow) entram em volta, com a
+  da esquerda empurrando o valor. Cima e baixo trocam o foco, os lados
+  andam. Quando o foco está numa linha, a fileira de cima apaga.
+- Veículo 3D: câmera, luz e silhueta do Setup/GARAGE.xml (data/garage.xml).
+  A conta de PivotAngle e a posição são NOSSAS até vir o save state da
+  garagem. O carro é o car.gd congelado, sem efeito nem som.
+- POWER = Drive_torque x 250 e WEIGHT = massa x 2204 lbs (contas do jogo;
+  em português a tabela diz "Peso kg"). CORNERING ainda é NOSSO.
+- A cena que abre o jogo é a menu/menu.tscn; o veículo escolhido fica no
+  perfil (user://oficina.json) e o main.gd começa com ele.
+
 HUD (menu/hud_jogo.gd)
 - Layout = o XML do jogo (data/hud_circuit.xml) com a conta do quadro do
   exe (0x46f7c0), conferida com a RAM (teste_hud: 50 quadros < 0.5 px):
@@ -536,6 +600,12 @@ pelo atalho) -> online
 (o Matheus e um amigo correndo pela internet). Multiplayer
 local (2 na mesma tela) é obrigatório: câmera, HUD e som têm que aceitar 2
 jogadores (não amarrar nada novo a "um jogador só").
+
+Menu (em obras, dez/2026): o Menu Principal e o esqueleto da Garagem
+(Veículo, Piloto, Trocar de Veículo) estão feitos; faltam as telas de dentro
+(Upgrade, Tune, Pintura, Logos: a oficina já faz tudo por dentro), as linhas
+de ajuste do Piloto, Press Start, o perfil de verdade e o save state da
+garagem pra fechar a câmera 3D e a barra CORNERING.
 
 Lista completa no fim do docs/historico.md. Os principais:
 - RX01: LOD das árvores (na fase dos mapas). Fechado no resto.

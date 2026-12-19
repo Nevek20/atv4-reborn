@@ -17,6 +17,8 @@ Grava tests/ref_resultados.json. Uso:
     python re/resultados_ram.py placar_final.p2s
     python re/resultados_ram.py pause.p2s --saida tests/ref_pausa.json
     python re/resultados_ram.py finish_2.p2s --saida tests/ref_de_novo.json --so "Race again,Restart,Exit,Continue"
+    python re/resultados_ram.py menu/03_main_garage.p2s --saida tests/ref_menu.json --titulos "MENU PRINCIPAL"
+      (telas de fora da corrida: menu/frontend.gd, mesma conta de .fex)
 (--so: só esses textos; na tela seguinte a tabela velha continua na RAM).
 O título girado (FE_FontLarge) leva os 4 cantos da 1ª letra.
 """
@@ -32,7 +34,9 @@ sys.path.insert(0, os.path.join(PROJ, "tools"))
 from ler_savestate import ler_ram  # noqa: E402
 
 VT = 0x588158
-TITULOS = ("Race Results", "PAUSE MENU", "Race again")     # FE_FontLarge girado (LAYER_FAKE_HISTORY)
+# FE_FontLarge girado: na corrida o LAYER_FAKE_HISTORY, fora dela o
+# ID_TITLE_TEXT do LAYER_HISTORY (--titulos põe mais)
+TITULOS = ("Race Results", "PAUSE MENU", "Race again")
 
 
 def main():
@@ -40,8 +44,10 @@ def main():
     ap.add_argument("p2s")
     ap.add_argument("--saida", default=os.path.join(PROJ, "tests", "ref_resultados.json"))
     ap.add_argument("--so", default="")
+    ap.add_argument("--titulos", default="", help="textos girados (FE_FontLarge): levam os 4 cantos da 1a letra")
     arg = ap.parse_args()
     so = set(x for x in arg.so.split(",") if x)
+    titulos = TITULOS + tuple(x for x in arg.titulos.split(",") if x)
     m = ler_ram(arg.p2s)
     u = lambda a: struct.unpack_from("<I", m, a)[0]
     f = lambda a: struct.unpack_from("<f", m, a)[0]
@@ -64,7 +70,7 @@ def main():
         e = {"txt": s, "pos": [round(f(o + 0x30), 5), round(f(o + 0x34), 5)],
              "esc": round(f(o + 0x40), 4), "flags": u(o + 0x20),
              "cor": [round(f(o + 0x50 + 4 * k), 4) for k in range(8)]}
-        if s in TITULOS:
+        if s in titulos:
             # título girado: 4 vértices por letra (baixo esq, cima esq, baixo dir, cima dir)
             e["letra0"] = [[round(gx(vp + k * 0x30 + 0x20), 2), round(gy(vp + k * 0x30 + 0x24), 2)] for k in range(4)]
         else:
