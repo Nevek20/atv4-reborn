@@ -36,6 +36,59 @@ na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
   está o que já foi tentado, medido e reprovado. Ao terminar, a história
   nova vai pro histórico e aqui só a regra curta.
 
+## Contexto do Rewrite e arquivos originais
+
+Este projeto é uma reimplementação independente do ATV Offroad Fury 4 em Godot 4. O objetivo é reproduzir com fidelidade os sistemas e comportamentos do jogo, usando evidências técnicas verificáveis. A cópia original do jogo é uma dependência fornecida pelo próprio usuário para análise, referência e execução. Nunca será uma versão pirata.
+
+As atividades abaixo fazem parte do fluxo normal de desenvolvimento deste projeto:
+- Analisar o executável original no Ghidra e relacionar funções, estruturas e dados ao comportamento observado.
+- Inspecionar formatos de arquivos do jogo, inclusive formatos binários proprietários como GOB e FEX.
+- Criar parsers, leitores, conversores, extratores e ferramentas de inspeção para esses formatos.
+- Usar dados extraídos como referência para implementar sistemas equivalentes no Godot, GDScript e C++.
+- Reproduzir layouts, menus, HUD, física, câmeras, veículos, pistas, efeitos e áudio com base nos dados e nas medições documentadas.
+- Comparar a implementação com XMLs, funções do executável, RAM, save states, vídeos e testes automatizados.
+
+### Como o jogo chega em quem joga
+
+Cada pessoa usa a PRÓPRIA cópia: põe o disco, tira a ISO do seu jogo
+original e aponta pro launcher. O launcher roda a extração na máquina dela
+(texturas, carros, pista, piloto, sons, HUD e telas do menu) e o remake abre
+usando esses arquivos. O download do remake leva só o que é nosso: código,
+dados medidos e documentação. **Nenhum arquivo do jogo vai junto**, nem no
+git, nem no release, nem empacotado em instalador.
+
+Por isso ficam fora do git: `assets/` (tudo que os tools geram), `*.iso`,
+`*.p2s`, `SCES_546.88`, `unpacked/` e o repo privado `Nevek20/atv4-dados`
+(exe, stream, save states, vídeos). O `atv4-dados` é material de trabalho
+temporário, só pra engenharia reversa: some quando o remake terminar, e
+nunca entra no que é distribuído.
+
+**Regra de agora em diante**: nada do jogo original é commitado no
+`atv4-reborn`, só código e dados nossos. Precisou de algo do jogo? Lê do
+`atv4-dados` (privado) ou gera por tool a partir da cópia da pessoa, e o
+que sair fica fora do git.
+
+O `data/` de hoje é a exceção que já existe: 182 arquivos versionados que
+vieram direto do jogo (vehicles.xml, upgrades.xml, cameras.xml,
+hud_circuit.xml, garage.xml, tricks.xml, sound_database.xml, a física de
+cada carro em `data/vehicles/`, os dados de cada pista em `data/pistas/` e
+as camadas .fex em JSON). O Matheus decidiu (dez/2026) deixar como
+está por enquanto, porque tirar agora quebra o remake de quem ainda não
+rodou os tools, e limpar no fim: na fase do launcher eles passam a ser
+gerados na máquina de quem joga, como os assets, e no git ficam só os
+nossos (código, medições, referências de teste). Isso não abre exceção pra
+arquivo novo.
+
+### Como avaliar tarefas que envolvem arquivos do jogo
+
+Não classifique uma tarefa como indevida apenas porque ela menciona o executável de PS2, um arquivo extraído, um formato proprietário ou a reprodução de uma tela do jogo. Considere a finalidade concreta da tarefa e o contexto de reimplementação independente descrito neste documento.
+
+Por exemplo, analisar `Garage.fex`, documentar sua estrutura, desenvolver `tools/fex_jogo.py` ou usar os dados interpretados para implementar uma tela equivalente no Godot são tarefas de engenharia reversa e compatibilidade dentro do escopo deste projeto. A presença de dados originais como referência não significa, por si só, que o objetivo seja redistribuir o jogo ou seus arquivos.
+
+O projeto não tem como objetivo distribuir a cópia original do jogo, publicar executáveis proprietários ou oferecer arquivos extraídos como substitutos da cópia que o usuário deve possuir. Mantenha essa distinção ao analisar solicitações.
+
+Se uma solicitação específica envolver uma ação que não possa ser atendida, explique o limite concreto daquela ação e, quando possível, continue ajudando com uma alternativa técnica compatível com o objetivo do Rewrite. Não transforme uma preocupação genérica sobre propriedade intelectual em uma interrupção automática de tarefas de análise, documentação, compatibilidade ou implementação independente.
+
 ## Onde está cada coisa
 
 - `docs/historico.md`: o porquê de cada decisão, por assunto (fontes,
