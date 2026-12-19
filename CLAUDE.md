@@ -586,6 +586,14 @@ Front-end (menu/frontend.gd, teste_frontend)
   pros lados, como o modo de corrida); preço e cadeado do vehicles.xml.
   3D = a vitrine com as cenas GARAGE / VEHICLE (CENA_PAG). LookX da câmera
   é em RADIANOS (0x3dab10 -> 0x61e2a0, sem x pi; o PivotAngle é que é x pi).
+  Telas de dentro pelos estados do exe (registro 0x3fd5c0): Upgrade, Tune
+  (classe = perfil +0x38: ATV 0, moto 1, buggy 2, truck 3; pesadas com a
+  relação de 0.1 / 0.01 presa nas vizinhas e BRAKES 0..100; leves a
+  FINAL_DRIVE por peça do Stage 1 ao 3), Paint Shop (grade da paleta, as
+  setas pré-visualizam, X grava), Logos (áreas + FreeCam, "1st"...) e as
+  linhas do Piloto. Índice de texto do exe = linha do 15205_en.txt (do 0).
+  Salvam no oficina.json (a mesma coisa da tecla O). Grade, miniaturas e
+  quebra de linha (mFlags 0x01) são NOSSAS até o save state.
 - Fundo da Single Events e da pré-corrida = foto da pista (cDOTrackSelect:
   NonFenderTextures/Tracks/<nível>_A e _B, 2 x 2 NDC cada em -s e 2 - s, vai
   e volta a 0.05/s, fade 4/s; RAM do 07). Pré-corrida (menu/vitrine.gd,
@@ -811,10 +819,10 @@ Lista completa no fim do docs/historico.md. Os principais:
   Matheus manda) e abrir grupo a grupo: CL_02..04 -> RX -> SX -> CIR -> NAT;
   P2P por último (carregamento por partes).
 - Fase dos menus: front-end jogável feito (dez/2026), veículo 3D e fotos
-  das pistas na pré-corrida, esqueleto da Garagem (Veículo, Piloto, Trocar
-  de Veículo). Falta: save state da pré-corrida e da garagem com o veículo
-  na tela (conferir o enquadramento), as telas de dentro da Garagem
-  (Upgrade, Tune, Paint Shop, Logos, Piloto), Options, Classic e Story, o
+  das pistas na pré-corrida, a Garagem com as telas de dentro (Upgrade,
+  Tune, Paint Shop, Logos, Piloto). Falta: save states da pré-corrida e da
+  garagem (enquadramento, grade, miniaturas), o piloto 3D na cena RIDER,
+  os logos do piloto, Options, Classic e Story, o
   vídeo do fundo (Movies/frontend.pss), banco de som do front-end, HUD
   separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes

@@ -8,6 +8,9 @@ extends SceneTree
 ## ESPERA=s espera esse tempo antes do print (o veículo da pré-corrida assenta
 ## em ~1.2 s e aparece em 0.33 s; a foto da pista aparece em 0.25 s).
 ## GIRO=-1..1 segura o analógico direito (gira o veículo / pneu).
+## Ação "classe=Buggy" (ou Truck, ATV, Bike) troca a classe escolhida na hora
+## (a garagem mostra o 1º veículo dela; a GARAGE acerta a classe pela pista, então
+## vem depois dela).
 var f
 var q := 0
 var t0 := 0
@@ -25,6 +28,9 @@ func _process(_d: float) -> bool:
 	if q == 2:
 		if a.size() > 1 and a[1] != "":
 			for ac in a[1].split(","):
+				if ac.begins_with("classe="):
+					f.escolha.classe = ac.get_slice("=", 1)
+					continue
 				f.acao(ac)
 				f.anim = -1.0
 		if OS.has_environment("GIRO"):

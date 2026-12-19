@@ -267,7 +267,10 @@ static func factory_tuning(veh_xml: String, upg_xml: String, veh_name: String, t
 		if troca[slot] is Dictionary:
 			if slot == "GearRatioTuning":       # Tune & Setup: marchas e final custom (perfil)
 				for k in troca[slot]:
-					gears[k] = float(troca[slot][k])
+					if k == "FrontBrakeBias":     # aba BRAKES (0x20aac8 grava no perfil +0x20)
+						bias = float(troca[slot][k])
+					else:
+						gears[k] = float(troca[slot][k])
 				final_perfil = float(troca[slot].get("FinalDrive", -1.0))
 		else:
 			cfg[slot] = troca[slot]

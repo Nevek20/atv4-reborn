@@ -2835,6 +2835,45 @@ JSON "interativos"). tests/teste_quebra.gd.
     da história: AUSTRALIA, AFRICA, ASIA, EUROPE, SAM. Garagem: árvores de
     0x5520d0 a 0x5523d8 (VEHICLE / RIDER, CHANGE_VEHICLE, UPGRADE,
     TUNE_AND_SETUP, PAINT_SHOP, LOGOS, GENDER / HAIR...).
+- Telas de dentro da garagem: 0x3fd5c0 registra os estados (0x6316c0:
+  nome, pai, fábrica) e as tabelas (endereço, quantidade):
+  - cUpgradeVehicleState (fábrica 0x3fe168): categorias 0x552140 (5) e os
+    slots de cada uma (0x552168 5, 0x552190 3, 0x5521a8 2, 0x5521b8 8,
+    0x5521f8 2...). Foto da peça "/%s/NonFenderTextures/Upgrade/%s"
+    (0x5bfb68, UI_PS2 + mFEModel); NOT_INSTALLED (0x5bfb98) não desenha.
+  - cTuneVehicleState (fábrica 0x3fe1d8, ctor 0x3eadc0, vtables 0x5c2cf0 /
+    0x5c2d10): abas 0x552238 (SHOCKS, GEARBOX, GEAR_RATIOS, BRAKES), marchas
+    0x552258 (GEAR_1..5, FINAL_DRIVE), freio 0x552288 (FRONT_BIAS,
+    REAR_BIAS); SETTING 0x552298, MODE 0x55229c. Monta as abas 0x3eb230 ->
+    0x3eb358 (Shocks, comp 0x12), 0x3eb518 (GearboxType 0x15), 0x3eb6d8
+    (leve 0x3eb720: FinalDriveRatio 0x18 com GearboxLevel 1..3; pesada
+    0x3eb978: GearboxLevel 0x16 = 2 só a final, 3 e 4 marchas + final),
+    0x3ebdb8 (freio, só pesada). Troca de aba 0x3ecb40 (explicação e foto
+    0x3ecf48), mudou valor 0x3eaf20 (limites das vizinhas), sair 0x3eaed8 ->
+    0x3ec998 -> 0x3ec258 por aba (0x3ec2e8, 0x3ec3b8, 0x3ec488 -> 0x3ec500
+    / 0x3ec5d0, 0x3ec7f0). Classe = perfil +0x38 (ATV 0, moto 1, buggy 2,
+    truck 3). Formato das linhas: marchas 1 casa (0x5815f0), final 2
+    (0x5815f4); passo 0.1 / 0.01. Título = texto 0x9e2 (0x3eb200).
+  - cPaintShopState (fábrica 0x3fe200, ctor 0x3ed0a0: LAYER_PAINT_VEHICLE ou
+    _RIDER pelo 0x552300; vtable 0x5c2e78): itens 0x5522b0 (10), monta
+    0x3ed860 (veículo 0..2 + 5 + 6; piloto 0..3 + 4 + 6), aba 0x3ed5a0
+    (0..3 mostra o picker), grade 0x3ed680 (tipo 0 pré-visualiza, 5
+    grava), volta 0x3ed208. Cores do veículo no perfil +0x78 -> +0xb0, do
+    piloto +0x74 -> +0x20 (4 x 16 bytes). Câmera PaintShop / Default /
+    Name (0x3db4e8).
+  - cLogosVehicleState (fábrica 0x3fe2a0, ctor 0x3ee440, vtable 0x5c2ba8):
+    monta 0x3ee700 (áreas dos decals pela +0x24, lugar = texto 0x6b1 +
+    2n, No_Logo 0x5c0048, FreeCam = texto 0x294), área -> texto 0x3ee660,
+    câmera da área 0x3ee5e8.
+  - cLogosRiderState (fábrica 0x3fe3d8, ctor 0x3f0bc0, vtable 0x5c28d8):
+    0x3f0d50, FRONT / REAR x REGION_1 / REGION_2 x LOGO_1..3.
+  - cRiderMainState (fábrica 0x3fe378, ctor 0x3ef588, vtable 0x5c2a40):
+    0x3ef9e0 monta (0x3efaf0 CHANGE_RIDER: GENDER perfil+0x74 -> +0x68,
+    HAIR +0x60 (desliga na piloto), SKIN +0x64, NAME +0x74, NUMBER +0x8c;
+    0x3f0030 GEAR: 5 peças 0x1a4f10, modelos destrancados), troca
+    0x3f07c0, câmera da linha 0x3f03e8.
+  - Índice de texto (0x1b5c88 / 0x1b5d08) = a linha do 15205_en.txt
+    contando do 0 (0x9e2 = TUNE_AND_SETUP, 0x6b1 = POS_1ST).
 - Textos (15205_en / 15212_pt): títulos e itens pela própria chave
   (MAIN_MENU, SINGLE_PLAYER...), dicas TIPS_<página> (TIPS_MAIN_MENU
   "Welcome to ATV Offroad Fury 4"), nome da pista pelo nível (RX_01 =

@@ -693,6 +693,11 @@ func _texto_no(no: Dictionary, r: Rect2, a: float) -> void:
 	var fonte: String = FONTES[clampi(int(no.get("mFont", 1)), 0, 2)]
 	var c1: Array = no.get("mColour1", [1, 1, 1, 1])
 	var c2: Array = no.get("mColour2", c1)
+	if int(no.get("mFlags", 0)) & 1:
+		texto_quebrado(s, fonte, r, float(no.get("mScale", 1.0)), int(no.get("mJustify", 17)),
+			Color(c1[0], c1[1], c1[2], c1[3] * a), Color(c2[0], c2[1], c2[2], c2[3] * a),
+			float(no.get("mRotation", 0.0)), float(no.get("mAspect", 1.0)))
+		return
 	texto(s, fonte, r, float(no.get("mScale", 1.0)), int(no.get("mJustify", 17)),
 		Color(c1[0], c1[1], c1[2], c1[3] * a), Color(c2[0], c2[1], c2[2], c2[3] * a),
 		float(no.get("mRotation", 0.0)), float(no.get("mAspect", 1.0)))
@@ -761,10 +766,53 @@ func texto(s: String, fonte: String, r: Rect2, esc: float, just: int, c1: Color,
 	return topo
 
 
+## parágrafo (mFlags 0x01: as explicações do Tune, as caixas de info, o
+## DISC_ERROR): palavras em linhas da largura do rect, uma linha da fonte x
+## escala embaixo da outra; 0x10 centra o bloco na altura, 0x20 (e sem eles)
+## encosta em cima; 0x01 centra cada linha. O bloco gira inteiro em volta do
+## canto de cima à esquerda. NOSSO até ter a RAM de uma tela com parágrafo
+## (a quebra do cDOString não foi lida no exe)
+func texto_quebrado(s: String, fonte: String, r: Rect2, esc: float, just: int, c1: Color, c2: Color,
+		rot := 0.0, aspecto := 1.0) -> void:
+	var larg := r.size.x * 320.0                    # largura do rect na referência 640 x 480
+	var linhas: Array = []
+	var atual := ""
+	for w in s.replace("\n", " \n ").split(" ", false):
+		if w == "\n":
+			linhas.append(atual)
+			atual = ""
+			continue
+		var tenta := w if atual == "" else atual + " " + w
+		if atual != "" and float(glifos(tenta, fonte, esc, aspecto)[1].x) > larg:
+			linhas.append(atual)
+			atual = w
+		else:
+			atual = tenta
+	if atual != "":
+		linhas.append(atual)
+	var h_ndc: float = LINHA[fonte] * esc / 240.0
+	var topo_y := r.end.y
+	if just & 16:
+		topo_y = r.get_center().y + h_ndc * linhas.size() * 0.5
+	var canto := Vector2(r.position.x, topo_y)
+	var o := _px(Rect2(canto, Vector2.ZERO)).position
+	var kx := _a.size.x / 640.0
+	var ky := _a.size.y / 480.0
+	for i in linhas.size():
+		var gl: Array = glifos(String(linhas[i]), fonte, esc, aspecto)
+		var dx := 0.0
+		if just & 1:
+			dx = (larg - float(gl[1].x)) * 0.5
+		elif just & 2:
+			dx = larg - float(gl[1].x)
+		var p := o + Vector2(dx * kx, i * LINHA[fonte] * esc * ky).rotated(-rot)
+		_letras(gl[0], fonte, Vector2.ZERO, c1, c2, rot, String(linhas[i]), p)
+
+
 ## desenha as letras a partir do canto de cima à esquerda (NDC), girando rot
-## (rad, anti-horário no NDC) em volta dele
-func _letras(ls: Array, fonte: String, topo: Vector2, c1: Color, c2: Color, rot := 0.0, s := "") -> void:
-	var o := _px(Rect2(topo, Vector2.ZERO)).position
+## (rad, anti-horário no NDC) em volta dele; o_px: o canto já em pixels
+func _letras(ls: Array, fonte: String, topo: Vector2, c1: Color, c2: Color, rot := 0.0, s := "", o_px := Vector2.INF) -> void:
+	var o := _px(Rect2(topo, Vector2.ZERO)).position if o_px == Vector2.INF else o_px
 	var kx := _a.size.x / 640.0
 	var ky := _a.size.y / 480.0
 	if _medindo != null:

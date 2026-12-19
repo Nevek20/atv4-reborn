@@ -69,6 +69,23 @@ const PAGINAS := {
 		"itens": ["CHANGE_RIDER", "GEAR", "PAINT_SHOP", "LOGOS"]},
 	# trocar de veículo: o veículo numa linha, escolhido pros lados (o Matheus)
 	"trocar": {"titulo": "CHANGE_VEHICLE", "dica": "", "volta": "veiculo", "itens": []},
+	# Upgrade (cUpgradeVehicleState): as categorias na fileira (as que a classe
+	# tem), os slots delas nas linhas (UPG_GRUPOS)
+	"upgrade": {"titulo": "UPGRADE", "dica": "", "volta": "veiculo", "itens": []},
+	# Tune & Setup (cTuneVehicleState): as abas na fileira, as linhas da aba embaixo
+	"tune": {"titulo": "TUNE_AND_SETUP", "dica": "", "volta": "veiculo", "itens": []},
+	# Paint Shop (cPaintShopState, 0x3ed860): as cores na fileira e as cópias
+	# (USE_*); o do piloto tem TEXT (o nome e o número) e copia do veículo
+	"pintura": {"titulo": "PAINT_SHOP", "dica": "", "volta": "veiculo",
+		"itens": ["BASE", "PRIMARY", "SECONDARY", "USE_RIDER_COLORS", "USE_DEFAULT_COLORS"]},
+	"pintura_piloto": {"titulo": "PAINT_SHOP", "dica": "", "volta": "piloto",
+		"itens": ["BASE", "PRIMARY", "SECONDARY", "TEXT", "USE_VEHICLE_COLORS", "USE_DEFAULT_COLORS"]},
+	# Logos do veículo (cLogosVehicleState, 0x3ee700): as áreas do carro na
+	# fileira e o FreeCam; uma linha por lugar da área ("1st", "2nd"...)
+	"logos": {"titulo": "LOGOS", "dica": "", "volta": "veiculo", "itens": []},
+	# Logos do piloto (cLogosRiderState, 0x3f0d50): FRONT / REAR, REGION_1 e
+	# REGION_2 com LOGO_1..3
+	"logos_piloto": {"titulo": "RIDER_LOGOS", "dica": "", "volta": "piloto", "itens": ["FRONT", "REAR"]},
 	# STAGE_MAP só no P2P (o vídeo, Classic num circuito, não tem); sem dica (vídeo)
 	"pre": {"titulo": "PRE_RACE", "dica": "", "volta": "eventos",
 		"itens": ["RACE_OPTIONS", "GARAGE", "STAGE_MAP", "START_RACE"]},
@@ -79,12 +96,63 @@ const PAGINAS := {
 const PAGINAS_REDE := []
 # linhas de cada página (nome + valor, setas na escolhida): Single Events =
 # os save states 06 a 10, pré-corrida = o vídeo
+## Upgrade (cUpgradeVehicleState, tabela 0x552144 de pares (índice, texto),
+## com o índice zerando a cada grupo): a categoria e os slots dela, na ordem
+## do exe. TRACK e ELECTRIC_COVER nenhuma classe do catálogo tem
+const UPG_GRUPOS := {
+	"ENGINE_EXHAUSTS": ["ENGINE_INTERNALS", "ENGINE_MANAGEMENT", "HEADERS", "EXHAUSTS", "INTAKE_KITS"],
+	"SUSPENSION_BRAKES": ["SUSPENSION", "BRAKES", "BALANCE_CONTROL"],
+	"GEARS_CLUTCH": ["GEARBOX", "CLUTCH"],
+	"BODY": ["BUMPER", "LIGHTING", "SKID_PLATE", "NERF_BAR", "HAND_GUARD", "TRACK", "ELECTRIC_COVER", "WEIGHT"],
+	"WHEELS_TIRES": ["ALLOYS", "TIRES"]}
+## slot da tela -> slot do upgrades.xml / componentes.xml (carro/dados/pecas.gd)
+const UPG_SLOT := {"ENGINE_INTERNALS": "EngineInternals", "ENGINE_MANAGEMENT": "EngineManagement",
+	"HEADERS": "EngineHeader", "EXHAUSTS": "Exhaust", "INTAKE_KITS": "IntakeKit", "SUSPENSION": "Suspension",
+	"BRAKES": "Brake", "BALANCE_CONTROL": "BrakeBalanceController", "GEARBOX": "GearboxLevel",
+	"CLUTCH": "Clutch", "BUMPER": "Bumper", "LIGHTING": "Lighting", "SKID_PLATE": "SkidPlate",
+	"NERF_BAR": "Nerfbar", "HAND_GUARD": "HandGuard", "TRACK": "Track", "ELECTRIC_COVER": "ElectricCover",
+	"WEIGHT": "BodyMass", "ALLOYS": "Alloy", "TIRES": "Tire"}
+## Tune & Setup (cTuneVehicleState, montado em 0x3fd5c0): 3 tabelas de
+## pares (índice, texto), as abas 0x552238, as marchas 0x552258 e o freio
+## 0x552288. Cada aba só entra se a classe tem a peça (0x3eb230): SHOCKS
+## (Shocks, linha SETTING), GEARBOX (GearboxType, linha MODE), GEAR_RATIOS
+## (GearboxLevel) e BRAKES só buggy e truck (0x3ebdb8, FRONT_BIAS e REAR_BIAS)
+const TUNE_ABAS := ["SHOCKS", "GEARBOX", "GEAR_RATIOS", "BRAKES"]
+const TUNE_SLOT := {"SHOCKS": "Shocks", "GEARBOX": "GearboxType", "GEAR_RATIOS": "GearboxLevel"}
+## a explicação de cada aba (0x3ecb40 liga só a da aba; 0x3ecda0 apaga todas)
+const TUNE_DESC := {"SHOCKS": "ID_LAYER_SHOCKS_DESCRIPTION", "GEARBOX": "ID_LAYER_GEARBOX_DESCRIPTION",
+	"BRAKES": "ID_LAYER_BRAKES_DESCRIPTION"}
+const TUNE_PASSO_MARCHA := 0.1    # 0x3eb978: marcha de 0.1 em 0.1 ("%.1f"), presa 0.1 longe das vizinhas
+const TUNE_PASSO_FINAL := 0.01    # a final de 0.01 em 0.01 ("%.2f")
+## Paint Shop: a aba -> a cor do perfil (veículo +0xb0, piloto +0x20: 4 cores)
+const PINTA_COR := {"BASE": "base", "PRIMARY": "primary", "SECONDARY": "secondary", "TEXT": "text"}
+const PALETA_COLS := 16           # Palette.bog: 16 colunas x 8 linhas (carro/visual/pintura.gd)
+const Pintura := preload("res://carro/visual/pintura.gd")
+## a área do decal -> a chave do texto (0x3ee660: tira o espaço de Front
+## Mudguard, Rear Mudguard e Rear Wing; "back" = BACK_OF_VEHICLE)
+const AREA_TEXTO := {"Front Mudguard": "FrontMudguard", "Rear Mudguard": "RearMudguard", "Rear Wing": "RearWing"}
+## Piloto (cRiderMainState, 0x3efaf0 / 0x3f0030): CHANGE_RIDER e GEAR são
+## abas com linhas na própria tela; NATIONALITY e LOCATION a tabela tem e o
+## exe não põe. GEAR: uma linha por peça (0x1a4f10: Gear, Helmet, Goggles,
+## Gloves, Boots) com os modelos do CLOTHING (GEAR_01 = "1. Moose Gear")
+const PILOTO_LINHAS := {"CHANGE_RIDER": ["GENDER", "HAIR", "SKIN", "NAME", "NUMBER"],
+	"GEAR": ["Gear", "Helmet", "Goggles", "Gloves", "Boots"]}
+const PILOTO_PECA := {"Gear": "roupa", "Helmet": "capacete", "Goggles": "oculos", "Gloves": "luva", "Boots": "bota"}
+const POS_TEXTO := ["POS_1ST", "POS_2ND", "POS_3RD", "POS_4TH", "POS_5TH", "POS_6TH", "POS_7TH", "POS_8TH"]
+const PilotoPintura := preload("res://carro/piloto/piloto_pintura.gd")
+
+## peças que mudam o modelo: a vitrine monta o carro de novo
+const UPG_VISUAIS := ["Tire", "Alloy", "Bumper", "Lighting", "Nerfbar", "HandGuard", "SkidPlate", "Exhaust"]
+
 ## camada do .fex que cada tela da garagem desenha no ID_PER_SCREEN_CONTENT
 const CAMADA_PAG := {"garagem": "LAYER_GARAGE_MAIN", "veiculo": "LAYER_VEHICLE_MAIN",
-	"piloto": "LAYER_RIDER_MAIN", "trocar": "LAYER_CHANGE_VEHICLE"}
+	"piloto": "LAYER_RIDER_MAIN", "trocar": "LAYER_CHANGE_VEHICLE", "upgrade": "LAYER_UPGRADE_VEHICLE",
+	"tune": "LAYER_TUNE_VEHICLE", "pintura": "LAYER_PAINT_VEHICLE", "pintura_piloto": "LAYER_PAINT_RIDER",
+	"logos": "LAYER_LOGOS_VEHICLE", "logos_piloto": "LAYER_LOGOS_RIDER"}
 ## cena 3D (GARAGE.xml) e keyframe de cada tela da garagem
 const CENA_PAG := {"garagem": ["GARAGE", "Vehicle"], "veiculo": ["VEHICLE", "Default"],
-	"piloto": ["GARAGE", "Rider"], "trocar": ["VEHICLE", "ChangeVehicle"]}
+	"piloto": ["GARAGE", "Rider"], "trocar": ["VEHICLE", "ChangeVehicle"], "upgrade": ["VEHICLE", "Default"],
+	"tune": ["VEHICLE", "Default"], "pintura": ["VEHICLE", "PaintShop"], "logos": ["VEHICLE", "Default"]}
 const LINHAS := {"eventos": ["RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS"], "pre": ["VEHICLE", "TIRES"],
 	"trocar": ["VEHICLE"]}
 # tipos de evento na ordem da fileira (save states 06 e 10b: SUPERCROSS,
@@ -105,14 +173,17 @@ const ESC_LINHA_SEL := 0.9        # o valor da linha escolhida (RAM do 06 e 07)
 const BARRA_FE := {"main": ["cross_button"], "single": ["cross_button", "triangle_button"],
 	"eventos": ["cross_button", "triangle_button"], "pre": ["start_fe_button", "cross_button", "triangle_button"],
 	"garagem": ["cross_button", "triangle_button"], "veiculo": ["cross_button", "triangle_button"],
-	"piloto": ["cross_button", "triangle_button"], "trocar": ["cross_button", "triangle_button"]}
+	"piloto": ["cross_button", "triangle_button"], "trocar": ["cross_button", "triangle_button"],
+	"upgrade": ["cross_button", "triangle_button"], "tune": ["cross_button", "triangle_button"],
+	"pintura": ["cross_button", "triangle_button"], "pintura_piloto": ["cross_button", "triangle_button"],
+	"logos": ["cross_button", "triangle_button"], "logos_piloto": ["cross_button", "triangle_button"]}
 const TEXTO_BOTAO := {"start_fe_button": "START_GAME", "cross_button": "SELECT", "triangle_button": "BACK"}
 const ESC_BOTAO := 0.8
 const GAP_ICONE := 7.5            # px (640 x 480) entre o ícone e o texto
 const ESPACO_BOTOES := 29.7       # px entre o texto de um botão e o ícone do seguinte
 ## o que já funciona (o resto toca o Back)
 const ATIVOS := ["SINGLE_PLAYER", "SINGLE_EVENTS", "TRAINING", "RACE_OPTIONS", "START_RACE",
-	"GARAGE", "VEHICLE", "RIDER", "CHANGE_VEHICLE"]
+	"GARAGE", "VEHICLE", "RIDER", "CHANGE_VEHICLE", "UPGRADE", "TUNE_AND_SETUP", "PAINT_SHOP", "LOGOS"]
 const CLASSES := ["Buggy", "Truck", "ATV", "Bike"]
 const VOLTAS_MAX := 9
 const VEL_DICA := 0.25             # NDC por segundo (NOSSO)
@@ -141,6 +212,10 @@ var titulos: Array = []           # o histórico (títulos das páginas de antes
 var lancado := ""                 # testes: "corrida" / "treino" quando sai pra cena do jogo
 var foco_linhas := false          # o foco nas linhas da página (Single Events, pré-corrida)
 var linha_sel := 0
+var _upg_ver := {}                # Upgrade: a peça que está sendo vista em cada slot (começa na instalada)
+var grade := false                # Paint Shop: o cursor está na grade da paleta
+var cursor := 0                   # a cor da paleta sob o cursor (0..127)
+var _paleta: Array = []
 var _memo := {}                   # pneus, ficha e pecas.json do veículo de agora (_memo_k)
 var _memo_k := ""
 var _eixos := [0, 0]
@@ -312,7 +387,15 @@ func ir(pag: String, som := true) -> void:
 		opcao = maxi(opcoes.find(escolha.evento), 0)
 	if pag == "pre" and not _grupo_da(escolha.pista).begins_with("P2P"):
 		opcoes.erase("STAGE_MAP")
-	foco_linhas = LINHAS.has(pag)                # abre com o foco nas linhas (vídeo; save state 06)
+	if pag == "upgrade":
+		opcoes = _upg_categorias()
+	if pag == "tune":
+		opcoes = _tune_abas()
+	if pag == "logos":
+		opcoes = _logo_areas() + ["FreeCam"]
+	grade = false
+	# abre com o foco nas linhas (vídeo; save state 06); tela sem fileira também
+	foco_linhas = LINHAS.has(pag) or (opcoes.is_empty() and not linhas_pag(pag).is_empty())
 	linha_sel = 0
 	opcao_apagada = foco_linhas
 	anim = -1.0
@@ -334,8 +417,11 @@ func acao(a: String) -> void:
 			titulos = []
 			ir("main")
 		return
-	if LINHAS.has(pagina) and foco_linhas:
+	if foco_linhas and not linhas_pag(pagina).is_empty():
 		_acao_linhas(a)
+		queue_redraw()
+		return
+	if pagina.begins_with("pintura") and _acao_pintura(a):
 		queue_redraw()
 		return
 	match a:
@@ -344,7 +430,7 @@ func acao(a: String) -> void:
 				escolha.evento = escolhida()          # outro tipo de evento: a 1ª pista dele
 				_acertar_escolha()
 		"baixo":
-			if LINHAS.has(pagina):
+			if not linhas_pag(pagina).is_empty():
 				foco_linhas = true                    # desce da fileira pras linhas
 				opcao_apagada = true
 				linha_sel = 0
@@ -367,6 +453,21 @@ func _ok(item: String) -> void:
 	if pagina == "eventos":
 		_entrar("pre")                           # X na Single Events: pré-corrida (o Matheus: em todas)
 		return
+	if pagina == "piloto" and not linhas_pag(pagina).is_empty():
+		foco_linhas = true                        # CHANGE_RIDER / GEAR: entra nas linhas
+		opcao_apagada = true
+		linha_sel = 0
+		tocar(SOM_ATIVA)
+		return
+	if pagina in ["upgrade", "tune", "logos", "logos_piloto"]:
+		if linhas_pag(pagina).is_empty():
+			tocar(SOM_PONTA)                      # marchas sem o câmbio: só a explicação
+			return
+		foco_linhas = true                        # X na aba: entra nas linhas dela
+		opcao_apagada = true
+		linha_sel = 0
+		tocar(SOM_ATIVA)
+		return
 	if not item in ATIVOS:
 		tocar(SOM_PONTA)
 		return
@@ -388,6 +489,15 @@ func _ok(item: String) -> void:
 			_entrar("piloto")
 		"CHANGE_VEHICLE":
 			_entrar("trocar")
+		"UPGRADE":
+			_upg_ver = {}
+			_entrar("upgrade")
+		"TUNE_AND_SETUP":
+			_entrar("tune")
+		"PAINT_SHOP":
+			_entrar("pintura_piloto" if pagina == "piloto" else "pintura")
+		"LOGOS":
+			_entrar("logos_piloto" if pagina == "piloto" else "logos")
 		"RACE_OPTIONS":
 			foco_linhas = true                    # X: entra nas linhas
 			opcao_apagada = true
@@ -399,7 +509,7 @@ func _ok(item: String) -> void:
 ## pré-corrida; na pré-corrida X e Triângulo voltam pra fileira; Triângulo
 ## na Single Events volta a página
 func _acao_linhas(a: String) -> void:
-	var ls: Array = LINHAS[pagina]
+	var ls: Array = linhas_pag(pagina)
 	match a:
 		"cima", "baixo":
 			if a == "cima" and linha_sel == 0 and not opcoes.is_empty():
@@ -418,6 +528,9 @@ func _acao_linhas(a: String) -> void:
 		"ok":
 			if pagina == "eventos":
 				_entrar("pre")
+				return
+			if pagina == "upgrade":
+				tocar(SOM_ATIVA if _upg_instalar(String(ls[linha_sel])) else SOM_PONTA)
 				return
 			if opcoes.is_empty():
 				_voltar()                         # Trocar de Veículo: fica com o da linha
@@ -482,6 +595,16 @@ func _pneus() -> Array:
 ## classes da pista, LAPS de 1 a 9, VEHICLE na frota da classe, TIRES nos
 ## pneus (salva na oficina como a aba Upgrade). Devolve se trocou
 func trocar_valor(linha_k: String, d: int) -> bool:
+	if pagina == "upgrade":
+		return _upg_trocar(linha_k, d)
+	if pagina == "tune":
+		return _tune_trocar(linha_k, d)
+	if pagina == "logos":
+		return _logo_trocar(linha_k, d)
+	if pagina == "piloto":
+		return _piloto_trocar(linha_k, d)
+	if pagina == "logos_piloto":
+		return _logo_piloto_trocar(linha_k, d)
 	match linha_k:
 		"RACE_MODE":
 			return false                          # só CORRIDA por enquanto (Time Trial e o resto: depois)
@@ -518,6 +641,806 @@ func trocar_valor(linha_k: String, d: int) -> bool:
 	return true
 
 
+## as linhas da página: as fixas (LINHAS) ou as que dependem da escolha
+## (Upgrade: os slots da categoria que a classe tem)
+func linhas_pag(pag: String) -> Array:
+	if LINHAS.has(pag):
+		return LINHAS[pag]
+	if pag == "upgrade" and pagina == "upgrade" and opcao < opcoes.size():
+		return _upg_slots(String(opcoes[opcao]))
+	if pag == "tune" and pagina == "tune" and opcao < opcoes.size():
+		return _tune_linhas(String(opcoes[opcao]))
+	if pag == "logos" and pagina == "logos" and opcao < opcoes.size():
+		return _logo_linhas(String(opcoes[opcao]))
+	if pag == "logos_piloto":
+		return ["REGION_1", "REGION_2"]
+	if pag == "piloto" and pagina == "piloto" and opcao < opcoes.size():
+		return PILOTO_LINHAS.get(String(opcoes[opcao]), [])
+	return []
+
+
+# ------------------------------------------------------------------ Upgrade
+## catálogo (componentes.xml) por classe: peça -> [mFEName, mFECost, mFEModel]
+static var _catalogo := {}
+static var _upg_op := {}         # classe -> pecas.gd opcoes()
+
+
+static func catalogo(classe: String) -> Dictionary:
+	if _catalogo.has(classe):
+		return _catalogo[classe]
+	var out := {}
+	var x := XMLParser.new()
+	if x.open(Pecas.COMPONENTES) == OK:
+		var dentro := false
+		while x.read() == OK:
+			var tp := x.get_node_type()
+			if tp == XMLParser.NODE_ELEMENT:
+				var n := x.get_node_name()
+				if n == classe:
+					dentro = true
+				elif dentro and n == "Component":
+					out[x.get_named_attribute_value_safe("mComponentName")] = [x.get_named_attribute_value_safe("mFEName"),
+						int(x.get_named_attribute_value_safe("mFECost")), x.get_named_attribute_value_safe("mFEModel")]
+			elif tp == XMLParser.NODE_ELEMENT_END and dentro and x.get_node_name() == classe:
+				break
+	_catalogo[classe] = out
+	return out
+
+
+func _upg_opcoes() -> Dictionary:
+	var cl := String(escolha.classe)
+	if not _upg_op.has(cl):
+		_upg_op[cl] = Pecas.opcoes(cl)
+	return _upg_op[cl]
+
+
+## slots (da tela) da categoria que a classe tem no catálogo
+func _upg_slots(cat: String) -> Array:
+	var sl: Dictionary = _upg_opcoes().get("slots", {})
+	var out := []
+	for k in UPG_GRUPOS.get(cat, []):
+		if not (sl.get(UPG_SLOT[k], []) as Array).is_empty():
+			out.append(k)
+	return out
+
+
+func _upg_categorias() -> Array:
+	var out := []
+	for cat in UPG_GRUPOS:
+		if not _upg_slots(cat).is_empty():
+			out.append(cat)
+	return out
+
+
+## a peça instalada no slot (a salva na oficina ou a de fábrica)
+func _upg_instalada(k: String) -> String:
+	var v := veiculo()
+	var slot: String = UPG_SLOT.get(k, "")
+	var esc := Pecas.salvas(chave_de(v))
+	if esc.has(slot):
+		return String(esc[slot])
+	var fab: Dictionary = _memo_de("fabrica", func(): return Pecas.fabrica(String(v.get("tune_id", v.get("id", ""))))).config
+	var lista: Array = _upg_opcoes().get("slots", {}).get(slot, [])
+	var f := String(fab.get(slot, ""))
+	return f if f != "" or lista.is_empty() else String(lista[0])
+
+
+func _upg_visto(k: String) -> String:
+	return String(_upg_ver.get(k, _upg_instalada(k)))
+
+
+## nome da peça na tela: mFEName do catálogo pela tabela de textos (Standard,
+## Stage 1, Wheel 01...); sem ele, o rótulo da oficina
+func _upg_nome(peca: String) -> String:
+	var c: Array = catalogo(String(escolha.classe)).get(peca, [])
+	if not c.is_empty() and String(c[0]) != "":
+		return _txt(String(c[0]))
+	return Pecas.rotulo(peca)
+
+
+## pros lados: anda pelas peças do slot (só vê; o X instala)
+func _upg_trocar(k: String, d: int) -> bool:
+	var lista: Array = _upg_opcoes().get("slots", {}).get(UPG_SLOT.get(k, ""), [])
+	if lista.size() < 2:
+		return false
+	_upg_ver[k] = lista[posmod(maxi(lista.find(_upg_visto(k)), 0) + d, lista.size())]
+	return true
+
+
+## preço da peça vista na linha escolhida (mFECost do catálogo)
+func _upg_preco() -> int:
+	var ls := linhas_pag(pagina)
+	if not foco_linhas or linha_sel >= ls.size():
+		return 0
+	return int(catalogo(String(escolha.classe)).get(_upg_visto(String(ls[linha_sel])), ["", 0])[1])
+
+
+## o selo da peça vista (shop_locks): "fitted" se já é a instalada, "to_buy"
+## se não. NOSSO: sem crédito nem carreira o INSUFFICIENT_FUNDS não aparece e
+## o X instala de graça
+func _upg_status(no: Dictionary, nome: String, pai: Rect2, a: float, prof: int) -> bool:
+	var ls := linhas_pag(pagina)
+	if not foco_linhas or linha_sel >= ls.size() or nome == "ID_STATUS_STRING" \
+			or nome == "ID_STATUS_STRING_BACKGROUND_SPRITE" or nome == "ID_STATUS_SPRITE_LARGE":
+		return true
+	var k := String(ls[linha_sel])
+	var n := no.duplicate()
+	_box(n, "shop_locks", "fitted" if _upg_visto(k) == _upg_instalada(k) else "to_buy")
+	super._desenha(n, pai, a, prof)
+	return true
+
+
+## X: instala a peça vista (NOSSO: sem crédito, não cobra); a ficha e a
+## vitrine refazem com ela. Devolve se mudou
+func _upg_instalar(k: String) -> bool:
+	var peca := _upg_visto(k)
+	if peca == _upg_instalada(k):
+		return false
+	var v := veiculo()
+	var slot: String = UPG_SLOT[k]
+	var esc := Pecas.salvas(chave_de(v)).duplicate()
+	esc[slot] = peca
+	Pecas.salvar(chave_de(v), esc)
+	_memo.clear()
+	if slot in UPG_VISUAIS and vitrine:
+		vitrine.remontar()
+		_vit_tem = ""                         # o passo da vitrine chama o veiculo() de novo
+	return true
+
+
+# ------------------------------------------------------------------ Tune & Setup
+## buggy e truck são as classes "pesadas" do jogo (perfil +0x38 = 2 ou 3;
+## ATV 0, moto 1): marchas e final em relação, freio, textos HEAVY
+func _tune_pesado() -> bool:
+	return String(escolha.classe) in ["Buggy", "Truck"]
+
+
+## ATV com a melhoria atv_marchas (NOSSO): marchas e final como as pesadas,
+## na faixa que o câmbio libera (vehicle_data.faixa_atv); sem ela o jogo
+func _tune_atv_livre() -> bool:
+	return String(escolha.classe) == "ATV" and Melhorias.ligada("atv_marchas")
+
+
+func _tune_abas() -> Array:
+	var sl: Dictionary = _upg_opcoes().get("slots", {})
+	var out := []
+	for aba in TUNE_ABAS:
+		if aba == "BRAKES":
+			if _tune_pesado():
+				out.append(aba)
+		elif not (sl.get(TUNE_SLOT[aba], []) as Array).is_empty():
+			out.append(aba)
+	return out
+
+
+## a peça instalada num slot do perfil (salva ou a de fábrica)
+func _tune_peca(slot: String) -> String:
+	var v := veiculo()
+	var esc := Pecas.salvas(chave_de(v))
+	if esc.has(slot) and esc[slot] is String:
+		return String(esc[slot])
+	var fab: Dictionary = _memo_de("fabrica", func(): return Pecas.fabrica(String(v.get("tune_id", v.get("id", ""))))).config
+	var lista: Array = _upg_opcoes().get("slots", {}).get(slot, [])
+	var f := String(fab.get(slot, ""))
+	return f if f != "" or lista.is_empty() else String(lista[0])
+
+
+## nível do câmbio = a posição no catálogo (Level0 = 0 ... Prototype = o último)
+func _tune_nivel() -> int:
+	var lista: Array = _upg_opcoes().get("slots", {}).get("GearboxLevel", [])
+	return maxi(lista.find(_tune_peca("GearboxLevel")), 0)
+
+
+## física do veículo (relações _non_tuned / _fully_tuned) e o ajuste de fábrica
+func _tune_vd():
+	return _memo_de("tune_vd", func():
+		var d = VehicleData.new()
+		d.load_files(Main.dados(veiculo()))
+		if _tune_atv_livre():
+			d.marchas_atv()
+		return d)
+
+
+func _tune_fab() -> Dictionary:
+	var v := veiculo()
+	return _memo_de("tune_fab", func(): return VehicleData.factory_tuning(Pecas.VEICULOS, Pecas.UPGRADES,
+		String(v.get("tune_id", v.get("id", "")))))
+
+
+func _tune_marchas() -> int:
+	return int(_tune_vd().f("Gearbox", "Number_of_forward_gears", 5))
+
+
+## o que a aba GEAR_RATIOS mostra (0x3eb6d8): pesada pelo câmbio (0x3eb978:
+## Level2 a final, Level3 / Prototype as marchas e a final); leve a FINAL_DRIVE
+## com as peças FinalDriveRatio do Stage 1 ao 3 (0x3eb720); sem linha a aba
+## mostra o _MISSING
+func _tune_linhas(aba: String) -> Array:
+	match aba:
+		"SHOCKS":
+			return ["SETTING"]
+		"GEARBOX":
+			return ["MODE"]
+		"BRAKES":
+			return ["FRONT_BIAS", "REAR_BIAS"]
+		"GEAR_RATIOS":
+			var lib := {"final": false, "marchas": false}
+			if _tune_atv_livre():
+				var livre := VehicleData.faixa_atv(_tune_peca("GearboxLevel")) > 0.0
+				lib = {"final": livre, "marchas": livre}
+			elif _tune_pesado():
+				lib = Pecas.ajuste_libera(_tune_peca("GearboxLevel"))
+			else:
+				var n := _tune_nivel()
+				var fd: Array = _upg_opcoes().get("slots", {}).get("FinalDriveRatio", [])
+				return ["FINAL_DRIVE"] if not fd.is_empty() and n > 0 and n < 4 else []
+			var out := []
+			if lib.marchas:
+				for g in range(1, mini(_tune_marchas(), 5) + 1):
+					out.append("GEAR_%d" % g)
+			if lib.final:
+				out.append("FINAL_DRIVE")
+			return out
+	return []
+
+
+## GearRatioTuning do perfil (fração 0..1 de cada marcha e da final)
+func _tune_gt() -> Dictionary:
+	var gt = Pecas.salvas(chave_de(veiculo())).get("GearRatioTuning", {})
+	return gt if gt is Dictionary else {}
+
+
+func _tune_chave(linha_k: String) -> String:
+	return "FinalDrive" if linha_k == "FINAL_DRIVE" else "Gear%s" % linha_k.substr(5)
+
+
+## [non, fully] da relação da linha
+func _tune_faixa(linha_k: String) -> Array:
+	var vd = _tune_vd()
+	var att := "Final_drive" if linha_k == "FINAL_DRIVE" else "Gear_%s" % linha_k.substr(5)
+	var a: float = vd.f("Gearbox/Ratios", att + "_non_tuned")
+	return [a, vd.f("Gearbox/Ratios", att + "_fully_tuned", a)]
+
+
+## fração da linha (a do perfil; sem ela a de fábrica) e a relação que ela dá
+func _tune_frac(linha_k: String) -> float:
+	var k := _tune_chave(linha_k)
+	var gt := _tune_gt()
+	var f: float
+	if gt.has(k):
+		f = float(gt[k])
+	elif k == "FinalDrive":
+		f = float(_tune_fab().get("final_custom", 0.5))
+	else:
+		f = float(_tune_fab().gears[clampi(int(k.substr(4)) - 1, 0, 4)])
+	if _tune_atv_livre():
+		f = VehicleData.prende_atv(f, VehicleData.faixa_atv(_tune_peca("GearboxLevel")))
+	return f
+
+
+func _tune_rel(linha_k: String) -> float:
+	var fx := _tune_faixa(linha_k)
+	return lerpf(fx[0], fx[1], _tune_frac(linha_k))
+
+
+## balanço do freio na frente (0..1): o do perfil ou o CustomTunings de fábrica
+func _tune_bias() -> float:
+	return float(_tune_gt().get("FrontBrakeBias", _tune_fab().get("front_bias", 0.5)))
+
+
+func _tune_valor(linha_k: String) -> String:
+	match linha_k:
+		"SETTING":
+			return _upg_nome(_tune_peca("Shocks"))
+		"MODE":
+			return _upg_nome(_tune_peca("GearboxType"))
+		"FRONT_BIAS":
+			return str(roundi(_tune_bias() * 100.0))
+		"REAR_BIAS":
+			return str(100 - roundi(_tune_bias() * 100.0))
+		"FINAL_DRIVE":
+			if not (_tune_pesado() or _tune_atv_livre()):
+				return _upg_nome(_tune_peca("FinalDriveRatio"))
+			return "%.2f" % _tune_rel(linha_k)
+	if linha_k.begins_with("GEAR_"):
+		return "%.1f" % _tune_rel(linha_k)
+	return ""
+
+
+## pros lados: peça (Soft/Medium/Hard, Auto/Manual, a final do ATV) ou a
+## relação de 0.1 em 0.1 (final 0.01), presa no _non_tuned / _fully_tuned e
+## 0.1 longe das marchas vizinhas (0x3eb978; 0x3eaf20 refaz os limites); o
+## freio de 1 em 1, a traseira = 100 - a dianteira (0x3ec7f0). Salva na hora
+## (o jogo grava ao sair da tela, 0x3eaed8)
+func _tune_trocar(linha_k: String, d: int) -> bool:
+	var v := veiculo()
+	var esc := Pecas.salvas(chave_de(v)).duplicate(true)
+	match linha_k:
+		"SETTING", "MODE":
+			var slot := "Shocks" if linha_k == "SETTING" else "GearboxType"
+			var lista: Array = _upg_opcoes().get("slots", {}).get(slot, [])
+			if lista.size() < 2:
+				return false
+			esc[slot] = lista[posmod(maxi(lista.find(_tune_peca(slot)), 0) + d, lista.size())]
+		"FRONT_BIAS", "REAR_BIAS":
+			var fb := roundi(_tune_bias() * 100.0)
+			var nv := clampi(fb + (d if linha_k == "FRONT_BIAS" else -d), 0, 100)
+			if nv == fb:
+				return false
+			var gt: Dictionary = (esc.get("GearRatioTuning", {}) as Dictionary).duplicate()
+			gt["FrontBrakeBias"] = nv * 0.01
+			esc["GearRatioTuning"] = gt
+		_:
+			if linha_k == "FINAL_DRIVE" and not (_tune_pesado() or _tune_atv_livre()):
+				var fd: Array = _upg_opcoes().get("slots", {}).get("FinalDriveRatio", [])
+				if fd.size() < 2:
+					return false
+				esc["FinalDriveRatio"] = fd[posmod(maxi(fd.find(_tune_peca("FinalDriveRatio")), 0) + d, fd.size())]
+			else:
+				var lim := _tune_limites(linha_k)
+				var passo := TUNE_PASSO_FINAL if linha_k == "FINAL_DRIVE" else TUNE_PASSO_MARCHA
+				var r0 := _tune_rel(linha_k)
+				var r := clampf(r0 + d * passo, lim[0], lim[1])
+				if absf(r - r0) < 1e-5:
+					return false
+				var fx := _tune_faixa(linha_k)
+				var gt: Dictionary = (esc.get("GearRatioTuning", {}) as Dictionary).duplicate()
+				gt[_tune_chave(linha_k)] = snappedf(clampf((r - fx[0]) / (fx[1] - fx[0]), 0.0, 1.0), 0.0001) \
+					if absf(fx[1] - fx[0]) > 1e-6 else 0.0
+				esc["GearRatioTuning"] = gt
+	Pecas.salvar(chave_de(v), esc)
+	_memo.erase("tune_fab")
+	return true
+
+
+## [mínimo, máximo] da relação da linha: a faixa do XML, as vizinhas
+## (a marcha de baixo 0.1 acima da de cima) e, no ATV livre, a faixa do câmbio
+func _tune_limites(linha_k: String) -> Array:
+	var fx := _tune_faixa(linha_k)
+	var lo := minf(fx[0], fx[1])
+	var hi := maxf(fx[0], fx[1])
+	if _tune_atv_livre():
+		var fa := VehicleData.faixa_atv(_tune_peca("GearboxLevel"))
+		var a := lerpf(fx[0], fx[1], 0.5 - fa * 0.5)
+		var b := lerpf(fx[0], fx[1], 0.5 + fa * 0.5)
+		lo = maxf(lo, minf(a, b))
+		hi = minf(hi, maxf(a, b))
+	if linha_k.begins_with("GEAR_"):
+		var g := int(linha_k.substr(5))
+		if g < _tune_marchas():
+			lo = maxf(lo, _tune_rel("GEAR_%d" % (g + 1)) + TUNE_PASSO_MARCHA)
+		if g > 1:
+			hi = minf(hi, _tune_rel("GEAR_%d" % (g - 1)) - TUNE_PASSO_MARCHA)
+	return [lo, maxf(lo, hi)]
+
+
+## a explicação da aba: a fixa ou, nas marchas, LIGHT / HEAVY e DESCRIPTION
+## (com linha) / MISSING (câmbio que não deixa, 0x3ecb40)
+func _tune_desc() -> String:
+	if opcao >= opcoes.size():
+		return ""
+	var aba := String(opcoes[opcao])
+	if aba == "GEAR_RATIOS":
+		return "ID_LAYER_GEAR_RATIOS_%s_%s" % ["HEAVY" if _tune_pesado() else "LIGHT",
+			"MISSING" if _tune_linhas(aba).is_empty() else "DESCRIPTION"]
+	return String(TUNE_DESC.get(aba, ""))
+
+
+## a foto da aba (0x3ecf48): o mFEModel do grupo da peça no catálogo
+## (Suspension_Standard, Gearbox_Standard); o freio não tem
+func _tune_foto() -> String:
+	if opcao >= opcoes.size():
+		return ""
+	var slot := String(TUNE_SLOT.get(String(opcoes[opcao]), ""))
+	return String(info.get("pecas_grupo", {}).get(String(escolha.classe), {}).get(slot, ""))
+
+
+# ------------------------------------------------------------------ Paint Shop
+## a paleta do jogo (128 cores, assets/pintura/paleta.json)
+func paleta() -> Array:
+	if _paleta.is_empty():
+		_paleta = Pintura.paleta()
+	return _paleta
+
+
+func _pinta_piloto() -> bool:
+	return pagina == "pintura_piloto"
+
+
+## a aba de agora é de cor (0..3: a grade aparece, 0x3ed5a0); USE_* esconde
+func _pinta_aba() -> String:
+	var k := escolhida()
+	return String(PINTA_COR.get(k, ""))
+
+
+## as cores salvas do veículo (Color; as que faltam = de fábrica, se a vitrine já tem o carro)
+func _cores_veiculo() -> Dictionary:
+	var c := Pintura.salvas(chave_de(veiculo()))
+	if vitrine and is_instance_valid(vitrine.carro) and vitrine.carro.get("_pintura"):
+		for k in Pintura.CORES:
+			if not c.has(k) and vitrine.carro._pintura.fabrica.get(k) is Color:
+				c[k] = vitrine.carro._pintura.fabrica[k]
+	return c
+
+
+## as escolhas do piloto completas (as 4 cores em [r, g, b])
+func _esc_piloto() -> Dictionary:
+	var pp = _memo_de("pp", func(): return PilotoPintura.carregar())
+	return pp.completo(PilotoPintura.salvas()) if pp else {}
+
+
+## a cor da aba agora (salva ou de fábrica)
+func _cor_da(aba: String):
+	if aba == "":
+		return null
+	if _pinta_piloto():
+		var v = _esc_piloto().get("cores", {}).get(aba)
+		return Color8(int(v[0]), int(v[1]), int(v[2])) if v is Array and v.size() >= 3 else null
+	return _cores_veiculo().get(aba)
+
+
+## o cursor começa na cor da aba (a mais perto na paleta)
+func _cursor_na_cor() -> void:
+	var c = _cor_da(_pinta_aba())
+	cursor = 0
+	if c is Color:
+		var melhor := INF
+		for i in paleta().size():
+			var p: Color = paleta()[i]
+			var dd := Vector3(p.r - c.r, p.g - c.g, p.b - c.b).length_squared()
+			if dd < melhor:
+				melhor = dd
+				cursor = i
+
+
+## fileira: X / baixo na aba de cor entra na grade; X no USE_* copia ou volta
+## pro padrão. Grade: as setas andam (pré-visualiza no veículo, 0x3ed680 tipo
+## 0), X grava (tipo 5), Triângulo volta pra cor de antes (0x3ed208)
+func _acao_pintura(a: String) -> bool:
+	if grade:
+		var n := paleta().size()
+		match a:
+			"esq", "dir":
+				var col := posmod(cursor % PALETA_COLS + (-1 if a == "esq" else 1), PALETA_COLS)
+				cursor = (cursor / PALETA_COLS) * PALETA_COLS + col
+			"cima", "baixo":
+				cursor = posmod(cursor + (-PALETA_COLS if a == "cima" else PALETA_COLS), maxi(n, 1))
+			"ok":
+				_pinta_gravar(_pinta_aba(), paleta()[cursor])
+				grade = false
+				opcao_apagada = false
+				tocar(SOM_ATIVA)
+				return true
+			"voltar":
+				grade = false
+				opcao_apagada = false
+				_pinta_previa(null)
+				tocar(SOM_PONTA)
+				return true
+			_:
+				return true
+		_pinta_previa(paleta()[cursor])
+		tocar(SOM_TROCA)
+		return true
+	match a:
+		"baixo", "ok":
+			if _pinta_aba() != "" and not paleta().is_empty():
+				grade = true
+				opcao_apagada = true
+				_cursor_na_cor()
+				tocar(SOM_ATIVA)
+				return true
+			if a == "ok":
+				tocar(SOM_ATIVA if _pinta_usar(escolhida()) else SOM_PONTA)
+				return true
+	return false
+
+
+## mostra a cor no veículo da vitrine sem gravar (null = volta pra gravada)
+func _pinta_previa(c) -> void:
+	if _pinta_piloto() or vitrine == null or not is_instance_valid(vitrine.carro):
+		return
+	var estado := Pintura.salvas(chave_de(veiculo()))
+	if c is Color:
+		estado[_pinta_aba()] = c
+		estado.erase("resgatada")
+	vitrine.carro.pintar(estado)
+
+
+## grava a cor na aba (mexer na cor sai da pintura resgatada, como a oficina)
+func _pinta_gravar(aba: String, c: Color) -> void:
+	if _pinta_piloto():
+		var esc: Dictionary = PilotoPintura.salvas().duplicate(true)
+		var cores: Dictionary = (esc.get("cores", _esc_piloto().get("cores", {})) as Dictionary).duplicate()
+		cores[aba] = [c.r8, c.g8, c.b8]
+		esc["cores"] = cores
+		esc.erase("resgatada")
+		PilotoPintura.salvar(esc)
+		return
+	var estado := Pintura.salvas(chave_de(veiculo()))
+	estado[aba] = c
+	estado.erase("resgatada")
+	Pintura.salvar(chave_de(veiculo()), estado)
+	if vitrine and is_instance_valid(vitrine.carro):
+		vitrine.carro.pintar(estado)
+
+
+## USE_RIDER_COLORS / USE_VEHICLE_COLORS copiam base, primária e secundária
+## do outro; USE_DEFAULT_COLORS volta pras de fábrica (o veículo mantém os
+## logos; o piloto as cores da roupa). NOSSO: sem a pergunta do "_" (as
+## USE_*_COLORS_ da tabela são a confirmação)
+func _pinta_usar(item: String) -> bool:
+	var v := veiculo()
+	match item:
+		"USE_RIDER_COLORS":
+			var cp: Dictionary = _esc_piloto().get("cores", {})
+			var estado := Pintura.salvas(chave_de(v))
+			for k in Pintura.CORES:
+				var c = cp.get(k)
+				if c is Array and c.size() >= 3:
+					estado[k] = Color8(int(c[0]), int(c[1]), int(c[2]))
+			estado.erase("resgatada")
+			Pintura.salvar(chave_de(v), estado)
+			if vitrine and is_instance_valid(vitrine.carro):
+				vitrine.carro.pintar(estado)
+		"USE_VEHICLE_COLORS":
+			var cv := _cores_veiculo()
+			var esc: Dictionary = PilotoPintura.salvas().duplicate(true)
+			var cores: Dictionary = (esc.get("cores", _esc_piloto().get("cores", {})) as Dictionary).duplicate()
+			for k in Pintura.CORES:
+				if cv.get(k) is Color:
+					cores[k] = [cv[k].r8, cv[k].g8, cv[k].b8]
+			esc["cores"] = cores
+			esc.erase("resgatada")
+			PilotoPintura.salvar(esc)
+		"USE_DEFAULT_COLORS":
+			if _pinta_piloto():
+				var pp = _memo_de("pp", func(): return PilotoPintura.carregar())
+				var esc: Dictionary = PilotoPintura.salvas().duplicate(true)
+				if pp:
+					esc["cores"] = pp.cores_da_roupa(int(_esc_piloto().get("roupa", 1)))
+				PilotoPintura.salvar(esc)
+			else:
+				var estado := {}
+				var antes := Pintura.salvas(chave_de(v))
+				if antes.has("logos"):
+					estado["logos"] = antes.logos
+				Pintura.salvar(chave_de(v), estado)
+				if vitrine and is_instance_valid(vitrine.carro):
+					vitrine.carro.pintar(estado)
+		_:
+			return false
+	return true
+
+
+## a grade da paleta no retângulo do ID_NEW_FEXCOLOURPICKER (16 x 8, a
+## primeira cor em cima à esquerda) e o cursor. NOSSO até a RAM da tela: o
+## espaço entre as cores e o cursor branco (os filhos #hash do picker não
+## foram lidos)
+func _grade_paleta(r: Rect2, a: float) -> void:
+	var cores := paleta()
+	if cores.is_empty():
+		return
+	var linhas := ceili(cores.size() / float(PALETA_COLS))
+	var px := _px(r)
+	var cw := px.size.x / PALETA_COLS
+	var ch := px.size.y / linhas
+	var gap := maxf(1.0, cw * 0.08)
+	for i in cores.size():
+		var q := Rect2(px.position + Vector2((i % PALETA_COLS) * cw, (i / PALETA_COLS) * ch), Vector2(cw, ch))
+		var c: Color = cores[i]
+		c.a = a
+		draw_rect(q.grow(-gap * 0.5), c)
+	if grade:
+		var q := Rect2(px.position + Vector2((cursor % PALETA_COLS) * cw, (cursor / PALETA_COLS) * ch), Vector2(cw, ch))
+		draw_rect(q.grow(gap * 0.5), Color(1, 1, 1, a), false, maxf(2.0, gap * 1.5))
+
+
+# ------------------------------------------------------------------ Piloto
+func _piloto_pp():
+	return _memo_de("pp", func(): return PilotoPintura.carregar())
+
+
+func _piloto_valor(linha_k: String) -> String:
+	var e := _esc_piloto()
+	var pp = _piloto_pp()
+	if e.is_empty() or pp == null:
+		return ""
+	match linha_k:
+		"GENDER":
+			return _txt("FEMALE" if String(e.sexo) == "f" else "MALE")
+		"HAIR":
+			var cab: Array = pp.info.get("cabelos", [])
+			var i := int(e.cabelo) - 1
+			var nm := String(cab[i]) if i >= 0 and i < cab.size() else str(e.cabelo)
+			var k := "HAIR_COLOUR_" + nm.to_upper()
+			return _txt(k) if _txt(k) != k else nm.capitalize()
+		"SKIN":
+			return _txt("SKIN_COLOUR_%d" % int(e.rosto))
+		"NAME":
+			return String(e.get("nome", "")) if String(e.get("nome", "")) != "" else "-"
+		"NUMBER":
+			return "%02d" % String(e.get("numero", "00")).to_int()
+	if PILOTO_PECA.has(linha_k):
+		var lista: Array = pp.info.get("modelos", {}).get(PILOTO_PECA[linha_k], [])
+		var i := int(e.get(PILOTO_PECA[linha_k], 1)) - 1
+		return _txt(String(lista[i].nome)) if i >= 0 and i < lista.size() else str(i + 1)
+	return ""
+
+
+## pros lados nas linhas do piloto (grava na hora, como a oficina): o cabelo só
+## no masculino (0x3efaf0 desliga a linha na piloto, que tem o rabo); NAME é
+## entrada de texto no jogo (ainda não: sem perfil); NUMBER de 1 em 1 (NOSSO:
+## no jogo também é entrada de texto). Equipamento, rosto e cabelo voltam pra
+## roupa montada; sexo e número mantêm a pronta
+func _piloto_trocar(linha_k: String, d: int) -> bool:
+	var pp = _piloto_pp()
+	if pp == null:
+		return false
+	var e := _esc_piloto()
+	var esc: Dictionary = PilotoPintura.salvas().duplicate(true)
+	var manter := false
+	match linha_k:
+		"GENDER":
+			esc["sexo"] = "m" if String(e.sexo) == "f" else "f"
+			manter = true
+		"HAIR":
+			if String(e.sexo) == "f":
+				return false
+			var n := maxi((pp.info.get("cabelos", []) as Array).size(), 1)
+			esc["cabelo"] = posmod(int(e.cabelo) - 1 + d, n) + 1
+		"SKIN":
+			var n := maxi((pp.info.get("rostos", {}).get(String(e.sexo), []) as Array).size(), 1)
+			esc["rosto"] = posmod(int(e.rosto) - 1 + d, n) + 1
+		"NUMBER":
+			esc["numero"] = "%02d" % posmod(String(e.get("numero", "00")).to_int() + d, 100)
+			manter = true
+		_:
+			if not PILOTO_PECA.has(linha_k):
+				return false
+			var peca: String = PILOTO_PECA[linha_k]
+			var n := maxi(int(pp.quantos(peca)), 1)
+			esc[peca] = posmod(int(e.get(peca, 1)) - 1 + d, n) + 1
+	if not manter:
+		esc.erase("resgatada")
+	PilotoPintura.salvar(esc)
+	return true
+
+
+# ------------------------------------------------------------------ Logos
+## os lugares de logo do carro (gerar_pintura: camadas/logos.json), pela vitrine
+## ou carregando as camadas
+func _logo_p():
+	if vitrine and is_instance_valid(vitrine.carro) and vitrine.carro.get("_pintura"):
+		return vitrine.carro._pintura
+	return _memo_de("logo_p", func():
+		var v := veiculo()
+		return Pintura.carregar(String(v.get("dir", "")), "pintura.png") if not v.is_empty() else null)
+
+
+func _logo_lugares() -> Array:
+	var p = _logo_p()
+	return p.lugares() if p else []
+
+
+## as áreas na ordem dos lugares (0x3ee700 junta os decals pela área)
+func _logo_areas() -> Array:
+	var out := []
+	for lg in _logo_lugares():
+		if not String(lg.area) in out:
+			out.append(String(lg.area))
+	return out
+
+
+func _logo_linhas(area: String) -> Array:
+	var out := []
+	for lg in _logo_lugares():
+		if String(lg.area) == area:
+			out.append(String(lg.chave))
+	return out
+
+
+## o texto da área (0x3ee660)
+func _area_texto(area: String) -> String:
+	var k := String(AREA_TEXTO.get(area, area))
+	if area.to_lower() == "back":
+		k = "BACK_OF_VEHICLE"
+	return _txt(k)
+
+
+func _logo_atual(chave: String) -> String:
+	var esc = Pintura.salvas(chave_de(veiculo())).get("logos", {})
+	if esc is Dictionary and esc.has(chave):
+		return String(esc[chave])
+	var p = _logo_p()
+	return p.logo_padrao(chave) if p else ""
+
+
+## pros lados: o No_Logo (0x5c0048) antes do 1º logo da folha do lugar; pinta
+## e grava na hora (mexer no logo sai da pintura resgatada, como a oficina)
+func _logo_trocar(chave: String, d: int) -> bool:
+	var p = _logo_p()
+	if p == null:
+		return false
+	var lista: Array = [""] + p.nomes_logos(chave)
+	if lista.size() < 2:
+		return false
+	var estado := Pintura.salvas(chave_de(veiculo()))
+	var esc: Dictionary = (estado.get("logos", {}) as Dictionary).duplicate()
+	esc[chave] = lista[posmod(maxi(lista.find(_logo_atual(chave)), 0) + d, lista.size())]
+	estado["logos"] = esc
+	estado.erase("resgatada")
+	Pintura.salvar(chave_de(veiculo()), estado)
+	if vitrine and is_instance_valid(vitrine.carro):
+		vitrine.carro.pintar(estado)
+	return true
+
+
+## o logo do piloto (0..2 = LOGO_1..3) na região da aba (NOSSO: guardado nas
+## escolhas do piloto; o desenho no piloto ainda não, o COMPOSITOR das regiões
+## não foi lido)
+func _logo_piloto(linha_k: String) -> int:
+	var esc = PilotoPintura.salvas().get("logos", {})
+	var k := "%s_%s" % [escolhida(), linha_k]
+	return clampi(int(esc.get(k, 0)) if esc is Dictionary else 0, 0, 2)
+
+
+func _logo_piloto_trocar(linha_k: String, d: int) -> bool:
+	var esc: Dictionary = PilotoPintura.salvas().duplicate(true)
+	var lg: Dictionary = (esc.get("logos", {}) as Dictionary).duplicate()
+	lg["%s_%s" % [escolhida(), linha_k]] = posmod(_logo_piloto(linha_k) + d, 3)
+	esc["logos"] = lg
+	PilotoPintura.salvar(esc)
+	return true
+
+
+## miniaturas do ID_LOGO_THUMBNAILVIEWER (cDOThumbnailViewer): o logo de antes
+## (ID_FRAME_LEFT), o escolhido (ID_FRAME_HIGHLIGHT) e o de depois
+## (ID_FRAME_RIGHT), recortados da folha do lugar. NOSSO até a RAM da tela: as
+## 3 caixas iguais lado a lado e a moldura do meio
+func _logo_miniaturas(r: Rect2, a: float) -> void:
+	var ls := linhas_pag(pagina)
+	if not foco_linhas or linha_sel >= ls.size() or _logo_p() == null:
+		return
+	var chave := String(ls[linha_sel])
+	var p = _logo_p()
+	var lista: Array = [""] + p.nomes_logos(chave)
+	var i := maxi(lista.find(_logo_atual(chave)), 0)
+	var px := _px(r)
+	var cw := px.size.x / 3.0
+	for k in 3:
+		var j := posmod(i + k - 1, lista.size())
+		var q := Rect2(px.position + Vector2(k * cw, 0), Vector2(cw, px.size.y)).grow(-cw * 0.08)
+		var tx := _logo_tex(chave, j - 1)
+		if tx:
+			var tam := tx.get_size()
+			var e := minf(q.size.x / tam.x, q.size.y / tam.y)
+			var dst := Rect2(q.get_center() - tam * e * 0.5, tam * e)
+			draw_texture_rect(tx, dst, false, Color(1, 1, 1, a if k == 1 else a * 0.6))
+		if k == 1:
+			draw_rect(q, Color(1, 1, 1, a), false, 2.0)
+
+
+## o logo n do lugar recortado do atlas da caixa (camadas/<atlas>), n < 0 = nenhum
+func _logo_tex(chave: String, n: int) -> Texture2D:
+	if n < 0:
+		return null
+	var p = _logo_p()
+	var k := "logo:%s:%s:%d" % [String(p.pasta), chave, n]
+	if _tex_cache.has(k):
+		return _tex_cache[k]
+	var tx: Texture2D = null
+	for pc in p.info_logos.get("pecas", []):
+		if String(pc.chave) == chave and n < (pc.itens as Array).size():
+			var im := Image.load_from_file(ProjectSettings.globalize_path(String(p.pasta).path_join(String(pc.atlas))))
+			if im:
+				var it: Array = pc.itens[n]
+				tx = ImageTexture.create_from_image(im.get_region(Rect2i(int(it[0]), int(it[1]), int(it[2]), int(it[3]))))
+			break
+	_tex_cache[k] = tx
+	return tx
+
+
 ## a pista da lista do evento que é o nível da escolha (a leve ou a pesada)
 func _nivel_em(ps: Array) -> String:
 	for k in irmas(escolha.pista):
@@ -528,6 +1451,17 @@ func _nivel_em(ps: Array) -> String:
 
 ## valor de uma linha (texto)
 func valor(linha_k: String) -> String:
+	if pagina == "upgrade":
+		return _upg_nome(_upg_visto(linha_k))
+	if pagina == "tune":
+		return _tune_valor(linha_k)
+	if pagina == "logos":
+		var nm := _logo_atual(linha_k)
+		return nm if nm != "" else _txt("No_Logo")
+	if pagina == "logos_piloto":
+		return _txt("LOGO_%d" % (_logo_piloto(linha_k) + 1))
+	if pagina == "piloto":
+		return _piloto_valor(linha_k)
 	match linha_k:
 		"RACE_MODE":
 			return _txt("RACE")
@@ -818,7 +1752,7 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 			var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
 			if not opcoes.is_empty():
 				_seletor(r, alfa)
-			if LINHAS.has(pagina):
+			if not linhas_pag(pagina).is_empty():
 				_linhas(r, alfa)
 			return
 		"ID_TITLE_TEXT", "ID_TITLE_BG_TEXT":
@@ -954,7 +1888,7 @@ func _linhas(r: Rect2, a: float) -> void:
 	var seta_e := _no(sel, "ID_ARROW_L_SPRITE")
 	var seta_d := _no(sel, "ID_ARROW_R_SPRITE")
 	var w_seta := filho(rs, seta_e.rect).size.x if not seta_e.is_empty() else 0.0
-	var ls: Array = LINHAS[pagina]
+	var ls: Array = linhas_pag(pagina)
 	for j in ls.size():
 		var no := _no(sel, "ID_SETTING_%d" % j)
 		if no.is_empty():
@@ -966,7 +1900,8 @@ func _linhas(r: Rect2, a: float) -> void:
 		var c: Array = cur.get("mColour1", [0.5, 0.15, 0, 1]) if esc else no.get("mColour1", [0, 0, 0, 0.5])
 		var cor := Color(c[0], c[1], c[2], c[3] * a)
 		var fonte: String = FONTES[clampi(int(no.get("mFont", 1)), 0, 2)]
-		var s_l := _txt(ls[j]).to_upper()
+		# Logos: a linha é o lugar e mostra "1st", "2nd"... (0x3ee700: textos 0x6b1, 0x6b3...)
+		var s_l := (_txt(POS_TEXTO[mini(j, POS_TEXTO.size() - 1)]) if pagina == "logos" else _txt(ls[j])).to_upper()
 		texto(s_l, fonte, rl, ESC_LINHA, 16, cor, cor)
 		# o valor (" X ", com os espaços) 16 px depois do nome; a escolhida
 		# em 0.9 depois da seta (RAM dos save states 06 e 07)
@@ -1068,16 +2003,69 @@ func _pre_no(no: Dictionary, pai: Rect2, a: float, prof: int) -> bool:
 		# perfil novo do jogo)
 		"ID_COST_AMOUNT", "ID_CREDITS_AMOUNT":
 			var n := no.duplicate()
-			n.mpStringName = str(custo(veiculo())) if nome == "ID_COST_AMOUNT" else "0"
+			var preco := custo(veiculo())
+			if pagina == "upgrade":
+				preco = _upg_preco()
+			n.mpStringName = str(preco) if nome == "ID_COST_AMOUNT" else "0"
 			n.mStringNameInTable = 0
 			super._desenha(n, pai, a, prof)
 			return true
 		# o aviso e o cadeado só no veículo trancado (UnlockableData LOCKED);
 		# NOSSO: dá pra escolher assim mesmo (sem carreira, nada destrava)
 		"ID_STATUS_STRING_BACKGROUND_SPRITE", "ID_STATUS_STRING", "ID_STATUS_SPRITE_SMALL", "ID_STATUS_SPRITE_LARGE":
+			if pagina == "upgrade":
+				return _upg_status(no, nome, pai, a, prof)
 			if pagina != "trocar" or not trancado(veiculo()):
 				return true
 			return false
+		"ID_LAYER_SHOCKS_DESCRIPTION", "ID_LAYER_GEARBOX_DESCRIPTION", "ID_LAYER_GEAR_RATIOS_HEAVY_MISSING", "ID_LAYER_GEAR_RATIOS_HEAVY_DESCRIPTION", "ID_LAYER_GEAR_RATIOS_LIGHT_MISSING", "ID_LAYER_GEAR_RATIOS_LIGHT_DESCRIPTION", "ID_LAYER_BRAKES_DESCRIPTION", "ID_LAYER_TYRES_DESCRIPTION":
+			# a explicação da aba (0x3ecb40 liga só ela); a dos pneus o exe nunca liga
+			if pagina != "tune" or nome != _tune_desc():
+				return true
+			var n := no.duplicate()
+			n.mVisible = 1
+			super._desenha(n, pai, a, prof)
+			return true
+		"ID_NEW_FEXCOLOURPICKER":
+			if not pagina.begins_with("pintura") or _pinta_aba() == "":
+				return true                       # USE_*: a grade some (0x3ed5a0)
+			var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
+			if _medindo == null:
+				_grade_paleta(r, a)
+			for f in no.get("filhos", []):
+				if f.has("rect"):
+					_desenha(f, r, a, prof + 1)
+			return true
+		"ID_LOGO_THUMBNAILVIEWER":
+			if pagina == "logos" and _medindo == null:
+				_logo_miniaturas(filho(pai, no.get("rect", [-1, -1, 2, 2])), a)
+			return true
+		"ID_DEBUG_TEXT":
+			return true
+		"ID_CURRENT_COLOUR":
+			# a cor sob o cursor (na grade) ou a da aba
+			var c = paleta()[cursor] if grade and cursor < paleta().size() else _cor_da(_pinta_aba())
+			if not c is Color:
+				return true
+			var n := no.duplicate()
+			for k in ["mColour", "mColourTL", "mColourTR", "mColourBL", "mColourBR"]:
+				n[k] = [c.r, c.g, c.b, 1.0]
+			super._desenha(n, pai, a, prof)
+			return true
+		"ID_COMPONENT_SPRITE":
+			if pagina == "tune" and _medindo == null:
+				var tx := _tex_ui(_tune_foto()) if _tune_foto() != "" else null
+				if tx:
+					draw_texture_rect(tx, _px(filho(pai, no.get("rect", [-1, -1, 2, 2]))), false, Color(1, 1, 1, a))
+				return true
+			# a foto da peça vista (0x5bfb68: /UI_PS2/NonFenderTextures/Upgrade/<mFEModel>)
+			if pagina == "upgrade" and foco_linhas and _medindo == null:
+				var k: String = String(linhas_pag(pagina)[linha_sel]) if linha_sel < linhas_pag(pagina).size() else ""
+				var rel := String(info.get("pecas_fotos", {}).get(String(escolha.classe), {}).get(_upg_visto(k), ""))
+				var tx := _tex_ui(rel) if rel != "" else null
+				if tx:
+					draw_texture_rect(tx, _px(filho(pai, no.get("rect", [-1, -1, 2, 2]))), false, Color(1, 1, 1, a))
+			return true
 		"ID_LOCK_SPRITE":
 			return true                           # piloto: nada trancado ainda
 		"ID_LOADING_STRING":
@@ -1227,7 +2215,9 @@ func _vitrine_passo(dt: float) -> void:
 			quer = "pneu:%s:%s:%s" % [escolha.classe, String(v.get("dir", "")), String(pneus()[1])]
 		elif not v.is_empty():
 			quer = "veiculo:%s:%s" % [escolha.classe, String(v.get("dir", ""))]
-	elif CENA_PAG.has(pagina):
+	elif CENA_PAG.has(pagina) and not (pagina == "upgrade" and foco_linhas) and not (pagina == "tune" and _tune_foto() != ""):
+		# no Upgrade, vendo as peças, a foto da peça fica no lugar do veículo
+		# (como a foto do pneu na pré-corrida, 0x3d3470)
 		var v := veiculo()
 		if not v.is_empty():
 			var cq: Array = _cena_garagem()
@@ -1268,6 +2258,8 @@ func _cena_garagem() -> Array:
 	var cq: Array = CENA_PAG.get(pagina, ["GARAGE", "Vehicle"]).duplicate()
 	if pagina == "garagem" and opcao < opcoes.size():
 		cq[1] = "Rider" if String(opcoes[opcao]) == "RIDER" else "Vehicle"
+	if pagina == "logos" and opcao < opcoes.size():
+		cq[1] = "Freecam" if String(opcoes[opcao]) == "FreeCam" else String(opcoes[opcao])   # 0x3ee5e8: o keyframe da área
 	return cq
 
 

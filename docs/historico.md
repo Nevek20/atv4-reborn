@@ -5926,10 +5926,92 @@ front-end.
 - teste_frontend confere o caminho todo (itens, a linha trocando, X, volta,
   preço e cadeado).
 - Falta: save state das telas da garagem (enquadramento do 3D, lugar das
-  barras), o piloto na cena GARAGE, as telas de dentro (Upgrade, Tune,
-  Paint Shop, Logos: a oficina já faz tudo por dentro, é passar pras
-  camadas LAYER_UPGRADE_VEHICLE, LAYER_TUNE_VEHICLE, LAYER_PAINT_VEHICLE e
-  LAYER_LOGOS_VEHICLE), Mudar Piloto / Roupa e as linhas do Piloto.
+  barras), o piloto na cena GARAGE.
+
+### Telas de dentro da Garagem (dez/2026)
+
+O Matheus: "faz as telas de dentro da garagem agora". Tudo lido no exe pelo
+Ghidra (registro dos estados em 0x3fd5c0: cada estado com as tabelas de
+pares (índice, texto) e a quantidade), as camadas do Garage.fex pelo
+fex_jogo.py (LAYER_UPGRADE_VEHICLE, LAYER_TUNE_VEHICLE, LAYER_PAINT_VEHICLE,
+LAYER_PAINT_RIDER, LAYER_LOGOS_VEHICLE, LAYER_LOGOS_RIDER: o dado fica fora
+do git, cada um gera). Salva no mesmo oficina.json da oficina (peças,
+pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
+
+- Upgrade (cUpgradeVehicleState, 0x552144): as categorias na fileira, os
+  slots da classe nas linhas, pros lados vê a peça (nome = mFEName do
+  componentes.xml pela tabela de textos), X instala. Foto da peça
+  (/UI_PS2/NonFenderTextures/Upgrade/<mFEModel>, 0x5bfb68) no lugar do
+  veículo enquanto vê as peças; preço mFECost; selo shop_locks fitted /
+  to_buy. NOSSO: sem crédito, instala de graça.
+- Tune & Setup (cTuneVehicleState, construtor 0x3eadc0, abas 0x3eb230):
+  SHOCKS (linha SETTING, peças Shocks), GEARBOX (MODE, GearboxType),
+  GEAR_RATIOS e BRAKES. A classe é o perfil +0x38 (ATV 0, moto 1, buggy 2,
+  truck 3; a ordem do componentes.xml). Pesadas (0x3eb978): Level2 só a
+  final, Level3 / Prototype as marchas e a final, cada linha mostra a
+  RELAÇÃO ("%.1f" de 0.1 em 0.1 nas marchas, "%.2f" de 0.01 na final), presa
+  no _non_tuned / _fully_tuned e 0.1 longe das vizinhas (a marcha de baixo
+  fica 0.1 acima da de cima; 0x3eaf20 refaz os limites a cada mudança); ao
+  sair o 0x3ec5d0 grava a fração. Leves (0x3eb720): a linha FINAL_DRIVE com
+  as peças FinalDriveRatio (Very Short ... Very Long), do Stage 1 ao 3. Sem
+  linha a aba mostra o ID_LAYER_GEAR_RATIOS_<HEAVY / LIGHT>_MISSING
+  (0x3ecb40; "precisa do Stage 2 / Stage 1"). BRAKES só nas pesadas
+  (0x3ebdb8): FRONT_BIAS e REAR_BIAS de 0 a 100 (Front_bias_non/fully do
+  Footbrake x 100), a de trás = 100 - a da frente (0x3ec7f0); grava no
+  GearRatioTuning.FrontBrakeBias e o factory_tuning lê (antes ficava o 0.5
+  do CustomTunings). A nota velha "o balanço de freio não aparece pra
+  buggy/truck" não tinha fonte: o exe monta a aba pra elas. Foto da aba =
+  o mFEModel do GRUPO no catálogo (Suspension_Standard, Gearbox_Standard;
+  0x3ecf48, fex_jogo pecas_grupo); o freio não tem. ATV com a atv_marchas:
+  as marchas e a final como as pesadas, na faixa do câmbio (NOSSO, a mesma
+  da oficina); MISSING = o LIGHT. Grava na hora (o jogo grava ao sair).
+- Explicação das abas (ID_LAYER_*_DESCRIPTION, mFlags 0x01): o primeiro
+  texto com quebra de linha do front-end. resultados.texto_quebrado (NOSSO
+  até ter a RAM de uma tela com parágrafo: palavra por palavra na largura
+  do rect, uma linha da fonte embaixo da outra; 0x10 centra o bloco, 0x20
+  encosta em cima). Os textos com o bit 0x01 são todos parágrafos
+  (explicações, caixas de info, DISC_ERROR).
+- Paint Shop (cPaintShopState, 0x3ed860): veículo BASE, PRIMARY, SECONDARY,
+  USE_RIDER_COLORS, USE_DEFAULT_COLORS; piloto BASE, PRIMARY, SECONDARY,
+  TEXT, USE_VEHICLE_COLORS, USE_DEFAULT_COLORS. A grade
+  (ID_NEW_FEXCOLOURPICKER) só nas abas de cor (0x3ed5a0). Câmera do veículo
+  no keyframe PaintShop (piloto Default; TEXT = Name). Grade = a paleta do
+  jogo 16 x 8 no retângulo do picker; as setas andam e pintam o veículo da
+  vitrine sem gravar (0x3ed680 tipo 0), X grava (tipo 5), Triângulo volta
+  pra cor de antes (0x3ed208). NOSSO até a RAM: o espaço entre as cores, o
+  cursor branco (os filhos #hash do picker não foram lidos) e as USE_* sem
+  a pergunta (as USE_*_COLORS_ são ela).
+- Logos do veículo (cLogosVehicleState, 0x3ee700): fileira = as áreas dos
+  decals do carro (o logos.json do gerar_pintura) e o FreeCam (texto 0x294);
+  linhas = os lugares da área com "1st", "2nd"... (textos 0x6b1 em diante:
+  o índice do texto é a linha do 15205_en.txt contando do 0); valores = os
+  logos da folha e o No_Logo (0x5c0048). Texto da área pelo 0x3ee660
+  (Front Mudguard -> FrontMudguard, back -> BACK_OF_VEHICLE). Câmera no
+  keyframe da área (0x3ee5e8). Miniaturas no ID_LOGO_THUMBNAILVIEWER: o de
+  antes, o escolhido e o de depois (NOSSO até a RAM: 3 caixas iguais).
+- Logos do piloto (cLogosRiderState, 0x3f0d50): FRONT / REAR, REGION_1 e
+  REGION_2, LOGO_1..3. Só guarda a escolha: o desenho no piloto falta (as
+  regiões do COMPOSITOR não foram lidas).
+- Piloto (cRiderMainState, 0x3efaf0 / 0x3f0030): CHANGE_RIDER e GEAR são
+  abas com linhas na própria tela (PAINT_SHOP e LOGOS abrem as telas).
+  CHANGE_RIDER: GENDER (MALE / FEMALE), HAIR (HAIR_COLOUR_*; a linha
+  desliga na piloto, que tem o rabo), SKIN (SKIN_COLOUR_1..6 = os 6
+  rostos), NAME e NUMBER (entradas de texto no jogo; NAME ainda sem perfil,
+  NUMBER pros lados é NOSSO); NATIONALITY e LOCATION a tabela tem e o exe
+  não põe. GEAR: Gear, Helmet, Goggles, Gloves, Boots (0x1a4f10) com os 12
+  modelos (GEAR_01 = "1. Moose Gear"; o jogo esconde os trancados, aqui
+  todos).
+- Vitrine: trocar só o keyframe (Default -> PaintShop -> Front...) agora
+  leva a câmera de onde está pro novo sem apagar o render; antes recomeçava
+  do Intro com o fade.
+- teste_frontend (parte 7) num oficina.json só dele: Upgrade instala,
+  abas do Tune do buggy, MISSING sem câmbio, marcha presa, freio 53 / 47
+  lido pelo factory_tuning, ATV LIGHT_MISSING, Paint Shop grava a cor,
+  Logos com as áreas + FreeCam, piloto (cabelo trava na piloto).
+- Falta: save states dessas telas (o Matheus vai mandar) pra conferir a
+  grade, as miniaturas, a quebra de linha e o lugar das linhas; o piloto
+  3D na vitrine (cena RIDER, keyframes Gender, Hair... Gear, Helmet...),
+  o desenho dos logos do piloto, a entrada de texto do NAME.
 
 ## Menu de veículos do Tab (dez/2026)
 

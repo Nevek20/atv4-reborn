@@ -93,7 +93,11 @@ CAMADAS_FE = [("Common", n) for n in ("LAYER_FIXED", "LAYER_BACKGROUND", "LAYER_
      # do piloto (cRiderMainState) e a de trocar de veículo (cChangeVehicleState,
      # com custo, créditos e o cadeado)
      ("Garage", "LAYER_GARAGE_MAIN"), ("Garage", "LAYER_VEHICLE_MAIN"),
-     ("Garage", "LAYER_RIDER_MAIN"), ("Garage", "LAYER_CHANGE_VEHICLE")]
+     ("Garage", "LAYER_RIDER_MAIN"), ("Garage", "LAYER_CHANGE_VEHICLE"),
+     # as telas de dentro: Upgrade, Tune & Setup, Paint Shop e Logos (veículo e piloto)
+     ("Garage", "LAYER_UPGRADE_VEHICLE"), ("Garage", "LAYER_TUNE_VEHICLE"),
+     ("Garage", "LAYER_PAINT_VEHICLE"), ("Garage", "LAYER_LOGOS_VEHICLE"),
+     ("Garage", "LAYER_PAINT_RIDER"), ("Garage", "LAYER_LOGOS_RIDER")]
 # nomes dos ID_/LAYER_/REF_ que o .fex só traz em hash (do exe)
 FE_TEXTURAS = {
     "BG_TEMP2": ("UI_PS2/FrontEnd/Textures/fex_new/BG_TEMP2.bog", None),
@@ -138,7 +142,32 @@ FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER
              "WEATHER_INDOORS", "WEATHER_SUNSET", "WEATHER_SUNRISE", "WEATHER_NIGHT", "WEATHER_RAIN",
              # Garagem (cGarageMainState, cVehicleMainState, cRiderMainState, cChangeVehicleState)
              "RIDER", "CHANGE_VEHICLE", "UPGRADE", "TUNE_AND_SETUP", "PAINT_SHOP", "LOGOS", "CHANGE_RIDER",
-             "GEAR", "COST", "CREDITS", "Vehicle_locked", "INSUFFICIENT_FUNDS"]
+             "GEAR", "COST", "CREDITS", "Vehicle_locked", "INSUFFICIENT_FUNDS",
+             # telas de dentro: Upgrade (0x552144), Tune (0x55223c), Paint Shop
+             # (0x5522b4), Piloto (0x55231c), Logos do piloto (0x55239c)
+             "ENGINE_EXHAUSTS", "SUSPENSION_BRAKES", "GEARS_CLUTCH", "BODY", "WHEELS_TIRES",
+             "ENGINE_INTERNALS", "ENGINE_MANAGEMENT", "HEADERS", "EXHAUSTS", "INTAKE_KITS", "SUSPENSION",
+             "BRAKES", "BALANCE_CONTROL", "GEARBOX", "CLUTCH", "BUMPER", "LIGHTING", "SKID_PLATE", "NERF_BAR",
+             "HAND_GUARD", "WEIGHT", "ALLOYS", "SHOCKS", "GEAR_RATIOS", "GEAR_1", "GEAR_2", "GEAR_3",
+             "GEAR_4", "GEAR_5", "FINAL_DRIVE", "FRONT_BIAS", "REAR_BIAS", "SETTING", "MODE",
+             "TUNING_INFO_SUSPENSION", "TUNING_INFO_GEARBOX", "TUNING_INFO_GEAR_RATIOS_HEAVY",
+             "TUNING_INFO_GEAR_RATIOS_LIGHT", "TUNING_INFO_NEED_STAGE_1", "TUNING_INFO_NEED_STAGE_2",
+             "TUNING_INFO_BRAKE_BALANCE", "BASE", "PRIMARY", "SECONDARY", "TEXT", "USE_VEHICLE_COLORS",
+             "USE_RIDER_COLORS", "USE_DEFAULT_COLORS", "USE_VEHICLE_COLORS_", "USE_RIDER_COLORS_",
+             "USE_DEFAULT_COLORS_", "SELECTED_COLOR", "No_Logo", "GENDER", "HAIR", "SKIN", "NUMBER",
+             "NATIONALITY", "LOCATION", "MALE", "FEMALE", "FRONT", "REAR", "REGION_1", "REGION_2",
+             "LOGO_1", "LOGO_2", "LOGO_3", "RIDER_LOGOS", "Soft", "Medium", "Hard", "Auto", "Manual",
+             # Logos do veículo (0x3ee700): a área (0x3ee660), "1st", "2nd"... e o FreeCam
+             "Front", "Rear", "Nose", "Side", "Hood", "Roof", "Wing", "Windscreen", "Spoiler", "Headset",
+             "Back", "Pillar", "FrontMudguard", "RearMudguard", "RearWing", "BACK_OF_VEHICLE", "FreeCam",
+             "POS_1ST", "POS_2ND", "POS_3RD", "POS_4TH", "POS_5TH", "POS_6TH", "POS_7TH", "POS_8TH",
+             # Piloto (0x3efaf0 / 0x3f0030): as peças, os modelos, o cabelo e a pele
+             "Gear", "Helmet", "Goggles", "Gloves", "Boots", "Name"] + \
+    ["%s_%02d" % (p, i) for p in ("GEAR", "HELMET", "GOGGLES", "GLOVES", "BOOTS") for i in range(1, 13)] + \
+    ["HAIR_COLOUR_" + c for c in ("AUBURN", "BLACK", "BLONDE", "BLUE", "BRUNETTE", "DARKBLONDE", "DARKBROWN",
+                                  "DARKRED", "GREEN", "LIGHTBLONDE", "LIGHTBROWN", "LIGHTRED", "PINK")] + \
+    ["SKIN_COLOUR_%d" % i for i in range(1, 7)] + [
+             "fitted", "AUTO", "MANUAL", "SOFT", "MEDIUM", "HARD"]
 
 
 def textos_pistas():
@@ -304,16 +333,31 @@ def fotos_pistas(unpacked, arqs, out_dir, tmp, info):
 
 
 def fotos_pneus(unpacked, arqs, out_dir, tmp, info):
-    """foto de cada pneu por classe (componentes.xml: Tire -> Component
-    mComponentName / mFEModel), png com o alfa do jogo"""
+    """foto de cada peça por classe (componentes.xml: <slot> -> Component
+    mComponentName / mFEModel), png com o alfa do jogo. info["pneus"] = só os
+    pneus (pré-corrida); info["pecas_fotos"] = todas (o ID_COMPONENT_SPRITE do
+    Upgrade da garagem, 0x5bfb68 "/%s/NonFenderTextures/Upgrade/%s")"""
     import xml.etree.ElementTree as ET
     os.makedirs(os.path.join(out_dir, "pecas"), exist_ok=True)
     raiz = ET.parse(os.path.join(PROJ, "data", "componentes.xml")).getroot()
     info["pneus"] = {}
+    info["pecas_fotos"] = {}
+    info["pecas_grupo"] = {}
     feitas = {}
     for classe in raiz:
-        for tire in classe.iter("Tire"):
-            for c in tire.iter("Component"):
+        for slot in classe:
+            # a foto do grupo (o Tune & Setup, 0x3ecf48: Suspension_Standard, Gearbox_Standard)
+            fg = slot.get("mFEModel", "")
+            if fg:
+                if fg not in feitas:
+                    im = _textura(unpacked, arqs, FOTO_PECA % fg, tmp)
+                    feitas[fg] = None
+                    if im is not None:
+                        feitas[fg] = "pecas/%s.png" % fg
+                        im.save(os.path.join(out_dir, feitas[fg]))
+                if feitas[fg]:
+                    info["pecas_grupo"].setdefault(classe.tag, {})[slot.tag] = feitas[fg]
+            for c in slot.iter("Component"):
                 fe = c.get("mFEModel", "")
                 if not fe:
                     continue
@@ -324,8 +368,20 @@ def fotos_pneus(unpacked, arqs, out_dir, tmp, info):
                         feitas[fe] = "pecas/%s.png" % fe
                         im.save(os.path.join(out_dir, feitas[fe]))
                 if feitas[fe]:
-                    info["pneus"].setdefault(classe.tag, {})[c.get("mComponentName")] = feitas[fe]
-    print("[+] fotos dos pneus: %d" % sum(1 for v in feitas.values() if v))
+                    info["pecas_fotos"].setdefault(classe.tag, {})[c.get("mComponentName")] = feitas[fe]
+                    if slot.tag == "Tire":
+                        info["pneus"].setdefault(classe.tag, {})[c.get("mComponentName")] = feitas[fe]
+    print("[+] fotos das peças: %d (pneus em %d classes)" % (sum(1 for v in feitas.values() if v), len(info["pneus"])))
+
+
+def textos_pecas():
+    """os nomes das peças na tela (componentes.xml mFEName: Standard, Stage_1,
+    Wheel_01...), chaves da tabela de textos"""
+    import xml.etree.ElementTree as ET
+    arq = os.path.join(PROJ, "data", "componentes.xml")
+    if not os.path.exists(arq):
+        return set()
+    return {c.get("mFEName") for c in ET.parse(arq).getroot().iter("Component") if c.get("mFEName")}
 
 
 def main():
@@ -392,7 +448,7 @@ def main():
     fotos_pneus(unpacked, arqs, out_dir, tmp, info)
     os.remove(tmp)
     info["textos"] = {}
-    fe = set(FE_TEXTOS) | textos_pistas()
+    fe = set(FE_TEXTOS) | textos_pistas() | textos_pecas()
     for lingua, arq in (("en", "15205_en.txt"), ("pt", "15212_pt.txt")):
         t = {}
         for ln in open(os.path.join(unpacked, "text", arq), "rb").read().split(b"\n"):

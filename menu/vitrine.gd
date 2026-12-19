@@ -169,6 +169,7 @@ func retangulo() -> Array:
 ## garagem usa as cenas GARAGE (quadros Vehicle e Rider) e VEHICLE (Default
 ## e ChangeVehicle) do mesmo GARAGE.xml
 func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Default") -> void:
+	var modo_antes := modo
 	modo = "veiculo"
 	_kf_nome = quadro
 	var c: Dictionary = cenas().get(cena_nome + "/" + cl, {})
@@ -176,10 +177,17 @@ func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Defa
 		return
 	var novo := carro == null or not is_instance_valid(carro) or String(carro.get_meta("veh_dir", "")) != String(v.get("dir", "")) \
 		or cl != classe
+	# só o keyframe mudou (a garagem trocando de tela, 0x3db4e8): a câmera vai
+	# de onde está pro novo, sem apagar o render
+	var so_quadro := not novo and mostrar and modo_antes == "veiculo" and cena == c
 	cena = c
 	classe = cl
 	_luzes()
+	var cam_antes := _cam.duplicate()
 	_comecar_camera()
+	if so_quadro and not cam_antes.is_empty():
+		_de = cam_antes
+		_cam = cam_antes.duplicate()
 	if novo:
 		_montar_carro(v)
 	elif carro and is_instance_valid(carro):
@@ -187,7 +195,15 @@ func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Defa
 	if pneu:
 		pneu.visible = false
 	mostrar = true
-	alfa = 0.0                        # 0x3d8188: o render começa apagado
+	if not so_quadro:
+		alfa = 0.0                    # 0x3d8188: o render começa apagado
+
+
+## a garagem trocou uma peça: o próximo veiculo() monta o carro de novo
+func remontar() -> void:
+	if carro and is_instance_valid(carro):
+		carro.queue_free()
+	carro = null
 
 
 ## o carro do jogo, sem piloto, som e efeitos (DESLIGAR); assenta no chão
