@@ -58,6 +58,17 @@ const PAGINAS := {
 		"itens": ["SINGLE_EVENTS", "STORY_MODE", "CLASSIC_MODE", "TRAINING", "RECORDS"]},
 	# Single Events: na fileira os tipos de evento (eventos()), embaixo as linhas
 	"eventos": {"titulo": "SINGLE_EVENTS", "dica": "TIPS_SINGLE_PLAYER", "volta": "single", "itens": []},
+	# Garagem (tabelas do exe: cGarageMainState 0x5c0010 e 0x5c0268,
+	# cVehicleMainState 0x5bd9d0, cRiderMainState 0x5c0190), carregando
+	# "Frontend\\Garage.fex" em 0x1190e0
+	"garagem": {"titulo": "GARAGE", "dica": "GARAGE_DESC", "volta": "main",
+		"itens": ["VEHICLE", "RIDER"]},
+	"veiculo": {"titulo": "VEHICLE", "dica": "", "volta": "garagem",
+		"itens": ["CHANGE_VEHICLE", "UPGRADE", "TUNE_AND_SETUP", "PAINT_SHOP", "LOGOS"]},
+	"piloto": {"titulo": "RIDER", "dica": "", "volta": "garagem",
+		"itens": ["CHANGE_RIDER", "GEAR", "PAINT_SHOP", "LOGOS"]},
+	# trocar de veículo: o veículo numa linha, escolhido pros lados (o Matheus)
+	"trocar": {"titulo": "CHANGE_VEHICLE", "dica": "", "volta": "veiculo", "itens": []},
 	# STAGE_MAP só no P2P (o vídeo, Classic num circuito, não tem); sem dica (vídeo)
 	"pre": {"titulo": "PRE_RACE", "dica": "", "volta": "eventos",
 		"itens": ["RACE_OPTIONS", "GARAGE", "STAGE_MAP", "START_RACE"]},
@@ -68,7 +79,14 @@ const PAGINAS := {
 const PAGINAS_REDE := []
 # linhas de cada página (nome + valor, setas na escolhida): Single Events =
 # os save states 06 a 10, pré-corrida = o vídeo
-const LINHAS := {"eventos": ["RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS"], "pre": ["VEHICLE", "TIRES"]}
+## camada do .fex que cada tela da garagem desenha no ID_PER_SCREEN_CONTENT
+const CAMADA_PAG := {"garagem": "LAYER_GARAGE_MAIN", "veiculo": "LAYER_VEHICLE_MAIN",
+	"piloto": "LAYER_RIDER_MAIN", "trocar": "LAYER_CHANGE_VEHICLE"}
+## cena 3D (GARAGE.xml) e keyframe de cada tela da garagem
+const CENA_PAG := {"garagem": ["GARAGE", "Vehicle"], "veiculo": ["VEHICLE", "Default"],
+	"piloto": ["GARAGE", "Rider"], "trocar": ["VEHICLE", "ChangeVehicle"]}
+const LINHAS := {"eventos": ["RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS"], "pre": ["VEHICLE", "TIRES"],
+	"trocar": ["VEHICLE"]}
 # tipos de evento na ordem da fileira (save states 06 e 10b: SUPERCROSS,
 # RALLYCROSS, NACIONAL, FREESTYLE, CIRCUITO, P2P, PATROCÍNIO...); o resto depois
 const ORDEM_EVENTOS := ["SUPERCROSS", "RALLYCROSS", "NATIONAL", "FREESTYLE", "CIRCUIT", "P2P", "SPONSOR",
@@ -85,13 +103,16 @@ const ESC_LINHA_SEL := 0.9        # o valor da linha escolhida (RAM do 06 e 07)
 # save states e no vídeo), 7.5 px, texto; 29.7 px entre um botão e outro
 # (RAM: o "Selec." do 04 começa em 421.8 px)
 const BARRA_FE := {"main": ["cross_button"], "single": ["cross_button", "triangle_button"],
-	"eventos": ["cross_button", "triangle_button"], "pre": ["start_fe_button", "cross_button", "triangle_button"]}
+	"eventos": ["cross_button", "triangle_button"], "pre": ["start_fe_button", "cross_button", "triangle_button"],
+	"garagem": ["cross_button", "triangle_button"], "veiculo": ["cross_button", "triangle_button"],
+	"piloto": ["cross_button", "triangle_button"], "trocar": ["cross_button", "triangle_button"]}
 const TEXTO_BOTAO := {"start_fe_button": "START_GAME", "cross_button": "SELECT", "triangle_button": "BACK"}
 const ESC_BOTAO := 0.8
 const GAP_ICONE := 7.5            # px (640 x 480) entre o ícone e o texto
 const ESPACO_BOTOES := 29.7       # px entre o texto de um botão e o ícone do seguinte
 ## o que já funciona (o resto toca o Back)
-const ATIVOS := ["SINGLE_PLAYER", "SINGLE_EVENTS", "TRAINING", "RACE_OPTIONS", "START_RACE"]
+const ATIVOS := ["SINGLE_PLAYER", "SINGLE_EVENTS", "TRAINING", "RACE_OPTIONS", "START_RACE",
+	"GARAGE", "VEHICLE", "RIDER", "CHANGE_VEHICLE"]
 const CLASSES := ["Buggy", "Truck", "ATV", "Bike"]
 const VOLTAS_MAX := 9
 const VEL_DICA := 0.25             # NDC por segundo (NOSSO)
@@ -358,6 +379,15 @@ func _ok(item: String) -> void:
 			lancar(false)
 		"START_RACE":
 			lancar(true)
+		"GARAGE":
+			_acertar_escolha()                    # sem Single Events antes: classe e veículo de começo
+			_entrar("garagem")
+		"VEHICLE":
+			_entrar("veiculo")
+		"RIDER":
+			_entrar("piloto")
+		"CHANGE_VEHICLE":
+			_entrar("trocar")
 		"RACE_OPTIONS":
 			foco_linhas = true                    # X: entra nas linhas
 			opcao_apagada = true
@@ -372,7 +402,7 @@ func _acao_linhas(a: String) -> void:
 	var ls: Array = LINHAS[pagina]
 	match a:
 		"cima", "baixo":
-			if a == "cima" and linha_sel == 0:
+			if a == "cima" and linha_sel == 0 and not opcoes.is_empty():
 				foco_linhas = false
 				opcao_apagada = false
 				tocar(SOM_TROCA)
@@ -389,11 +419,14 @@ func _acao_linhas(a: String) -> void:
 			if pagina == "eventos":
 				_entrar("pre")
 				return
+			if opcoes.is_empty():
+				_voltar()                         # Trocar de Veículo: fica com o da linha
+				return
 			foco_linhas = false
 			opcao_apagada = false
 			tocar(SOM_ATIVA)
 		"voltar":
-			if pagina == "eventos":
+			if pagina == "eventos" or opcoes.is_empty():
 				_voltar()
 				return
 			foco_linhas = false
@@ -517,6 +550,37 @@ func valor(linha_k: String) -> String:
 
 static func nome_pneu(k: String) -> String:
 	return "_".join(Array(k.to_lower().split("_")).map(func(w): return w.capitalize()))
+
+
+## Cost e UnlockableData de cada veículo do vehicles.xml (Name -> [custo, trancado])
+static var _loja := {}
+
+
+static func _ler_loja() -> void:
+	if not _loja.is_empty():
+		return
+	var p := XMLParser.new()
+	if p.open("res://data/vehicles.xml") != OK:
+		return
+	var atual := ""
+	while p.read() == OK:
+		if p.get_node_type() != XMLParser.NODE_ELEMENT:
+			continue
+		if p.get_node_name() == "Vehicle":
+			atual = p.get_named_attribute_value_safe("Name")
+			_loja[atual] = [int(p.get_named_attribute_value_safe("Cost")), false]
+		elif p.get_node_name() == "UnlockableData" and _loja.has(atual):
+			_loja[atual][1] = p.get_named_attribute_value_safe("DefaultState") == "LOCKED"
+
+
+static func custo(v: Dictionary) -> int:
+	_ler_loja()
+	return int(_loja.get(String(v.get("tune_id", v.get("id", ""))), [0, false])[0])
+
+
+static func trancado(v: Dictionary) -> bool:
+	_ler_loja()
+	return bool(_loja.get(String(v.get("tune_id", v.get("id", ""))), [0, false])[1])
 
 
 ## ficha do veículo como a tela do jogo (0x1f5e90): {hp, lbs, curva, barras}
@@ -751,11 +815,11 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 			if not pagina in PAGINAS_REDE:
 				return
 		"REF_LAYER_SELECTOR":
+			var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
 			if not opcoes.is_empty():
-				var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
 				_seletor(r, alfa)
-				if LINHAS.has(pagina):
-					_linhas(r, alfa)
+			if LINHAS.has(pagina):
+				_linhas(r, alfa)
 			return
 		"ID_TITLE_TEXT", "ID_TITLE_BG_TEXT":
 			var n := no.duplicate()
@@ -797,12 +861,18 @@ func _desenha(no: Dictionary, pai: Rect2, alfa := 1.0, prof := 0) -> void:
 			var r := filho(pai, no.get("rect", [-1, -1, 2, 2]))
 			if pagina == "pre":
 				_quadro_pre(r, alfa)
+			elif CAMADA_PAG.has(pagina):
+				var cg: Dictionary = lay.camadas.get(String(CAMADA_PAG[pagina]), {})
+				if not cg.is_empty():
+					for f in cg.get("filhos", []):
+						if not str(f.get("nome", "")).begins_with("REF_LAYER_"):
+							_desenha(f, r, alfa, 2)   # a camada repete o fundo: só o conteúdo
 			elif pagina == "eventos":
 				var f := _no(lay.camadas.get("LAYER_SINGLE_EVENTS", {}), "ID_NEW_TRANSITIONFRAME_03")
 				if not f.is_empty():
 					_desenha(f, r, alfa, 2)
 			return
-	if pagina in ["pre", "eventos"] and prof >= 2 and _pre_no(no, pai, alfa, prof):
+	if (pagina in ["pre", "eventos"] or CAMADA_PAG.has(pagina)) and prof >= 2 and _pre_no(no, pai, alfa, prof):
 		return
 	super._desenha(no, pai, alfa, prof)
 
@@ -992,6 +1062,26 @@ func _quadro_pre(r: Rect2, a: float) -> void:
 func _pre_no(no: Dictionary, pai: Rect2, a: float, prof: int) -> bool:
 	var nome := str(no.get("nome", ""))
 	match nome:
+		# Trocar de Veículo (cChangeVehicleState, 0x5bdb00..): preço do
+		# vehicles.xml (Cost; sem Cost o jogo libera por progresso = 0) e os
+		# créditos do perfil (NOSSO: ainda sem perfil nem carreira, 0 como o
+		# perfil novo do jogo)
+		"ID_COST_AMOUNT", "ID_CREDITS_AMOUNT":
+			var n := no.duplicate()
+			n.mpStringName = str(custo(veiculo())) if nome == "ID_COST_AMOUNT" else "0"
+			n.mStringNameInTable = 0
+			super._desenha(n, pai, a, prof)
+			return true
+		# o aviso e o cadeado só no veículo trancado (UnlockableData LOCKED);
+		# NOSSO: dá pra escolher assim mesmo (sem carreira, nada destrava)
+		"ID_STATUS_STRING_BACKGROUND_SPRITE", "ID_STATUS_STRING", "ID_STATUS_SPRITE_SMALL", "ID_STATUS_SPRITE_LARGE":
+			if pagina != "trocar" or not trancado(veiculo()):
+				return true
+			return false
+		"ID_LOCK_SPRITE":
+			return true                           # piloto: nada trancado ainda
+		"ID_LOADING_STRING":
+			return true                           # o "Loading" da garagem é só enquanto o jogo carrega
 		"ID_WEATHER_SPRITE", "ID_WEATHER_STRING":
 			# Single Events: o clima da pista (Weather do TireSurfaceWeather)
 			var wd: Array = tsw().get("tempo", {}).get(String(info_pista(escolha.pista).get("Weather", "")), [])
@@ -1137,6 +1227,11 @@ func _vitrine_passo(dt: float) -> void:
 			quer = "pneu:%s:%s:%s" % [escolha.classe, String(v.get("dir", "")), String(pneus()[1])]
 		elif not v.is_empty():
 			quer = "veiculo:%s:%s" % [escolha.classe, String(v.get("dir", ""))]
+	elif CENA_PAG.has(pagina):
+		var v := veiculo()
+		if not v.is_empty():
+			var cq: Array = _cena_garagem()
+			quer = "veiculo:%s:%s:%s:%s" % [escolha.classe, String(v.get("dir", "")), cq[0], cq[1]]
 	if quer != _vit_quer:
 		_vit_quer = quer
 		_vit_t = 0.0 if quer.begins_with("veiculo") and _vit_tem.begins_with("veiculo") else VITRINE_ESPERA
@@ -1159,13 +1254,26 @@ func _vitrine_passo(dt: float) -> void:
 		add_child(vitrine)
 	if quer.begins_with("pneu:"):
 		vitrine.pneu_3d(_malha_pneu())
+	elif CENA_PAG.has(pagina):
+		var cq: Array = _cena_garagem()
+		vitrine.veiculo(veiculo(), String(escolha.classe), cq[0], cq[1])
 	else:
 		vitrine.veiculo(veiculo(), String(escolha.classe))
 
 
+## cena e keyframe do GARAGE.xml da tela da garagem de agora; na de entrada
+## a câmera vai pro Vehicle ou pro Rider conforme a opção (os 2 keyframes da
+## cena GARAGE)
+func _cena_garagem() -> Array:
+	var cq: Array = CENA_PAG.get(pagina, ["GARAGE", "Vehicle"]).duplicate()
+	if pagina == "garagem" and opcao < opcoes.size():
+		cq[1] = "Rider" if String(opcoes[opcao]) == "RIDER" else "Vehicle"
+	return cq
+
+
 ## o render do veículo no retângulo da cena (0x3d8640), filho da LAYER_FIXED
 func _desenha_vitrine(r: Rect2, a: float) -> void:
-	if pagina != "pre" or vitrine == null or vitrine.modo != "veiculo" or _medindo != null:
+	if not (pagina == "pre" or CENA_PAG.has(pagina)) or vitrine == null or vitrine.modo != "veiculo" or _medindo != null:
 		return
 	var dst := _px(filho(r, vitrine.retangulo()))
 	_vit_px = dst.size

@@ -5881,6 +5881,56 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (capa, bordas, meio, corte, modo fiel). teste_frontend_ram continua < 1.2
   px (as medidas são no 640 x 480).
 
+### Garagem (dez/2026)
+
+O Matheus pediu a Garagem. Uma primeira versão saiu numa branch velha
+(claude/trusting-davinci, com um front-end refeito do zero, retrabalho do
+que já existia aqui); o que valia de lá veio pra cá, em cima deste
+front-end.
+
+- Onde está: Frontend\Garage.fex = other/16590 (o exe carrega a string em
+  0x1190e0 e registra LAYER_GARAGE_MAIN, LAYER_TEST_COMPOSITOR,
+  LAYER_VEHICLE_MAIN, LAYER_RIDER_MAIN e LAYER_CHANGE_VEHICLE). O
+  tools/fex_jogo.py tira as 4 que a gente usa pro data/fex_frontend.json, os
+  textos delas e a textura do cadeado (shop_locks, caixa "locked").
+- Itens = as tabelas do exe (cada estado com as chaves de texto em ordem e as
+  classes que cada item abre): cGarageMainState com VEHICLE (0x5c0010) e
+  RIDER (0x5c0268) -> cVehicleMainState / cRiderMainState; cVehicleMainState
+  (0x5bd9d0) com CHANGE_VEHICLE, UPGRADE, TUNE_AND_SETUP, PAINT_SHOP, LOGOS
+  -> cChangeVehicleState, cUpgradeVehicleState, cTuneVehicleState,
+  cPaintShopState, cLogosVehicleState; cRiderMainState (0x5c0190) com
+  CHANGE_RIDER, GEAR, PAINT_SHOP, LOGOS e as linhas GENDER, HAIR, SKIN, NAME,
+  NUMBER, NATIONALITY, LOCATION.
+- Trocar de Veículo: o veículo numa LINHA, pros lados, como o "modo de
+  corrida" da Single Events (o Matheus corrigiu: na 1ª versão a frota estava
+  na fileira de cima). Sem fileira em cima: cima na linha não sai dela, X
+  fica com o veículo e volta pra Veículo. A linha é a mesma VEHICLE da
+  pré-corrida (trocar_valor / valor), então a escolha da garagem é a da
+  corrida. Preço = Cost do vehicles.xml (sem Cost = 0, o jogo libera por
+  progresso); aviso "Vehicle locked" e o cadeado só no UnlockableData LOCKED.
+  NOSSO: créditos 0 (sem perfil nem carreira) e dá pra escolher o trancado.
+- As 3 barras do LAYER_VEHICLE_MAIN e do LAYER_CHANGE_VEHICLE são a ficha
+  da pré-corrida (0x1f5e90 com as faixas do 0x847cd0).
+- Veículo 3D: a mesma vitrine, com as cenas GARAGE (keyframes Vehicle e
+  Rider: na tela de entrada a câmera vai pro que estiver escolhido) e VEHICLE
+  (Default, ChangeVehicle) do data/garage.xml, render no retângulo RenderPos
+  -+ RenderScale de cada cena. Sem o piloto ainda (a cena GARAGE tem o lugar
+  dele: RiderPos*).
+- LookX é em RADIANOS: o 0x3dab10 passa o valor direto pro 0x61e2a0 (giro
+  em y), que chama o seno/cosseno do fdlibm (0x6891f8, corte em pi/4) sem x
+  pi; quem é x pi é o PivotAngle da posição (0x3db698). A vitrine fazia
+  LookX x pi: na pré-corrida o LookX é -0.006 (não dava pra ver), na garagem
+  -0.22 e o carro ia 39 graus pro lado, fora da tela.
+- Sem Single Events antes, a Garagem chama o _acertar_escolha (classe e
+  veículo de começo, como a Single Events escolheria).
+- teste_frontend confere o caminho todo (itens, a linha trocando, X, volta,
+  preço e cadeado).
+- Falta: save state das telas da garagem (enquadramento do 3D, lugar das
+  barras), o piloto na cena GARAGE, as telas de dentro (Upgrade, Tune,
+  Paint Shop, Logos: a oficina já faz tudo por dentro, é passar pras
+  camadas LAYER_UPGRADE_VEHICLE, LAYER_TUNE_VEHICLE, LAYER_PAINT_VEHICLE e
+  LAYER_LOGOS_VEHICLE), Mudar Piloto / Roupa e as linhas do Piloto.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

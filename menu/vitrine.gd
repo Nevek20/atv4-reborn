@@ -9,7 +9,7 @@ extends SubViewport
 ##     sem piloto);
 ##   - câmera (0x3dab10 / 0x3db698): em (Radius sen(pi P), Height,
 ##     Radius cos(pi P)) em volta da origem, olhando pra (0, LookY, 0) (LookX
-##     gira o olhar); a pré-corrida começa no keyframe Intro e vai pro Default
+##     gira o olhar, em radianos); a pré-corrida começa no keyframe Intro e vai pro Default
 ##     em TransitionTime com sen((1 - resta) pi/2) (0x3daa00 / 0x3dad70);
 ##   - giro manual (AllowManualX, 0x3dad70): velocidade += entrada x dt (x3
 ##     invertendo), presa em +-0.3, sem entrada volta pra 0 a 0.5/s; o ângulo
@@ -67,6 +67,7 @@ var _amb: Environment
 var _cam := {}                   # h, lx, ly, r, p de agora
 var _de := {}                    # o keyframe do começo da transição
 var _para := {}                  # o keyframe de destino (Default)
+var _kf_nome := "Default"        # nome do keyframe de destino (a garagem usa outros)
 var _resta := 0.0                # transição (TransitionTime -> 0)
 var _quadro := 0.0
 var carro = null                 # car.gd montado (vitrine)
@@ -164,9 +165,13 @@ func retangulo() -> Array:
 
 ## mostra o veículo v da classe (PRE_RACE/<classe>), Intro -> Default; monta o
 ## carro de novo só se mudou
-func veiculo(v: Dictionary, cl: String) -> void:
+## cena_nome / quadro: a pré-corrida usa PRE_RACE (Intro -> Default); a
+## garagem usa as cenas GARAGE (quadros Vehicle e Rider) e VEHICLE (Default
+## e ChangeVehicle) do mesmo GARAGE.xml
+func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Default") -> void:
 	modo = "veiculo"
-	var c: Dictionary = cenas().get("PRE_RACE/" + cl, {})
+	_kf_nome = quadro
+	var c: Dictionary = cenas().get(cena_nome + "/" + cl, {})
 	if c.is_empty():
 		return
 	var novo := carro == null or not is_instance_valid(carro) or String(carro.get_meta("veh_dir", "")) != String(v.get("dir", "")) \
@@ -281,8 +286,8 @@ func esconder() -> void:
 ## a câmera no keyframe Intro e a transição pro Default (0x3daa00)
 func _comecar_camera() -> void:
 	var kf: Dictionary = cena.get("kf", {})
-	_para = kf.get("Default", kf.values()[0] if not kf.is_empty() else {})
-	_de = kf.get("Intro", _para)
+	_para = kf.get(_kf_nome, kf.get("Default", kf.values()[0] if not kf.is_empty() else {}))
+	_de = kf.get("Intro_" + _kf_nome, kf.get("Intro", _para))
 	_cam = _de.duplicate()
 	_resta = float(cena.get("tempo", 1.0))
 	vel_giro = 0.0
@@ -402,8 +407,12 @@ func _posicionar() -> void:
 	var r := float(_cam.get("r", 1.0))
 	var pos := _jogo(Vector3(r * sin(p), float(_cam.get("h", 1.0)), r * cos(p)))
 	var alvo := _jogo(Vector3(0.0, float(_cam.get("ly", 0.0)), 0.0))
-	# LookX gira o olhar (0x3dab10; pequeno: 0 no ATV e na moto)
-	var d := (pos - alvo).rotated(Vector3.UP, -float(_cam.get("lx", 0.0)) * PI)
+	# LookX gira o olhar EM RADIANOS: 0x3dab10 passa o valor direto pro
+	# 0x61e2a0 (giro em y), que chama o seno/cosseno do fdlibm (0x6891f8,
+	# corte em pi/4) sem multiplicar por pi; quem é x pi é o PivotAngle da
+	# posição (0x3db698). Na pré-corrida quase não aparece (-0.006 no buggy),
+	# na garagem é -0.22 (com x pi o carro ia 39 graus pro lado, fora da tela)
+	var d := (pos - alvo).rotated(Vector3.UP, -float(_cam.get("lx", 0.0)))
 	cam.look_at_from_position(pos, pos - d, Vector3.UP)
 	_luz_cam.look_at_from_position(pos, _alvo_luz(), Vector3.UP)
 

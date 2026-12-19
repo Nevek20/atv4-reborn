@@ -12,7 +12,11 @@ extends SceneTree
 ##     o main.tscn com a pista, o veículo (índice da frota_jogo) e as voltas,
 ##     e a corrida começa sozinha;
 ##  4. Exit da Race again volta pro front-end na pré-corrida, com a escolha;
-##  5. Training abre o treino livre e o Esc volta pro front-end.
+##  5. Training abre o treino livre e o Esc volta pro front-end;
+##  6. Garagem (Garage.fex; itens das tabelas do exe): Garage -> VEHICLE /
+##     RIDER -> CHANGE_VEHICLE / UPGRADE / TUNE_AND_SETUP / PAINT_SHOP / LOGOS
+##     -> Trocar de Veículo com a linha VEHICLE pros lados (sem fileira), X
+##     fica com o veículo e volta; preço e cadeado do vehicles.xml.
 ## Uso: godot --headless --path . -s res://tests/teste_frontend.gd
 
 const Main := preload("res://main.gd")
@@ -52,6 +56,43 @@ func _ac(f, a: String) -> void:
 	f.anim = -1.0
 	f.acao(a)
 	f.anim = -1.0
+
+
+## 6. a Garagem, saindo e voltando pra Main (a escolha volta a de começo pro
+## resto do teste)
+func _garagem(f) -> void:
+	while f.escolhida() != "GARAGE" and f.opcao < f.opcoes.size() - 1:
+		_ac(f, "dir")
+	_ac(f, "ok")
+	if f.pagina != "garagem" or f.opcoes != ["VEHICLE", "RIDER"]:
+		_falha("Garagem: %s %s" % [f.pagina, f.opcoes])
+	_ac(f, "ok")
+	if f.pagina != "veiculo" or f.opcoes != ["CHANGE_VEHICLE", "UPGRADE", "TUNE_AND_SETUP", "PAINT_SHOP", "LOGOS"]:
+		_falha("Veículo da garagem: %s %s" % [f.pagina, f.opcoes])
+	_ac(f, "ok")
+	if f.pagina != "trocar" or not f.foco_linhas or not f.opcoes.is_empty():
+		_falha("Trocar de Veículo: %s foco %s opções %s" % [f.pagina, f.foco_linhas, f.opcoes])
+	var antes: String = f.valor("VEHICLE")
+	_ac(f, "dir")
+	var escolhido: String = f.valor("VEHICLE")
+	if escolhido == antes or escolhido == "":
+		_falha("a seta não trocou o veículo (%s -> %s)" % [antes, escolhido])
+	_ac(f, "cima")
+	if f.pagina != "trocar" or not f.foco_linhas:
+		_falha("cima no Trocar saiu da linha (não tem fileira)")
+	_ac(f, "ok")
+	if f.pagina != "veiculo" or f.valor("VEHICLE") != escolhido:
+		_falha("X no Trocar: %s, veículo %s (esperado %s)" % [f.pagina, f.valor("VEHICLE"), escolhido])
+	print("garagem: %s -> %s; Renegade trancado %s, ATV_02 custa %d" % [antes, escolhido,
+		FE.trancado({"id": "BUGGY_10"}), FE.custo({"id": "ATV_02"})])
+	if not FE.trancado({"id": "BUGGY_10"}) or FE.custo({"id": "ATV_02"}) != 15000:
+		_falha("loja do vehicles.xml: trancado/custo errados")
+	_ac(f, "voltar")
+	_ac(f, "voltar")
+	if f.pagina != "main":
+		_falha("Back da Garagem não voltou pra Main (%s)" % f.pagina)
+	FE.escolha = {"evento": "", "pista": "", "classe": "", "voltas": 0, "veh": {}}
+	f.opcao = 0
 
 
 func _fim() -> bool:
@@ -94,6 +135,7 @@ func _process(_dt: float) -> bool:
 			if f.pagina != "start":
 				_falha("Back na Main não voltou pro Press Start")
 			_ac(f, "ok")
+			_garagem(f)
 			_ac(f, "ok")
 			if f.pagina != "single" or f.escolhida() != "SINGLE_EVENTS":
 				_falha("Single Player: %s %s" % [f.pagina, f.escolhida()])

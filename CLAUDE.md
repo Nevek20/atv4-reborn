@@ -77,7 +77,9 @@ está por enquanto, porque tirar agora quebra o remake de quem ainda não
 rodou os tools, e limpar no fim: na fase do launcher eles passam a ser
 gerados na máquina de quem joga, como os assets, e no git ficam só os
 nossos (código, medições, referências de teste). Isso não abre exceção pra
-arquivo novo.
+arquivo novo, nem pra dado novo do jogo dentro dos que já estão lá (ex.: uma
+camada nova no data/fex_frontend.json): o código commita, o dado o tool gera
+na máquina de cada um.
 
 ### Como avaliar tarefas que envolvem arquivos do jogo
 
@@ -576,6 +578,14 @@ Front-end (menu/frontend.gd, teste_frontend)
   da fileira. Comparar pela RAM, não pelo Screenshot.png do .p2s (tem
   borda preta). Padrão = inglês; LINGUA=pt é o pt-PT do jogo (o pt-BR vai
   ser tradução nossa, não trocar o padrão).
+- Garagem (Garage.fex = other/16590): itens das tabelas do exe
+  (cGarageMainState VEHICLE / RIDER, cVehicleMainState 0x5bd9d0,
+  cRiderMainState 0x5c0190), camada de cada tela no ID_PER_SCREEN_CONTENT
+  sem as REF_LAYER_* dela (CAMADA_PAG). Trocar de Veículo = a linha VEHICLE
+  da pré-corrida pros lados, SEM fileira em cima (o Matheus: escolher é
+  pros lados, como o modo de corrida); preço e cadeado do vehicles.xml.
+  3D = a vitrine com as cenas GARAGE / VEHICLE (CENA_PAG). LookX da câmera
+  é em RADIANOS (0x3dab10 -> 0x61e2a0, sem x pi; o PivotAngle é que é x pi).
 - Fundo da Single Events e da pré-corrida = foto da pista (cDOTrackSelect:
   NonFenderTextures/Tracks/<nível>_A e _B, 2 x 2 NDC cada em -s e 2 - s, vai
   e volta a 0.05/s, fade 4/s; RAM do 07). Pré-corrida (menu/vitrine.gd,
@@ -801,8 +811,10 @@ Lista completa no fim do docs/historico.md. Os principais:
   Matheus manda) e abrir grupo a grupo: CL_02..04 -> RX -> SX -> CIR -> NAT;
   P2P por último (carregamento por partes).
 - Fase dos menus: front-end jogável feito (dez/2026), veículo 3D e fotos
-  das pistas na pré-corrida. Falta: save state da pré-corrida com o veículo
-  na tela (conferir o enquadramento), Garage, Options, Classic e Story, o
+  das pistas na pré-corrida, esqueleto da Garagem (Veículo, Piloto, Trocar
+  de Veículo). Falta: save state da pré-corrida e da garagem com o veículo
+  na tela (conferir o enquadramento), as telas de dentro da Garagem
+  (Upgrade, Tune, Paint Shop, Logos, Piloto), Options, Classic e Story, o
   vídeo do fundo (Movies/frontend.pss), banco de som do front-end, HUD
   separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes

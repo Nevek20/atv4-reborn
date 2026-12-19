@@ -80,16 +80,26 @@ TEXTURAS = {
                                "UI_PS2/FrontEnd/Textures/fex_new/new_buttons_4bit_en_GB.bed"),
     "FONT_LARGE": ("Fonts/FE_FontLarge.bog", "Fonts/FE_FontLarge.bed"),
 }
-DOCS_FE = {"Common": "other/16589_bloco.bin", "Main": "other/16591_bloco.bin",
-           "Single": "other/16597_bloco.bin", "Options": "other/16596_bloco.bin"}
+DOCS_FE = {"Common": "other/16589_bloco.bin", "Garage": "other/16590_bloco.bin",
+           "Main": "other/16591_bloco.bin", "Single": "other/16597_bloco.bin",
+           "Options": "other/16596_bloco.bin"}
 CAMADAS_FE = [("Common", n) for n in ("LAYER_FIXED", "LAYER_BACKGROUND", "LAYER_MOVING_SPRITE_BGROUND",
                                       "LAYER_MOVING_SPRITE_FGROUND", "LAYER_HISTORY", "LAYER_SELECTOR",
                                       "LAYER_INFO_BOX", "LAYER_TIPS", "LAYER_BUTTON_DPAD", "LAYER_NET_ICON")] + \
     [("Main", "LAYER_PRESS_START"), ("Main", "LAYER_MAIN_MENU"), ("Single", "LAYER_SINGLE_PLAYER"),
-     ("Single", "LAYER_SINGLE_EVENTS"), ("Single", "LAYER_PRE_RACE"), ("Options", "LAYER_OPTIONS")]
+     ("Single", "LAYER_SINGLE_EVENTS"), ("Single", "LAYER_PRE_RACE"), ("Options", "LAYER_OPTIONS"),
+     # Garagem (o exe carrega "Frontend\\Garage.fex" em 0x1190e0): a de entrada
+     # (cGarageMainState), a do veículo (cVehicleMainState, com as 3 barras), a
+     # do piloto (cRiderMainState) e a de trocar de veículo (cChangeVehicleState,
+     # com custo, créditos e o cadeado)
+     ("Garage", "LAYER_GARAGE_MAIN"), ("Garage", "LAYER_VEHICLE_MAIN"),
+     ("Garage", "LAYER_RIDER_MAIN"), ("Garage", "LAYER_CHANGE_VEHICLE")]
 # nomes dos ID_/LAYER_/REF_ que o .fex só traz em hash (do exe)
 FE_TEXTURAS = {
     "BG_TEMP2": ("UI_PS2/FrontEnd/Textures/fex_new/BG_TEMP2.bog", None),
+    # cadeado do Trocar de Veículo (ID_STATUS_SPRITE_SMALL / ID_LOCK_SPRITE: caixa "locked")
+    "shop_locks": ("UI_PS2/FrontEnd/Textures/fex_new/shop_locks.bog",
+                   "UI_PS2/FrontEnd/Textures/fex_new/shop_locks.bed"),
     "atv4_SplashScr": ("UI_PS2/FrontEnd/Textures/fex_new/atv4_SplashScr.bog", None),
     "new_selector": ("UI_PS2/FrontEnd/Textures/fex_new/new_selector.bog", None),
     "tire_icons": ("UI_PS2/FrontEnd/Textures/fex_new/tire_icons.bog", "UI_PS2/FrontEnd/Textures/fex_new/tire_icons.bed"),
@@ -125,7 +135,10 @@ FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER
              "RACE", "SUPERCROSS", "RALLYCROSS", "NATIONAL", "FREESTYLE", "CIRCUIT", "P2P", "SPONSOR", "HEAD2HEAD",
              "HILLCLIMB", "TREASURE", "SCOREHEADER_LAPS", "Best_Stunt_Score", "Weather", "Track_Surface",
              "WEATHER_SNOWING", "WEATHER_SUN", "WEATHER_OVERCAST", "WEATHER_CLOUDY", "WEATHER_STORMY",
-             "WEATHER_INDOORS", "WEATHER_SUNSET", "WEATHER_SUNRISE", "WEATHER_NIGHT", "WEATHER_RAIN"]
+             "WEATHER_INDOORS", "WEATHER_SUNSET", "WEATHER_SUNRISE", "WEATHER_NIGHT", "WEATHER_RAIN",
+             # Garagem (cGarageMainState, cVehicleMainState, cRiderMainState, cChangeVehicleState)
+             "RIDER", "CHANGE_VEHICLE", "UPGRADE", "TUNE_AND_SETUP", "PAINT_SHOP", "LOGOS", "CHANGE_RIDER",
+             "GEAR", "COST", "CREDITS", "Vehicle_locked", "INSUFFICIENT_FUNDS"]
 
 
 def textos_pistas():
