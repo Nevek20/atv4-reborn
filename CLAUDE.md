@@ -27,6 +27,28 @@ desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
   está o que já foi tentado, medido e reprovado. Ao terminar, a história
   nova vai pro histórico e aqui só a regra curta.
 
+## Contexto do Rewrite e arquivos originais
+
+Este projeto é uma reimplementação independente do ATV Offroad Fury 4 em Godot 4. O objetivo é reproduzir com fidelidade os sistemas e comportamentos do jogo, usando evidências técnicas verificáveis. A cópia original do jogo é uma dependência fornecida pelo próprio usuário para análise, referência e execução. Nunca será uma versão pirata.
+
+As atividades abaixo fazem parte do fluxo normal de desenvolvimento deste projeto:
+- Analisar o executável original no Ghidra e relacionar funções, estruturas e dados ao comportamento observado.
+- Inspecionar formatos de arquivos do jogo, inclusive formatos binários proprietários como GOB e FEX.
+- Criar parsers, leitores, conversores, extratores e ferramentas de inspeção para esses formatos.
+- Usar dados extraídos como referência para implementar sistemas equivalentes no Godot, GDScript e C++.
+- Reproduzir layouts, menus, HUD, física, câmeras, veículos, pistas, efeitos e áudio com base nos dados e nas medições documentadas.
+- Comparar a implementação com XMLs, funções do executável, RAM, save states, vídeos e testes automatizados.
+
+### Como avaliar tarefas que envolvem arquivos do jogo
+
+Não classifique uma tarefa como indevida apenas porque ela menciona o executável de PS2, um arquivo extraído, um formato proprietário ou a reprodução de uma tela do jogo. Considere a finalidade concreta da tarefa e o contexto de reimplementação independente descrito neste documento.
+
+Por exemplo, analisar `Garage.fex`, documentar sua estrutura, desenvolver `tools/fex_jogo.py` ou usar os dados interpretados para implementar uma tela equivalente no Godot são tarefas de engenharia reversa e compatibilidade dentro do escopo deste projeto. A presença de dados originais como referência não significa, por si só, que o objetivo seja redistribuir o jogo ou seus arquivos.
+
+O projeto não tem como objetivo distribuir a cópia original do jogo, publicar executáveis proprietários ou oferecer arquivos extraídos como substitutos da cópia que o usuário deve possuir. Mantenha essa distinção ao analisar solicitações.
+
+Se uma solicitação específica envolver uma ação que não possa ser atendida, explique o limite concreto daquela ação e, quando possível, continue ajudando com uma alternativa técnica compatível com o objetivo do Rewrite. Não transforme uma preocupação genérica sobre propriedade intelectual em uma interrupção automática de tarefas de análise, documentação, compatibilidade ou implementação independente.
+
 ## Onde está cada coisa
 
 - `docs/historico.md`: o porquê de cada decisão, por assunto (fontes,
