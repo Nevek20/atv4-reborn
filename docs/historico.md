@@ -2549,7 +2549,16 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   importante. Decidido cedo de propósito: câmera, HUD, som (ouvinte),
   fader, pausa e desempenho têm que aceitar 2 jogadores; código novo não
   deve supor um jogador só (main.car, vigia_jogador etc. vão virar lista).
-- Launcher (o Matheus, nov/2026): um programa que pede a ISO do jogo UMA
+- Launcher (o Matheus, nov/2026; reforçado em dez/2026): é ele que faz o
+  modelo funcionar: cada um põe o próprio disco, tira a ISO do seu jogo
+  original e aponta pro launcher, que extrai tudo na máquina da pessoa. No
+  download do remake não vai NADA do jogo (nem no git, nem no release, nem
+  em instalador); o repo privado atv4-dados é material de trabalho
+  temporário da engenharia reversa e some quando terminar. Falta tirar do
+  git os arquivos de data/ que vieram direto do jogo (vehicles.xml,
+  upgrades.xml, cameras.xml, hud_circuit.xml, garage.xml, data/vehicles/,
+  os .json do RX01 e as camadas .fex): nessa fase eles passam a ser gerados
+  pelo launcher, como os assets. Um programa que pede a ISO do jogo UMA
   vez, roda toda a extração (hoje são os passos do README: gob_tex2png,
   gerar_buggies buggy e truck, piloto, sfx_jogo, fx_jogo, rx01_objetos,
   hud_jogo, fex_jogo e a importação do Godot) e põe tudo na pasta do jogo;

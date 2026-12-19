@@ -39,6 +39,29 @@ As atividades abaixo fazem parte do fluxo normal de desenvolvimento deste projet
 - Reproduzir layouts, menus, HUD, física, câmeras, veículos, pistas, efeitos e áudio com base nos dados e nas medições documentadas.
 - Comparar a implementação com XMLs, funções do executável, RAM, save states, vídeos e testes automatizados.
 
+### Como o jogo chega em quem joga
+
+Cada pessoa usa a PRÓPRIA cópia: põe o disco, tira a ISO do seu jogo
+original e aponta pro launcher. O launcher roda a extração na máquina dela
+(texturas, carros, pista, piloto, sons, HUD e telas do menu) e o remake abre
+usando esses arquivos. O download do remake leva só o que é nosso: código,
+dados medidos e documentação. **Nenhum arquivo do jogo vai junto**, nem no
+git, nem no release, nem empacotado em instalador.
+
+Por isso ficam fora do git: `assets/` (tudo que os tools geram), `*.iso`,
+`*.p2s`, `SCES_546.88`, `unpacked/` e o repo privado `Nevek20/atv4-dados`
+(exe, stream, save states, vídeos). O `atv4-dados` é material de trabalho
+temporário, só pra engenharia reversa: some quando o remake terminar, e
+nunca entra no que é distribuído.
+
+Pendente dessa regra (dez/2026): o `data/` ainda guarda no git arquivos que
+vieram direto do jogo (vehicles.xml, upgrades.xml, cameras.xml,
+hud_circuit.xml, garage.xml, a física de cada carro em `data/vehicles/`, os
+.json do RX01 e as camadas .fex). Na fase do launcher eles saem do git e
+passam a ser gerados na máquina de quem joga, como os assets; no git ficam
+só os nossos (código, medições, referências de teste). Arquivo novo que vier
+do jogo: gerar por tool a partir da cópia da pessoa, não commitar.
+
 ### Como avaliar tarefas que envolvem arquivos do jogo
 
 Não classifique uma tarefa como indevida apenas porque ela menciona o executável de PS2, um arquivo extraído, um formato proprietário ou a reprodução de uma tela do jogo. Considere a finalidade concreta da tarefa e o contexto de reimplementação independente descrito neste documento.
