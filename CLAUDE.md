@@ -593,7 +593,11 @@ Front-end (menu/frontend.gd, teste_frontend)
   setas pré-visualizam, X grava), Logos (áreas + FreeCam, "1st"...) e as
   linhas do Piloto. Índice de texto do exe = linha do 15205_en.txt (do 0).
   Salvam no oficina.json (a mesma coisa da tecla O). Grade, miniaturas e
-  quebra de linha (mFlags 0x01) são NOSSAS até o save state.
+  quebra de linha (mFlags 0x01) são NOSSAS até o save state. Luz do
+  veículo no menu = vitrine_luz (NOSSO, luz de estúdio; modo fiel = as luzes
+  do GARAGE.xml): verniz só em buggy e truck (no plástico do ATV prateava),
+  céu só pro reflexo (como ambiente clareava os pneus), rodas fora do
+  contorno. Conferir luz no Forward+ (lavapipe), não no xvfb.
 - Fundo da Single Events e da pré-corrida = foto da pista (cDOTrackSelect:
   NonFenderTextures/Tracks/<nível>_A e _B, 2 x 2 NDC cada em -s e 2 - s, vai
   e volta a 0.05/s, fade 4/s; RAM do 07). Pré-corrida (menu/vitrine.gd,

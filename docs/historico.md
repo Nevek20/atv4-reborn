@@ -6013,6 +6013,34 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   3D na vitrine (cena RIDER, keyframes Gender, Hair... Gear, Helmet...),
   o desenho dos logos do piloto, a entrada de texto do NAME.
 
+### Luz de estúdio na vitrine (vitrine_luz, dez/2026)
+
+- O Matheus, pelas prints das telas da garagem: "a iluminação dos veículos
+  estão esquisitas, pode fazer algo bonito?". As prints eram do xvfb
+  (OpenGL Compatibility, outra conta de cor); no Forward+ (lavapipe, o
+  renderizador do PC) o carro também saía chapado: os números do GARAGE.xml
+  (LightAmbient 0.4, uma direcional LightBrightness e a da câmera
+  CameraLightBrightness) são da luz por vértice do PS2 e no Godot ficam sem
+  volume, sem brilho e sem sombra.
+- Melhoria NOSSA vitrine_luz (menu/vitrine.gd _estudio; MODO_FIEL ou
+  MELHORIAS_OFF=vitrine_luz = a do jogo): a luz principal fica na direção do
+  jogo (LightPos / LightHeight) x 1.4, morna, com sombra macia (angular 3°);
+  a da câmera vira preenchimento (x 0.35); uma luz de contorno atrás do
+  veículo (0.45); o ambiente é o LightAmbient do jogo; um céu de estúdio só
+  pro reflexo (softbox em cima, horizonte escuro); tonemap filmic; SSAO;
+  sombra redonda no chão (o chão da vitrine é invisível). Pintura: buggy e
+  truck com verniz (roughness 0.55, clearcoat 0.25); ATV e moto acetinados
+  (0.65, sem verniz). Resto fosco (specular 0.3); rodas sem reflexo e fora
+  da luz de contorno (camada visual 2).
+- O que foi tentado e não serviu: céu como luz ambiente (clareava a lama dos
+  pneus e azulava o branco com o céu frio); contorno e preenchimento frios
+  (pneus e teto azuis); verniz no ATV (o plástico preto ficava prateado: o
+  clearcoat dá um brilho cinza em cima do preto); contorno forte (borda
+  branca). Diagnóstico: ESTUDIO_SEM=sombra,ssao,verniz,contorno,filmic,reflexo.
+- Prints no lavapipe: apt-get install mesa-vulkan-drivers, VK_ICD_FILENAMES
+  do lvp e ESPERA=20 (o carro monta devagar; 5 prints em paralelo bagunçam
+  o tempo da câmera).
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

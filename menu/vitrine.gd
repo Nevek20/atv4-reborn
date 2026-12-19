@@ -25,6 +25,14 @@ extends SubViewport
 ##   - aparece e some a 3/s.
 ##   - o veículo fica com a origem do modelo em y = HeightAboveGround da
 ##     tabela Vehicles (0x3dc0d0 acha a linha, 0x3dc3d0 põe no Y).
+## Luz de estúdio (NOSSO, melhoria vitrine_luz; o Matheus pediu: "a
+## iluminação dos veículos estão esquisitas, pode fazer algo bonito?"): os
+## números do GARAGE.xml são da conta do PS2 (luz por vértice); no Godot
+## saíam chapados, sem volume. Fica a direção da luz do jogo, com sombra
+## macia, uma luz de contorno atrás do veículo, o reflexo de um céu de
+## estúdio (o ambiente é o do jogo), tonemap filmic, SSAO, verniz na pintura
+## e a sombra no chão.
+## No modo fiel volta a do jogo.
 ## NOSSO: o carro é o do jogo montado pelo car.gd (pintura e peças da oficina),
 ## assentado na física num chão invisível com o giro travado (no jogo a pose
 ## das rodas vem da tabela Vehicles: FrontSuspension, RearSuspension e os
@@ -36,6 +44,15 @@ const Main := preload("res://main.gd")
 const Car := preload("res://carro/car.gd")
 const Pecas := preload("res://carro/dados/pecas.gd")
 const Pintura := preload("res://carro/visual/pintura.gd")
+const Melhorias := preload("res://melhorias.gd")
+# luz de estúdio (vitrine_luz, NOSSO): energia em cima da do GARAGE.xml
+const ESTUDIO_CHAVE := Color(1.0, 0.95, 0.88)   # a luz do jogo, morna
+const ESTUDIO_CHAVE_K := 1.4
+const ESTUDIO_CAM_K := 0.35                      # a da câmera vira só um preenchimento
+const ESTUDIO_CONTORNO := Color(1.0, 0.98, 0.95) # atrás do veículo (fria deixava pneu e branco azuis)
+const ESTUDIO_CONTORNO_E := 0.45
+const ESTUDIO_AMB_E := 1.0                       # x o LightAmbient do jogo
+const ESTUDIO_SOMBRA_A := 0.65                   # a sombra do chão no meio
 # câmera do render: zoom 1 (0x2e0c40) e o aspecto (alt/larg do retângulo)/(4/3):
 # a meia-largura fica 0.5 / zoom (na tela 4:3 a meia-altura dá os 0.375 da
 # câmera da corrida); no retângulo alto da cena a vertical abre (~63° no ATV)
@@ -63,6 +80,9 @@ var vel_giro := 0.0              # 0x3a da câmera
 var cam: Camera3D
 var _sol: DirectionalLight3D
 var _luz_cam: DirectionalLight3D
+var _contorno: DirectionalLight3D               # luz de contorno (vitrine_luz)
+var _sombra: MeshInstance3D                     # sombra no chão (vitrine_luz)
+var _ceu: Sky
 var _amb: Environment
 var _cam := {}                   # h, lx, ly, r, p de agora
 var _de := {}                    # o keyframe do começo da transição
@@ -100,6 +120,13 @@ func _ready() -> void:
 	add_child(_sol)
 	_luz_cam = DirectionalLight3D.new()
 	add_child(_luz_cam)
+	_contorno = DirectionalLight3D.new()
+	_contorno.light_energy = 0.0
+	_contorno.light_cull_mask = 0xFFFFF & ~(1 << (CAMADA_RODA - 1))
+	add_child(_contorno)
+	_sombra = MeshInstance3D.new()
+	_sombra.visible = false
+	add_child(_sombra)
 	# chão invisível pro carro assentar (NOSSO)
 	var chao := StaticBody3D.new()
 	chao.collision_layer = 0xFFFFFFFF
@@ -250,6 +277,7 @@ func pneu_3d(malha_path: String) -> void:
 		_pneu_de = malha_path
 		_carregar_pneu(malha_path)
 	# a luz do pneu (NOSSO, a de antes): ambiente 0.55 e uma de cima, à esquerda
+	_estudio(false)
 	_amb.ambient_light_color = Color(0.55, 0.55, 0.55)
 	_amb.ambient_light_energy = 1.0
 	_sol.rotation_degrees = Vector3(-35, 30, 0)
@@ -318,6 +346,143 @@ func _luzes() -> void:
 	var ang := 2.0 * PI * float(cena.get("LightPos", 0.0))
 	var de := _jogo(Vector3(sin(ang), float(cena.get("LightHeight", 2.0)), cos(ang)))
 	_sol.look_at_from_position(de, _alvo_luz(), Vector3.UP if absf((_alvo_luz() - de).normalized().y) < 0.99 else Vector3.FORWARD)
+	_estudio(Melhorias.ligada("vitrine_luz") and modo == "veiculo")
+
+
+## a luz de estúdio (vitrine_luz) por cima da do jogo; false = a do jogo pura
+func _estudio(liga: bool) -> void:
+	_sol.shadow_enabled = liga
+	_contorno.light_energy = 0.0
+	_sombra.visible = false
+	_amb.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	_amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	_amb.ssao_enabled = false
+	_sol.light_color = Color.WHITE
+	_luz_cam.light_color = Color.WHITE
+	if not liga:
+		return
+	var sem := OS.get_environment("ESTUDIO_SEM").split(",")   # diagnóstico: sombra, ssao, verniz, fosco, contorno, filmic, reflexo
+	_sol.light_color = ESTUDIO_CHAVE
+	_sol.light_energy *= ESTUDIO_CHAVE_K
+	_sol.light_angular_distance = 3.0              # sombra macia
+	_sol.shadow_blur = 1.5
+	_sol.directional_shadow_max_distance = 20.0
+	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_luz_cam.light_energy *= ESTUDIO_CAM_K
+	_luz_cam.light_color = Color(1.0, 1.0, 1.0)
+	_contorno.light_color = ESTUDIO_CONTORNO
+	_contorno.light_energy = 0.0 if "contorno" in sem else ESTUDIO_CONTORNO_E
+	_sol.shadow_enabled = not "sombra" in sem
+	# o céu só pro REFLEXO (um softbox claro em cima, horizonte escuro): como
+	# luz ambiente ele clareava a lama dos pneus e o horizonte claro deixava o
+	# plástico preto do ATV cromado. O ambiente fica o do jogo (LightAmbient)
+	if _ceu == null:
+		var m := ProceduralSkyMaterial.new()
+		m.sky_top_color = Color(0.62, 0.61, 0.6)
+		m.sky_horizon_color = Color(0.3, 0.3, 0.3)
+		m.sky_curve = 0.25
+		m.ground_horizon_color = Color(0.22, 0.21, 0.2)
+		m.ground_bottom_color = Color(0.08, 0.08, 0.08)
+		m.sun_angle_max = 0.0
+		_ceu = Sky.new()
+		_ceu.sky_material = m
+	_amb.sky = _ceu
+	_amb.ambient_light_energy = ESTUDIO_AMB_E
+	_amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if "reflexo" in sem else Environment.REFLECTION_SOURCE_SKY   # vale com o fundo transparente
+	_amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR if "filmic" in sem else Environment.TONE_MAPPER_FILMIC
+	_amb.tonemap_exposure = 1.0
+	_amb.ssao_enabled = not "ssao" in sem
+	_amb.ssao_radius = 0.6
+	_amb.ssao_intensity = 1.6
+	if carro and is_instance_valid(carro):
+		if not "verniz" in sem:
+			_verniz(carro)
+		_sombra_chao(carro)
+
+
+## verniz na pintura e o resto fosco (os materiais são do carro da vitrine:
+## o car.gd duplica os do modelo). Rodas: sem reflexo e fora da luz de
+## contorno (a roda é de 2 lados e os cravos são caixas abertas: a face de
+## dentro acendia e o pneu ficava branco)
+const CAMADA_RODA := 2                          # camada visual das rodas (a luz de contorno não pega)
+
+
+func _verniz(c) -> void:
+	if c.get_meta("verniz", false):
+		return
+	c.set_meta("verniz", true)
+	var pint: Array = c.get("_mats_pintura") if c.get("_mats_pintura") != null else []
+	# buggy e truck: lataria pintada com verniz. ATV e moto: carenagem de
+	# plástico, acetinada (com verniz o plástico preto ficava prateado)
+	var plastico := classe in ["ATV", "Bike"]
+	for m in pint:
+		if m is StandardMaterial3D:
+			m.roughness = 0.65 if plastico else 0.55
+			m.clearcoat_enabled = not plastico
+			m.clearcoat = 0.25
+			m.clearcoat_roughness = 0.3
+	var rodas := {}
+	for w in (c.get("wheels") if c.get("wheels") != null else []):
+		var no = w.get("pivot") if w is Dictionary else null
+		if no is Node:
+			for mi in (no as Node).find_children("*", "MeshInstance3D", true, false):
+				rodas[mi] = true
+	for mi in c.find_children("*", "MeshInstance3D", true, false):
+		var malha: Mesh = (mi as MeshInstance3D).mesh
+		if malha == null:
+			continue
+		var roda := rodas.has(mi)
+		if roda:
+			(mi as MeshInstance3D).layers = 1 << (CAMADA_RODA - 1)
+		for i in malha.get_surface_count():
+			var m = (mi as MeshInstance3D).get_active_material(i)
+			if not m is StandardMaterial3D or m in pint:
+				continue
+			var tx: Texture2D = (m as StandardMaterial3D).albedo_texture
+			var aro := tx != null and (tx.resource_path.get_file().contains("ALLOY") or tx.resource_path.get_file().contains("IG_WHEEL"))
+			(m as StandardMaterial3D).metallic_specular = (0.4 if aro else 0.0) if roda else 0.3
+
+
+## a sombra no chão (NOSSO): uma mancha redonda escura do tamanho do veículo
+## (o chão é invisível; sombra de verdade precisaria dele)
+func _sombra_chao(c) -> void:
+	var caixa := AABB()
+	var primeiro := true
+	for vi in c.find_children("*", "MeshInstance3D", true, false):
+		if not (vi as MeshInstance3D).is_visible_in_tree() or (vi as MeshInstance3D).mesh == null:
+			continue
+		var bb: AABB = (vi as MeshInstance3D).global_transform * (vi as MeshInstance3D).get_aabb()
+		caixa = bb if primeiro else caixa.merge(bb)
+		primeiro = false
+	if primeiro:
+		return
+	if _sombra.mesh == null:
+		var q := QuadMesh.new()
+		q.orientation = PlaneMesh.FACE_Y
+		_sombra.mesh = q
+		var g := Gradient.new()
+		g.set_color(0, Color(0, 0, 0, ESTUDIO_SOMBRA_A))
+		g.set_color(1, Color(0, 0, 0, 0))
+		g.add_point(0.55, Color(0, 0, 0, ESTUDIO_SOMBRA_A * 0.6))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(0.5, 0.0)
+		gt.width = 128
+		gt.height = 128
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.albedo_texture = gt
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.disable_receive_shadows = true
+		_sombra.material_override = mat
+		_sombra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	(_sombra.mesh as QuadMesh).size = Vector2(caixa.size.x * 1.35, caixa.size.z * 1.3)
+	_sombra.global_position = Vector3(caixa.get_center().x, 0.004, caixa.get_center().z)
+	_sombra.visible = true
 
 
 func _alvo_luz() -> Vector3:
@@ -431,6 +596,10 @@ func _posicionar() -> void:
 	var d := (pos - alvo).rotated(Vector3.UP, -float(_cam.get("lx", 0.0)))
 	cam.look_at_from_position(pos, pos - d, Vector3.UP)
 	_luz_cam.look_at_from_position(pos, _alvo_luz(), Vector3.UP)
+	if _contorno.light_energy > 0.0:
+		# do lado oposto da câmera e de cima: acende a borda do veículo
+		var oposto := _alvo_luz() + Vector3(alvo.x - pos.x, 0.0, alvo.z - pos.z).normalized() * 3.0 + Vector3(0, 3.5, 0)
+		_contorno.look_at_from_position(oposto, _alvo_luz(), Vector3.UP)
 
 
 ## pronto pra desenhar (assentado, com alfa)
