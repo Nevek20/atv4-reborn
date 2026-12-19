@@ -75,7 +75,7 @@ const LISTA := {
 	"score_centrado": "SCORE centrado embaixo do rótulo (no PAL sai torto)",
 	"best_lap_alinhado": "\"BEST LAP\" termina junto com o \"Total\"",
 	"tela_larga": "menus na tela larga (16:9): logo do Press Start e foto da pista cobrindo a tela sem esticar, caixas e faixas que encostam na borda do 4:3 indo até a borda da tela, textos que correm (fileira, histórico, dica) até a borda (no jogo é 4:3; no modo fiel fica o 4:3 com faixas pretas)",
-	"vitrine_luz": "menu: o veículo da garagem e da pré-corrida com luz de estúdio (a direção da luz do GARAGE.xml com sombra macia, contorno atrás, reflexo de um céu de estúdio, tonemap filmic, SSAO, verniz na pintura e sombra no chão); no jogo são o ambiente e as 2 luzes do GARAGE.xml na conta do PS2, que no Godot saía chapado",
+	"vitrine_luz": "menu: o veículo da garagem e da pré-corrida com luz de estúdio (a direção da luz do GARAGE.xml com sombra macia, contorno atrás, reflexo de um céu de estúdio, tonemap filmic, MSAA 4x, verniz na pintura e sombra no chão); no jogo são o ambiente e as 2 luzes do GARAGE.xml na conta do PS2, que no Godot saía chapado",
 	"pneu_3d_menu": "pré-corrida: o pneu em 3D, dos 2 lados, girando com o analógico (no jogo é uma foto parada: ID_TIRE_SPRITE com NonFenderTextures/Upgrade/<mFEModel>; no modo fiel volta a foto)",
 	"marcha_r": "HUD do jogo: na ré a caixa da marcha mostra R (no jogo ela não desenha número negativo e fica o que estava: o branco do neutro)",
 }

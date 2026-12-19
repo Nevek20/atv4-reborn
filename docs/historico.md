@@ -6040,6 +6040,30 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
 - Prints no lavapipe: apt-get install mesa-vulkan-drivers, VK_ICD_FILENAMES
   do lvp e ESPERA=20 (o carro monta devagar; 5 prints em paralelo bagunçam
   o tempo da câmera).
+- O Matheus testou: "ta pixelado a roda da moto e do carro". Eram três
+  coisas: a sombra macia (light_angular_distance 3) do Godot é PCSS com
+  ruído e, sem TAA, saía em pontinhos na lataria e nas rodas; a vitrine não
+  tinha antisserrilhado (borda da roda, cravos e raios serrilhados); e o
+  SSAO em meia resolução pixelava os detalhes pequenos. Agora: sombra sem
+  ângulo (blur 1.0), MSAA 4x na vitrine (só com a vitrine_luz), alfa por
+  cobertura nos recortes (cravos, raios da moto) e sem SSAO
+  (ESTUDIO_SEM=ssao_liga liga de volta). Conferido em 1920 x 1080 no
+  lavapipe: saia da frente do buggy sem pontinhos, raios da Racoon lisos.
+
+### Controle desligando = Godot fecha (dez/2026, em aberto)
+
+- O Matheus: "qnd o meu controle desliga o Godot crasha". Suspeitos dele
+  conferidos e descartados: o while da pilha do botoes.gd (o preenchimento
+  do _limpa_miolo marca cada pixel antes de empilhar, termina sempre, e só
+  roda ao montar um ícone, com cache) e o while PAGINAS.has(p) do
+  frontend._historico_de (segue o "volta" até o "start", sem ciclo; só roda
+  no _ready e na volta do jogo). Nenhum script reagia ao controle saindo, e
+  erro de GDScript não derruba o Godot: fechar o processo é coisa nativa
+  (o Godot e o SDL do controle no Windows; o fisica_cpp não lê controle).
+- O botoes.gd agora escuta o joy_connection_changed: escreve "controle N
+  desligou" no log e volta os ícones pro teclado quando não sobra controle.
+  Falta o godot.log do PC dele (%APPDATA%\Godot\app_userdata\<projeto>\logs)
+  com o backtrace do crash.
 
 ## Menu de veículos do Tab (dez/2026)
 

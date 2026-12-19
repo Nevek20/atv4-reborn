@@ -597,7 +597,8 @@ Front-end (menu/frontend.gd, teste_frontend)
   veículo no menu = vitrine_luz (NOSSO, luz de estúdio; modo fiel = as luzes
   do GARAGE.xml): verniz só em buggy e truck (no plástico do ATV prateava),
   céu só pro reflexo (como ambiente clareava os pneus), rodas fora do
-  contorno. Conferir luz no Forward+ (lavapipe), não no xvfb.
+  contorno, MSAA 4x, sombra SEM ângulo e sem SSAO (a macia e o SSAO do
+  Godot pixelavam as rodas). Conferir luz no Forward+ (lavapipe), não no xvfb.
 - Fundo da Single Events e da pré-corrida = foto da pista (cDOTrackSelect:
   NonFenderTextures/Tracks/<nível>_A e _B, 2 x 2 NDC cada em -s e 2 - s, vai
   e volta a 0.05/s, fade 4/s; RAM do 07). Pré-corrida (menu/vitrine.gd,

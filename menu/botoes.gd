@@ -35,6 +35,19 @@ func _ready() -> void:
 	if estilo == "":
 		var j := Input.get_connected_joypads()
 		estilo = de_controle(Input.get_joy_name(j[0])) if not j.is_empty() else "pc"
+	if not Input.joy_connection_changed.is_connected(_controle_mudou):
+		Input.joy_connection_changed.connect(_controle_mudou)
+
+
+## controle ligou / desligou: deixa a linha no log (o Matheus: "quando o
+## controle desliga o Godot crasha"; com ela o godot.log mostra se o crash
+## vem antes ou depois do Godot avisar) e, sem nenhum controle, os ícones
+## voltam pros do teclado
+func _controle_mudou(dispositivo: int, ligado: bool) -> void:
+	print("controle %d %s (%s); ligados: %s" % [dispositivo, "ligou" if ligado else "desligou",
+		Input.get_joy_name(dispositivo), Input.get_connected_joypads()])
+	if not ligado and Input.get_connected_joypads().is_empty() and estilo != "pc":
+		estilo = "pc"
 
 
 func _input(ev: InputEvent) -> void:

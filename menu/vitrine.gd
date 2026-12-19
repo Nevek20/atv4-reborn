@@ -30,8 +30,8 @@ extends SubViewport
 ## números do GARAGE.xml são da conta do PS2 (luz por vértice); no Godot
 ## saíam chapados, sem volume. Fica a direção da luz do jogo, com sombra
 ## macia, uma luz de contorno atrás do veículo, o reflexo de um céu de
-## estúdio (o ambiente é o do jogo), tonemap filmic, SSAO, verniz na pintura
-## e a sombra no chão.
+## estúdio (o ambiente é o do jogo), tonemap filmic, MSAA 4x, verniz na
+## pintura e a sombra no chão.
 ## No modo fiel volta a do jogo.
 ## NOSSO: o carro é o do jogo montado pelo car.gd (pintura e peças da oficina),
 ## assentado na física num chão invisível com o giro travado (no jogo a pose
@@ -360,13 +360,18 @@ func _estudio(liga: bool) -> void:
 	_amb.ssao_enabled = false
 	_sol.light_color = Color.WHITE
 	_luz_cam.light_color = Color.WHITE
+	# antisserrilhado da vitrine (sem ele a borda das rodas e os cravos
+	# ficavam serrilhados, "pixelado" pro Matheus)
+	msaa_3d = Viewport.MSAA_4X if liga else Viewport.MSAA_DISABLED
 	if not liga:
 		return
-	var sem := OS.get_environment("ESTUDIO_SEM").split(",")   # diagnóstico: sombra, ssao, verniz, fosco, contorno, filmic, reflexo
+	var sem := OS.get_environment("ESTUDIO_SEM").split(",")   # diagnóstico: sombra, verniz, contorno, filmic, reflexo (ssao_liga liga o SSAO)
 	_sol.light_color = ESTUDIO_CHAVE
 	_sol.light_energy *= ESTUDIO_CHAVE_K
-	_sol.light_angular_distance = 3.0              # sombra macia
-	_sol.shadow_blur = 1.5
+	# sombra sem ângulo: a macia (PCSS) do Godot é feita com ruído e, sem TAA,
+	# saía em pontinhos na lataria e nas rodas (o "pixelado")
+	_sol.light_angular_distance = 0.0
+	_sol.shadow_blur = 1.0
 	_sol.directional_shadow_max_distance = 20.0
 	_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_luz_cam.light_energy *= ESTUDIO_CAM_K
@@ -392,9 +397,8 @@ func _estudio(liga: bool) -> void:
 	_amb.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED if "reflexo" in sem else Environment.REFLECTION_SOURCE_SKY   # vale com o fundo transparente
 	_amb.tonemap_mode = Environment.TONE_MAPPER_LINEAR if "filmic" in sem else Environment.TONE_MAPPER_FILMIC
 	_amb.tonemap_exposure = 1.0
-	_amb.ssao_enabled = not "ssao" in sem
-	_amb.ssao_radius = 0.6
-	_amb.ssao_intensity = 1.6
+	# SSAO fora: em meia resolução pixelava os detalhes pequenos (cravos, molas)
+	_amb.ssao_enabled = "ssao_liga" in sem
 	if carro and is_instance_valid(carro):
 		if not "verniz" in sem:
 			_verniz(carro)
@@ -439,6 +443,9 @@ func _verniz(c) -> void:
 			var m = (mi as MeshInstance3D).get_active_material(i)
 			if not m is StandardMaterial3D or m in pint:
 				continue
+			if (m as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+				# recorte (cravos, raios da moto) com o MSAA: borda lisa
+				(m as StandardMaterial3D).alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 			var tx: Texture2D = (m as StandardMaterial3D).albedo_texture
 			var aro := tx != null and (tx.resource_path.get_file().contains("ALLOY") or tx.resource_path.get_file().contains("IG_WHEEL"))
 			(m as StandardMaterial3D).metallic_specular = (0.4 if aro else 0.0) if roda else 0.3
