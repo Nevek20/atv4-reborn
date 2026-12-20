@@ -389,6 +389,37 @@ func _estender(r: Rect2, p: Rect2) -> Rect2:
 	return Rect2(x0, p.position.y, x1 - x0, p.size.y)
 
 
+## tela larga (NOSSO): a faixa GIRADA que encosta na borda do 4:3 anda até a
+## borda da tela NO EIXO DELA, não em x: assim o ângulo e a espessura ficam
+## os mesmos e as faixas continuam casando umas nas outras. pts = os 4 cantos
+## já girados (0 e 3 à esquerda, 1 e 2 à direita)
+func _estender_girado(r: Rect2, pts: PackedVector2Array, rot: float) -> PackedVector2Array:
+	if not tela_larga or _cheia.size.x <= _a.size.x:
+		return pts
+	var dir := Vector2(1.0, 0.0).rotated(-rot)
+	if absf(dir.x) < 0.1:
+		return pts
+	if dir.x < 0.0:
+		dir = -dir                       # giro perto de 180°: o eixo é o mesmo
+	# o quad pode vir espelhado (o canto 0 nem sempre é o da esquerda)
+	var lado_e := [0, 3]
+	var lado_d := [1, 2]
+	if pts[0].x > pts[1].x:
+		lado_e = [1, 2]
+		lado_d = [0, 3]
+	if minf(r.position.x, r.end.x) <= -0.98:
+		for i in lado_e:
+			var t := (_cheia.position.x - pts[i].x) / dir.x
+			if t < 0.0:
+				pts[i] += dir * t
+	if maxf(r.position.x, r.end.x) >= 0.98:
+		for i in lado_d:
+			var t := (_cheia.end.x - pts[i].x) / dir.x
+			if t > 0.0:
+				pts[i] += dir * t
+	return pts
+
+
 ## a camada da página (o front-end troca: menu/frontend.gd)
 func _raiz() -> Dictionary:
 	return lay.camadas.get(CAMADA.get(pagina, "LAYER_RESULTS"), {})
@@ -620,10 +651,14 @@ func _sprite(no: Dictionary, r: Rect2, a: float) -> void:
 	# no pai: as 2 cópias da malha que correm têm que esticar juntas). Pela
 	# largura no pai só, a caixa larga dentro de um quadro pequeno (a tabela da
 	# pré-corrida) esticava como se fosse da tela toda
-	var larga := (r.position.x <= -0.98 and r.end.x >= 0.98) or (String(no.get("tipo")) == "sprite_movel"
-		and no.has("rect") and float(no.rect[2]) >= 1.99)
+	var rot := deg_to_rad(float(no.get("mRotation", 0.0)))
+	# faixa girada (o título, 2.86°): esticar só em x achata o ângulo dela e
+	# ela "solta" das vizinhas (o Matheus, na tela larga). Essa fica no 4:3 e
+	# depois estica no EIXO DELA (_estender_girado)
+	var larga := rot == 0.0 and ((r.position.x <= -0.98 and r.end.x >= 0.98)
+		or (String(no.get("tipo")) == "sprite_movel" and no.has("rect") and float(no.rect[2]) >= 1.99))
 	var p := _px(r, larga)
-	if not larga:
+	if not larga and rot == 0.0:
 		p = _estender(r, p)
 	if _medindo != null:
 		sprites_medidos.append([str(no.get("BoxName", "")), p])
@@ -633,7 +668,6 @@ func _sprite(no: Dictionary, r: Rect2, a: float) -> void:
 		var c: Array = no.get(k, no.get("mColour", [1, 1, 1, 1]))
 		cs.append(Color(c[0], c[1], c[2], c[3] * a))
 	var pts := PackedVector2Array([p.position, Vector2(p.end.x, p.position.y), p.end, Vector2(p.position.x, p.end.y)])
-	var rot := deg_to_rad(float(no.get("mRotation", 0.0)))
 	if rot != 0.0:
 		# em volta do hotspot (-1..1 no sprite, y pra cima); no NDC o ângulo
 		# é anti-horário: na tela (y pra baixo) vira -rot
@@ -642,6 +676,7 @@ func _sprite(no: Dictionary, r: Rect2, a: float) -> void:
 		var piv := Vector2(p.position.x + (hx + 1.0) * 0.5 * p.size.x, p.end.y - (hy + 1.0) * 0.5 * p.size.y)
 		for i in 4:
 			pts[i] = piv + (pts[i] - piv).rotated(-rot)
+		pts = _estender_girado(r, pts, rot)
 	var uvs: PackedVector2Array
 	if tx:
 		uvs = PackedVector2Array([Vector2(uv[0], uv[3]), Vector2(uv[2], uv[3]), Vector2(uv[2], uv[1]), Vector2(uv[0], uv[1])])

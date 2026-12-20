@@ -611,6 +611,18 @@ Front-end (menu/frontend.gd, teste_frontend)
   Matheus escolheu). O olhar (0x3dab10) é a DIREÇÃO (0, LookY, 0) -
   Ry(LookX) (pos - (0, LookY, 0)): sem LookX olha pra (0, 2 LookY, 0), não
   pro LookY (RAM do 07; olhando pro LookY o piloto saía sem cabeça).
+- Vitrine: só desenha o render depois de 1 quadro pronto (_quadros; o Godot
+  não limpa a textura e saía lixo da memória de vídeo), e quem muda o
+  tamanho é o tamanho(), nunca o size direto. Trocar de veículo: o pedido
+  monta no quadro SEGUINTE (_pedido/carregando) e enquanto assenta o
+  veículo é SILHUETA preta, como o jogo (0x3d8188 bit 4 -> 0x3df3b8);
+  cache dos 3 últimos montados (ir e voltar não remonta; remontar() limpa),
+  sujeira desligada (garagem é limpa). A prévia do Paint Shop mora no
+  front-end (_previa_cores) e vale quando o carro monta depois.
+- Upgrade: a linha do slot só aparece se o CATÁLOGO (componentes.xml) tem
+  componente dele, como o exe (0x3e8a80 -> FUN_001fa0e8), não pelo
+  upgrades.xml. Por isso BALANCE_CONTROL (BrakeBalanceController, que só tem
+  efeito e nenhum componente) não existe na loja do jogo.
 - Piloto da garagem (vitrine.piloto_cena, teste_frontend_vitrine): cena
   RIDER só com ele (tela do piloto, Paint Shop e Logos do piloto; a
   RIDER_LOGOS do exe não existe no GARAGE.xml, fica a RIDER) e a GARAGE com
@@ -627,6 +639,13 @@ Front-end (menu/frontend.gd, teste_frontend)
   a borda da tela (_estender); caixa do meio fica no lugar do jogo; logo e
   foto da pista cobrem sem esticar (_cobrir); textos que correm cortam na
   tela (_corte). Modo fiel = 4:3 com faixas pretas (_frente).
+  Sprite GIRADO (as faixas do título, 2.86°) NUNCA estica em x: isso achata
+  o ângulo e ela solta das vizinhas. Ele fica no 4:3 e anda no EIXO dele até
+  a borda (_estender_girado): o quad pode vir espelhado (ver pts[0].x x
+  pts[1].x) e o giro pode ser perto de 180° (normalizar dir.x > 0).
+  O render 3D preso na direita (começa dentro do 4:3 e passa da borda, como
+  a pré-corrida) anda a margem toda pra direita; o que cobre os 2 lados
+  (GARAGE, VEHICLE) fica no lugar.
 
 Telas (menu/resultados.gd)
 - Resultados, pausa e confirmação = os .fex do jogo (tools/fex_jogo.py),

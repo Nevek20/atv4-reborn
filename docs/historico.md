@@ -6162,6 +6162,90 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
 - Falta: save state da tela do piloto (enquadramento e rabo) e os logos do
   piloto.
 
+### Ajustes do Matheus na garagem e na tela larga (dez/2026)
+
+Ele testou no PC e apontou 8 coisas; a numeração aqui é a dele.
+
+- (3) e (5) "quando nada fica selecionado, fica essa textura bugada" e "as
+  vezes vc volta e buga tudo": o SubViewport da vitrine era desenhado antes
+  de ter imagem. O Godot não limpa a textura do render ao criar nem ao mudar
+  de tamanho, e o que estava na memória de vídeo aparecia (na print dele
+  dava pra ver até o atlas dos logos). Agora a vitrine conta os quadros que
+  já desenhou (_quadros) e o visivel() só libera com >= 1; mudar de tamanho
+  (tamanho(), no lugar de mexer no size direto) e religar o UPDATE_ALWAYS
+  zeram a conta.
+- (7) "o pneu n muda conforme vc escolhe no menu": a linha TIRES da
+  pré-corrida salvava a peça e limpava o memo, mas não remontava o carro. O
+  pneu é a roda inteira (TYRE_<pneu>_<tamanho>), então agora chama
+  vitrine.remontar() e zera o _vit_tem, como a tela Upgrade já fazia.
+- (6) "mudar a cor do veiculo n funciona como esperado, a cor deveria mudar
+  conforme vc escolhe ela": a prévia existia mas só pegava se o carro já
+  estivesse montado, e com o lag da troca (ponto 8) ele quase nunca estava.
+  Pior: a vitrine nem existe quando o jogador entra no Paint Shop e anda na
+  grade. Agora a cor escolhida fica no front-end (_previa_cores), vai pra
+  vitrine no _vitrine_passo e o _montar_carro já nasce com ela; gravar (X)
+  ou sair da página limpa. Medido em print: andar 5 cores na grade antes do
+  carro existir e ele aparece com a cor certa.
+- (8) "existe um lag absurdo em trocar de veiculos no menu... lag congelando
+  a tela, se colocasse uma demorinha por mim tudo bem, mas congelar é mt
+  ruim". Medido: montar o carro da vitrine leva de 70 a 150 ms (modelo ~45
+  ms, rodas ~15, suspensão + sujeira 20 a 78). Três coisas:
+  1. sujeira fora da vitrine (o veículo da garagem é limpo e o nível é 0:
+     não muda nada na tela e tira até 78 ms);
+  2. cache dos últimos 3 carros montados (CACHE_MAX): ir e voltar num
+     veículo que já apareceu custa 0 ms em vez de 96 a 145 (medido);
+     remontar() joga o cache fora (peça ou pintura nova);
+  3. a montagem vai pro quadro SEGUINTE (_pedido / carregando), pra tela
+     não travar antes de mostrar que está carregando.
+  Enquanto o carro assenta (1.2 s) ele agora aparece como SILHUETA PRETA
+  que vai surgindo, que é o que o jogo faz: o render da garagem desenha por
+  bits (0x3d8188: 1 veículo, 2 piloto, 4 silhueta -> 0x3df3b8) e o vídeo da
+  garagem do Matheus mostra a silhueta aparecendo antes do veículo. Antes a
+  gente escondia o render nesse tempo. A primeira montagem ainda tem um
+  tranco de ~100 ms; o resto do tempo virou animação.
+- BALANCE CONTROL ("o que diabos é um balance control??? n tem isso no
+  jogo"): ele tem razão. A tabela do exe (0x5521a4) tem BALANCE_CONTROL e o
+  0x3e97a8 mapeia o slot pro tipo 0x14, MAS o montador das linhas (0x3e8a80
+  e as irmãs) só põe a linha se o CATÁLOGO tem componente do tipo
+  (FUN_001fa0e8 != 0). O componentes.xml não tem nenhum BrakeBalanceController
+  em classe nenhuma: só o upgrades.xml tem o efeito (Default e Custom, que é
+  o que o Tune usa no FRONT_BIAS / REAR_BIAS). A gente filtrava pelo
+  upgrades.xml e por isso mostrava a linha. Agora o _upg_slots filtra pelo
+  catálogo (catalogo_slots), como o jogo. De quebra o ATV ganhou NERF_BAR e
+  a moto SKID_PLATE e HAND_GUARD no lugar certo.
+- (2) "a parte de cima... por ela ter sido pensado no 4:3 ela meio q se
+  solta e fica torto": as faixas do título são sprites GIRADOS 2.86°
+  (ID_HISTORY_SPRITE e companhia). A tela larga esticava elas em x, o que
+  ACHATA o ângulo (um quad esticado em x e depois girado muda a inclinação
+  da borda), e como só as pontas eram esticadas as peças da mesma faixa
+  ficavam com ângulos diferentes e "soltavam" uma da outra. Agora a faixa
+  girada fica no 4:3 e anda no EIXO DELA até a borda da tela
+  (_estender_girado): o ângulo e a espessura ficam iguais e tudo casa.
+  Dois detalhes que custaram print: o quad pode vir espelhado (o canto 0 nem
+  sempre é o da esquerda: comparar pts[0].x com pts[1].x) e o giro pode ser
+  perto de 180°, o que deixa o eixo apontando pra trás (normalizar dir.x > 0).
+  Sem isso a faixa de baixo não esticava e cortava reto na borda do 4:3.
+- (1) "o carro ta muito pro canto, jogar ele um pouco pra direita... deixar
+  normal quem for jogar no 4:3 e deixar totalmente otimizado pro pessoal q
+  jogar na 16:9": no layout do jogo a caixa do render passa da borda direita
+  do 4:3 (pré-corrida: RenderPos 0.494 + Scale 0.608 = 1.10), ou seja ela é
+  PRESA NA DIREITA. Centrada na tela larga o veículo caía em cima da tabela
+  com a margem sobrando do lado. Agora, na tela larga, o render que começa
+  dentro do 4:3 e passa da borda direita anda a margem inteira pra direita;
+  o que cobre os dois lados (as cenas GARAGE e VEHICLE) fica onde está.
+- (4) foto da peça desalinhando ao trocar de Standard pra Stage: achado o
+  motivo, NÃO fechado. A caixa (ID_COMPONENT_SPRITE do LAYER_UPGRADE_VEHICLE)
+  é quadrada (278.7 px em 640x480) e a gente estica o png 256x256 inteiro
+  nela, que é o que o .fex manda (uv 0,1,1,0 e BoxName 0). O que muda é a
+  ARTE: em cada foto o objeto está num lugar e num tamanho diferentes dentro
+  do 256 (Clutch_Standard tem conteúdo em 57..244 x 26..237, Clutch_Upgrade_01
+  em 0..253 x 4..238), então trocar de peça move e redimensiona o objeto na
+  tela. Pra saber se o jogo faz igual não dá pra usar o Screenshot.png do
+  .p2s: ele é letterboxed (conteúdo em y 60..408 de 480) e a regra do projeto
+  é medir pela RAM. Falta achar a classe do sprite na RAM (como o
+  re/resultados_ram.py faz com o cDOString, vtable 0x588158) e ler o rect
+  dele no save state da Upgrade que o Matheus mandou.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

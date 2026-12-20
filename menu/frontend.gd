@@ -2350,6 +2350,13 @@ func _desenha_vitrine(r: Rect2, a: float) -> void:
 			or _medindo != null:
 		return
 	var dst := _px(filho(r, vitrine.retangulo()))
+	# tela larga (NOSSO): no layout do jogo o render é preso na DIREITA (a
+	# caixa passa da borda do 4:3). Centrado na tela larga ele ficava em cima
+	# da tabela com a margem sobrando do lado (o Matheus: "o carro ta muito
+	# pro canto"). O que cobre os dois lados (a garagem) fica onde está
+	var rr: Array = vitrine.retangulo()
+	if tela_larga and float(rr[0]) > -0.98 and float(rr[0]) + float(rr[2]) >= 0.98:
+		dst.position.x += _cheia.end.x - _a.end.x
 	_vit_px = dst.size
 	if vitrine.visivel():
 		draw_texture_rect(vitrine.get_texture(), dst, false, Color(1, 1, 1, vitrine.alfa * a))
