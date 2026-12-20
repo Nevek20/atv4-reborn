@@ -6,7 +6,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   exit 0
 fi
 
-GODOT_VER="4.7.1"
+GODOT_VER="4.8"
 GODOT_DIR="$HOME/.local/godot"
 GODOT_BIN="$GODOT_DIR/Godot_v${GODOT_VER}-stable_linux.x86_64"
 

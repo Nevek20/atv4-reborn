@@ -301,7 +301,7 @@ python re/exe_util.py SCES_546.88 str NOME | jal 0xENDERECO | words 0xEND 32
 ```
 
 Na nuvem (Claude Code web) o `.claude/hooks/session-start.sh` instala o
-Godot 4.7.1 de Linux, Pillow e zstandard e já deixa `$GODOT` pronto.
+Godot 4.8 de Linux, Pillow e zstandard e já deixa `$GODOT` pronto.
 O projeto roda em Forward+ (padrão) e o xvfb só tem OpenGL (Compatibility,
 conta de cor diferente). Pra ver igual ao PC: `apt-get install -y
 mesa-vulkan-drivers` e rodar com `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`

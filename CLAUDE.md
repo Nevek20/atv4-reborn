@@ -193,7 +193,7 @@ Gerar assets (fora do git; detalhes em docs/comandos.md): tudo de uma vez com
 CL01), `tools/piloto.py`, `tools/hud_jogo.py` (HUD), `tools/fex_jogo.py` (telas do menu).
 
 Na nuvem (Claude Code web) o `.claude/hooks/session-start.sh` instala o
-Godot 4.7.1 de Linux, Pillow e zstandard e já deixa `$GODOT` pronto. O
+Godot 4.8 de Linux, Pillow e zstandard e já deixa `$GODOT` pronto. O
 projeto roda em Forward+ e o xvfb só tem OpenGL (Compatibility, conta de cor
 diferente). Pra ver igual ao PC: `apt-get install -y mesa-vulkan-drivers` e
 rodar com `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json` e
@@ -841,6 +841,6 @@ Lista completa no fim do docs/historico.md. Os principais:
 - IA: manobra do rival: conferir
   na 1ª pista com pulo grande (medir_ia_manobra).
 - Piloto: LOD, nome no menu.
-- Controle desligando congela o Godot (até no editor): bug do SDL do Godot
-  4.5 a 4.7 (godotengine/godot#121539), conserto no 4.8 (PR #120373). Não é
-  nosso: não caçar no projeto. Quando o 4.8 sair, testar numa cópia.
+- Controle desligando congelava o Godot (até no editor): bug do SDL do
+  Godot 4.5 a 4.7 (godotengine/godot#121539). O projeto está no 4.8 (SDL
+  3.4.20, dez/2026); se voltar a congelar, é do Godot, não caçar no projeto.

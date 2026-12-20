@@ -6086,6 +6086,22 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   travar. Até o 4.8: fechar o jogo antes de desligar o controle (ou tirar o
   desligar sozinho dele) e testar o 4.8 numa CÓPIA do projeto quando sair.
 
+### Godot 4.8 (dez/2026)
+
+- O Matheus: "saiu a 4.8, quer atualizar junto cmg?". Testado numa cópia
+  antes de trocar: o 4.8 traz o SDL 3.4.20 (o 4.7 tinha o 3.2.28; o
+  thirdparty/README.md da tag 4.8-stable), com o conserto do controle
+  desligando (#121539). Import limpo (nenhum erro, nenhum arquivo do git
+  reescrito, nem abrindo o editor). A física em C++ (godot-cpp 4.5,
+  compatibility_minimum 4.5) carrega. O padrão da física 3D continua a do
+  Godot (o DEFAULT do projeto = GodotPhysics3D no código do 4.8; o Jolt não
+  virou padrão de quem não escolhe).
+- rodar_tudo no 4.8: 57 ok, as mesmas 2 FALHA dos sons da nuvem, nenhum
+  teste piorou. rodar_testes: números IGUAIS ao 4.7.1 (Renegade 0-99 3.8 s
+  e 220 km/h, Sphinx 5.7 s, speedrun com no máximo 2.6 mph do vídeo).
+  Vitrine (Forward+, lavapipe): diferença média 0.05 em 255 por pixel.
+- Trocado: o hook da nuvem instala o 4.8 e o project.godot diz 4.8.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma
