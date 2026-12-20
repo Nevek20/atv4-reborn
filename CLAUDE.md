@@ -843,4 +843,5 @@ Lista completa no fim do docs/historico.md. Os principais:
 - Piloto: LOD, nome no menu.
 - Controle desligando congelava o Godot (até no editor): bug do SDL do
   Godot 4.5 a 4.7 (godotengine/godot#121539). O projeto está no 4.8 (SDL
-  3.4.20, dez/2026); se voltar a congelar, é do Godot, não caçar no projeto.
+  3.4.20, dez/2026; o Matheus confirmou no PC que não trava mais); se
+  voltar a congelar, é do Godot, não caçar no projeto.

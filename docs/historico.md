@@ -6101,6 +6101,8 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   e 220 km/h, Sphinx 5.7 s, speedrun com no máximo 2.6 mph do vídeo).
   Vitrine (Forward+, lavapipe): diferença média 0.05 em 255 por pixel.
 - Trocado: o hook da nuvem instala o 4.8 e o project.godot diz 4.8.
+- O Matheus atualizou o PC pro 4.8 (dez/2026): "controle não trava mais".
+  Caso do controle fechado.
 
 ## Menu de veículos do Tab (dez/2026)
 
