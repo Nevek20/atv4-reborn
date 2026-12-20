@@ -151,7 +151,8 @@ def main():
     ap.add_argument("--saida", default=os.path.join(RAIZ, "kit_blender"))
     ap.add_argument("--blender", default="")
     a = ap.parse_args()
-    godot = os.environ.get("GODOT")
+    import godot_caminho
+    godot = godot_caminho.achar()
     if not godot:
         sys.exit("falta o GODOT (set GODOT=...)")
     tmp = tempfile.mkdtemp(prefix="kit_blender_")

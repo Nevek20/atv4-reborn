@@ -4,7 +4,7 @@ rodar_testes.py
 Roda o tests/flattest.tscn no Godot sem tela e resume o resultado.
 
 Precisa do Godot de console no PATH ou na variável GODOT, ex. (cmd):
-    set GODOT=C:\\Godot\\Godot_v4.7-stable_win64_console.exe
+    set GODOT=C:\\Godot\\Godot_v4.8-stable_win64_console.exe
 
 Uso (na pasta do projeto):
     python tests/rodar_testes.py                 # aceleração dos 3 carros + referências
@@ -31,6 +31,9 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import godot_caminho  # noqa: E402  (acha o Godot: GODOT, o mais novo da pasta dele, ou o PATH)
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.dirname(AQUI)
 LINHA = re.compile(r"t=\s*([\d.]+) v=\s*(-?[\d.]+)km/h g=(\S+) rpm=\s*(\d+) cl=([\d.]+) thr=([\d.]+)"
@@ -46,10 +49,10 @@ LIM_SPHINX_MPH = 3.0
 
 
 def rodar(sc, veh, extra):
-    godot = os.environ.get("GODOT", "godot")
-    if not shutil.which(godot) and not os.path.isfile(godot):
+    godot = godot_caminho.achar()   # achou outro: grava no GODOT, o aviso sai uma vez só
+    if not godot:
         sys.exit("Não achei o Godot (%s). No cmd, antes de rodar:\n"
-                 "  set GODOT=C:\\caminho\\Godot_v4.x-stable_win64_console.exe" % godot)
+                 "  set GODOT=C:\\caminho\\Godot_v4.x-stable_win64_console.exe" % os.environ.get("GODOT", "godot"))
     env = dict(os.environ, SC=sc, VEH=str(veh), LDT=extra.get("ldt", "0.05"))
     for k in ("tune", "mu", "st", "amort", "hz"):
         if extra.get(k):

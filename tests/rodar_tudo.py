@@ -24,7 +24,7 @@ mudança grande e compare.
     assets, um caminho errado no código também cai aqui.
 
 Precisa do Godot de console no PATH ou na variável GODOT, ex. (cmd):
-    set GODOT=C:\\Godot\\Godot_v4.7-stable_win64_console.exe
+    set GODOT=C:\\Godot\\Godot_v4.8-stable_win64_console.exe
 Uso (na pasta do projeto):
     python tests/rodar_tudo.py                  :: os de conferência, em paralelo
     python tests/rodar_tudo.py --relatorios     :: + os relatórios e o rodar_testes
@@ -42,6 +42,9 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools"))
+import godot_caminho  # noqa: E402  (acha o Godot: GODOT, o mais novo da pasta dele, ou o PATH)
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(PROJ, "tests")
@@ -78,10 +81,10 @@ SEM_ASSETS_RE = re.compile(r"[Rr]ode o? ?(tools/)?\w+\.py|docs/assets\.md|"
 
 
 def godot() -> str:
-    g = os.environ.get("GODOT", "godot")
-    if not shutil.which(g) and not os.path.isfile(g):
+    g = godot_caminho.achar()
+    if not g:
         sys.exit("[!] não achei o Godot (%s). Ponha no PATH ou:\n"
-                 "  set GODOT=C:\\caminho\\Godot_v4.x-stable_win64_console.exe" % g)
+                 "  set GODOT=C:\\caminho\\Godot_v4.x-stable_win64_console.exe" % os.environ.get("GODOT", "godot"))
     return g
 
 

@@ -6103,6 +6103,10 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
 - Trocado: o hook da nuvem instala o 4.8 e o project.godot diz 4.8.
 - O Matheus atualizou o PC pro 4.8 (dez/2026): "controle não trava mais".
   Caso do controle fechado.
+- No PC o rodar_tudo parou: a variável GODOT dele ainda apontava pro exe do
+  4.7.2, que saiu da pasta. tools/godot_caminho.py: com o GODOT apontando
+  pra um arquivo que não existe mais, os scripts pegam o Godot de console
+  mais novo da mesma pasta (ou de uma subpasta) e avisam o setx.
 
 ## Menu de veículos do Tab (dez/2026)
 

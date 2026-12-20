@@ -13,6 +13,9 @@ medidas e diagnósticos e `tests/gravar/` o que grava vídeo, som ou arquivo
 ```
 :: testes de física (precisa do Godot de console)
 set GODOT=C:\caminho\Godot_v4.x-stable_win64_console.exe
+:: GODOT apontando pra um exe que sumiu (atualizou o Godot): rodar_tudo, rodar_testes,
+:: montar_assets e kit_blender pegam o Godot de console mais novo da mesma pasta (ou de
+:: uma subpasta) e avisam o setx pra fixar (tools/godot_caminho.py)
 python tests/rodar_testes.py                  :: aceleração dos 3 carros
 python tests/rodar_testes.py hs --veh 0       :: curva em alta no Renegade
 python tests/rodar_testes.py accel --veh 1 --tune "{\"engine\":0.81}"

@@ -275,8 +275,9 @@ def main():
         for x in pulados:
             print("  [!] %s foi editado aqui e não está no atv4-dados: não sobrescrevi"
                   " (guarde com --guardar-editados ou apague pra pegar o de lá)" % x)
-    g = os.environ.get("GODOT", "godot")
-    if shutil.which(g) or os.path.isfile(g):
+    import godot_caminho
+    g = godot_caminho.achar()
+    if g:
         # se cair, mais uma vez (até dez/2026 caía importando os info.csv como
         # tradução; agora eles têm o info.csv.import "keep" no git)
         for _ in range(2):
