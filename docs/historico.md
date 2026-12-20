@@ -6233,18 +6233,29 @@ Ele testou no PC e apontou 8 coisas; a numeração aqui é a dele.
   com a margem sobrando do lado. Agora, na tela larga, o render que começa
   dentro do 4:3 e passa da borda direita anda a margem inteira pra direita;
   o que cobre os dois lados (as cenas GARAGE e VEHICLE) fica onde está.
-- (4) foto da peça desalinhando ao trocar de Standard pra Stage: achado o
-  motivo, NÃO fechado. A caixa (ID_COMPONENT_SPRITE do LAYER_UPGRADE_VEHICLE)
-  é quadrada (278.7 px em 640x480) e a gente estica o png 256x256 inteiro
-  nela, que é o que o .fex manda (uv 0,1,1,0 e BoxName 0). O que muda é a
-  ARTE: em cada foto o objeto está num lugar e num tamanho diferentes dentro
-  do 256 (Clutch_Standard tem conteúdo em 57..244 x 26..237, Clutch_Upgrade_01
-  em 0..253 x 4..238), então trocar de peça move e redimensiona o objeto na
-  tela. Pra saber se o jogo faz igual não dá pra usar o Screenshot.png do
-  .p2s: ele é letterboxed (conteúdo em y 60..408 de 480) e a regra do projeto
-  é medir pela RAM. Falta achar a classe do sprite na RAM (como o
-  re/resultados_ram.py faz com o cDOString, vtable 0x588158) e ler o rect
-  dele no save state da Upgrade que o Matheus mandou.
+- (4) FECHADO: a foto NÃO desalinha. O Matheus mandou 2 prints do jogo
+  (embraiagem NORMAL e ETAPA 1) e o disco fica no mesmo lugar nos dois; no
+  nosso render também (prints lado a lado). O que mudava a cara da tela era
+  o STATUS da peça, que a gente não desenhava: o jogo põe o título do quadro
+  do custo em FITTED (a instalada), OWNED (a que já é sua, "É TEU") ou COST
+  com o preço, uma faixa com o texto do estado ("Disp. p/ compra"), o selo
+  do shop_locks e o X vira Comprar / Confirmar. Portado do 0x3e9ba0 com os
+  5 casos do 0x3e9940 (1 instalada, 2 trancada, 3 à venda, 4 marcada, 5 já
+  é sua; textos 0x28d FITTED, 0x3be Item_fitted, 0x645 OWNED, 0x40e Locked,
+  0x73 Available_for_purchase, 0x3b2 Insufficient_funds, 0x432
+  Marked_to_buy, 0x6f5 PURCHASE, 0x143 Cancel_Purchase, 0x1c3 CONFIRM, pelo
+  15205_en.txt). Sem carreira não há crédito, peça comprada nem carrinho:
+  instalada = caso 1, o resto = caso 5 (já é sua), que é o que dá a tela do
+  print dele. Os casos 2, 3 e 4 ficam prontos pra quando a carreira existir.
+  Selo: nos 2 prints é o funds_available (dinheiro com o certo), inclusive
+  no caso 5, onde pela leitura do 0x3ea8d8 ele estaria escondido: valeu o
+  print do jogo.
+  A caixa da foto (ID_COMPONENT_SPRITE) é quadrada (278.7 px em 640x480) e
+  leva o png 256x256 inteiro, que é o que o .fex manda (uv 0,1,1,0, BoxName
+  0): o disco da embreagem está no mesmo lugar nos dois pngs, por isso não
+  pula. Medir essa tela pelo Screenshot.png do .p2s não vale: ele é
+  letterboxed (conteúdo em y 60..408 de 480); é pela RAM ou por print do
+  jogo, como foi aqui.
 
 ## Menu de veículos do Tab (dez/2026)
 

@@ -622,7 +622,14 @@ Front-end (menu/frontend.gd, teste_frontend)
 - Upgrade: a linha do slot só aparece se o CATÁLOGO (componentes.xml) tem
   componente dele, como o exe (0x3e8a80 -> FUN_001fa0e8), não pelo
   upgrades.xml. Por isso BALANCE_CONTROL (BrakeBalanceController, que só tem
-  efeito e nenhum componente) não existe na loja do jogo.
+  efeito e nenhum componente) não existe na loja do jogo. Status da peça
+  vista = os 5 casos do 0x3e9940 desenhados pelo 0x3e9ba0 (UPG_ESTADO):
+  título do quadro do custo (FITTED / OWNED / COST + preço), faixa de texto,
+  selo do shop_locks e o X (Comprar / Cancelar compra / Confirmar). Sem
+  carreira: instalada = 1, o resto = 5 (já é sua, sem faixa, selo
+  funds_available como nos prints do jogo); 2, 3 e 4 esperam o crédito.
+  A foto da peça (ID_COMPONENT_SPRITE) leva o png inteiro numa caixa
+  quadrada e NÃO pula de Standard pra Stage (conferido com print do jogo).
 - Piloto da garagem (vitrine.piloto_cena, teste_frontend_vitrine): cena
   RIDER só com ele (tela do piloto, Paint Shop e Logos do piloto; a
   RIDER_LOGOS do exe não existe no GARAGE.xml, fica a RIDER) e a GARAGE com

@@ -143,6 +143,9 @@ FE_TEXTOS = ["Press_START_Button", "MAIN_MENU", "TIPS_MAIN_MENU", "SINGLE_PLAYER
              # Garagem (cGarageMainState, cVehicleMainState, cRiderMainState, cChangeVehicleState)
              "RIDER", "CHANGE_VEHICLE", "UPGRADE", "TUNE_AND_SETUP", "PAINT_SHOP", "LOGOS", "CHANGE_RIDER",
              "GEAR", "COST", "CREDITS", "Vehicle_locked", "INSUFFICIENT_FUNDS",
+             # status da peça vista na Upgrade (0x3e9ba0: os 5 casos do 0x3e9940)
+             "FITTED", "Item_fitted", "OWNED", "Locked", "Insufficient_funds",
+             "Marked_to_buy", "Available_for_purchase", "PURCHASE", "Cancel_Purchase", "CONFIRM",
              # telas de dentro: Upgrade (0x552144), Tune (0x55223c), Paint Shop
              # (0x5522b4), Piloto (0x55231c), Logos do piloto (0x55239c)
              "ENGINE_EXHAUSTS", "SUSPENSION_BRAKES", "GEARS_CLUTCH", "BODY", "WHEELS_TIRES",

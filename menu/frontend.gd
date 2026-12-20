@@ -784,17 +784,75 @@ func _upg_preco() -> int:
 	return int(catalogo(String(escolha.classe)).get(_upg_visto(String(ls[linha_sel])), ["", 0])[1])
 
 
-## o selo da peça vista (shop_locks): "fitted" se já é a instalada, "to_buy"
-## se não. NOSSO: sem crédito nem carreira o INSUFFICIENT_FUNDS não aparece e
-## o X instala de graça
-func _upg_status(no: Dictionary, nome: String, pai: Rect2, a: float, prof: int) -> bool:
+## o texto do botão. Na Upgrade, com uma peça em foco, o X do jogo é
+## Confirmar na que já é sua e Comprar na que está à venda (0x3e9ba0: o
+## 0x6f5 PURCHASE no caso 3 e o 0x143 Cancel_Purchase no 4)
+func _txt_botao(caixa: String) -> String:
+	var padrao := String(TEXTO_BOTAO.get(caixa, ""))
+	if caixa != "cross_button":
+		return padrao
+	var k := _upg_linha()
+	if k == "":
+		return padrao
+	match _upg_estado(k):
+		3:
+			return "PURCHASE"
+		4:
+			return "Cancel_Purchase"
+	return "CONFIRM"
+
+
+## estado da peça vista (0x3e9940): 1 = é a instalada, 2 = trancada, 3 = dá
+## pra comprar, 4 = marcada pra comprar, 5 = já é sua. NOSSO: sem carreira
+## não tem crédito, peça comprada nem carrinho, então o que não está
+## instalado já é SEU (o jogador troca à vontade na oficina); os casos 2, 3 e
+## 4 ficam prontos pra quando a carreira existir
+func _upg_estado(k: String) -> int:
+	return 1 if _upg_visto(k) == _upg_instalada(k) else 5
+
+
+## o que cada estado põe na tela (0x3e9ba0): [título do quadro do custo,
+## mostra o preço, texto do status, caixa do selo]. Status "" = o jogo
+## esconde a faixa (o caso 5 cai no default sem chamar o 0x3ea8d8)
+const UPG_ESTADO := {
+	1: ["FITTED", false, "Item_fitted", "fitted"],
+	2: ["COST", true, "Locked", "locked"],
+	3: ["COST", true, "Available_for_purchase", "funds_available"],
+	4: ["COST", true, "Marked_to_buy", "to_buy"],
+	5: ["OWNED", false, "", "funds_available"],
+}
+
+
+## a linha da peça que está em foco na Upgrade ("" = nenhuma)
+func _upg_linha() -> String:
 	var ls := linhas_pag(pagina)
-	if not foco_linhas or linha_sel >= ls.size() or nome == "ID_STATUS_STRING" \
-			or nome == "ID_STATUS_STRING_BACKGROUND_SPRITE" or nome == "ID_STATUS_SPRITE_LARGE":
+	if pagina != "upgrade" or not foco_linhas or linha_sel >= ls.size():
+		return ""
+	return String(ls[linha_sel])
+
+
+## a faixa de status da peça vista (0x3ea8d8): o texto, o fundo dele e o selo
+func _upg_status(no: Dictionary, nome: String, pai: Rect2, a: float, prof: int) -> bool:
+	var k := _upg_linha()
+	if k == "":
 		return true
-	var k := String(ls[linha_sel])
+	var e: Array = UPG_ESTADO[_upg_estado(k)]
+	if nome == "ID_STATUS_SPRITE_LARGE":
+		return true                       # o grande o exe deixa escondido
 	var n := no.duplicate()
-	_box(n, "shop_locks", "fitted" if _upg_visto(k) == _upg_instalada(k) else "to_buy")
+	if nome == "ID_STATUS_SPRITE_SMALL":
+		# o selo (shop_locks): dinheiro com o certo, cadeado, chave...
+		_box(n, "shop_locks", String(e[3]))
+		super._desenha(n, pai, a, prof)
+		return true
+	# a faixa de texto some na que já é sua (caso 5): nos 2 prints do jogo do
+	# Matheus só o selo do dinheiro fica
+	var txt := String(e[2])
+	if txt == "":
+		return true
+	if nome == "ID_STATUS_STRING":
+		n.mpStringName = txt
+		n.mStringNameInTable = 1
 	super._desenha(n, pai, a, prof)
 	return true
 
@@ -2002,7 +2060,7 @@ func _barra_botoes(r: Rect2, a: float) -> void:
 	var branco := Color(1, 1, 1, a)
 	for k in range(bs.size() - 1, -1, -1):
 		var caixa: String = bs[k]
-		var s := _txt(String(TEXTO_BOTAO.get(caixa, "")))
+		var s := _txt(_txt_botao(caixa))
 		var x_t := x_fim - _adv(s, "FONT_MEDIUM", ESC_BOTAO) / 320.0
 		texto(s, "FONT_MEDIUM", Rect2(x_t, y_c - h_txt * 0.5, 1.0, h_txt), ESC_BOTAO, 16, branco, branco)
 		# o ícone: a caixa do PS2 (start_fe = o START); o do Xbox / teclado
@@ -2061,9 +2119,23 @@ func _pre_no(no: Dictionary, pai: Rect2, a: float, prof: int) -> bool:
 			var n := no.duplicate()
 			var preco := custo(veiculo())
 			if pagina == "upgrade":
+				# 0x3eab18: a peça instalada e a que já é sua mostram 0
+				var k := _upg_linha()
 				preco = _upg_preco()
+				if k != "" and not bool(UPG_ESTADO[_upg_estado(k)][1]):
+					preco = 0
 			n.mpStringName = str(preco) if nome == "ID_COST_AMOUNT" else "0"
 			n.mStringNameInTable = 0
+			super._desenha(n, pai, a, prof)
+			return true
+		# 0x3eab18: COST normalmente; FITTED na instalada e OWNED na que já é sua
+		"ID_COST_TITLE":
+			var k := _upg_linha()
+			if pagina != "upgrade" or k == "":
+				return false
+			var n := no.duplicate()
+			n.mpStringName = String(UPG_ESTADO[_upg_estado(k)][0])
+			n.mStringNameInTable = 1
 			super._desenha(n, pai, a, prof)
 			return true
 		# o aviso e o cadeado só no veículo trancado (UnlockableData LOCKED);
