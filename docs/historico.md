@@ -6109,6 +6109,59 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   mais novo da mesma pasta (ou de uma subpasta) e avisam o setx.
 - rodar_tudo no PC dele com o 4.8 (com os sons): tudo ok. Troca pro 4.8 fechada.
 
+### Piloto 3D na garagem (dez/2026)
+
+- O Matheus: "faz o piloto 3D na tela dele".
+- Do exe: a classe do piloto da garagem (carregador 0x3de5c0) monta o
+  MALE_HIGH ou o FEMALE_HIGH pelo sexo do perfil (0x295100), a textura
+  montada das escolhas (heap "GarageRider", 0x3de070; a roupa pronta do
+  modo história no lugar) e as animações HighDetail/Generic/FrontEnd:
+  IDLE_LOOP, IDLE_CHECK_GLOVES e IDLE_CHECK_BOOTS (esse ele carrega e nunca
+  toca); o rabo de cavalo (PONY_TAIL_POSE) só na piloto.
+- Por quadro (0x3dedc0): tempo += dt; passou da duração do clipe de agora,
+  tira a duração e conta uma volta; volta 0 ou que não é múltiplo de 5 =
+  IDLE_LOOP, senão o IDLE_CHECK_GLOVES (5.67 s em volta, a cada 5ª volta 6
+  s olhando as luvas). Rabo: 0x1a9db0 com o passo preso em 3 / fps.
+- O render (0x3d8188) desenha por bits: 1 veículo, 2 piloto, 4 silhueta. A
+  entrada da garagem liga 3 (0x3e01b0: o veículo e o piloto do lado, cena
+  GARAGE), a tela do piloto 2 (0x3f0560, cena RIDER), o Paint Shop do
+  piloto 2 (0x3edcd8, keyframe Default; a aba TEXT vai pro Name, 0x3ed5a0)
+  e os Logos do piloto 2 com a cena RIDER_LOGOS (0x3f0fd0), que o
+  GARAGE.xml não tem (0x3d9b68 devolve 0 e o 0x3d8640 não anda a câmera):
+  aqui fica a RIDER (NOSSO).
+- Posição (0x3d8640 -> 0x3de228): RiderPos da cena, girado 2 pi RiderRot
+  pelo 0x61e2a0 (linhas (c, 0, -s), (0, 1, 0), (s, 0, c): o giro padrão em
+  y, como o Basis(UP) do Godot; espelhado em x vira o giro contrário).
+- Câmera da tela do piloto (0x3f03e8): na fileira o Default; nas linhas do
+  CHANGE_RIDER o keyframe da linha (Gender, Hair, Skin, Name, Number, tabela
+  0x839918); nas do GEAR o da peça (0x1a4f10: Gear, Helmet, Goggles,
+  Gloves, Boots).
+- A 1ª print saiu com o piloto sem cabeça e os keyframes não faziam
+  sentido (Boots olhando pra 0.19 m, Helmet pra 0.82 m). O olhar da vitrine
+  estava errado desde a pré-corrida: o 0x3dab10 faz e = Ry(LookX) (pos -
+  (0, LookY, 0)) e passa pro 0x61e868 a matriz que vai DE e PARA (0, LookY,
+  0), não da posição. A direção fica alvo - e: sem LookX a câmera olha pra
+  (0, 2 LookY, 0). Conferido na RAM do save state 07 (pré-corrida, ATV no
+  meio da transição): posição (-1.2998, 1.32, 3.3507) e a frente (0.3602,
+  -0.0887, -0.9286) = a conta nova (olhando pro LookY dava -0.2225 em y).
+  Com isso Boots olha pras botas, Helmet pro capacete, Name pras costas.
+  Mexe no enquadramento de TODAS as cenas: o veículo desce no quadro da
+  pré-corrida e da garagem (teste_frontend_vitrine confere o olhar da RAM).
+- tools/piloto.py menu (--so-menu; o montar_assets já roda): os 3 clipes em
+  assets/piloto/piloto_menu.json (fora do git). piloto.gd carregar_menu /
+  pose_menu (o quatérnio em linha reta como na moto, normalizado no fim);
+  rabo.gd assentar() de novo com a piloto em pé (o pescoço do sentado é
+  outro e o rabo dava um tranco).
+- NOSSO: a luz de estúdio (vitrine_luz) também no piloto, com a sombra no
+  chão; o rabo com a gravidade dele parado e sem vento (a garagem só chama
+  as restrições do 0x1a9db0; a força é do 0x1886f8 da corrida) até ter RAM.
+- Testes: teste_frontend_vitrine (a regra das voltas LLLLGLL, pé no chão,
+  cabeça a 1.70 m, o piloto na cena GARAGE, o olhar da RAM do 07) e
+  teste_frontend (RIDER / Default na fileira, Hair na linha, piloto trocando
+  de modelo com o sexo, Name na aba TEXT).
+- Falta: save state da tela do piloto (enquadramento e rabo) e os logos do
+  piloto.
+
 ## Menu de veículos do Tab (dez/2026)
 
 - O Matheus: "ta tao grande a lista q n consigo mais selecionar". Era uma

@@ -2179,3 +2179,78 @@ func terminar_queda() -> void:
 	_q_ini = []
 	_q_post = -1
 	_post_ini = []
+
+
+# ------------------------------------------------------------------ garagem
+## piloto parado na garagem (carregador 0x3de5c0, por quadro 0x3dedc0): os
+## clipes do FrontEnd (assets/piloto/piloto_menu.json, tools/piloto.py menu).
+## Qual toca e quando: menu/vitrine.gd _piloto_passo
+const MENU_ARQUIVO := "piloto_menu.json"
+var _np: Array = []                  # [clipe][quadro][osso] Vector3
+var _nr: Array = []                  # [clipe][quadro][osso] Quaternion
+var _nt: Array = []                  # [clipe] PackedFloat32Array dos tempos
+var _nd := PackedFloat32Array()      # [clipe] duração (+0x40 do .bac)
+var _nid := {}                       # nome -> clipe
+
+
+func carregar_menu(dir: String) -> bool:
+	_np.clear()
+	_nr.clear()
+	_nt.clear()
+	_nd.clear()
+	_nid.clear()
+	var arq := dir.path_join(MENU_ARQUIVO)
+	if not FileAccess.file_exists(arq):
+		return false
+	var d = JSON.parse_string(FileAccess.get_file_as_string(arq))
+	if not d is Dictionary:
+		return false
+	for nm in d.clipes:
+		var c: Dictionary = d.clipes[nm]
+		var ps: Array = []
+		var rs: Array = []
+		for qd in c.quadros:
+			var p: Array = []
+			var r: Array = []
+			for o in qd:
+				p.append(Vector3(o[0], o[1], o[2]))
+				r.append(Quaternion(o[3], o[4], o[5], o[6]).normalized())
+			ps.append(p)
+			rs.append(r)
+		_nid[nm] = _np.size()
+		_np.append(ps)
+		_nr.append(rs)
+		_nt.append(PackedFloat32Array(c.tempos))
+		_nd.append(float(c.dur))
+	return not _nid.is_empty()
+
+
+func tem_menu(nome: String) -> bool:
+	return _nid.has(nome)
+
+
+func dur_menu(nome: String) -> float:
+	return _nd[int(_nid[nome])] if _nid.has(nome) else 0.0
+
+
+## o clipe nome no tempo t (s): entre os 2 quadros vizinhos com o quatérnio
+## em linha reta (o decodificador do jogo, como na moto) e normalizado no fim
+func pose_menu(nome: String, t: float) -> void:
+	if not _nid.has(nome) or skel == null:
+		return
+	var c := int(_nid[nome])
+	var tt: PackedFloat32Array = _nt[c]
+	var nq := tt.size()
+	var k := 0
+	while k < nq - 2 and tt[k + 1] <= t:
+		k += 1
+	var f := 0.0
+	if nq > 1 and tt[k + 1] > tt[k]:
+		f = clampf((t - tt[k]) / (tt[k + 1] - tt[k]), 0.0, 1.0)
+	var k1 := mini(k + 1, nq - 1)
+	var out := _amostra(_np[c][k], _np[c][k1], _nr[c][k], _nr[c][k1], f, false, true)
+	_lp = (out[0] as Array).duplicate()
+	_lr = (out[1] as Array).duplicate()
+	for b in skel.get_bone_count():
+		skel.set_bone_pose_position(b, _lp[b])
+		skel.set_bone_pose_rotation(b, (_lr[b] as Quaternion).normalized())

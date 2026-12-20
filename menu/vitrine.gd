@@ -8,8 +8,9 @@ extends SubViewport
 ##     veículo em (VehiclePosX, 0, VehiclePosZ), só ele (0x3d8188 com o bit 1:
 ##     sem piloto);
 ##   - câmera (0x3dab10 / 0x3db698): em (Radius sen(pi P), Height,
-##     Radius cos(pi P)) em volta da origem, olhando pra (0, LookY, 0) (LookX
-##     gira o olhar, em radianos); a pré-corrida começa no keyframe Intro e vai pro Default
+##     Radius cos(pi P)) em volta da origem, olhando na direção (0, LookY, 0)
+##     - Ry(LookX) (pos - (0, LookY, 0)): sem LookX, pra (0, 2 LookY, 0) (RAM
+##     do save state 07; LookX em radianos); a pré-corrida começa no keyframe Intro e vai pro Default
 ##     em TransitionTime com sen((1 - resta) pi/2) (0x3daa00 / 0x3dad70);
 ##   - giro manual (AllowManualX, 0x3dad70): velocidade += entrada x dt (x3
 ##     invertendo), presa em +-0.3, sem entrada volta pra 0 a 0.5/s; o ângulo
@@ -33,6 +34,17 @@ extends SubViewport
 ## estúdio (o ambiente é o do jogo), tonemap filmic, MSAA 4x, verniz na
 ## pintura e a sombra no chão.
 ## No modo fiel volta a do jogo.
+## Piloto (classe da garagem 0x3de5c0, por quadro 0x3dedc0; bit 2 do 0x3d8188):
+##   - MALE_HIGH / FEMALE_HIGH pelo sexo do perfil, textura montada pelas
+##     escolhas (heap "GarageRider", 0x3de070; a roupa pronta Fury no lugar);
+##   - em (RiderPosX, RiderPosY, RiderPosZ) da cena girado 2 pi RiderRot em
+##     volta de y (0x3d8640 -> 0x3de228);
+##   - IDLE_LOOP em volta; a cada 5ª volta o IDLE_CHECK_GLOVES (o tempo passa
+##     da duração: tira a duração e conta uma volta; o IDLE_CHECK_BOOTS ele
+##     carrega e nunca toca);
+##   - rabo de cavalo só na piloto, com o passo preso em 3 quadros (3 / fps).
+##   - a cena GARAGE desenha veículo e piloto (0x3e01b0: bits 3), a RIDER só o
+##     piloto (0x3f0560, 0x3edcd8 no Paint Shop do piloto: bit 2).
 ## NOSSO: o carro é o do jogo montado pelo car.gd (pintura e peças da oficina),
 ## assentado na física num chão invisível com o giro travado (no jogo a pose
 ## das rodas vem da tabela Vehicles: FrontSuspension, RearSuspension e os
@@ -45,6 +57,12 @@ const Car := preload("res://carro/car.gd")
 const Pecas := preload("res://carro/dados/pecas.gd")
 const Pintura := preload("res://carro/visual/pintura.gd")
 const Melhorias := preload("res://melhorias.gd")
+const Piloto := preload("res://carro/piloto/piloto.gd")
+const PilotoPintura := preload("res://carro/piloto/piloto_pintura.gd")
+const PILOTO_DIR := "res://assets/piloto"
+const GLOVES_CADA := 5           # 0x3dedc0: volta % 5 == 0 (e > 0) = IDLE_CHECK_GLOVES
+const RABO_QUADROS := 3.0        # 0x3dedc0: o rabo anda no máximo 3 / fps por chamada
+const FPS_JOGO := 50.0           # PAL
 # luz de estúdio (vitrine_luz, NOSSO): energia em cima da do GARAGE.xml
 const ESTUDIO_CHAVE := Color(1.0, 0.95, 0.88)   # a luz do jogo, morna
 const ESTUDIO_CHAVE_K := 1.4
@@ -96,7 +114,16 @@ var _centro := Vector3.ZERO      # a origem da cena (o veículo está em Vehicle
 var _hag := 0.0                  # HeightAboveGround do veículo (0x3dc3d0: o Y dele na cena)
 var pneu: MeshInstance3D = null
 var _pneu_de := ""
-var modo := "veiculo"            # "veiculo" ou "pneu"
+var modo := "veiculo"            # "veiculo", "piloto" (só ele) ou "pneu"
+var com_piloto := false          # a cena desenha o piloto (GARAGE: com o veículo; RIDER: só ele)
+var piloto_no: Node3D = null     # em RiderPos, girado, com o x espelhado (frame do jogo)
+var piloto = null                # carro/piloto/piloto.gd
+var _pp: RefCounted = null       # piloto_pintura.gd
+var _pil_sexo := ""
+var _pil_esc = null              # escolhas já pintadas
+var _pil_t := 0.0                # 0x3dedc0: tempo do clipe (+0x34)
+var _pil_voltas := 0             # voltas do clipe (+0x48)
+var _pil_clipe := ""             # o clipe de agora (+0x18)
 
 
 func _ready() -> void:
@@ -198,10 +225,13 @@ func retangulo() -> Array:
 ## cena_nome / quadro: a pré-corrida usa PRE_RACE (Intro -> Default); a
 ## garagem usa as cenas GARAGE (quadros Vehicle e Rider) e VEHICLE (Default
 ## e ChangeVehicle) do mesmo GARAGE.xml
-func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Default") -> void:
+func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Default", pil = null) -> void:
 	var modo_antes := modo
 	modo = "veiculo"
 	_kf_nome = quadro
+	com_piloto = pil != null
+	if com_piloto:
+		_montar_piloto(pil)
 	var c: Dictionary = cenas().get(cena_nome + "/" + cl, {})
 	if c.is_empty():
 		return
@@ -227,6 +257,112 @@ func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Defa
 	mostrar = true
 	if not so_quadro:
 		alfa = 0.0                    # 0x3d8188: o render começa apagado
+
+
+## só o piloto (cena RIDER, Version ""): esc = as escolhas do perfil
+## (PilotoPintura.salvas); troca de keyframe com a mesma cena vai de onde
+## a câmera está, sem apagar
+func piloto_cena(cena_nome: String, quadro: String, esc: Dictionary) -> void:
+	var c: Dictionary = cenas().get(cena_nome + "/", {})
+	if c.is_empty() or not _montar_piloto(esc):
+		esconder()
+		return
+	var so_quadro := mostrar and modo == "piloto" and cena == c
+	modo = "piloto"
+	com_piloto = true
+	_kf_nome = quadro
+	cena = c
+	classe = ""
+	if carro and is_instance_valid(carro):
+		carro.visible = false
+	if pneu:
+		pneu.visible = false
+	_centro = Vector3.ZERO
+	_luzes()
+	var cam_antes := _cam.duplicate()
+	_comecar_camera()
+	if so_quadro and not cam_antes.is_empty():
+		_de = cam_antes
+		_cam = cam_antes.duplicate()
+	mostrar = true
+	if not so_quadro:
+		alfa = 0.0
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+
+
+## monta o piloto (sexo novo = outro modelo) e pinta com as escolhas
+## (só se mudaram); false sem os assets (tools/piloto.py)
+func _montar_piloto(esc: Dictionary) -> bool:
+	if _pp == null:
+		_pp = PilotoPintura.carregar()
+	var sexo := "m"
+	if _pp and String(_pp.completo(esc).get("sexo", "m")) == "f" and FileAccess.file_exists(PILOTO_DIR.path_join("piloto_f.json")):
+		sexo = "f"
+	if piloto == null or not is_instance_valid(piloto) or sexo != _pil_sexo:
+		if piloto_no and is_instance_valid(piloto_no):
+			piloto_no.queue_free()
+		piloto_no = null
+		piloto = null
+		var p = Piloto.new()
+		if not p.carregar(PILOTO_DIR, BaseMaterial3D.CULL_BACK, "piloto_f.json" if sexo == "f" else "piloto.json") \
+				or not p.carregar_menu(PILOTO_DIR):
+			p.free()
+			return false
+		piloto_no = Node3D.new()
+		piloto_no.name = "Piloto"
+		add_child(piloto_no)
+		piloto_no.add_child(p)
+		piloto = p
+		_pil_sexo = sexo
+		_pil_esc = null
+		_pil_t = 0.0
+		_pil_voltas = 0
+		_pil_clipe = ""
+		_piloto_passo(0.0)
+		if piloto.rabo:
+			piloto.rabo.assentar()        # em pé: o pescoço não é o do sentado
+		if modo in ["veiculo", "piloto"]:
+			_luzes()
+	piloto_escolhas(esc)
+	return true
+
+
+## repinta o piloto (a roupa pronta, se escolhida, no lugar da montada);
+## sexo novo monta de novo
+func piloto_escolhas(esc: Dictionary) -> void:
+	if piloto == null or not is_instance_valid(piloto) or _pp == null:
+		return
+	if _pil_esc != null and esc == _pil_esc:
+		return
+	var sexo := "f" if String(_pp.completo(esc).get("sexo", "m")) == "f" and FileAccess.file_exists(PILOTO_DIR.path_join("piloto_f.json")) else "m"
+	if sexo != _pil_sexo:
+		_montar_piloto(esc)
+		return
+	_pil_esc = esc.duplicate(true)
+	var r := String(esc.get("resgatada", ""))
+	var pronta: Texture2D = PilotoPintura.textura_resgatada(r) if r != "" else null
+	piloto.pintar(pronta if pronta else ImageTexture.create_from_image(_pp.montar(esc)))
+
+
+## 0x3dedc0: o tempo passa da duração do clipe de agora = tira a duração e
+## conta uma volta; volta 0 ou que não é múltiplo de 5 = IDLE_LOOP, senão o
+## IDLE_CHECK_GLOVES. O rabo anda com o passo preso em 3 quadros
+func _piloto_passo(dt: float) -> void:
+	if piloto == null or not is_instance_valid(piloto):
+		return
+	_pil_t += dt
+	if _pil_clipe != "":
+		var d: float = piloto.dur_menu(_pil_clipe)
+		if _pil_t > d:
+			_pil_t -= d
+			_pil_voltas += 1
+	_pil_clipe = "IDLE_CHECK_GLOVES" if _pil_voltas != 0 and _pil_voltas % GLOVES_CADA == 0 \
+		and piloto.tem_menu("IDLE_CHECK_GLOVES") else "IDLE_LOOP"
+	piloto.pose_menu(_pil_clipe, _pil_t)
+	if piloto.rabo and dt > 0.0:
+		# a garagem chama só as restrições do rabo (0x1a9db0); a gravidade
+		# parada e sem vento é a do 0x1886f8 da corrida (NOSSO até a RAM)
+		piloto.rabo.avancar(minf(dt, RABO_QUADROS / FPS_JOGO), 0.0, false)
 
 
 ## a garagem trocou uma peça: o próximo veiculo() monta o carro de novo
@@ -270,6 +406,7 @@ func _montar_carro(v: Dictionary) -> void:
 func pneu_3d(malha_path: String) -> void:
 	modo = "pneu"
 	mostrar = true
+	com_piloto = false
 	if carro and is_instance_valid(carro):
 		carro.visible = false
 	if pneu == null:
@@ -349,7 +486,7 @@ func _luzes() -> void:
 	var ang := 2.0 * PI * float(cena.get("LightPos", 0.0))
 	var de := _jogo(Vector3(sin(ang), float(cena.get("LightHeight", 2.0)), cos(ang)))
 	_sol.look_at_from_position(de, _alvo_luz(), Vector3.UP if absf((_alvo_luz() - de).normalized().y) < 0.99 else Vector3.FORWARD)
-	_estudio(Melhorias.ligada("vitrine_luz") and modo == "veiculo")
+	_estudio(Melhorias.ligada("vitrine_luz") and modo in ["veiculo", "piloto"])
 
 
 ## a luz de estúdio (vitrine_luz) por cima da do jogo; false = a do jogo pura
@@ -402,7 +539,9 @@ func _estudio(liga: bool) -> void:
 	_amb.tonemap_exposure = 1.0
 	# SSAO fora: em meia resolução pixelava os detalhes pequenos (cravos, molas)
 	_amb.ssao_enabled = "ssao_liga" in sem
-	if carro and is_instance_valid(carro):
+	if modo == "piloto" and piloto_no:
+		_sombra_chao(piloto_no)
+	elif carro and is_instance_valid(carro):
 		if not "verniz" in sem:
 			_verniz(carro)
 		_sombra_chao(carro)
@@ -523,6 +662,8 @@ func _process(dt: float) -> void:
 			return                        # escondido enquanto assenta (NOSSO)
 	alfa = clampf(alfa + (FADE if mostrar else -FADE) * dt, 0.0, 1.0)
 	_camera_passo(dt)
+	if com_piloto:
+		_piloto_passo(dt)
 	_posicionar()
 
 
@@ -537,7 +678,7 @@ func _camera_passo(dt: float) -> void:
 			_resta = 0.0
 			_cam = _para.duplicate()
 		return
-	if not bool(_para.get("mx", false)) and modo == "veiculo":
+	if not bool(_para.get("mx", false)) and modo != "pneu":
 		return
 	_quadro += dt
 	while _quadro >= QUADRO:
@@ -574,13 +715,23 @@ func girar_direto(d: float) -> void:
 
 ## a origem da cena: a do modelo assentado menos o VehiclePos e o HAG
 func _acertar_centro() -> void:
-	if carro and is_instance_valid(carro):
+	if modo == "piloto":
+		_centro = Vector3.ZERO
+	elif carro and is_instance_valid(carro):
 		var o: Vector3 = carro.model_root.global_position
 		_centro = Vector3(o.x + float(cena.get("VehiclePosX", 0.0)), o.y - _hag, o.z - float(cena.get("VehiclePosZ", 0.0)))
 
 
 func _posicionar() -> void:
 	_acertar_centro()
+	if piloto_no and is_instance_valid(piloto_no):
+		piloto_no.visible = com_piloto and modo != "pneu"
+		# 0x3de228: rotação 2 pi RiderRot em y e a posição RiderPos; no nosso
+		# frame o x espelhado (a rotação troca de sinal, como o LookX)
+		var th := 2.0 * PI * float(cena.get("RiderRot", 0.0))
+		var rp := _jogo(Vector3(float(cena.get("RiderPosX", 0.0)), float(cena.get("RiderPosY", 0.0)),
+			float(cena.get("RiderPosZ", 0.0))))
+		piloto_no.transform = Transform3D(Basis(Vector3.UP, -th) * Basis.from_scale(Vector3(-1, 1, 1)), rp)
 	if modo == "pneu" and pneu:
 		# o pneu gira no lugar (a câmera fica no ângulo do vídeo)
 		var b: Basis = pneu.get_meta("base", Basis())
@@ -603,8 +754,14 @@ func _posicionar() -> void:
 	# corte em pi/4) sem multiplicar por pi; quem é x pi é o PivotAngle da
 	# posição (0x3db698). Na pré-corrida quase não aparece (-0.006 no buggy),
 	# na garagem é -0.22 (com x pi o carro ia 39 graus pro lado, fora da tela)
+	# o olhar (0x3dab10): e = Ry(LookX) (pos - alvo) e a matriz do
+	# 0x61e868 vai DE e PARA o alvo (0, LookY, 0), não da posição: a direção
+	# é alvo - e, então sem LookX a câmera olha pra (0, 2 LookY, 0). Na RAM do
+	# save state 07 (pré-corrida, ATV: pos (-1.300, 1.32, 3.351), LookY 0.5)
+	# a frente é (0.3602, -0.0887, -0.9286): olhando pro LookY saía -0.2225
 	var d := (pos - alvo).rotated(Vector3.UP, -float(_cam.get("lx", 0.0)))
-	cam.look_at_from_position(pos, pos - d, Vector3.UP)
+	var olha := Vector3(0.0, float(_cam.get("ly", 0.0)), 0.0) - d
+	cam.look_at_from_position(pos, pos + olha, Vector3.UP)
 	_luz_cam.look_at_from_position(pos, _alvo_luz(), Vector3.UP)
 	if _contorno.light_energy > 0.0:
 		# do lado oposto da câmera e de cima: acende a borda do veículo
@@ -614,4 +771,4 @@ func _posicionar() -> void:
 
 ## pronto pra desenhar (assentado, com alfa)
 func visivel() -> bool:
-	return alfa > 0.0 and _assenta <= 0.0
+	return alfa > 0.0 and (modo == "piloto" or _assenta <= 0.0)

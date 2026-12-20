@@ -2921,6 +2921,28 @@ JSON "interativos"). tests/teste_quebra.gd.
   (transição e giro manual), câmera do render criada no 0x2e0c40 (zoom 1,
   aspecto (alt/larg)/(4/3)). Veículo: linha Vehicles 0x3dc0d0 (+0x1c0c), Y =
   HeightAboveGround (0x3dc3d0), giro 0x3ddfa0, rodas 0x221f00.
+  Olhar (0x3dab10): e = Ry(LookX) (pos - (0, LookY, 0)) e o 0x61e868 monta a
+  matriz DE e PARA (0, LookY, 0): direção = alvo - e (sem LookX, pra (0, 2
+  LookY, 0)); RAM do 07: controle +0x130 do gerente (+0x54 H, +0x58 LookX,
+  +0x5c LookY, +0x60 R, +0x64 P, +0xdc tempo da transição), matriz em +0x10
+  (frente na 3ª linha). Frustum (0x64f0a0): +-0.5 zoom na horizontal, +-0.5
+  aspecto na vertical. Giro em y (0x61e2a0): linhas (c, 0, -s), (0, 1, 0),
+  (s, 0, c); v' = x l0 + y l1 + z l2 (o padrão). Seno 0x6893f0, cosseno
+  0x6891f8.
+- Garagem, piloto: render por bits (0x3d8188: 1 veículo +0x64, 2 piloto
+  +0x60, 4 silhueta +0x70). Entrada 0x3e01b0 = 3 (cena GARAGE), Paint Shop
+  0x3edcd8 = 1 (VEHICLE / PaintShop) ou 2 no do piloto (Default; aba TEXT =
+  "Name", 0x3ed5a0), tela do piloto 0x3f0560 = 2, Logos do piloto 0x3f0fd0
+  = 2 com a cena "RIDER_LOGOS" (não existe: 0x3d9b68 devolve 0). Câmera da
+  linha 0x3f03e8 (CHANGE_RIDER: tabela 0x839918; GEAR: 0x1a4f10; fora =
+  "Default"). Classe do piloto: carregador 0x3de5c0 (MALE_HIGH /
+  FEMALE_HIGH pelo 0x295100, textura do heap GarageRider 0x3de070 ou
+  rider_fury_ui no modo história, Generic/FrontEnd IDLE_LOOP +0x08,
+  IDLE_CHECK_BOOTS +0x0c (nunca tocado), IDLE_CHECK_GLOVES +0x10, rabo +0x04
+  e PONY_TAIL_POSE +0x14), quadro 0x3dedc0 (tempo +0x34, voltas +0x48, clipe
+  +0x18; GLOVES na volta % 5 == 0; rabo 0x1a9db0 com dt <= 3 / fps), posição
+  0x3de228 (2 RiderRot x pi pelo 0x61e2a0, RiderPos = cena +0xb0, RiderRot
+  +0xc0), desenho 0x3de2b8.
 - LAYER_NET_ICON (o NETWORK OFF, cDONetStatusSprite): traz um
   REF_LAYER_HISTORY com rect y -1.1285 (0.129 mais baixo), que redesenha o
   histórico com a faixa laranja em cima da fileira do seletor.

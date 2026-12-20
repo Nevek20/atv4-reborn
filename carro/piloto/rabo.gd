@@ -120,10 +120,17 @@ func montar(d: Dictionary, mat: Material, piloto) -> void:
 	malha.skeleton = NodePath("..")
 	for nome in ["ROOT", "upper_back", "neck", "head", "right_shoulder", "left_shoulder"]:
 		_ob[nome] = piloto.skel.find_bone(nome)
-	# a pose do jogo começa com a raiz ~16 cm atrás do pino (piloto sentado):
-	# encaixar no 1º passo dava um tranco que jogava o rabo por cima dos
-	# ombros. NOSSO: a pose já começa com a raiz no pino, parada
-	var pe: Transform3D = piloto.skel.get_bone_global_pose(_ob.neck)
+	assentar()
+
+
+## a pose do jogo começa com a raiz ~16 cm atrás do pino (piloto sentado):
+## encaixar no 1º passo dava um tranco que jogava o rabo por cima dos
+## ombros. NOSSO: a pose já começa com a raiz no pino, parada (de novo
+## quando o corpo muda de pose de uma vez, como a piloto em pé da garagem)
+func assentar() -> void:
+	if n == 0:
+		return
+	var pe: Transform3D = _piloto.skel.get_bone_global_pose(_ob.neck)
 	var leva: Vector3 = pe.origin + pe.basis.y * PINO_Y + pe.basis.z * PINO_Z - x[0]
 	for b in n:
 		x[b] += leva

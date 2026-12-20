@@ -18,6 +18,9 @@ extends SceneTree
 ##     tela inteira cobre a largura sem esticar, a caixa que encosta na borda
 ##     do 4:3 vai até a borda da tela, a do meio fica, o corte dos textos é a
 ##     tela toda; no modo fiel tudo no 4:3 (faixas pretas).
+##  6) piloto da garagem (0x3de5c0 / 0x3dedc0): a cena RIDER monta o piloto
+##     em pé (os pés no chão), IDLE_LOOP em volta e o IDLE_CHECK_GLOVES na 5ª
+##     volta; na cena GARAGE em RiderPos girado 2 pi RiderRot (0x3de228).
 ## Uso: godot --headless --path . -s res://tests/teste_frontend_vitrine.gd
 
 const FE := preload("res://menu/frontend.gd")
@@ -115,6 +118,17 @@ func _camera() -> void:
 	var r: float = v.cena.kf.Default.r
 	var esperado := Vector3(-r * sin(pp), v.cena.kf.Default.h, r * cos(pp))
 	confere(v.cam.position.distance_to(esperado) < 1e-4, "câmera em %s (esperado %s)" % [v.cam.position, esperado])
+	# o olhar da RAM do save state 07 (ATV no meio da transição): pos
+	# (-1.2998, 1.32, 3.3507) e a frente (0.3602, -0.0887, -0.9286) no frame
+	# do jogo (o 0x3dab10 olha pra (0, 2 LookY, 0) sem o LookX)
+	v._cam = {"h": 1.32, "lx": 0.0, "ly": 0.5, "r": 3.594, "p": -0.1178}
+	v._resta = 0.0
+	v._posicionar()
+	var fr := -v.cam.global_transform.basis.z
+	var fr_jogo := Vector3(-fr.x, fr.y, fr.z)
+	confere(fr_jogo.distance_to(Vector3(0.3602, -0.0887, -0.9286)) < 2e-3 \
+		and Vector3(-v.cam.position.x, v.cam.position.y, v.cam.position.z).distance_to(Vector3(-1.2998, 1.32, 3.3507)) < 2e-3,
+		"olhar da RAM do 07: frente %s (RAM (0.3602, -0.0887, -0.9286))" % fr_jogo)
 	# zoom 1 com a meia-largura 0.5 fixa (0x2e0c40 / 0x64eec8): 53.13° na horizontal
 	confere(v.cam.keep_aspect == Camera3D.KEEP_WIDTH and absf(v.cam.fov - rad_to_deg(2.0 * atan(0.5))) < 1e-3,
 		"FOV horizontal 53.13: %.2f" % v.cam.fov)
@@ -171,6 +185,50 @@ func _tela_larga() -> void:
 	f.tela_larga = antes
 
 
+func _piloto() -> void:
+	if not FileAccess.file_exists("res://assets/piloto/piloto_menu.json"):
+		print("piloto da garagem: SEM ASSETS (rode tools/piloto.py)")
+		return
+	var v := Vitrine.new()
+	root.add_child(v)
+	v.piloto_cena("RIDER", "Default", {})
+	confere(v.modo == "piloto" and v.com_piloto and v.piloto != null, "a cena RIDER monta o piloto")
+	if v.piloto == null:
+		v.queue_free()
+		return
+	v._posicionar()
+	var dl: float = v.piloto.dur_menu("IDLE_LOOP")
+	var dg: float = v.piloto.dur_menu("IDLE_CHECK_GLOVES")
+	confere(absf(dl - 5.6667) < 1e-3 and absf(dg - 6.0) < 1e-3, "durações IDLE_LOOP %.4f e GLOVES %.4f" % [dl, dg])
+	# em pé na origem da cena: a ponta do pé no chão, a cabeça a ~1.7 m
+	var sk: Skeleton3D = v.piloto.skel
+	var pe := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("left_toe"))).origin
+	var cab := (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("head"))).origin
+	confere(pe.y > 0.0 and pe.y < 0.1 and cab.y > 1.6 and cab.y < 1.8,
+		"piloto em pé: ponta do pé %.3f, cabeça %.3f" % [pe.y, cab.y])
+	# 0x3dedc0: passou da duração = uma volta; a 5ª é o GLOVES, depois volta
+	var seq: Array = []
+	for i in 7:
+		v._piloto_passo(v.piloto.dur_menu(v._pil_clipe) + 0.001)
+		seq.append("G" if v._pil_clipe == "IDLE_CHECK_GLOVES" else "L")
+	confere("".join(seq) == "LLLLGLL", "IDLE_LOOP x4, GLOVES na 5ª volta: %s" % "".join(seq))
+	# cena GARAGE (veículo + piloto): RiderPos com o x espelhado, girado 2 pi RiderRot
+	var gb: Dictionary = Vitrine.cenas().get("GARAGE/Buggy", {})
+	if not gb.is_empty():
+		v.cena = gb
+		v.modo = "veiculo"
+		v._centro = Vector3.ZERO
+		v._posicionar()
+		# 0x61e2a0: linhas (c, 0, -s), (0, 1, 0), (s, 0, c) = o giro padrão em y;
+		# espelhado em x vira -th: o -z do modelo vai pra (sen th, 0, -cos th)
+		var th := 2.0 * PI * float(gb.RiderRot)
+		confere(v.piloto_no.position.distance_to(Vector3(2.336, -0.25, 1.1172)) < 1e-3
+			and (v.piloto_no.basis * Vector3.FORWARD).distance_to(Vector3(sin(th), 0.0, -cos(th))) < 1e-4,
+			"GARAGE/Buggy: piloto em %s" % v.piloto_no.position)
+	print("piloto da garagem: %s, pé %.3f, cabeça %.3f" % ["".join(seq), pe.y, cab.y])
+	v.queue_free()
+
+
 func _process(dt: float) -> bool:
 	q += 1
 	t_fase += dt
@@ -187,6 +245,7 @@ func _process(dt: float) -> bool:
 		_garage()
 		_camera()
 		_tela_larga()
+		_piloto()
 		f.acao("ok")
 		f.acao("ok")
 		f.acao("ok")                               # Single Events (SUPERCROSS, cl01)

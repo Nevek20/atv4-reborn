@@ -198,6 +198,7 @@ python tools/fx_jogo.py <unpacked>
 :: piloto (malha, esqueleto, animação da direção, textura) -> assets/piloto
 python tools/piloto.py <unpacked>
 python tools/piloto.py <unpacked> --so-moto   :: só os 14 clipes do Bike_Riding: assets/piloto/piloto_moto.json (o piloto da moto)
+python tools/piloto.py <unpacked> --so-menu   :: só os clipes do piloto na garagem (IDLE_LOOP, IDLE_CHECK_GLOVES, IDLE_CHECK_BOOTS): assets/piloto/piloto_menu.json
 python tools/piloto.py <unpacked> --so-manobras   :: só os clipes das manobras e da queda do ATV: data/manobras_atv.json e data/queda.json (durações, no git), assets/piloto/manobras_atv.json e queda.json (quadros)
 
 :: assets/ inteira a partir do atv4-dados (texturas, carros, sons, efeitos, piloto, HUD, menus, pistas + import)

@@ -22,7 +22,8 @@ extends SceneTree
 ##     o câmbio Level3, marcha presa 0.1 abaixo da de cima, freio 100 - frente
 ##     gravado e lido pelo factory_tuning), ATV sem câmbio = LIGHT_MISSING,
 ##     Paint Shop (grade, X grava a cor da paleta), Logos (áreas + FreeCam) e
-##     Piloto (CHANGE_RIDER / GEAR; o cabelo trava na piloto).
+##     Piloto (CHANGE_RIDER / GEAR; o cabelo trava na piloto; o piloto 3D na
+##     cena RIDER com o keyframe da linha, o Name na aba TEXT da pintura).
 ## Uso: godot --headless --path . -s res://tests/teste_frontend.gd
 
 const Main := preload("res://main.gd")
@@ -214,6 +215,14 @@ func _dentro(f) -> void:
 	_ac(f, "ok")
 	if f.pagina != "piloto" or f.linhas_pag(f.pagina) != ["GENDER", "HAIR", "SKIN", "NAME", "NUMBER"]:
 		_falha("Piloto: %s %s" % [f.pagina, f.linhas_pag(f.pagina)])
+	# o piloto 3D: cena RIDER, Default na fileira (0x3f03e8)
+	if f._cena_garagem() != ["RIDER", "Default"]:
+		_falha("Piloto: cena %s (RIDER / Default)" % [f._cena_garagem()])
+	var pil_3d := FileAccess.file_exists("res://assets/piloto/piloto_menu.json")
+	if pil_3d:
+		f._vitrine_passo(0.5)
+		if f.vitrine == null or f.vitrine.modo != "piloto" or f.vitrine.piloto == null:
+			_falha("Piloto: a vitrine não montou o piloto")
 	if PilotoPintura.carregar() != null:
 		_ac(f, "ok")
 		_ac(f, "dir")                              # GENDER -> FEMALE
@@ -221,12 +230,22 @@ func _dentro(f) -> void:
 		var cab: String = f.valor("HAIR")
 		if String(PilotoPintura.salvas().get("sexo", "")) != "f" or f.trocar_valor("HAIR", 1) or f.valor("HAIR") != cab:
 			_falha("Piloto: sexo %s, cabelo mexeu na piloto" % PilotoPintura.salvas().get("sexo", ""))
+		# na linha, o keyframe dela (HAIR -> Hair); o sexo novo troca o modelo
+		if f._cena_garagem() != ["RIDER", "Hair"]:
+			_falha("Piloto: keyframe da linha HAIR = %s" % [f._cena_garagem()])
+		if pil_3d and f.vitrine and FileAccess.file_exists("res://assets/piloto/piloto_f.json") and f.vitrine._pil_sexo != "f":
+			_falha("Piloto: a vitrine não trocou pra piloto (%s)" % f.vitrine._pil_sexo)
 		_ac(f, "voltar")
 	while f.escolhida() != "PAINT_SHOP":
 		_ac(f, "dir")
 	_ac(f, "ok")
 	if f.pagina != "pintura_piloto" or not "TEXT" in f.opcoes:
 		_falha("Paint Shop do piloto: %s %s" % [f.pagina, f.opcoes])
+	# Paint Shop do piloto: a aba TEXT leva a câmera pro Name (0x3ed5a0)
+	while f.escolhida() != "TEXT" and f.opcao < f.opcoes.size() - 1:
+		_ac(f, "dir")
+	if f._cena_garagem() != ["RIDER", "Name"]:
+		_falha("Paint Shop do piloto: TEXT = %s (RIDER / Name)" % [f._cena_garagem()])
 	_ac(f, "voltar")
 	_ac(f, "voltar")
 	_ac(f, "voltar")

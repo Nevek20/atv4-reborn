@@ -419,6 +419,36 @@ def moto(ler, out_assets):
           ", ".join("%s %d" % (c["nome"], len(c["tempos"])) for c in clipes if len(c["tempos"]) != 2) or "2"))
 
 
+# animações do piloto na garagem (Characters/Animations/InGame_MidSkel/
+# HighDetail/Generic/FrontEnd; carregador 0x3de5c0, por quadro 0x3dedc0)
+MENU_CLIPES = ["IDLE_LOOP", "IDLE_CHECK_GLOVES", "IDLE_CHECK_BOOTS"]
+
+
+def menu(ler, out_assets):
+    """Clipes do piloto parado na garagem (cena RIDER / GARAGE do
+    GARAGE.xml) pro assets/piloto/piloto_menu.json (carro/piloto/piloto.gd
+    carregar_menu; a regra de qual toca fica no menu/vitrine.gd). O jogo
+    carrega o IDLE_CHECK_BOOTS e nunca toca."""
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tsv = {}
+    for ln in open(os.path.join(raiz, "data", "arquivos.tsv"), encoding="latin-1"):
+        if "/HighDetail/Generic/FrontEnd/" in ln and ln.startswith("Characters/Animations/InGame_MidSkel/"):
+            p = ln.rstrip("\n").split("\t")
+            tsv[os.path.splitext(os.path.basename(p[0]))[0].upper()] = p[4]
+    clipes = {}
+    for nm in MENU_CLIPES:
+        if nm not in tsv:
+            print("[!] menu: clipe %s não achado" % nm)
+            continue
+        clipes[nm] = dict(ler_bac(ler(tsv[nm])), arquivo=tsv[nm])
+    if not clipes:
+        return
+    os.makedirs(out_assets, exist_ok=True)
+    json.dump({"fonte": "tools/piloto.py menu: HighDetail/Generic/FrontEnd", "clipes": clipes},
+              open(os.path.join(out_assets, "piloto_menu.json"), "w"), separators=(",", ":"))
+    print("[+] piloto da garagem: %s" % ", ".join("%s %.2f s" % (k, c["dur"]) for k, c in clipes.items()))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("unpacked")
@@ -426,6 +456,7 @@ def main():
     ap.add_argument("--so-manobras", action="store_true",
                     help="só os clipes das manobras (ATV e moto) e da queda (data/ e assets/piloto/)")
     ap.add_argument("--so-moto", action="store_true", help="só os clipes do piloto da moto")
+    ap.add_argument("--so-menu", action="store_true", help="só os clipes do piloto na garagem")
     a = ap.parse_args()
     ler = lambda p: open(os.path.join(a.unpacked, p), "rb").read()
     if a.so_manobras:
@@ -436,10 +467,14 @@ def main():
     if a.so_moto:
         moto(ler, a.out)
         return
+    if a.so_menu:
+        menu(ler, a.out)
+        return
     manobras_atv(ler, a.out)
     manobras_atv(ler, a.out, "Bike")
     queda(ler, a.out)
     moto(ler, a.out)
+    menu(ler, a.out)
     nomes, pais, espelho = ler_skl(ler(SKL))
     m = ler_srd(ler(SRD))
     anim = ler_bac(ler(BAC))

@@ -608,7 +608,19 @@ Front-end (menu/frontend.gd, teste_frontend)
   câmera (R sen pi P, H, R cos pi P) espelhada, giro do 0x3dad70; o carro é o
   car.gd assentado e congelado (NOSSO). Pneu do jogo = foto (Upgrade/
   <mFEModel>); o 3D dos 2 lados girando é NOSSO (pneu_3d_menu) e fica (o
-  Matheus escolheu).
+  Matheus escolheu). O olhar (0x3dab10) é a DIREÇÃO (0, LookY, 0) -
+  Ry(LookX) (pos - (0, LookY, 0)): sem LookX olha pra (0, 2 LookY, 0), não
+  pro LookY (RAM do 07; olhando pro LookY o piloto saía sem cabeça).
+- Piloto da garagem (vitrine.piloto_cena, teste_frontend_vitrine): cena
+  RIDER só com ele (tela do piloto, Paint Shop e Logos do piloto; a
+  RIDER_LOGOS do exe não existe no GARAGE.xml, fica a RIDER) e a GARAGE com
+  veículo e piloto (bits 3 do 0x3d8188). Em RiderPos girado 2 pi RiderRot
+  (0x3de228; o 0x61e2a0 é o giro padrão em y). IDLE_LOOP e o
+  IDLE_CHECK_GLOVES a cada 5ª volta (0x3dedc0; o BOOTS nunca toca), clipes
+  do tools/piloto.py menu (assets/piloto/piloto_menu.json). Keyframe pela
+  linha (0x3f03e8: Gender... / Gear, Helmet...; fileira = Default; TEXT do
+  Paint Shop = Name). Trocou escolha: frontend._pil_vitrine repinta (sexo
+  novo monta outro modelo).
 - Tela larga 16:9 (NOSSO, tela_larga; resultados.gd e frontend.gd): de tela
   inteira = cobre o 4:3 todo NA TELA (nunca pela largura local: a tabela da
   pré-corrida esticava); encostou numa borda do 4:3 (|x| >= 0.98) vai até
@@ -826,8 +838,8 @@ Lista completa no fim do docs/historico.md. Os principais:
 - Fase dos menus: front-end jogável feito (dez/2026), veículo 3D e fotos
   das pistas na pré-corrida, a Garagem com as telas de dentro (Upgrade,
   Tune, Paint Shop, Logos, Piloto). Falta: save states da pré-corrida e da
-  garagem (enquadramento, grade, miniaturas), o piloto 3D na cena RIDER,
-  os logos do piloto, Options, Classic e Story, o
+  garagem (enquadramento, grade, miniaturas, o piloto e o rabo na tela
+  dele), os logos do piloto, Options, Classic e Story, o
   vídeo do fundo (Movies/frontend.pss), banco de som do front-end, HUD
   separado dos menus (menu/hud_*.gd numa pasta hud/).
 - Gráficos melhorados (o Matheus, dez/2026): só depois de tudo fiel. Antes

@@ -149,10 +149,16 @@ const CAMADA_PAG := {"garagem": "LAYER_GARAGE_MAIN", "veiculo": "LAYER_VEHICLE_M
 	"piloto": "LAYER_RIDER_MAIN", "trocar": "LAYER_CHANGE_VEHICLE", "upgrade": "LAYER_UPGRADE_VEHICLE",
 	"tune": "LAYER_TUNE_VEHICLE", "pintura": "LAYER_PAINT_VEHICLE", "pintura_piloto": "LAYER_PAINT_RIDER",
 	"logos": "LAYER_LOGOS_VEHICLE", "logos_piloto": "LAYER_LOGOS_RIDER"}
-## cena 3D (GARAGE.xml) e keyframe de cada tela da garagem
+## cena 3D (GARAGE.xml) e keyframe de cada tela da garagem. As do piloto
+## (PAGS_PILOTO) usam a cena RIDER, só com o piloto (0x3f0560, 0x3edcd8);
+## a dos logos do piloto o jogo procura RIDER_LOGOS (0x3f0fd0), que o
+## GARAGE.xml não tem (0x3d9b68 devolve 0 e o render não anda): fica a
+## RIDER (NOSSO)
 const CENA_PAG := {"garagem": ["GARAGE", "Vehicle"], "veiculo": ["VEHICLE", "Default"],
-	"piloto": ["GARAGE", "Rider"], "trocar": ["VEHICLE", "ChangeVehicle"], "upgrade": ["VEHICLE", "Default"],
-	"tune": ["VEHICLE", "Default"], "pintura": ["VEHICLE", "PaintShop"], "logos": ["VEHICLE", "Default"]}
+	"piloto": ["RIDER", "Default"], "trocar": ["VEHICLE", "ChangeVehicle"], "upgrade": ["VEHICLE", "Default"],
+	"tune": ["VEHICLE", "Default"], "pintura": ["VEHICLE", "PaintShop"], "logos": ["VEHICLE", "Default"],
+	"pintura_piloto": ["RIDER", "Default"], "logos_piloto": ["RIDER", "Default"]}
+const PAGS_PILOTO := ["piloto", "pintura_piloto", "logos_piloto"]
 const LINHAS := {"eventos": ["RACE_MODE", "TRACK_SELECT", "VEHICLE_TYPE", "LAPS"], "pre": ["VEHICLE", "TIRES"],
 	"trocar": ["VEHICLE"]}
 # tipos de evento na ordem da fileira (save states 06 e 10b: SUPERCROSS,
@@ -1138,7 +1144,16 @@ func _acao_pintura(a: String) -> bool:
 
 ## mostra a cor no veículo da vitrine sem gravar (null = volta pra gravada)
 func _pinta_previa(c) -> void:
-	if _pinta_piloto() or vitrine == null or not is_instance_valid(vitrine.carro):
+	if _pinta_piloto():
+		var esc: Dictionary = PilotoPintura.salvas().duplicate(true)
+		if c is Color:
+			var cores: Dictionary = (esc.get("cores", _esc_piloto().get("cores", {})) as Dictionary).duplicate()
+			cores[_pinta_aba()] = [c.r8, c.g8, c.b8]
+			esc["cores"] = cores
+			esc.erase("resgatada")
+		_pil_vitrine(esc)
+		return
+	if vitrine == null or not is_instance_valid(vitrine.carro):
 		return
 	var estado := Pintura.salvas(chave_de(veiculo()))
 	if c is Color:
@@ -1156,6 +1171,7 @@ func _pinta_gravar(aba: String, c: Color) -> void:
 		esc["cores"] = cores
 		esc.erase("resgatada")
 		PilotoPintura.salvar(esc)
+		_pil_vitrine(esc)
 		return
 	var estado := Pintura.salvas(chave_de(veiculo()))
 	estado[aba] = c
@@ -1193,6 +1209,7 @@ func _pinta_usar(item: String) -> bool:
 			esc["cores"] = cores
 			esc.erase("resgatada")
 			PilotoPintura.salvar(esc)
+			_pil_vitrine(esc)
 		"USE_DEFAULT_COLORS":
 			if _pinta_piloto():
 				var pp = _memo_de("pp", func(): return PilotoPintura.carregar())
@@ -1200,6 +1217,7 @@ func _pinta_usar(item: String) -> bool:
 				if pp:
 					esc["cores"] = pp.cores_da_roupa(int(_esc_piloto().get("roupa", 1)))
 				PilotoPintura.salvar(esc)
+				_pil_vitrine(esc)
 			else:
 				var estado := {}
 				var antes := Pintura.salvas(chave_de(v))
@@ -1304,7 +1322,14 @@ func _piloto_trocar(linha_k: String, d: int) -> bool:
 	if not manter:
 		esc.erase("resgatada")
 	PilotoPintura.salvar(esc)
+	_pil_vitrine(esc)
 	return true
+
+
+## o piloto da vitrine com estas escolhas (repinta; sexo novo monta de novo)
+func _pil_vitrine(esc: Dictionary) -> void:
+	if vitrine and vitrine.com_piloto:
+		vitrine.piloto_escolhas(esc)
 
 
 # ------------------------------------------------------------------ Logos
@@ -1636,7 +1661,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 	if ev is InputEventJoypadMotion and ev.axis == JOY_AXIS_RIGHT_X:
 		_giro_eixo = 0.0 if absf(ev.axis_value) < 0.2 else ev.axis_value
 		return
-	if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT and vitrine and pagina == "pre":
+	if ev is InputEventMouseMotion and ev.button_mask & MOUSE_BUTTON_MASK_LEFT and vitrine and (pagina == "pre" or CENA_PAG.has(pagina)):
 		vitrine.girar_direto(ev.relative.x / 300.0)
 		return
 	var a := ""
@@ -2215,6 +2240,9 @@ func _vitrine_passo(dt: float) -> void:
 			quer = "pneu:%s:%s:%s" % [escolha.classe, String(v.get("dir", "")), String(pneus()[1])]
 		elif not v.is_empty():
 			quer = "veiculo:%s:%s" % [escolha.classe, String(v.get("dir", ""))]
+	elif pagina in PAGS_PILOTO:
+		var cq: Array = _cena_garagem()
+		quer = "piloto:%s:%s" % [cq[0], cq[1]]
 	elif CENA_PAG.has(pagina) and not (pagina == "upgrade" and foco_linhas) and not (pagina == "tune" and _tune_foto() != ""):
 		# no Upgrade, vendo as peças, a foto da peça fica no lugar do veículo
 		# (como a foto do pneu na pré-corrida, 0x3d3470)
@@ -2244,9 +2272,14 @@ func _vitrine_passo(dt: float) -> void:
 		add_child(vitrine)
 	if quer.begins_with("pneu:"):
 		vitrine.pneu_3d(_malha_pneu())
+	elif quer.begins_with("piloto:"):
+		var cq: Array = _cena_garagem()
+		vitrine.piloto_cena(cq[0], cq[1], PilotoPintura.salvas())
 	elif CENA_PAG.has(pagina):
 		var cq: Array = _cena_garagem()
-		vitrine.veiculo(veiculo(), String(escolha.classe), cq[0], cq[1])
+		# a cena GARAGE desenha o veículo e o piloto do lado (0x3e01b0: bits 3)
+		vitrine.veiculo(veiculo(), String(escolha.classe), cq[0], cq[1],
+			PilotoPintura.salvas() if cq[0] == "GARAGE" else null)
 	else:
 		vitrine.veiculo(veiculo(), String(escolha.classe))
 
@@ -2260,12 +2293,23 @@ func _cena_garagem() -> Array:
 		cq[1] = "Rider" if String(opcoes[opcao]) == "RIDER" else "Vehicle"
 	if pagina == "logos" and opcao < opcoes.size():
 		cq[1] = "Freecam" if String(opcoes[opcao]) == "FreeCam" else String(opcoes[opcao])   # 0x3ee5e8: o keyframe da área
+	# piloto (0x3f03e8): nas linhas, o keyframe da linha (CHANGE_RIDER: Gender,
+	# Hair, Skin, Name, Number pela tabela 0x839918; GEAR: o da peça,
+	# 0x1a4f10); na fileira o Default
+	if pagina == "piloto" and foco_linhas:
+		var ls: Array = linhas_pag(pagina)
+		if linha_sel < ls.size():
+			cq[1] = String(ls[linha_sel]).capitalize()
+	# Paint Shop do piloto (0x3ed5a0): a aba TEXT (o nome e o número) vai pro Name
+	if pagina == "pintura_piloto" and escolhida() == "TEXT":
+		cq[1] = "Name"
 	return cq
 
 
 ## o render do veículo no retângulo da cena (0x3d8640), filho da LAYER_FIXED
 func _desenha_vitrine(r: Rect2, a: float) -> void:
-	if not (pagina == "pre" or CENA_PAG.has(pagina)) or vitrine == null or vitrine.modo != "veiculo" or _medindo != null:
+	if not (pagina == "pre" or CENA_PAG.has(pagina)) or vitrine == null or not vitrine.modo in ["veiculo", "piloto"] \
+			or _medindo != null:
 		return
 	var dst := _px(filho(r, vitrine.retangulo()))
 	_vit_px = dst.size
