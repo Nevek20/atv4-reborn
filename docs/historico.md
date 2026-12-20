@@ -6050,7 +6050,7 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   (ESTUDIO_SEM=ssao_liga liga de volta). Conferido em 1920 x 1080 no
   lavapipe: saia da frente do buggy sem pontinhos, raios da Racoon lisos.
 
-### Controle desligando = Godot congela (dez/2026, em aberto)
+### Controle desligando = Godot congela (dez/2026: bug do Godot, conserto no 4.8)
 
 - O Matheus: "qnd o meu controle desliga o Godot crasha". Suspeitos dele
   conferidos e descartados: o while da pilha do botoes.gd (o preenchimento
@@ -6076,6 +6076,15 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
 - De brinde: a câmera da vitrine sem a interpolação da física (o Godot
   avisava a cada quadro "Interpolated Camera3D triggered from outside
   physics process" nos logs dele).
+- Fechado: congela em qualquer lugar, até no editor parado (o projeto não
+  tem @tool, addon nem autoload: nada nosso roda no editor), com dongle,
+  cabo ou Bluetooth. É o bug do Godot godotengine/godot#121539 (thread
+  principal presa num laço do código de controle do SDL ao desligar o
+  controle no Windows; Godot 4.7 traz o SDL 3.2.28; parecido: #112658, 8BitDo
+  Ultimate 2). Conserto = PR #120373 (SDL 3.4.16), no master desde set/2026,
+  milestone 4.8; sem volta pro 4.7.x. Na issue, controles Xbox desligam sem
+  travar. Até o 4.8: fechar o jogo antes de desligar o controle (ou tirar o
+  desligar sozinho dele) e testar o 4.8 numa CÓPIA do projeto quando sair.
 
 ## Menu de veículos do Tab (dez/2026)
 

@@ -841,3 +841,6 @@ Lista completa no fim do docs/historico.md. Os principais:
 - IA: manobra do rival: conferir
   na 1ª pista com pulo grande (medir_ia_manobra).
 - Piloto: LOD, nome no menu.
+- Controle desligando congela o Godot (até no editor): bug do SDL do Godot
+  4.5 a 4.7 (godotengine/godot#121539), conserto no 4.8 (PR #120373). Não é
+  nosso: não caçar no projeto. Quando o 4.8 sair, testar numa cópia.
