@@ -6107,6 +6107,7 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   4.7.2, que saiu da pasta. tools/godot_caminho.py: com o GODOT apontando
   pra um arquivo que não existe mais, os scripts pegam o Godot de console
   mais novo da mesma pasta (ou de uma subpasta) e avisam o setx.
+- rodar_tudo no PC dele com o 4.8 (com os sons): tudo ok. Troca pro 4.8 fechada.
 
 ## Menu de veículos do Tab (dez/2026)
 
