@@ -18,7 +18,11 @@ extends SceneTree
 ##     tela inteira cobre a largura sem esticar, a caixa que encosta na borda
 ##     do 4:3 vai até a borda da tela, a do meio fica, o corte dos textos é a
 ##     tela toda; no modo fiel tudo no 4:3 (faixas pretas).
-##  6) piloto da garagem (0x3de5c0 / 0x3dedc0): a cena RIDER monta o piloto
+##  6) trocar de veículo (NOSSO): o pedido monta no quadro SEGUINTE (a tela
+##     de carregamento aparece antes), o carro vira silhueta preta enquanto
+##     assenta (como o jogo, 0x3d8188 bit 4) e volta ao normal; ir e voltar
+##     num veículo já montado vem do cache, sem remontar;
+##  7) piloto da garagem (0x3de5c0 / 0x3dedc0): a cena RIDER monta o piloto
 ##     em pé (os pés no chão), IDLE_LOOP em volta e o IDLE_CHECK_GLOVES na 5ª
 ##     volta; na cena GARAGE em RiderPos girado 2 pi RiderRot (0x3de228).
 ## Uso: godot --headless --path . -s res://tests/teste_frontend_vitrine.gd
@@ -32,6 +36,7 @@ var q := 0
 var fase := 0
 var t_fase := 0.0
 var falhas := 0
+var t_freeze := -1.0              # desde quando o carro da vitrine está congelado
 
 
 func _initialize() -> void:
@@ -185,6 +190,45 @@ func _tela_larga() -> void:
 	f.tela_larga = antes
 
 
+## trocar de veículo: pedido -> montagem no quadro seguinte -> silhueta;
+## e o cache (ir e voltar não remonta)
+func _trocar() -> void:
+	var cs := Vitrine.cenas()
+	if cs.is_empty():
+		return
+	var frota: Array = FE.frota_da("Buggy")
+	var com: Array = []
+	for veh in frota:
+		if DirAccess.dir_exists_absolute(String(veh.get("dir", ""))):
+			com.append(veh)
+	if com.size() < 2:
+		print("trocar de veículo: SEM ASSETS (rode o tools/gerar_buggies.py)")
+		return
+	var v := Vitrine.new()
+	root.add_child(v)
+	v.veiculo(com[0], "Buggy", "PRE_RACE", "Default")
+	confere(v.carregando and v.carro == null, "pedido: carrega no quadro seguinte (carregando=%s)" % v.carregando)
+	v._process(0.016)
+	confere(not v.carregando and v.carro != null, "o quadro seguinte monta o carro")
+	v._process(0.016)
+	confere(v._em_silhueta, "assentando: o veículo é a silhueta preta")
+	var mi: MeshInstance3D = v.carro.find_children("*", "MeshInstance3D", true, false)[0]
+	confere(mi.material_override != null, "silhueta: material preto por cima da malha")
+	for i in 200:                                  # deixa assentar
+		v._process(0.016)
+		if v._assenta <= 0.0:
+			break
+	confere(not v._em_silhueta and mi.material_override == null, "assentou: volta ao normal")
+	# outro veículo e de volta: o 1º vem do cache (sem montar de novo)
+	var c0 = v.carro
+	v.veiculo(com[1], "Buggy", "PRE_RACE", "Default")
+	v._process(0.016)
+	v.veiculo(com[0], "Buggy", "PRE_RACE", "Default")
+	confere(v.carro == c0 and not v.carregando, "voltar num já montado vem do cache")
+	print("trocar de veículo: %d no cache, volta sem remontar" % v._cache.size())
+	v.queue_free()
+
+
 func _piloto() -> void:
 	if not FileAccess.file_exists("res://assets/piloto/piloto_menu.json"):
 		print("piloto da garagem: SEM ASSETS (rode tools/piloto.py)")
@@ -245,6 +289,7 @@ func _process(dt: float) -> bool:
 		_garage()
 		_camera()
 		_tela_larga()
+		_trocar()
 		_piloto()
 		f.acao("ok")
 		f.acao("ok")
@@ -275,10 +320,17 @@ func _process(dt: float) -> bool:
 				fase = 4
 		4:
 			var v = f.vitrine
-			if v and v.carro and v._assenta <= 0.0 and v.alfa >= 1.0:
+			# depois de congelar, espera a interpolação da física chegar na
+			# pose final (o global_position do quadro ainda vem andando ~0.3
+			# mm; sem isso a conta do centro erra por um quadro)
+			if v and v.carro and v._assenta <= 0.0 and v.alfa >= 1.0 and v.carro.freeze and t_freeze < 0.0:
+				t_freeze = t_fase
+			if v and v.carro and t_freeze >= 0.0 and t_fase > t_freeze + 0.3:
 				var c = v.carro
 				confere(c.freeze and c.piloto == null and c.som == null, "carro da vitrine parado, sem piloto e sem som")
-				confere(absf(v._centro.y - (c.model_root.global_position.y - v._hag)) < 1e-4, "origem da cena = origem do modelo - HAG")
+				confere(absf(v._centro.y - (c.model_root.global_position.y - v._hag)) < 1e-4,
+					"origem da cena = origem do modelo - HAG (centro %.6f, modelo %.6f, hag %.4f, freeze %s, fis %s)" % [
+					v._centro.y, c.model_root.global_position.y, v._hag, c.freeze, c.is_physics_processing()])
 				print("vitrine: %s assentou com a origem %.3f m acima do chão" % [c.vehicle_name, c.model_root.global_position.y])
 				f.acao("baixo")                        # TIRES
 				fase = 5

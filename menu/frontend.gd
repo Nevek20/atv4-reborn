@@ -642,6 +642,10 @@ func trocar_valor(linha_k: String, d: int) -> bool:
 			esc["Tire"] = p[0][posmod(maxi(p[0].find(p[1]), 0) + d, p[0].size())]
 			Pecas.salvar(chave_de(v), esc)
 			_memo.clear()                         # o veículo é o mesmo, a peça mudou
+			# o pneu é a roda inteira: o carro da vitrine monta de novo
+			if vitrine:
+				vitrine.remontar()
+				_vit_tem = ""
 		_:
 			return false
 	return true
@@ -668,6 +672,7 @@ func linhas_pag(pag: String) -> Array:
 # ------------------------------------------------------------------ Upgrade
 ## catálogo (componentes.xml) por classe: peça -> [mFEName, mFECost, mFEModel]
 static var _catalogo := {}
+static var _cat_slots := {}      # classe -> {slot do componentes.xml: true}
 static var _upg_op := {}         # classe -> pecas.gd opcoes()
 
 
@@ -675,9 +680,11 @@ static func catalogo(classe: String) -> Dictionary:
 	if _catalogo.has(classe):
 		return _catalogo[classe]
 	var out := {}
+	var slots := {}
 	var x := XMLParser.new()
 	if x.open(Pecas.COMPONENTES) == OK:
 		var dentro := false
+		var slot := ""
 		while x.read() == OK:
 			var tp := x.get_node_type()
 			if tp == XMLParser.NODE_ELEMENT:
@@ -687,10 +694,21 @@ static func catalogo(classe: String) -> Dictionary:
 				elif dentro and n == "Component":
 					out[x.get_named_attribute_value_safe("mComponentName")] = [x.get_named_attribute_value_safe("mFEName"),
 						int(x.get_named_attribute_value_safe("mFECost")), x.get_named_attribute_value_safe("mFEModel")]
+					if slot != "":
+						slots[slot] = true
+				elif dentro and not x.is_empty():
+					slot = n                      # <Alloy>, <Brake>, <Clutch>...
 			elif tp == XMLParser.NODE_ELEMENT_END and dentro and x.get_node_name() == classe:
 				break
 	_catalogo[classe] = out
+	_cat_slots[classe] = slots
 	return out
+
+
+## os slots que a classe tem NO CATÁLOGO (componentes.xml)
+static func catalogo_slots(classe: String) -> Dictionary:
+	catalogo(classe)
+	return _cat_slots.get(classe, {})
 
 
 func _upg_opcoes() -> Dictionary:
@@ -700,12 +718,17 @@ func _upg_opcoes() -> Dictionary:
 	return _upg_op[cl]
 
 
-## slots (da tela) da categoria que a classe tem no catálogo
+## slots (da tela) da categoria que a classe tem no catálogo. O jogo
+## (0x3e8a80 e as irmãs) só põe a linha se o CATÁLOGO tem componente do tipo
+## (FUN_001fa0e8 != 0): o BrakeBalanceController tem efeito no upgrades.xml e
+## nenhum componente no componentes.xml, então BALANCE_CONTROL não existe na
+## loja do jogo (o Matheus: "n tem isso no jogo")
 func _upg_slots(cat: String) -> Array:
 	var sl: Dictionary = _upg_opcoes().get("slots", {})
+	var cs := catalogo_slots(String(escolha.classe))
 	var out := []
 	for k in UPG_GRUPOS.get(cat, []):
-		if not (sl.get(UPG_SLOT[k], []) as Array).is_empty():
+		if cs.has(UPG_SLOT[k]) and not (sl.get(UPG_SLOT[k], []) as Array).is_empty():
 			out.append(k)
 	return out
 
@@ -1153,13 +1176,18 @@ func _pinta_previa(c) -> void:
 			esc.erase("resgatada")
 		_pil_vitrine(esc)
 		return
-	if vitrine == null or not is_instance_valid(vitrine.carro):
-		return
-	var estado := Pintura.salvas(chave_de(veiculo()))
-	if c is Color:
+	if not (c is Color):
+		_previa_cores = null
+	else:
+		var estado := Pintura.salvas(chave_de(veiculo()))
 		estado[_pinta_aba()] = c
 		estado.erase("resgatada")
-	vitrine.carro.pintar(estado)
+		_previa_cores = estado
+	# a prévia fica guardada aqui e vai pra vitrine no _vitrine_passo: vale
+	# também quando o carro monta depois (mexer na cor enquanto ele ainda
+	# estava montando não pegava)
+	if vitrine:
+		vitrine.previa(_previa_cores)
 
 
 ## grava a cor na aba (mexer na cor sai da pintura resgatada, como a oficina)
@@ -1177,8 +1205,11 @@ func _pinta_gravar(aba: String, c: Color) -> void:
 	estado[aba] = c
 	estado.erase("resgatada")
 	Pintura.salvar(chave_de(veiculo()), estado)
-	if vitrine and is_instance_valid(vitrine.carro):
-		vitrine.carro.pintar(estado)
+	_previa_cores = null                      # gravada: sai da prévia
+	if vitrine:
+		vitrine.previa(null)
+		if is_instance_valid(vitrine.carro):
+			vitrine.carro.pintar(estado)
 
 
 ## USE_RIDER_COLORS / USE_VEHICLE_COLORS copiam base, primária e secundária
@@ -2228,6 +2259,9 @@ func _tex_ui(rel: String) -> Texture2D:
 
 
 var _vit_px := Vector2.ZERO       # o tamanho do render na tela (px)
+## cor que o Paint Shop está mostrando sem gravar (NOSSO): fica aqui porque a
+## vitrine pode nem existir ainda quando o jogador anda na grade
+var _previa_cores = null
 
 
 ## o que a pré-corrida mostra no render: o veículo (linha VEHICLE ou a
@@ -2255,10 +2289,14 @@ func _vitrine_passo(dt: float) -> void:
 		_vit_t = 0.0 if quer.begins_with("veiculo") and _vit_tem.begins_with("veiculo") else VITRINE_ESPERA
 	_vit_t += dt
 	if vitrine:
+		# a prévia do Paint Shop (só nessa página) acompanha o carro da vitrine
+		var pv = _previa_cores if pagina == "pintura" else null
+		if vitrine.cores_previa != pv:
+			vitrine.previa(pv)
 		var g := (1.0 if _giro_tecla[KEY_E] else 0.0) - (1.0 if _giro_tecla[KEY_Q] else 0.0) + _giro_eixo
 		vitrine.giro = clampf(g, -1.0, 1.0)
-		if _vit_px.x >= 2.0 and Vector2i(_vit_px) != vitrine.size:
-			vitrine.size = Vector2i(_vit_px)
+		if _vit_px.x >= 2.0:
+			vitrine.tamanho(Vector2i(_vit_px))
 	if quer == _vit_tem or _vit_t < VITRINE_ESPERA:
 		return
 	_vit_tem = quer

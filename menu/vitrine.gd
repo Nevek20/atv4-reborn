@@ -84,7 +84,9 @@ const GIRO_INVERTE := 3.0
 const ASSENTA := 1.2             # s de física escondido até o carro assentar (NOSSO)
 # o que o carro da vitrine não precisa (sem piloto: a cena PRE_RACE só tem o veículo)
 const DESLIGAR := ["piloto", "som_motor", "poeira", "pedras", "lascas", "fumaca", "motor_treme", "motor_anima",
-	"volante_treme", "luzes", "farol", "farol_atv", "re_lanterna"]
+	"volante_treme", "luzes", "farol", "farol_atv", "re_lanterna",
+	"sujeira"]   # na garagem o veículo é limpo e montar as camadas custava até 78 ms
+const CACHE_MAX := 3             # carros montados que ficam guardados (NOSSO: ir e voltar não remonta)
 
 static var _cenas := {}          # "PRE_RACE/Buggy" -> cena
 static var _veiculos := {}       # "BUGGY_01" -> a linha da tabela Vehicles (pose do menu)
@@ -109,6 +111,14 @@ var _kf_nome := "Default"        # nome do keyframe de destino (a garagem usa ou
 var _resta := 0.0                # transição (TransitionTime -> 0)
 var _quadro := 0.0
 var carro = null                 # car.gd montado (vitrine)
+## carros já montados, guardados escondidos (NOSSO): trocar de veículo
+## custava 70 a 150 ms de tela congelada; voltar num que já foi montado é
+## de graça. remontar() joga fora (peça ou pintura nova)
+var _cache: Array = []           # [{chave, no}], o último usado no fim
+## o carro pedido mas ainda não montado: monta no quadro SEGUINTE, pra tela
+## de carregamento aparecer antes da travada (o Matheus: "congelar é mt ruim")
+var _pedido = null
+var carregando := false          # o front-end desenha a tela de carregamento
 var _assenta := 0.0
 var _centro := Vector3.ZERO      # a origem da cena (o veículo está em VehiclePos dela)
 var _hag := 0.0                  # HeightAboveGround do veículo (0x3dc3d0: o Y dele na cena)
@@ -121,9 +131,19 @@ var piloto = null                # carro/piloto/piloto.gd
 var _pp: RefCounted = null       # piloto_pintura.gd
 var _pil_sexo := ""
 var _pil_esc = null              # escolhas já pintadas
+## cor que o Paint Shop está pré-visualizando (NOSSO): fica guardada aqui pra
+## valer também quando o carro monta depois (mexer na cor enquanto ele ainda
+## estava montando não pegava; o Matheus: "mudar a cor do veiculo n funciona")
+var cores_previa = null
 var _pil_t := 0.0                # 0x3dedc0: tempo do clipe (+0x34)
 var _pil_voltas := 0             # voltas do clipe (+0x48)
 var _pil_clipe := ""             # o clipe de agora (+0x18)
+## quadros que o SubViewport já desenhou desde que ligou (NOSSO): o Godot não
+## limpa a textura do render ao criar nem ao mudar de tamanho, e o que estava
+## na memória de vídeo aparecia por um quadro (o Matheus: "quando nada fica
+## selecionado, fica essa textura bugada"). Só desenha com >= QUADROS_PRONTO
+var _quadros := 0
+const QUADROS_PRONTO := 1
 
 
 func _ready() -> void:
@@ -249,7 +269,7 @@ func veiculo(v: Dictionary, cl: String, cena_nome := "PRE_RACE", quadro := "Defa
 		_de = cam_antes
 		_cam = cam_antes.duplicate()
 	if novo:
-		_montar_carro(v)
+		_pedir_carro(v)
 	elif carro and is_instance_valid(carro):
 		carro.visible = true
 	if pneu:
@@ -287,7 +307,7 @@ func piloto_cena(cena_nome: String, quadro: String, esc: Dictionary) -> void:
 	mostrar = true
 	if not so_quadro:
 		alfa = 0.0
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_ligar_render()
 
 
 ## monta o piloto (sexo novo = outro modelo) e pinta com as escolhas
@@ -365,27 +385,93 @@ func _piloto_passo(dt: float) -> void:
 		piloto.rabo.avancar(minf(dt, RABO_QUADROS / FPS_JOGO), 0.0, false)
 
 
+## o Paint Shop está mostrando esta cor sem gravar (null = volta pra gravada)
+func previa(cores) -> void:
+	cores_previa = cores.duplicate() if cores is Dictionary else null
+	if carro and is_instance_valid(carro):
+		carro.pintar(cores_previa if cores_previa is Dictionary else Pintura.salvas(carro.chave()))
+
+
 ## a garagem trocou uma peça: o próximo veiculo() monta o carro de novo
 func remontar() -> void:
+	for e in _cache:
+		if is_instance_valid(e.no):
+			e.no.queue_free()
+	_cache.clear()
 	if carro and is_instance_valid(carro):
 		carro.queue_free()
 	carro = null
+	_pedido = null
+	carregando = false
+
+
+## chave do carro no cache: o veículo e a classe (peça e pintura jogam o
+## cache fora pelo remontar())
+static func _chave_cache(v: Dictionary, cl: String) -> String:
+	return "%s|%s" % [String(v.get("dir", "")), cl]
+
+
+## pede o carro: o que já está montado volta na hora; o resto monta no quadro
+## seguinte, com a tela de carregamento no ar
+func _pedir_carro(v: Dictionary) -> void:
+	var ch := _chave_cache(v, classe)
+	for i in _cache.size():
+		if String(_cache[i].chave) == ch and is_instance_valid(_cache[i].no):
+			var guardado = _cache[i].no
+			_cache.remove_at(i)
+			_cache.append({"chave": ch, "no": guardado})
+			_usar_carro(guardado)
+			return
+	_guardar_carro()
+	carro = null
+	_pedido = v.duplicate()
+	carregando = true
+	_ligar_render()
+
+
+## põe no ar um carro que já estava montado (nada a fazer: já assentou)
+func _usar_carro(c) -> void:
+	carro = c
+	_em_silhueta = false
+	c.visible = true
+	c.set_process(true)
+	_assenta = 0.0
+	_pedido = null
+	carregando = false
+	cenas()
+	_hag = float(_veiculos.get(String(c.get_meta("veh_id", "")).to_upper(), {}).get("HeightAboveGround", 0.0))
+	if cores_previa is Dictionary:
+		c.pintar(cores_previa)
+	_acertar_centro()
+	_ligar_render()
+
+
+## guarda o carro de agora no cache (escondido e parado)
+func _guardar_carro() -> void:
+	if carro == null or not is_instance_valid(carro):
+		return
+	carro.visible = false
+	carro.set_process(false)
+	while _cache.size() > CACHE_MAX:
+		var velho = _cache.pop_front()
+		if is_instance_valid(velho.no):
+			velho.no.queue_free()
 
 
 ## o carro do jogo, sem piloto, som e efeitos (DESLIGAR); assenta no chão
 ## travado no giro antes de aparecer
 func _montar_carro(v: Dictionary) -> void:
-	if carro and is_instance_valid(carro):
-		carro.queue_free()
+	_em_silhueta = false
 	var c = Car.new()
 	Main.configurar(c, v)
 	c.desligadas = c.desligadas + DESLIGAR
-	c.cores_pintura = Pintura.salvas(c.chave())          # a pintura da oficina
+	c.cores_pintura = cores_previa if cores_previa is Dictionary else Pintura.salvas(c.chave())
 	c.pecas_escolhidas = Pecas.salvas(c.chave())          # as peças compradas
 	c.som_3d = true                     # sem ouvinte nesta tela: mudo
 	c.rodas_fantasma = false
 	c.test_input = {"thr": 0.0, "brk": 0.0, "steer": 0.0, "lean": 0.0}
 	c.set_meta("veh_dir", String(v.get("dir", "")))
+	c.set_meta("veh_id", String(v.get("id", "")))
 	cenas()
 	_hag = float(_veiculos.get(String(v.get("id", "")).to_upper(), {}).get("HeightAboveGround", 0.0))
 	add_child(c)
@@ -398,8 +484,9 @@ func _montar_carro(v: Dictionary) -> void:
 	var pos := Vector3(-float(cena.get("VehiclePosX", 0.0)), 0.6, float(cena.get("VehiclePosZ", 0.0)))
 	c.reset_to(pos, 0.0)
 	carro = c
+	_cache.append({"chave": _chave_cache(v, classe), "no": c})
 	_assenta = ASSENTA
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_ligar_render()
 
 
 ## pneu 3D (NOSSO): a roda TYRE_<pneu> sem o aro, dos 2 lados
@@ -424,7 +511,7 @@ func pneu_3d(malha_path: String) -> void:
 	_sol.light_energy = 1.0
 	_luz_cam.light_energy = 0.0
 	alfa = maxf(alfa, 0.0)
-	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_ligar_render()
 
 
 func _carregar_pneu(arq: String) -> void:
@@ -463,6 +550,19 @@ func _carregar_pneu(arq: String) -> void:
 	_cam.p = 0.0
 
 
+## liga o render e zera a conta de quadros prontos (a textura ainda é lixo)
+func _ligar_render() -> void:
+	render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	_quadros = 0
+
+
+## o tamanho mudou: o Godot refaz a textura e ela volta a ser lixo
+func tamanho(px: Vector2i) -> void:
+	if px != size:
+		size = px
+		_quadros = 0
+
+
 func esconder() -> void:
 	mostrar = false
 
@@ -487,6 +587,24 @@ func _luzes() -> void:
 	var de := _jogo(Vector3(sin(ang), float(cena.get("LightHeight", 2.0)), cos(ang)))
 	_sol.look_at_from_position(de, _alvo_luz(), Vector3.UP if absf((_alvo_luz() - de).normalized().y) < 0.99 else Vector3.FORWARD)
 	_estudio(Melhorias.ligada("vitrine_luz") and modo in ["veiculo", "piloto"])
+
+
+## o veículo todo preto enquanto carrega (a silhueta do jogo) e de volta ao
+## normal quando ele assenta
+var _mat_silhueta: StandardMaterial3D = null
+var _em_silhueta := false
+
+
+func _silhueta(liga: bool) -> void:
+	if liga == _em_silhueta or carro == null or not is_instance_valid(carro):
+		return
+	_em_silhueta = liga
+	if liga and _mat_silhueta == null:
+		_mat_silhueta = StandardMaterial3D.new()
+		_mat_silhueta.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat_silhueta.albedo_color = Color(0, 0, 0)
+	for mi in carro.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = _mat_silhueta if liga else null
 
 
 ## a luz de estúdio (vitrine_luz) por cima da do jogo; false = a do jogo pura
@@ -649,17 +767,33 @@ func _process(dt: float) -> void:
 	if not mostrar and alfa <= 0.0:
 		if render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			render_target_update_mode = SubViewport.UPDATE_DISABLED
+			_quadros = 0
 		return
+	_quadros += 1
+	# o pedido montou um quadro depois: a tela de carregamento já apareceu
+	if _pedido != null and _quadros >= QUADROS_PRONTO:
+		var v: Dictionary = _pedido
+		_pedido = null
+		carregando = false
+		_montar_carro(v)
 	if _assenta > 0.0 and carro and is_instance_valid(carro):
 		_assenta -= dt
 		_acertar_centro()
 		if _assenta <= 0.0:
 			carro.freeze = true          # assentou: fica parado
 			carro.set_physics_process(false)
+			_silhueta(false)
 			if modo == "veiculo":
 				_luzes()
-		if modo == "veiculo":
-			return                        # escondido enquanto assenta (NOSSO)
+		elif modo == "veiculo":
+			# carregando: o jogo desenha o veículo como SILHUETA preta e ela
+			# aparece junto com o render (0x3d8188 bit 4 -> 0x3df3b8; vídeo da
+			# garagem do Matheus). Aqui ela cobre o tempo de assentar
+			_silhueta(true)
+			alfa = clampf(alfa + FADE * dt, 0.0, 1.0)
+			_camera_passo(dt)
+			_posicionar()
+			return
 	alfa = clampf(alfa + (FADE if mostrar else -FADE) * dt, 0.0, 1.0)
 	_camera_passo(dt)
 	if com_piloto:
@@ -769,6 +903,7 @@ func _posicionar() -> void:
 		_contorno.look_at_from_position(oposto, _alvo_luz(), Vector3.UP)
 
 
-## pronto pra desenhar (assentado, com alfa)
+## pronto pra desenhar: com imagem no render (o que assenta aparece como
+## silhueta, como no jogo)
 func visivel() -> bool:
-	return alfa > 0.0 and (modo == "piloto" or _assenta <= 0.0)
+	return alfa > 0.0 and _quadros >= QUADROS_PRONTO and carregando == false
