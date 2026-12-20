@@ -104,6 +104,9 @@ func _ready() -> void:
 	transparent_bg = true
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	cam = Camera3D.new()
+	# a câmera da vitrine anda no _process (a transição e o giro do menu): sem
+	# a interpolação da física (o Godot avisava a cada quadro no log)
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.fov = rad_to_deg(2.0 * atan(MEIA_LARGURA))
 	cam.near = 0.05

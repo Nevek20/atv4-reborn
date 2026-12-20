@@ -44,7 +44,10 @@ func _ready() -> void:
 ## vem antes ou depois do Godot avisar) e, sem nenhum controle, os ícones
 ## voltam pros do teclado
 func _controle_mudou(dispositivo: int, ligado: bool) -> void:
-	print("controle %d %s (%s); ligados: %s" % [dispositivo, "ligou" if ligado else "desligou",
+	# aviso (não print): o godot.log só grava o print na hora com o flush
+	# ligado; aviso e erro ele grava na hora, e assim a linha fica no log
+	# mesmo se o jogo congelar logo depois
+	push_warning("controle %d %s (%s); ligados: %s" % [dispositivo, "ligou" if ligado else "desligou",
 		Input.get_joy_name(dispositivo), Input.get_connected_joypads()])
 	if not ligado and Input.get_connected_joypads().is_empty() and estilo != "pc":
 		estilo = "pc"

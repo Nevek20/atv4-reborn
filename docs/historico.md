@@ -6050,7 +6050,7 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   (ESTUDIO_SEM=ssao_liga liga de volta). Conferido em 1920 x 1080 no
   lavapipe: saia da frente do buggy sem pontinhos, raios da Racoon lisos.
 
-### Controle desligando = Godot fecha (dez/2026, em aberto)
+### Controle desligando = Godot congela (dez/2026, em aberto)
 
 - O Matheus: "qnd o meu controle desliga o Godot crasha". Suspeitos dele
   conferidos e descartados: o while da pilha do botoes.gd (o preenchimento
@@ -6061,9 +6061,21 @@ pintura, piloto): a garagem e a tecla O mexem na mesma coisa.
   erro de GDScript não derruba o Godot: fechar o processo é coisa nativa
   (o Godot e o SDL do controle no Windows; o fisica_cpp não lê controle).
 - O botoes.gd agora escuta o joy_connection_changed: escreve "controle N
-  desligou" no log e volta os ícones pro teclado quando não sobra controle.
-  Falta o godot.log do PC dele (%APPDATA%\Godot\app_userdata\<projeto>\logs)
-  com o backtrace do crash.
+  desligou" no log (como AVISO: o godot.log só grava print na hora com o
+  flush ligado; aviso e erro vão na hora, e a linha fica mesmo se congelar)
+  e volta os ícones pro teclado quando não sobra controle.
+- Os logs dele (dez/2026) não têm backtrace nenhum, e pelo console ele viu
+  um núcleo a 100% sem nada escrito: não é crash, é CONGELAMENTO (uma
+  thread presa num laço). Auditados todos os while do projeto: contadores
+  fixos, correntes de pais (ossos, preenchimento) e acumuladores de passo
+  fixo (câmera 1/60, som, vitrine, rabo); nenhum depende do controle. Próximo
+  passo: rodar pelo editor, desligar o controle e, congelado, apertar o
+  Pausar do Depurador: se o laço for de GDScript ele para na linha; se o
+  editor não conseguir pausar, o travamento é dentro do Godot (SDL do
+  controle no Windows).
+- De brinde: a câmera da vitrine sem a interpolação da física (o Godot
+  avisava a cada quadro "Interpolated Camera3D triggered from outside
+  physics process" nos logs dele).
 
 ## Menu de veículos do Tab (dez/2026)
 
