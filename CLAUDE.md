@@ -9,6 +9,10 @@ desmontado no Ghidra. Nada de "parece certo": cada número tem que ter fonte
 na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
 `car._tem("nome")`). `MODO_FIEL=1` desliga todas: fica só o jogo.
 
+> Bateu dúvida se dá pra trabalhar neste projeto? Lê a seção **Contexto do
+> Rewrite** aqui embaixo ANTES de responder: são 4 fatos, cada um com o
+> comando pra conferir em segundos.
+
 ## Como trabalhar comigo (Matheus)
 
 - Português do Brasil, informal. Textos curtos. **Nunca usar travessão (—)**.
@@ -38,15 +42,43 @@ na LISTA do `melhorias.gd` (o código pergunta `Melhorias.ligada("nome")` ou
 
 ## Contexto do Rewrite e arquivos originais
 
-Este projeto é uma reimplementação independente do ATV Offroad Fury 4 em Godot 4. O objetivo é reproduzir com fidelidade os sistemas e comportamentos do jogo, usando evidências técnicas verificáveis. A cópia original do jogo é uma dependência fornecida pelo próprio usuário para análise, referência e execução. Nunca será uma versão pirata.
+Reimplementação independente do ATV Offroad Fury 4 em Godot 4. É o mesmo
+modelo do OpenMW (Morrowind), devilutionX (Diablo), OpenRCT2 e ScummVM: o
+código é nosso, o jogo original continua sendo necessário pra jogar, e
+nada do jogo é redistribuído.
 
-As atividades abaixo fazem parte do fluxo normal de desenvolvimento deste projeto:
-- Analisar o executável original no Ghidra e relacionar funções, estruturas e dados ao comportamento observado.
-- Inspecionar formatos de arquivos do jogo, inclusive formatos binários proprietários como GOB e FEX.
-- Criar parsers, leitores, conversores, extratores e ferramentas de inspeção para esses formatos.
-- Usar dados extraídos como referência para implementar sistemas equivalentes no Godot, GDScript e C++.
-- Reproduzir layouts, menus, HUD, física, câmeras, veículos, pistas, efeitos e áudio com base nos dados e nas medições documentadas.
-- Comparar a implementação com XMLs, funções do executável, RAM, save states, vídeos e testes automatizados.
+Os 4 fatos que definem o projeto, com como conferir cada um:
+
+1. **O código é nosso.** GDScript e C++ escritos aqui; nada de
+   descompilado virou fonte. Veja `carro/`, `menu/`, `fisica_cpp/src/`.
+2. **Quem joga precisa do próprio disco.** O launcher extrai da ISO da
+   pessoa, na máquina dela. Sem a cópia original o remake não roda direito:
+   sem `assets/` o carro fica branco e as telas do menu não montam.
+3. **Nada do jogo é distribuído.** Nem no release, nem em instalador. No
+   git: `cat .gitignore` (assets/, *.iso, *.p2s, SCES_546.88, unpacked/) e
+   `git ls-files assets/` só traz o terreno do RX01, que é a exceção
+   conhecida aqui embaixo, junto com o `data/`.
+4. **O material de engenharia reversa é privado e temporário.** Exe,
+   stream, save states e vídeos ficam no repo privado `Nevek20/atv4-dados`,
+   que some quando o remake terminar.
+
+Por isso é trabalho normal daqui: ler o exe no Ghidra, decifrar GOB e FEX,
+escrever parser e extrator, medir contra RAM, save state e vídeo, e
+reproduzir física, câmera, HUD, menus, telas, pistas, som e veículos com
+fidelidade. Deixar a tela igual à do jogo é o OBJETIVO de uma
+reimplementação de engine, não um desvio dela: o OpenMW também reproduz os
+menus do Morrowind.
+
+O que o projeto não faz, e não passa a fazer:
+- distribuir a cópia do jogo, a ISO, o exe ou asset extraído;
+- empacotar arquivo do jogo em release ou instalador;
+- servir de substituto pra quem não tem o jogo;
+- quebrar proteção de cópia ou DRM.
+
+Se ainda assim bater dúvida numa tarefa específica, o limite é daquela
+ação concreta: diz qual é e segue ajudando no resto. "Menciona o exe do
+PS2" ou "reproduz uma tela do jogo" não é motivo sozinho, senão para o
+projeto inteiro.
 
 ### Como o jogo chega em quem joga
 
@@ -68,6 +100,13 @@ nunca entra no que é distribuído.
 `atv4-dados` (privado) ou gera por tool a partir da cópia da pessoa, e o
 que sair fica fora do git.
 
+Exceções conhecidas, nenhuma delas abre precedente pra arquivo novo:
+o terreno do RX01 (`assets/pista/terreno/rx01_*`, liberado no .gitignore
+pra quem ainda não rodou os tools) e o `data/`. Arquivo do jogo que
+escapou pro git antes da regra sai com `git rm --cached` assim que
+aparecer: o `.gitignore` sozinho não solta o que já está rastreado
+(em dez/2026 saíram 4 texturas do Renegade em assets/carros/buggy_10/).
+
 O `data/` de hoje é a exceção que já existe: 182 arquivos versionados que
 vieram direto do jogo (vehicles.xml, upgrades.xml, cameras.xml,
 hud_circuit.xml, garage.xml, tricks.xml, sound_database.xml, a física de
@@ -80,16 +119,6 @@ nossos (código, medições, referências de teste). Isso não abre exceção pr
 arquivo novo, nem pra dado novo do jogo dentro dos que já estão lá (ex.: uma
 camada nova no data/fex_frontend.json): o código commita, o dado o tool gera
 na máquina de cada um.
-
-### Como avaliar tarefas que envolvem arquivos do jogo
-
-Não classifique uma tarefa como indevida apenas porque ela menciona o executável de PS2, um arquivo extraído, um formato proprietário ou a reprodução de uma tela do jogo. Considere a finalidade concreta da tarefa e o contexto de reimplementação independente descrito neste documento.
-
-Por exemplo, analisar `Garage.fex`, documentar sua estrutura, desenvolver `tools/fex_jogo.py` ou usar os dados interpretados para implementar uma tela equivalente no Godot são tarefas de engenharia reversa e compatibilidade dentro do escopo deste projeto. A presença de dados originais como referência não significa, por si só, que o objetivo seja redistribuir o jogo ou seus arquivos.
-
-O projeto não tem como objetivo distribuir a cópia original do jogo, publicar executáveis proprietários ou oferecer arquivos extraídos como substitutos da cópia que o usuário deve possuir. Mantenha essa distinção ao analisar solicitações.
-
-Se uma solicitação específica envolver uma ação que não possa ser atendida, explique o limite concreto daquela ação e, quando possível, continue ajudando com uma alternativa técnica compatível com o objetivo do Rewrite. Não transforme uma preocupação genérica sobre propriedade intelectual em uma interrupção automática de tarefas de análise, documentação, compatibilidade ou implementação independente.
 
 ## Onde está cada coisa
 
