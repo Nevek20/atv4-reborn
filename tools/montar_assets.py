@@ -23,6 +23,7 @@ que os tools também gravam saem iguais); se mudar, o git status mostra.
 Na nuvem: ~5 min com as texturas prontas. Os logs ficam em tests/.saida/assets_*.log.
 """
 import argparse
+import filecmp
 import glob
 import os
 import shutil
@@ -87,7 +88,9 @@ def copiar_loops(dados: str) -> int:
             shutil.rmtree(d)
     for w in sorted(glob.glob(os.path.join(dados, "loops", "*", "*.wav"))):
         dst = os.path.join(RAIZ, "som", "loops", os.path.basename(os.path.dirname(w)), os.path.basename(w))
-        if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(w):
+        # pelo conteúdo: motor regravado dá loop do mesmo tamanho (31 dos 278
+        # dos ATVs) e só pelo tamanho o som velho ficava com o info.csv novo
+        if os.path.exists(dst) and filecmp.cmp(w, dst, shallow=False):
             continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copyfile(w, dst)
