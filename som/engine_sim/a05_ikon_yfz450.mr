@@ -4,6 +4,7 @@ import "engine_sim.mr"
 // 439 cc, taxa 11.9:1, marcha lenta ~1700 rpm, corte 11000 rpm, alvo ~44 cv
 // ordem de ignicao 1, intervalos 720 graus
 // gerado por tools/gerar_motores.py (mexer la e gerar de novo)
+// engine-sim: versao nossa (Nevek20/engine-sim-atv4), canos de escape de verdade
 
 units units()
 constants constants()
@@ -14,6 +15,21 @@ private node wires {
     output wire1: ignition_wire();
 }
 
+private node yfz450_flame_speed {
+    alias output __out:
+        function(5.0)
+            .add_sample(0.0, 3.0)
+            .add_sample(5.0, 4 * 5.0)
+            .add_sample(10.0, 4 * 10.0)
+            .add_sample(15.0, 4 * 15.0)
+            .add_sample(20.0, 4 * 20.0)
+            .add_sample(25.0, 4 * 25.0)
+            .add_sample(30.0, 4 * 30.0)
+            .add_sample(35.0, 4 * 35.0)
+            .add_sample(40.0, 4 * 40.0)
+            .add_sample(45.0, 4 * 45.0);
+}
+
 private node yfz450_head {
     input intake_camshaft;
     input exhaust_camshaft;
@@ -21,7 +37,7 @@ private node yfz450_head {
     input intake_runner_volume: 149.6 * units.cc;
     input intake_runner_cross_section_area: 1.3 * units.inch * 1.3 * units.inch;
     input exhaust_runner_volume: 50.0 * units.cc;
-    input exhaust_runner_cross_section_area: 1.05 * units.inch * 1.05 * units.inch;
+    input exhaust_runner_cross_section_area: 1.3259 * units.inch * 1.3259 * units.inch;
 
     input flow_attenuation: 1.0;
     input lift_scale: 1;
@@ -31,34 +47,34 @@ private node yfz450_head {
     function intake_flow(50 * units.thou)
     intake_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 96 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 170 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 257 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 353 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 411 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 442 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 462 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 462 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 464 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 464 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 464 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 464 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 48 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 85 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 129 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 177 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 206 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 222 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 232 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 232 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 232 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 232 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 232 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 232 * flow_attenuation)
 
     function exhaust_flow(50 * units.thou)
     exhaust_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 50 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 98 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 154 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 218 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 267 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 302 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 320 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 334 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 335 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 335 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 335 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 335 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 25 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 49 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 77 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 109 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 134 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 152 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 160 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 167 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 168 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 168 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 168 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 168 * flow_attenuation)
 
     generic_cylinder_head head(
         chamber_volume: chamber_volume,
@@ -115,13 +131,16 @@ public node yfz450 {
         starter_speed: 1200 * units.rpm,
         redline: 11000 * units.rpm,
         fuel: fuel(
+            energy_density: 33.01 * units.kJ / units.g,
             max_turbulence_effect: 2,
-            max_burning_efficiency: 0.85
+            max_burning_efficiency: 0.85,
+            turbulence_to_flame_speed_ratio: yfz450_flame_speed()
         ),
         throttle_gamma: 2.0,
         hf_gain: 0.01,
         noise: 1.0,
         jitter: 0.4,
+        exhaust_pipes: 1.0,
         simulation_frequency: 30000
     )
 
@@ -182,24 +201,26 @@ public node yfz450 {
     intake intake0(
         plenum_volume: 0.5 * units.L,
         plenum_cross_section_area: 20.0 * units.cm2,
-        intake_flow_rate: k_carb(717.84),
-        runner_flow_rate: k_carb(329.01),
+        intake_flow_rate: k_carb(360),
+        runner_flow_rate: k_carb(165),
         runner_length: 6.5 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.99925, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.9985, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
     exhaust_system_parameters es_params0(
         outlet_flow_rate: k_carb(800),
-        primary_tube_length: 30 * units.inch,
+        primary_tube_length: 18.7008 * units.inch,
         primary_flow_rate: k_carb(400),
+        collector_cross_section_area: 9.62 * units.cm2,
         velocity_decay: 1.0
     )
     exhaust_system exhaust0(
         es_params0,
         audio_volume: 3,
-        length: 32 * units.inch,
+        length: 21.65 * units.inch,
+        silencer: 10, // dB que o abafador tira do som no cano
         impulse_response: ir_lib.real_engine_1
     )
 
@@ -217,7 +238,7 @@ public node yfz450 {
             intake: intake0,
             exhaust_system: exhaust0,
             ignition_wire: wires.wire1,
-            primary_length: 30 * units.inch
+            primary_length: 18.7 * units.inch
         )
         .set_cylinder_head(
             yfz450_head(

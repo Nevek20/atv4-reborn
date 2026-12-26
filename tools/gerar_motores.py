@@ -726,10 +726,16 @@ def mono_atv(**k):
                 # amostras a cada 1000 rpm: o function(1000 rpm) do engine-sim com
                 # amostras espaçadas errado dava buracos de torque (4500 e 7500)
                 avanco=[(r, min(10 + max(r - 1000, 0) * 0.0055, 32)) for r in range(0, 13000, 1000)],
-                combustivel=dict(mte=2.0, mbe=0.85), jitter=0.4, freq=30000, limitador=0.08,
+                # chama 4x a turbulência (o padrão do engine-sim é 1.5): com a lenta
+                # ela queimava com o escape já aberto em giro alto e a força
+                # morria acima de ~6500 rpm (ver "chama" no montar)
+                combustivel=dict(mte=2.0, mbe=0.85, chama=4.0), jitter=0.4, freq=30000, limitador=0.08,
                 # partida forte: com (25 lb.ft, 500 rpm) os de taxa alta não pegavam e
                 # o dinamômetro media só o atrito
-                partida=(60, 1200), embreagem=60, outros=(1.0, 4.0))
+                partida=(60, 1200), embreagem=60, outros=(1.0, 4.0),
+                # gravados com a versão NOSSA do engine-sim (Nevek20/engine-sim-atv4:
+                # som novo e canos de escape de verdade, ver "canos" nos escapes)
+                versao="nossa")
     base.update(k)
     return base
 
@@ -747,7 +753,8 @@ MOTORES.append(dict(
         adm=dict(dur=218, gamma=1.0, lift=270), esc=dict(dur=222, gamma=1.0, lift=260),
         centros=(108, 110),
         admissoes=[dict(fluxo=140, runner=60, runner_len=6.0, lenta=0.99, plenum=0.4, decay=0.5)],
-        escapes=[dict(saida=600, prim_len=30, prim_fluxo=260, compr=36, vol=3.0, ir="real_engine_0")],
+        escapes=[dict(saida=600, prim_len=30, prim_fluxo=260, compr=36, vol=3.0, ir="real_engine_0",
+                      canos=dict(cab_mm=28, cab_m=0.90, sai_mm=30, sai_m=0.50))],
         veiculo=atv(170))))
 
 # a02 Misfit 250 (250cc 2 tempos): Honda TRX250R (246 cc, 66 x 72)
@@ -761,7 +768,8 @@ MOTORES.append(dict(
         adm=dict(dur=250, gamma=0.9, lift=320), esc=dict(dur=262, gamma=0.9, lift=330),
         centros=(100, 100),
         admissoes=[dict(fluxo=160, runner=70, runner_len=4.0, lenta=0.99, plenum=0.3, decay=0.5)],
-        escapes=[dict(saida=600, prim_len=36, prim_fluxo=320, compr=30, vol=3.0, ir="sharp_0")],
+        escapes=[dict(saida=600, prim_len=36, prim_fluxo=320, compr=30, vol=3.0, ir="sharp_0",
+                      canos=dict(cab_mm=38, cab_m=0.60, sai_mm=22, sai_m=0.45))],
         jitter=0.8, veiculo=atv(165))))
 
 # a03 Warthog 350 (350cc 4 tempos): Yamaha Warrior 350 / Raptor 350 (o mesmo motor:
@@ -776,7 +784,8 @@ MOTORES.append(dict(
         adm=dict(dur=222, gamma=1.0, lift=330), esc=dict(dur=226, gamma=1.0, lift=320),
         centros=(108, 110),
         admissoes=[dict(fluxo=190, runner=85, runner_len=6.5, lenta=0.99, plenum=0.5, decay=0.5)],
-        escapes=[dict(saida=750, prim_len=32, prim_fluxo=340, compr=40, vol=3.0, ir="default_0")],
+        escapes=[dict(saida=750, prim_len=32, prim_fluxo=340, compr=40, vol=3.0, ir="default_0",
+                      canos=dict(cab_mm=32, cab_m=0.95, sai_mm=32, sai_m=0.50))],
         veiculo=atv(175))))
 
 # a04 Hawk 350 (350cc 2 tempos): Yamaha Banshee 350 (347 cc, 2 cilindros 64 x 54,
@@ -791,8 +800,10 @@ MOTORES.append(dict(
         adm=dict(dur=250, gamma=0.9, lift=300), esc=dict(dur=262, gamma=0.9, lift=310),
         centros=(100, 100),
         admissoes=[dict(fluxo=130, runner=60, runner_len=4.0, lenta=0.99, plenum=0.3, decay=0.5)] * 2,
-        escapes=[dict(saida=550, prim_len=34, prim_fluxo=300, compr=28, vol=2.5, ir="minimal_muffling_01"),
-                 dict(saida=550, prim_len=34, prim_fluxo=300, compr=30, vol=2.5, ir="minimal_muffling_01")],
+        escapes=[dict(saida=550, prim_len=34, prim_fluxo=300, compr=28, vol=2.5, ir="minimal_muffling_01",
+                      canos=dict(cab_mm=36, cab_m=0.60, sai_mm=22, sai_m=0.45)),
+                 dict(saida=550, prim_len=34, prim_fluxo=300, compr=30, vol=2.5, ir="minimal_muffling_01",
+                      canos=dict(cab_mm=36, cab_m=0.60, sai_mm=22, sai_m=0.45))],
         jitter=0.7, veiculo=atv(170))))
 
 # a05 Ikon 450 (450cc 4 tempos, Pro): Yamaha YFZ450 (439 cc, 95 x 62, DOHC 5 válvulas)
@@ -806,7 +817,8 @@ MOTORES.append(dict(
         adm=dict(dur=240, gamma=1.1, lift=390), esc=dict(dur=236, gamma=1.1, lift=340),
         centros=(102, 106),
         admissoes=[dict(fluxo=240, runner=110, runner_len=6.5, lenta=0.99, plenum=0.5, decay=0.5)],
-        escapes=[dict(saida=800, prim_len=30, prim_fluxo=400, compr=32, vol=3.0, ir="real_engine_1")],
+        escapes=[dict(saida=800, prim_len=30, prim_fluxo=400, compr=32, vol=3.0, ir="real_engine_1",
+                      canos=dict(cab_mm=38, cab_m=0.95, sai_mm=35, sai_m=0.55))],
         veiculo=atv(160))))
 
 # a06 Baron 450 (450cc 4 tempos, Pro): Honda TRX450R (449 cc, 96 x 62, Unicam 4 válvulas)
@@ -820,7 +832,8 @@ MOTORES.append(dict(
         adm=dict(dur=236, gamma=1.1, lift=380), esc=dict(dur=238, gamma=1.1, lift=350),
         centros=(104, 106),
         admissoes=[dict(fluxo=240, runner=110, runner_len=7.0, lenta=0.99, plenum=0.5, decay=0.5)],
-        escapes=[dict(saida=800, prim_len=34, prim_fluxo=400, compr=36, vol=3.0, ir="minimal_muffling_02")],
+        escapes=[dict(saida=800, prim_len=34, prim_fluxo=400, compr=36, vol=3.0, ir="minimal_muffling_02",
+                      canos=dict(cab_mm=38, cab_m=1.00, sai_mm=35, sai_m=0.55))],
         veiculo=atv(158))))
 
 # a07 Wickeedo 500 (500cc 4 tempos, Pro): Polaris Predator 500 (499 cc, 99.2 x 64.6,
@@ -836,7 +849,8 @@ MOTORES.append(dict(
         adm=dict(dur=232, gamma=1.1, lift=360), esc=dict(dur=234, gamma=1.1, lift=340),
         centros=(106, 108),
         admissoes=[dict(fluxo=250, runner=115, runner_len=7.5, lenta=0.99, plenum=0.6, decay=0.5)],
-        escapes=[dict(saida=825, prim_len=34, prim_fluxo=420, compr=40, vol=3.0, ir="default_0")],
+        escapes=[dict(saida=825, prim_len=34, prim_fluxo=420, compr=40, vol=3.0, ir="default_0",
+                      canos=dict(cab_mm=38, cab_m=1.00, sai_mm=35, sai_m=0.55))],
         veiculo=atv(165))))
 
 # a08 Wildcat 650 (650cc 4 tempos, Pro): Bombardier DS650, Rotax (653 cc, 100 x 83)
@@ -850,7 +864,8 @@ MOTORES.append(dict(
         adm=dict(dur=226, gamma=1.0, lift=380), esc=dict(dur=230, gamma=1.0, lift=360),
         centros=(108, 110),
         admissoes=[dict(fluxo=300, runner=140, runner_len=8.0, lenta=0.99, plenum=0.8, decay=0.5)],
-        escapes=[dict(saida=950, prim_len=38, prim_fluxo=480, compr=44, vol=3.0, ir="real_engine_2")],
+        escapes=[dict(saida=950, prim_len=38, prim_fluxo=480, compr=44, vol=3.0, ir="real_engine_2",
+                      canos=dict(cab_mm=42, cab_m=1.05, sai_mm=38, sai_m=0.55))],
         veiculo=atv(170))))
 
 # a09 Scorpion e a10 Samurai (bônus, Pro): .mr feitos à mão, fora do gerador
@@ -883,7 +898,10 @@ def mono_moto(corte, **k):
     mbe 1.0): com a queima do ATV a KX250F parava em ~34 hp e mais vazão
     derrubava (5.3 = 25 hp)"""
     base = mono_atv(avanco=[(r, min(10 + max(r - 1000, 0) * 0.0055, 32))
-                            for r in range(0, corte + 3000, 1000)])
+                            for r in range(0, corte + 3000, 1000)],
+                    # as motos ficam no engine-sim original (a versão nossa e a
+                    # chama rápida são só dos ATVs)
+                    combustivel=dict(mte=2.0, mbe=0.85), versao=None)
     base.update(k)
     return base
 
@@ -1095,6 +1113,11 @@ MOTORES.append(dict(
 # k_fluxo escala cabeçote + admissão até a potência alvo, a placa da lenta
 # acerta a marcha lenta e "energia" é o turbo de mentira (kJ/g, normal 48.1).
 # Resultado medido no LEIA-ME de som/engine_sim.
+# NOSSO, sem fonte: quanto o abafador original tira do som que atravessa o
+# cano de saída [dB]. Sem ele o cano ficava soando sozinho, e a lenta e o
+# soltando saíam quase tão altos quanto o acelerando.
+ABAFADOR = 10
+
 AJUSTE = {
     "01": dict(k_fluxo=2.2872, placa=0.999131),
     "02": dict(k_fluxo=0.8091, placa=0.99433),
@@ -1121,18 +1144,21 @@ AJUSTE = {
     "t11": dict(k_fluxo=1.0359, placa=0.997276),
     "t12": dict(k_fluxo=1.3, placa=0.999031, energia=69.55),  # turbo de mentira ~1.45x
     "t13": dict(k_fluxo=0.6217, placa=0.994802),
-    # ATVs (dez/2026): vazão alta nos monocilíndricos (o cabeçote do gerador é
-    # de carro); lenta pela grade de placas (não é monotônica: aberta demais
-    # também apaga). 2 tempos: vazão fixa em 1.8 (abaixo não pega) e a energia
-    # da mistura acerta a potência (o 2 tempos perde mistura pelo escape)
-    "a01": dict(k_fluxo=3.4, placa=0.99931, energia=50.68),  # trava em ~33 hp com mais vazão
-    "a02": dict(k_fluxo=1.8, placa=0.996065, energia=32.91),
-    "a03": dict(k_fluxo=2.6485, placa=0.999125),
-    "a04": dict(k_fluxo=1.8, placa=0.9965, energia=33.39),
-    "a05": dict(k_fluxo=2.991, placa=0.99925),
-    "a06": dict(k_fluxo=2.969, placa=0.99925),
-    "a07": dict(k_fluxo=2.8897, placa=0.99925),
-    "a08": dict(k_fluxo=1.6375, placa=0.998815),
+    # ATVs (dez/2026, versão nossa com canos de verdade e chama rápida): vazão
+    # 1.5 (com 3 o motor puxava 3x a cilindrada e entupia os canos) e a energia
+    # acerta a potência: abaixo de 48.1 faz o papel do calor que o motor de
+    # verdade perde pras paredes (o engine-sim não tem). Lenta pela grade de
+    # placas (não é monotônica: aberta demais também apaga). 2 tempos: vazão
+    # 1.8 (abaixo não pega), ajustados com PLACA=0.996 (com a placa da lenta
+    # quase fechada às vezes não pegavam)
+    "a01": dict(k_fluxo=1.5, placa=0.999, energia=60.51),
+    "a02": dict(k_fluxo=1.8, placa=0.996185, energia=28.86),
+    "a03": dict(k_fluxo=1.5, placa=0.998625, energia=42.28),
+    "a04": dict(k_fluxo=1.8, placa=0.995185, energia=19.1),
+    "a05": dict(k_fluxo=1.5, placa=0.9985, energia=33.01),
+    "a06": dict(k_fluxo=1.5, placa=0.998435, energia=31.62),
+    "a07": dict(k_fluxo=1.5, placa=0.99856, energia=33.88),
+    "a08": dict(k_fluxo=1.5, placa=0.9985, energia=30.82),
     # motos (dez/2026): potência de verdade (docs/som_motor.md, Motos)
     "b01": dict(k_fluxo=1.8, placa=0.995565, energia=44.30),
     "b02": dict(k_fluxo=1.8, placa=0.996315, energia=37.39),
@@ -1179,6 +1205,21 @@ def montar(m):
     k = m.get("k_fluxo", 1.0)
     m["fluxo"] = tuple(f * k for f in m["fluxo"])
     m["admissoes"] = [dict(a, fluxo=a["fluxo"] * k, runner=a["runner"] * k) for a in m["admissoes"]]
+    # canos de escape de verdade (só na versão nossa do engine-sim): o cano de
+    # cada cilindro até o silencioso ("cab", metade no cabeçote, metade no
+    # escape) com o diâmetro do duto de escape do cabeçote, e o silencioso
+    # ("sai") como o cano final, que sai no ar
+    canos = [e.get("canos") for e in m["escapes"]]
+    if any(canos):
+        if m.get("versao") != "nossa":
+            sys.exit("%s: canos de verdade só existem na versão nossa do engine-sim" % m["arq"])
+        c0 = canos[0]
+        m["dutos"] = (m["dutos"][0], math.sqrt(math.pi / 4) * c0["cab_mm"] / 25.4)
+        metade = c0["cab_m"] / 0.0254 / 2
+        m["cil"] = {n: dict(c, prim=metade) for n, c in m["cil"].items()}
+        m["escapes"] = [dict(e, prim_len=c["cab_m"] / 0.0254 - metade, compr=c["sai_m"] / 0.0254,
+                             coletor=math.pi / 4 * (c["sai_mm"] / 10) ** 2)
+                        for e, c in zip(m["escapes"], canos)]
     if m.get("pinos") is None:
         pinos_da_ignicao(m, m["intervalo"])
     elif "passo_pino" in m:
@@ -1210,6 +1251,9 @@ def montar(m):
     w("// ordem de ignicao %s, intervalos %s graus" % (
         "-".join(str(n) for n in m["ordem"]), "/".join(g(x, 1) for x in iv)))
     w("// gerado por tools/gerar_motores.py (mexer la e gerar de novo)")
+    if m.get("versao") == "nossa":
+        w("// engine-sim: versao nossa (Nevek20/engine-sim-atv4)%s" % (
+            ", canos de escape de verdade" if any(canos) else ""))
     w("")
     w("units units()")
     w("constants constants()")
@@ -1222,7 +1266,8 @@ def montar(m):
     w("}")
     w("")
 
-    if m["combustivel"].get("chama"):
+    chama = m["combustivel"].get("chama")
+    if chama is True:
         w("private node %s_flame_speed {" % no)
         w("    alias output __out:")
         w("        function(5.0)")
@@ -1231,6 +1276,19 @@ def montar(m):
         w("            .add_sample(10.0, 1.75 * 10.0)")
         for k in range(15, 50, 5):
             w("            .add_sample(%d.0, 2.0 * %d.0)%s" % (k, k, ";" if k == 45 else ""))
+        w("}")
+        w("")
+    elif chama:
+        # chama = número: velocidade da chama / turbulência (o padrão do
+        # engine-sim é 1.5). Com 1.5 a chama de um monocilíndrico leva ~170
+        # graus pra atravessar o pistão a 9000 rpm e queima com a válvula de
+        # escape aberta; num motor de verdade são ~50-70 graus
+        w("private node %s_flame_speed {" % no)
+        w("    alias output __out:")
+        w("        function(5.0)")
+        w("            .add_sample(0.0, 3.0)")
+        for k in range(5, 50, 5):
+            w("            .add_sample(%d.0, %s * %d.0)%s" % (k, g(chama, 2), k, ";" if k == 45 else ""))
         w("}")
         w("")
 
@@ -1338,6 +1396,8 @@ def montar(m):
     w("        hf_gain: 0.01,")
     w("        noise: 1.0,")
     w("        jitter: %s," % g(m["jitter"]))
+    if any(canos):
+        w("        exhaust_pipes: 1.0,")
     w("        simulation_frequency: %d" % m["freq"])
     w("    )")
     w("")
@@ -1415,6 +1475,8 @@ def montar(m):
         w("        outlet_flow_rate: k_carb(%s)," % g(e["saida"]))
         w("        primary_tube_length: %s * units.inch," % g(e["prim_len"]))
         w("        primary_flow_rate: k_carb(%s)," % g(e["prim_fluxo"]))
+        if e.get("coletor"):
+            w("        collector_cross_section_area: %s * units.cm2," % g(e["coletor"], 2))
         if e.get("volume_l"):
             w("        velocity_decay: 1.0,")
             w("        volume: %s * units.L" % g(e["volume_l"]))
@@ -1426,6 +1488,9 @@ def montar(m):
         w("        audio_volume: %s," % g(e["vol"]))
         if e.get("compr"):
             w("        length: %s * units.inch," % g(e["compr"], 2))
+        if e.get("canos"):
+            w("        silencer: %s, // dB que o abafador tira do som no cano" % g(
+                e["canos"].get("abafador", ABAFADOR)))
         w("        impulse_response: ir_lib.%s" % e["ir"])
         w("    )")
         w("")

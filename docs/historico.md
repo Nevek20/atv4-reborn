@@ -1143,6 +1143,32 @@ aqui. Antes de mexer num assunto, leia a seção dele. O mapa do exe
   (10 m/s Small, 20+ Big); no caminho do teste_pedras (rodada fora da
   pista) só 2 batidas do casco no chão. FECHADO (Matheus: "ficou ótimo").
 
+- Motor dos ATVs a01 a a08 na versão NOSSA do engine-sim (dez/2026; o Matheus
+  pediu "só os quadris"; detalhes no docs/som_motor.md e
+  som/engine_sim/LEIA-ME.md): fork Nevek20/engine-sim-atv4, som novo e canos
+  de escape simulados de verdade. Scorpion e Samurai (.mr à mão, aprovados),
+  motos, buggies e trucks ficam no original: a base das motos sai da dos
+  ATVs, então o mono_moto desliga a versão nossa e a chama rápida (os .mr
+  delas não mudaram). No caminho: com os canos a potência desabou (a chama do
+  engine-sim é lenta demais num pistão desse tamanho), arrumado com
+  `chama=4.0`, vazão 1.5 e a energia da mistura. Barulho da partida (só no
+  engine-sim ao vivo) reprovado ("eu acho q nem deveria ter esse som"):
+  desligado. Medida que faltava: soltando contra acelerando no mesmo rpm. Sem
+  abafador, soltando saía de 14 dB abaixo até 11 dB acima do acelerando (o
+  cano reto soa sozinho); com o `silencer` de 10 dB (NOSSO) os
+  monocilíndricos ficam de 1.5 a 16 dB abaixo em todo rpm. Nos 2 tempos
+  (Misfit e Hawk) ainda sobram de 3 a 5 rpm em cada com o soltando até 3.6 dB
+  mais alto (o gravar_loops.py lista no fim da gravação). Emenda dos loops:
+  escolher só pelo grave (o chiado do gás no escape não repete) foi reprovado
+  pela medida: no som inteiro ela ficava bem mais suja (diferença dos 2 lados
+  da emenda de 14% pra 31% do volume no Nomad, de 6% pra 32% na Avenger, que
+  ia voltar a estalar). Ficou a conta de sempre e, só na versão nossa, entre
+  as emendas limpas a que volta no ritmo do motor (a lenta do YFZ450
+  tropeçava a cada 2 s). Falta o ouvido do Matheus no jogo.
+- montar_assets --so loops só comparava o TAMANHO do .wav (dez/2026): motor
+  regravado dá loop do mesmo tamanho (31 dos 278 dos ATVs) e o som velho
+  ficava com o info.csv novo. Agora compara o conteúdo.
+
 ## Carro por dentro e luzes (piloto, volante, painel, motor)
 
 - Halos do jogo (out/2026; até então achávamos que o jogo não usava os

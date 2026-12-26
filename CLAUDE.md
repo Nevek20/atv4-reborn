@@ -561,7 +561,9 @@ Efeitos e som (FECHADOS pelo Matheus: só reabrir com prova nova)
   (como o Panther). .mr da internet: LF e tirar o que o nosso engine-sim
   não tem (Port not found). Moto = a moto real que o modelo copia, com a
   potência DE VERDADE (a do jogo é ~metade; o Matheus pediu o motor da vida
-  real); identificação na tabela do som_motor.md.
+  real); identificação na tabela do som_motor.md. ATVs a01 a a08 = gravados
+  na versão NOSSA do engine-sim (Nevek20/engine-sim-atv4: canos de escape e
+  abafador, versao="nossa"); o resto no original, e o mono_moto não herda.
 - Som 3D de rival: novo_player(dono, ancora, false) e o dono solta no
   _exit_tree (nunca tree_exiting por voz). Tocador 3D com area_mask 0.
 - Som e texto do HUD andam no máximo ~75/s (PASSO_SOM, PASSO_HUD). Não

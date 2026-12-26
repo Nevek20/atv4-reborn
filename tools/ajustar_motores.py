@@ -6,6 +6,9 @@
     python tools/ajustar_motores.py a05 --medir 2.85   -> só mede (curva inteira)
     PLACA=0.995 python tools/ajustar_motores.py ...    -> placa da medida de potência
 
+Motor com versao="nossa" (os ATVs) mede na versão nossa do engine-sim
+(build-nosso/engine-sim-dyno, com os canos de escape de verdade).
+
 Imprime "RESULTADO ..." pra copiar pro AJUSTE do gerar_motores.py. Não grava
 nada no projeto (o .mr de teste vai pro diretório temporário).
 
@@ -30,12 +33,18 @@ sys.path.insert(0, os.path.join(RAIZ, "tools"))
 import gerar_motores as G  # noqa: E402
 
 DYNO = os.path.join(RAIZ, "tools", "engine_sim_dyno", "build", "dyno")
+# motores com versao="nossa" (os ATVs): a versão nossa do engine-sim
+DYNO_NOSSO = os.path.join(RAIZ, "tools", "engine_sim_dyno", "build-nosso", "engine-sim-dyno")
 PLACA = float(os.environ.get("PLACA", "0.998"))
 TMP = tempfile.mkdtemp(prefix="ajuste_")
 
 
 def motor(pref):
     return [m for m in G.MOTORES if m["arq"].startswith(pref + "_")][0]
+
+
+def dyno_de(m):
+    return DYNO_NOSSO if m.get("versao") == "nossa" else DYNO
 
 
 def medir(pref, k, placa, energia=None, lenta=False):
@@ -47,7 +56,7 @@ def medir(pref, k, placa, energia=None, lenta=False):
     arq = os.path.join(TMP, "%s_%d.mr" % (pref, os.getpid()))
     with open(arq, "w", encoding="utf-8") as f:
         f.write(G.montar(m))
-    r = subprocess.run([DYNO, arq] + (["lenta"] if lenta else []),
+    r = subprocess.run([dyno_de(m), arq] + (["lenta"] if lenta else []),
                        capture_output=True, text=True, timeout=900).stdout
     le = re.search(r"lenta (\d+) rpm", r)
     pk = re.search(r"pico (-?\d+) hp @ (\d+)", r)
@@ -97,8 +106,6 @@ def main():
         i = a.index("--medir")
         print(medir(a[0], float(a[i + 1]), PLACA)[3])
         return
-    if not os.path.exists(DYNO):
-        sys.exit("falta compilar: bash tools/engine_sim_dyno/preparar.sh")
     tarefas = []
     for x in a:
         if ":" in x:
@@ -109,6 +116,8 @@ def main():
             tarefas.append((p, None, float(k)))
         else:
             tarefas.append((x, None, None))
+    if not all(os.path.exists(dyno_de(motor(t[0]))) for t in tarefas):
+        sys.exit("falta compilar: bash tools/engine_sim_dyno/preparar.sh")
     with Pool(4) as pool:
         pool.starmap(ajustar, tarefas)
 

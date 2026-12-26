@@ -4,6 +4,7 @@ import "engine_sim.mr"
 // 652 cc, taxa 10:1, marcha lenta ~1400 rpm, corte 8000 rpm, alvo ~49 cv
 // ordem de ignicao 1, intervalos 720 graus
 // gerado por tools/gerar_motores.py (mexer la e gerar de novo)
+// engine-sim: versao nossa (Nevek20/engine-sim-atv4), canos de escape de verdade
 
 units units()
 constants constants()
@@ -14,6 +15,21 @@ private node wires {
     output wire1: ignition_wire();
 }
 
+private node ds650_flame_speed {
+    alias output __out:
+        function(5.0)
+            .add_sample(0.0, 3.0)
+            .add_sample(5.0, 4 * 5.0)
+            .add_sample(10.0, 4 * 10.0)
+            .add_sample(15.0, 4 * 15.0)
+            .add_sample(20.0, 4 * 20.0)
+            .add_sample(25.0, 4 * 25.0)
+            .add_sample(30.0, 4 * 30.0)
+            .add_sample(35.0, 4 * 35.0)
+            .add_sample(40.0, 4 * 40.0)
+            .add_sample(45.0, 4 * 45.0);
+}
+
 private node ds650_head {
     input intake_camshaft;
     input exhaust_camshaft;
@@ -21,7 +37,7 @@ private node ds650_head {
     input intake_runner_volume: 149.6 * units.cc;
     input intake_runner_cross_section_area: 1.35 * units.inch * 1.35 * units.inch;
     input exhaust_runner_volume: 50.0 * units.cc;
-    input exhaust_runner_cross_section_area: 1.2 * units.inch * 1.2 * units.inch;
+    input exhaust_runner_cross_section_area: 1.4654 * units.inch * 1.4654 * units.inch;
 
     input flow_attenuation: 1.0;
     input lift_scale: 1;
@@ -31,34 +47,34 @@ private node ds650_head {
     function intake_flow(50 * units.thou)
     intake_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 57 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 102 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 154 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 212 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 247 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 266 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 277 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 277 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 278 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 278 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 278 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 278 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 53 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 94 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 142 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 194 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 226 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 243 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 254 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 254 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 255 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 255 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 255 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 255 * flow_attenuation)
 
     function exhaust_flow(50 * units.thou)
     exhaust_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 31 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 60 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 94 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 133 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 163 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 185 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 195 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 204 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 205 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 205 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 205 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 205 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 28 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 55 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 86 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 122 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 149 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 169 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 179 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 187 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 188 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 188 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 188 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 188 * flow_attenuation)
 
     generic_cylinder_head head(
         chamber_volume: chamber_volume,
@@ -115,13 +131,16 @@ public node ds650 {
         starter_speed: 1200 * units.rpm,
         redline: 8000 * units.rpm,
         fuel: fuel(
+            energy_density: 30.82 * units.kJ / units.g,
             max_turbulence_effect: 2,
-            max_burning_efficiency: 0.85
+            max_burning_efficiency: 0.85,
+            turbulence_to_flame_speed_ratio: ds650_flame_speed()
         ),
         throttle_gamma: 2.0,
         hf_gain: 0.01,
         noise: 1.0,
         jitter: 0.4,
+        exhaust_pipes: 1.0,
         simulation_frequency: 30000
     )
 
@@ -182,24 +201,26 @@ public node ds650 {
     intake intake0(
         plenum_volume: 0.8 * units.L,
         plenum_cross_section_area: 20.0 * units.cm2,
-        intake_flow_rate: k_carb(491.25),
-        runner_flow_rate: k_carb(229.25),
+        intake_flow_rate: k_carb(450),
+        runner_flow_rate: k_carb(210),
         runner_length: 8 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.998815, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.9985, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
     exhaust_system_parameters es_params0(
         outlet_flow_rate: k_carb(950),
-        primary_tube_length: 38 * units.inch,
+        primary_tube_length: 20.6693 * units.inch,
         primary_flow_rate: k_carb(480),
+        collector_cross_section_area: 11.34 * units.cm2,
         velocity_decay: 1.0
     )
     exhaust_system exhaust0(
         es_params0,
         audio_volume: 3,
-        length: 44 * units.inch,
+        length: 21.65 * units.inch,
+        silencer: 10, // dB que o abafador tira do som no cano
         impulse_response: ir_lib.real_engine_2
     )
 
@@ -217,7 +238,7 @@ public node ds650 {
             intake: intake0,
             exhaust_system: exhaust0,
             ignition_wire: wires.wire1,
-            primary_length: 32 * units.inch
+            primary_length: 20.67 * units.inch
         )
         .set_cylinder_head(
             ds650_head(

@@ -127,6 +127,46 @@ de piloto no .mr.
 - Faixa: lenta de ATV ~1300-1700. Corte com fonte só no TRX250EX (8750,
   Honda), no Predator (~9000, manual de serviço) e nas 2 motos; o resto é
   estimativa (não achei o limitador de fábrica).
+- **Versão NOSSA do engine-sim (dez/2026, o Matheus pediu "só os quadris"):**
+  os 8 ATVs do gerador (a01 a a08) são gravados com o fork
+  Nevek20/engine-sim-atv4 (som novo e canos de escape de verdade,
+  `versao="nossa"` no gerar_motores.py). Scorpion e Samurai (.mr à mão, já
+  aprovados), buggies, trucks e motos continuam no engine-sim original.
+  Canos (cano do cabeçote até o silencioso / silencioso até o ar, diâmetro x
+  comprimento; estimativa NOSSA pelo escape de fábrica de cada um, sem fonte
+  com medida):
+
+  | ATV | cabeçote | silencioso |
+  |---|---|---|
+  | a01 TRX250EX | 28 mm x 0.90 m | 30 mm x 0.50 m |
+  | a02 TRX250R | 38 x 0.60 | 22 x 0.45 |
+  | a03 Raptor 350 | 32 x 0.95 | 32 x 0.50 |
+  | a04 Banshee (cada um dos 2) | 36 x 0.60 | 22 x 0.45 |
+  | a05 YFZ450 | 38 x 0.95 | 35 x 0.55 |
+  | a06 TRX450R | 38 x 1.00 | 35 x 0.55 |
+  | a07 Predator 500 | 38 x 1.00 | 35 x 0.55 |
+  | a08 DS650 | 42 x 1.05 | 38 x 0.55 |
+
+  O 2 tempos de verdade tem câmara de expansão (cone que abre e fecha); o
+  cano do engine-sim é reto, então o Misfit e o Hawk ficam com um cano reto
+  do mesmo tamanho.
+- **Abafador nos ATVs (NOSSO, dez/2026):** com os canos de verdade e sem
+  abafador, o cano ficava soando sozinho: soltando saía de 14 dB abaixo até
+  11 dB ACIMA do acelerando no mesmo rpm. O fork ganhou o `silencer` (dB que
+  o abafador tira do som no cano final); os 8 usam 10 dB. Potência e lenta
+  reajustadas. Nos monocilíndricos o soltando ficou de 1.5 a 16 dB abaixo em
+  todo rpm; nos 2 tempos ainda sobram de 3 a 5 rpm em cada com ele até 3.6 dB
+  acima.
+- **Chama rápida nos ATVs (NOSSO):** o engine-sim faz a chama andar 1.5x a
+  turbulência (que é metade da velocidade média do pistão). Num pistão de
+  95 mm isso dá ~170 graus de queima a 9000 rpm (num motor de verdade são
+  ~50-70): a força morria acima de ~6500 rpm (YFZ450: 4 cv a 9000) e o
+  ajuste antigo compensava com vazão 3x a cilindrada, que nos canos de
+  verdade entupia o escape (3,5 atm no coletor, gás a 1750 K). Com
+  `chama=4.0` a curva segura até o corte com vazão 1.5 e a energia da
+  mistura (19 a 42 kJ/g; o Nomad 60.5) acerta a potência: abaixo do normal
+  porque o engine-sim não perde calor pras paredes. Números:
+  som/engine_sim/LEIA-ME.md.
 
 ## Motor por moto (dez/2026)
 

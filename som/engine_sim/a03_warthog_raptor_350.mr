@@ -4,6 +4,7 @@ import "engine_sim.mr"
 // 349 cc, taxa 9.2:1, marcha lenta ~1500 rpm, corte 8500 rpm, alvo ~39 cv
 // ordem de ignicao 1, intervalos 720 graus
 // gerado por tools/gerar_motores.py (mexer la e gerar de novo)
+// engine-sim: versao nossa (Nevek20/engine-sim-atv4), canos de escape de verdade
 
 units units()
 constants constants()
@@ -14,6 +15,21 @@ private node wires {
     output wire1: ignition_wire();
 }
 
+private node raptor_350_flame_speed {
+    alias output __out:
+        function(5.0)
+            .add_sample(0.0, 3.0)
+            .add_sample(5.0, 4 * 5.0)
+            .add_sample(10.0, 4 * 10.0)
+            .add_sample(15.0, 4 * 15.0)
+            .add_sample(20.0, 4 * 20.0)
+            .add_sample(25.0, 4 * 25.0)
+            .add_sample(30.0, 4 * 30.0)
+            .add_sample(35.0, 4 * 35.0)
+            .add_sample(40.0, 4 * 40.0)
+            .add_sample(45.0, 4 * 45.0);
+}
+
 private node raptor_350_head {
     input intake_camshaft;
     input exhaust_camshaft;
@@ -21,7 +37,7 @@ private node raptor_350_head {
     input intake_runner_volume: 149.6 * units.cc;
     input intake_runner_cross_section_area: 1.1 * units.inch * 1.1 * units.inch;
     input exhaust_runner_volume: 50.0 * units.cc;
-    input exhaust_runner_cross_section_area: 1 * units.inch * 1 * units.inch;
+    input exhaust_runner_cross_section_area: 1.1165 * units.inch * 1.1165 * units.inch;
 
     input flow_attenuation: 1.0;
     input lift_scale: 1;
@@ -31,34 +47,34 @@ private node raptor_350_head {
     function intake_flow(50 * units.thou)
     intake_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 63 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 112 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 169 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 232 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 270 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 291 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 303 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 303 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 305 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 305 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 305 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 305 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 36 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 63 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 96 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 131 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 153 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 165 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 172 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 172 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 172 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 172 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 172 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 172 * flow_attenuation)
 
     function exhaust_flow(50 * units.thou)
     exhaust_flow
         .add_flow_sample(0 * lift_scale, 0 * flow_attenuation)
-        .add_flow_sample(50 * lift_scale, 35 * flow_attenuation)
-        .add_flow_sample(100 * lift_scale, 68 * flow_attenuation)
-        .add_flow_sample(150 * lift_scale, 107 * flow_attenuation)
-        .add_flow_sample(200 * lift_scale, 151 * flow_attenuation)
-        .add_flow_sample(250 * lift_scale, 186 * flow_attenuation)
-        .add_flow_sample(300 * lift_scale, 210 * flow_attenuation)
-        .add_flow_sample(350 * lift_scale, 223 * flow_attenuation)
-        .add_flow_sample(400 * lift_scale, 232 * flow_attenuation)
-        .add_flow_sample(450 * lift_scale, 233 * flow_attenuation)
-        .add_flow_sample(500 * lift_scale, 233 * flow_attenuation)
-        .add_flow_sample(550 * lift_scale, 233 * flow_attenuation)
-        .add_flow_sample(600 * lift_scale, 233 * flow_attenuation)
+        .add_flow_sample(50 * lift_scale, 20 * flow_attenuation)
+        .add_flow_sample(100 * lift_scale, 39 * flow_attenuation)
+        .add_flow_sample(150 * lift_scale, 61 * flow_attenuation)
+        .add_flow_sample(200 * lift_scale, 86 * flow_attenuation)
+        .add_flow_sample(250 * lift_scale, 105 * flow_attenuation)
+        .add_flow_sample(300 * lift_scale, 119 * flow_attenuation)
+        .add_flow_sample(350 * lift_scale, 126 * flow_attenuation)
+        .add_flow_sample(400 * lift_scale, 131 * flow_attenuation)
+        .add_flow_sample(450 * lift_scale, 132 * flow_attenuation)
+        .add_flow_sample(500 * lift_scale, 132 * flow_attenuation)
+        .add_flow_sample(550 * lift_scale, 132 * flow_attenuation)
+        .add_flow_sample(600 * lift_scale, 132 * flow_attenuation)
 
     generic_cylinder_head head(
         chamber_volume: chamber_volume,
@@ -115,13 +131,16 @@ public node raptor_350 {
         starter_speed: 1200 * units.rpm,
         redline: 8500 * units.rpm,
         fuel: fuel(
+            energy_density: 42.28 * units.kJ / units.g,
             max_turbulence_effect: 2,
-            max_burning_efficiency: 0.85
+            max_burning_efficiency: 0.85,
+            turbulence_to_flame_speed_ratio: raptor_350_flame_speed()
         ),
         throttle_gamma: 2.0,
         hf_gain: 0.01,
         noise: 1.0,
         jitter: 0.4,
+        exhaust_pipes: 1.0,
         simulation_frequency: 30000
     )
 
@@ -182,24 +201,26 @@ public node raptor_350 {
     intake intake0(
         plenum_volume: 0.5 * units.L,
         plenum_cross_section_area: 20.0 * units.cm2,
-        intake_flow_rate: k_carb(503.215),
-        runner_flow_rate: k_carb(225.1225),
+        intake_flow_rate: k_carb(285),
+        runner_flow_rate: k_carb(127.5),
         runner_length: 6.5 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.999125, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.998625, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
     exhaust_system_parameters es_params0(
         outlet_flow_rate: k_carb(750),
-        primary_tube_length: 32 * units.inch,
+        primary_tube_length: 18.7008 * units.inch,
         primary_flow_rate: k_carb(340),
+        collector_cross_section_area: 8.04 * units.cm2,
         velocity_decay: 1.0
     )
     exhaust_system exhaust0(
         es_params0,
         audio_volume: 3,
-        length: 40 * units.inch,
+        length: 19.69 * units.inch,
+        silencer: 10, // dB que o abafador tira do som no cano
         impulse_response: ir_lib.default_0
     )
 
@@ -217,7 +238,7 @@ public node raptor_350 {
             intake: intake0,
             exhaust_system: exhaust0,
             ignition_wire: wires.wire1,
-            primary_length: 28 * units.inch
+            primary_length: 18.7 * units.inch
         )
         .set_cylinder_head(
             raptor_350_head(

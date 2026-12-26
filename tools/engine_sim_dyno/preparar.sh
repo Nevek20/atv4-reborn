@@ -5,6 +5,11 @@
 #   tools/engine_sim_dyno/build/dyno som/engine_sim/06_phantom_subaru_ej25.mr
 #   tools/engine_sim_dyno/build/dyno arquivo.mr lenta      (só a marcha lenta)
 #   python tools/gravar_loops.py                           (loops de som, usa o build/gravar)
+#
+# Também compila a versão NOSSA do engine-sim (Nevek20/engine-sim-atv4: som
+# novo e canos de escape de verdade) em build-nosso/: engine-sim-dyno e
+# engine-sim-gravar, com a mesma saída. Os motores com versao="nossa" no
+# gerar_motores.py (os ATVs) são ajustados e gravados com ela.
 set -e
 D=$(cd "$(dirname "$0")" && pwd)
 cd "$D"
@@ -37,3 +42,17 @@ if ! command -v flex >/dev/null || [ ! -d /usr/src/googletest ]; then
 fi
 CC=clang CXX=clang++ cmake -S . -B build -DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/usr/src/googletest -Wno-dev
 cmake --build build -j4 --target dyno gravar
+
+# versão nossa (o commit testado com os ATVs)
+NOSSO=92ba6dde2ec8009e77b3f3811bc895f8560ed3ab
+if [ ! -d nosso ]; then
+  git clone https://github.com/Nevek20/engine-sim-atv4.git nosso
+fi
+if [ "$(git -C nosso rev-parse HEAD)" != "$NOSSO" ]; then
+  git -C nosso fetch -q origin main
+  git -C nosso checkout -q "$NOSSO"
+fi
+git -C nosso submodule update --init --depth 1 dependencies/submodules/piranha \
+  dependencies/submodules/simple-2d-constraint-solver dependencies/submodules/csv-io
+CC=clang CXX=clang++ cmake -S nosso/tools/offline_render -B build-nosso -DCMAKE_BUILD_TYPE=Release -Wno-dev
+cmake --build build-nosso -j4 --target engine-sim-dyno engine-sim-gravar

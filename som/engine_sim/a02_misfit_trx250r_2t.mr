@@ -4,6 +4,7 @@ import "engine_sim.mr"
 // 493 cc, taxa 9:1, marcha lenta ~1500 rpm, corte 9500 rpm, alvo ~34 cv
 // ordem de ignicao 1-2, intervalos 360/360 graus
 // gerado por tools/gerar_motores.py (mexer la e gerar de novo)
+// engine-sim: versao nossa (Nevek20/engine-sim-atv4), canos de escape de verdade
 
 units units()
 constants constants()
@@ -15,6 +16,21 @@ private node wires {
     output wire2: ignition_wire();
 }
 
+private node trx250r_flame_speed {
+    alias output __out:
+        function(5.0)
+            .add_sample(0.0, 3.0)
+            .add_sample(5.0, 4 * 5.0)
+            .add_sample(10.0, 4 * 10.0)
+            .add_sample(15.0, 4 * 15.0)
+            .add_sample(20.0, 4 * 20.0)
+            .add_sample(25.0, 4 * 25.0)
+            .add_sample(30.0, 4 * 30.0)
+            .add_sample(35.0, 4 * 35.0)
+            .add_sample(40.0, 4 * 40.0)
+            .add_sample(45.0, 4 * 45.0);
+}
+
 private node trx250r_head {
     input intake_camshaft;
     input exhaust_camshaft;
@@ -22,7 +38,7 @@ private node trx250r_head {
     input intake_runner_volume: 149.6 * units.cc;
     input intake_runner_cross_section_area: 0.95 * units.inch * 0.95 * units.inch;
     input exhaust_runner_volume: 50.0 * units.cc;
-    input exhaust_runner_cross_section_area: 0.9 * units.inch * 0.9 * units.inch;
+    input exhaust_runner_cross_section_area: 1.3259 * units.inch * 1.3259 * units.inch;
 
     input flow_attenuation: 1.0;
     input lift_scale: 1;
@@ -118,14 +134,16 @@ public node trx250r {
         starter_speed: 1200 * units.rpm,
         redline: 9500 * units.rpm,
         fuel: fuel(
-            energy_density: 32.91 * units.kJ / units.g,
+            energy_density: 28.86 * units.kJ / units.g,
             max_turbulence_effect: 2,
-            max_burning_efficiency: 0.85
+            max_burning_efficiency: 0.85,
+            turbulence_to_flame_speed_ratio: trx250r_flame_speed()
         ),
         throttle_gamma: 2.0,
         hf_gain: 0.01,
         noise: 1.0,
         jitter: 0.8,
+        exhaust_pipes: 1.0,
         simulation_frequency: 30000
     )
 
@@ -190,20 +208,22 @@ public node trx250r {
         runner_flow_rate: k_carb(126),
         runner_length: 4 * units.inch,
         idle_flow_rate: k_carb(0.0),
-        idle_throttle_plate_position: 0.996065, // maior = marcha lenta mais baixa
+        idle_throttle_plate_position: 0.996185, // maior = marcha lenta mais baixa
         velocity_decay: 0.5
     )
 
     exhaust_system_parameters es_params0(
         outlet_flow_rate: k_carb(600),
-        primary_tube_length: 36 * units.inch,
+        primary_tube_length: 11.811 * units.inch,
         primary_flow_rate: k_carb(320),
+        collector_cross_section_area: 3.8 * units.cm2,
         velocity_decay: 1.0
     )
     exhaust_system exhaust0(
         es_params0,
         audio_volume: 3,
-        length: 30 * units.inch,
+        length: 17.72 * units.inch,
+        silencer: 10, // dB que o abafador tira do som no cano
         impulse_response: ir_lib.sharp_0
     )
 
@@ -221,7 +241,7 @@ public node trx250r {
             intake: intake0,
             exhaust_system: exhaust0,
             ignition_wire: wires.wire1,
-            primary_length: 36 * units.inch
+            primary_length: 11.81 * units.inch
         )
         .add_cylinder(
             piston: piston(piston_params, blowby: k_28inH2O(0.0)),
@@ -230,7 +250,7 @@ public node trx250r {
             intake: intake0,
             exhaust_system: exhaust0,
             ignition_wire: wires.wire2,
-            primary_length: 36 * units.inch
+            primary_length: 11.81 * units.inch
         )
         .set_cylinder_head(
             trx250r_head(

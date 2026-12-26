@@ -61,38 +61,62 @@ Massa do .mr = a do jogo + 80 kg de piloto, pneu de 11", ~110 km/h no corte.
 
 | ATV | motor | cc | ordem | cv alvo | cv medido | lenta alvo | lenta |
 |---|---|---|---|---|---|---|---|
-| Nomad 250 | Honda TRX250EX (energia 50.68) | 229 | 1 | 36 | 36 @ 8500 | 1400 | 1403 |
-| Misfit 250 | Honda TRX250R (2 tempos: 2 x 4 tempos a 360°) | 493 | 1-2 | 34 | 35 @ 7500 | 1500 | 1498 |
-| Warthog 350 | Yamaha Warrior / Raptor 350 | 349 | 1 | 39 | 39 @ 8500 | 1500 | 1539 |
-| Hawk 350 | Yamaha Banshee (2 tempos: 4 x 4 tempos a 180°) | 695 | 1-3-4-2 | 37 | 36 @ 8500 | 1500 | 1495 |
-| Ikon 450 | Yamaha YFZ450 | 439 | 1 | 44 | 44 @ 10500 | 1700 | 1735 |
-| Baron 450 | Honda TRX450R | 449 | 1 | 45 | 45 @ 10000 | 1700 | 1714 |
-| Wickeedo 500 | Polaris Predator 500 | 499 | 1 | 46 | 45 @ 9000 | 1600 | 1609 |
-| Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 6000 | 1400 | 1421 |
+| Nomad 250 | Honda TRX250EX | 229 | 1 | 36 | 35 @ 8000 | 1400 | 1406 |
+| Misfit 250 | Honda TRX250R (2 tempos: 2 x 4 tempos a 360°) | 493 | 1-2 | 34 | 36 @ 9000 | 1500 | 1502 |
+| Warthog 350 | Yamaha Warrior / Raptor 350 | 349 | 1 | 39 | 39 @ 8500 | 1500 | 1531 |
+| Hawk 350 | Yamaha Banshee (2 tempos: 4 x 4 tempos a 180°) | 695 | 1-3-4-2 | 37 | 36 @ 8500 | 1500 | 1494 |
+| Ikon 450 | Yamaha YFZ450 | 439 | 1 | 44 | 45 @ 9000 | 1700 | 1717 |
+| Baron 450 | Honda TRX450R | 449 | 1 | 45 | 45 @ 9000 | 1700 | 1689 |
+| Wickeedo 500 | Polaris Predator 500 | 499 | 1 | 46 | 47 @ 9000 | 1600 | 1569 |
+| Wildcat 650 | Bombardier DS650 (Rotax) | 652 | 1 | 49 | 49 @ 7000 | 1400 | 1410 |
 | Scorpion 650 | Honda CBR650R "Tuned" (.mr à mão, achado pelo Matheus) | 649 | 1-2-4-3 | - | 137 @ 14500 | - | 1132 |
 | Samurai 650 | Yamaha R1 crossplane (.mr à mão, achado pelo Matheus) | 998 | 1-3-2-4 (270/180/90/180) | - | 184 @ 13000 | - | 1123 |
 
-- **Monocilíndrico pede vazão alta:** o cabeçote do gerador é de carro (k_fluxo
-  1.6 a 3.6 nos ATVs) e o escape de 1 cilindro foi aberto como o do TRX520 do
-  engine-sim (saída ~650-950, primário ~300-480).
+- **Versão NOSSA do engine-sim (dez/2026):** os 8 ATVs do gerador (a01 a a08)
+  são gravados e ajustados com o fork Nevek20/engine-sim-atv4 (som novo,
+  canos de escape de verdade).
+  Os .mr deles têm `exhaust_pipes` e não abrem no engine-sim original. O
+  `tools/engine_sim_dyno/preparar.sh` compila os dois (build/ = original,
+  build-nosso/ = o nosso); o `ajustar_motores.py` e o `gravar_loops.py`
+  escolhem pelo `versao="nossa"` do motor. Scorpion, Samurai, buggies, trucks
+  e motos continuam no original.
+- **Canos de escape de verdade:** `canos` em cada escape do gerador =
+  diâmetro e comprimento do cano do cabeçote até o silencioso (`cab_mm`,
+  `cab_m`) e do silencioso (`sai_mm`, `sai_m`, o cano final que sai no ar).
+  As medidas (estimativa nossa, sem fonte) estão no docs/som_motor.md.
+- **Abafador (`silencer: 10`, NOSSO):** cano reto fica soando sozinho, e a
+  lenta e o soltando saíam quase tão altos quanto o acelerando. O abafador
+  tira ~10 dB do som que atravessa o cano final (`ABAFADOR` no gerador, ou
+  `abafador` no `canos` de um escape).
+- **Chama rápida (`chama=4.0`):** no engine-sim a chama anda 1.5x a
+  turbulência. Num monocilíndrico de 95 mm ela levava ~170 graus pra
+  atravessar o pistão a 9000 rpm e queimava com o escape aberto: a força
+  morria acima de ~6500 rpm (o YFZ450 dava 4 cv a 9000), e o ajuste antigo
+  compensava com vazão 3x a cilindrada, que com os canos de verdade entupia
+  o escape (3,5 atm no coletor). Com 4x a turbulência a queima leva ~55-70
+  graus, como num motor de verdade.
+- **Vazão 1.5 e energia pela potência:** sem perda de calor pras paredes (o
+  engine-sim não tem), a mistura dá mais força que a de verdade. A energia
+  da mistura abaixo do normal (19 a 42 kJ/g, normal 48.1) faz esse papel. O
+  Nomad (36 cv num 250 que de verdade tem ~18) fica acima: 60.5.
 - **2 tempos:** o engine-sim só tem 4 tempos. O cilindro de 2 tempos virou um
   par de 4 tempos com a mesma medida a 360° (mesmo pulso e mesma vazão). Só
-  pegam com vazão alta (k_fluxo 1.8; com 1.0-1.4 não pegam); a potência
-  sai pela energia da mistura (~33 kJ/g, normal 48: o 2 tempos perde mistura
-  pelo escape). Medir com a placa 0.995 (com 0.998 às vezes não pega).
+  pegam com vazão alta (k_fluxo 1.8; com 1.0 o Misfit não pega). Ajustar com
+  `PLACA=0.996` (com 0.998 às vezes não pegam e a medida dá 0 cv). Energia
+  28.9 (Misfit) e 19.1 (Hawk).
 - **Curva de ignição a cada 1000 rpm:** com amostras espaçadas errado (0,
   1000, 3000, 6000, 12000) o function(1000 rpm) do engine-sim dava buracos de
   2/3 do torque em 4500 e 7500.
 - **Partida 60 lb.ft a 1200 rpm:** com 25 a 500 os de taxa alta não pegavam e
   o dinamômetro media só o atrito (torque negativo reto em todo rpm).
-- **TRX250EX trava em ~33 hp:** mais vazão não passa disso (OHV 2 válvulas,
-  corte 8750; o de verdade tem ~18 hp e o jogo pede 36): vazão 3.4 e a energia
-  da mistura acerta (50.68, ~1.05x).
 - **4 em linha de moto pelo gerador (reprovado de ouvido):** com a queima dos
   ATVs (2.0 / 0.85) parava em ~71 hp por mais vazão que desse; com 3.0 / 1.0
   vai a ~96 (CBR) e ~106 (ZX). Vazão acima de ~2.2 DERRUBA a potência (CBR:
   2.6 = 88 hp, 3.2 = 57, 5.6 = 18). Ficaram ruins de ouvido e foram trocados
   pelos .mr à mão (abaixo).
+- **Acelerar de uma vez na lenta:** Ikon, Baron e Wickeedo apagam no
+  engine-sim ao vivo se a borboleta abre toda de repente na lenta. Não afeta
+  os loops: o dinamômetro segura o rpm.
 - **Lenta x placa não é monotônica** nos monocilíndricos (aberta demais o
   motor apaga também): o ajuste varre placas de 0.9995 a 0.985 de 0.0005 em
   0.0005 e refina em volta da melhor.
@@ -116,6 +140,10 @@ potência DE VERDADE (a do jogo é ~metade; nos ATVs foi a do jogo). Massa do
 | Avenger 650 | Honda XR650R | 649 | 1 | 61 | 61 @ 7000 | 1300 | 1283 |
 | Guv'nor 650 | Honda XR650L | 644 | 1 | 40 | 40 @ 5500 | 1300 | 1312 |
 
+- **Monocilíndrico no engine-sim original pede vazão alta:** o cabeçote do
+  gerador é de carro (k_fluxo 1.7 a 3.9 nas motos) e o escape de 1 cilindro
+  foi aberto como o do TRX520 do engine-sim (saída ~450-960, primário
+  ~240-500).
 - **Pico depois da ficha:** nos 4 tempos que giram alto (KX250F, CRF450R e
   X, KTM) o pico sai 1000 a 2500 rpm acima do da ficha: monocilíndrico com a
   vazão alta do gerador sobe até o corte. A potência bate; o som não muda.
@@ -203,4 +231,8 @@ potência DE VERDADE (a do jogo é ~metade; nos ATVs foi a do jogo). Massa do
 bash tools/engine_sim_dyno/preparar.sh                       :: clona, aplica patch, compila (Linux)
 tools/engine_sim_dyno/build/dyno som/engine_sim/08_mckenzies_gm_ls6.mr
 tools/engine_sim_dyno/build/dyno som/engine_sim/08_mckenzies_gm_ls6.mr lenta
+tools/engine_sim_dyno/build-nosso/engine-sim-dyno som/engine_sim/a05_ikon_yfz450.mr   :: ATVs (versão nossa)
 ```
+
+A versão nossa mostra também o `ar` de cada rpm: o ar que entra contra a
+cilindrada cheia de ar a 25 °C e 1 atm (a eficiência volumétrica).
